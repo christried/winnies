@@ -8,6 +8,7 @@ import LandingHero from "../../app/components/landing/landing-hero.vue";
 import LandingHowItWorks from "../../app/components/landing/landing-how-it-works.vue";
 import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
 import { useLandingEntrance } from "../../app/composables/use-landing-entrance";
+import { ENTRANCES_HAD } from "../../app/composables/use-page-entrance";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
 import { frames, withMotion } from "../support/motion-play";
@@ -20,10 +21,11 @@ import { t } from "../support/words";
 // as the Landing's container does (`useLandingEntrance`). "Replay after a reload" mounts them anew at the top, as a
 // fresh page load would; "Replay after coming back" mounts them anew in the same page load.
 
-const FLAGS = [
-  "landing:wordmark-dropped",
-  "landing:entrance-played",
-];
+/** A fresh page load: the wordmark has not dropped, and no page has had its entrance. */
+function freshPageLoad() {
+  useState("landing:wordmark-dropped").value = false;
+  useState(ENTRANCES_HAD).value = {};
+}
 
 const EntrancePage = defineComponent({
   name: "LandingEntrancePage",
@@ -47,8 +49,7 @@ const Stage = defineComponent({
   setup() {
     const mount = ref(0);
     const reload = () => {
-      for (const flag of FLAGS)
-        useState(flag).value = false;
+      freshPageLoad();
       window.scrollTo(0, 0);
       mount.value++;
     };
@@ -57,8 +58,7 @@ const Stage = defineComponent({
       mount.value++;
     };
     // The story starts as a fresh page load.
-    for (const flag of FLAGS)
-      useState(flag).value = false;
+    freshPageLoad();
     return () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-3 px-10 pt-6" }, [
       h("div", { style: "display:flex;gap:8px" }, [
         replayButton({ id: "all", label: "after a reload", onClick: reload }),

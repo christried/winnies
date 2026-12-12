@@ -31,6 +31,8 @@ describe("reading a Share Link", () => {
     const body = JSON.parse(text);
     expect(Object.keys(body).sort()).toEqual(["language", "serverNow", "winnie"]);
     expect(Object.keys(body.winnie).sort()).toEqual([
+      // The Shared View shows it (#740); the Overlay never does
+      "briefing",
       "challenges",
       "createdAt",
       "firstCompletedAt",

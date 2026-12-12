@@ -7,7 +7,7 @@ import UiButton from "../../app/components/ui/button.vue";
 import WhatsNewModal from "../../app/components/whats-new/whats-new-modal.vue";
 import { unseenReleases } from "../../shared/utils/release-seen";
 import { RELEASES } from "../support/changelog-fixtures";
-import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
+import { expectHalo, expectHaloUnclipped, expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
@@ -260,6 +260,16 @@ export const OneReleasePhone: Story = {
       }),
       gotIt,
     ]);
+    // The focused Got it (28c-phone) shows Halo round the whole button, lip included, and nothing round it cuts it off.
+    within(dialog).getByRole("link", {
+      name: t("whatsNew.fullChangelog"),
+    }).focus();
+    await userEvent.tab();
+    expect(gotIt).toHaveFocus();
+    expect(gotIt.matches(":focus-visible")).toBe(true);
+    expectHalo(gotIt);
+    // The sheet may still be rising: the check holds once it is in place.
+    await waitFor(() => expectHaloUnclipped(gotIt), { timeout: 3000 });
     await userEvent.click(gotIt);
     await closed(canvasElement);
     expect(current?.heard()).toEqual(["closed"]);

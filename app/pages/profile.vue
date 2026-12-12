@@ -35,6 +35,11 @@ function showView(next: ProfileView) {
 
 const createWinnie = useTemplateRef("createWinnie");
 
+// The Profile's entrance (#729): its heading and each part come in as the Landing's parts below its hero do, as they
+// scroll into view, once per page load.
+const root = useTemplateRef<HTMLElement>("root");
+usePageEntrance("profile", () => root.value, () => ({ heroInView: false }));
+
 /** The new Winnie is the Workspace's current one now (`useCreateWinnie`): the Owner goes there to fill it. */
 async function created() {
   await navigateTo(WORKSPACE_PATH);
@@ -42,8 +47,8 @@ async function created() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 pt-4">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-2">
+  <div ref="root" class="flex flex-col gap-6 pt-4">
+    <div data-entrance="drop" class="flex flex-wrap items-center justify-between gap-3 px-2">
       <h1 class="m-0 [font-family:var(--font-display)] text-[40px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:text-[34px]">
         {{ $t("profile.heading") }}
       </h1>
@@ -58,19 +63,20 @@ async function created() {
     </div>
 
     <ProfileWinnies
+      data-entrance="rise"
       :winnies
       :view
       @update:view="showView"
       @create="createWinnie?.open()"
     />
 
-    <ProfileDisplayName />
+    <ProfileDisplayName data-entrance="rise" />
 
-    <ProfileAvatar />
+    <ProfileAvatar data-entrance="rise" />
 
-    <ProfileLinkedAccounts />
+    <ProfileLinkedAccounts data-entrance="rise" />
 
-    <ProfileDeleteAccount :winnie-count="winnies.length" />
+    <ProfileDeleteAccount data-entrance="rise" :winnie-count="winnies.length" />
 
     <WorkspaceCreateWinnieModal ref="createWinnie" @created="created" />
 

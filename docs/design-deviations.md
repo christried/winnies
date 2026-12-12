@@ -1073,6 +1073,11 @@ This is an engine and component change, not a token block.
 **Why.** The spec wins over the export: a Given up Winnie's Mood is Snooze for Winniebert and every Face, and its run stands still, writing Notes and editing included (spec #165; D17 of the design notes); reading a Note changes nothing. Chris decided against the toast (D13). The tab title and the admin panel are the spec's, and the export does not cover them (D19, D20).
 
 **What the handoff needs to take it in.** Frame 23c with every Face asleep, the click on the game off, and the Challenge menu with every item off; no toast in frame 23b and F8 dropped; the Give up dialog on the kit's modal at its built size; the summary's pill at the kit's 34 px; and the tab title and the admin panel's word for Given up. Then this entry goes.
+**What changed.** A Given up Winnie (spec #165, frames 23a to 23c, `phone/notes/phone-part5.md`) differs from the export in these ways. Every Face of its rows shows Snooze, the Won ones and the never started ones too (`shared/utils/mood.ts`), where frame 23c draws Hollow Knight's Won Face and Celeste's Ready one. Besides the controls the export turns off (start and pause, Won, the Counter, the Loss counter, the grip, Pin and Edit), the Note button and the click on the game are off too, and the Challenge menu's every item is off, Add counter, Remove counter, Add note, Edit note and Duplicate included (`app/components/challenge/challenge-row.vue`, `challenge-overflow-menu.vue`, `ui/note-button.vue`, `ui/drag-handle.vue`, `ui/loss-counter.vue`). No toast follows a give up: the export's "Given up. Pick it up again whenever you like." (F8) is not built. The Give up dialog is the kit's modal as Delete Winnie's is built, 520 px with its 40 px radius (`ui/modal.vue`'s `mist`), where the export draws 480 px and 48 px; its hold line under the confirm comes with the shared hold button (#672). The Given up pill is the kit's 34 px `state-pill` (`ui/state-pill.vue`), where the summary of frame 23c draws it at 32 px. The tab title reads "⚑ Given up · {name}" („⚑ Aufgegeben · {name}“), beside "✿ Complete · {name}", and the admin panel names the state "Given up" („Aufgegeben“), neither of which the export draws (`app/utils/tab-title.ts`, `app/utils/admin-winnies.ts`). Until #723 and #725 build their designed looks, the Shared View shows the pill above its Total Timer without its highlight, the Overlay's Total Timer shows Given up on its disc (Mist, `flag`) with its digits in the paused ink and no chip; the Profile's card is #725's. On a phone the summary gains only the pill and its line above Winniebert's row; the rest of the summary on a phone is #673's. This is a component change, not a token block.
+
+**Why.** The spec wins over the export: a Given up Winnie's Mood is Snooze for Winniebert and every Face, and its run stands still, Notes and editing included (spec #165; D17 of the design notes). Chris decided against the toast (D13). The tab title and the admin panel are the spec's, and the export does not cover them (D19, D20).
+
+**What the handoff needs to take it in.** Frame 23c with every Face asleep, the Note button off, and the Challenge menu with every item off; no toast in frame 23b and F8 dropped; the Give up dialog on the kit's modal at its built size; the summary's pill at the kit's 34 px; and the tab title and the admin panel's word for Given up. Then this entry goes.
 
 ## 2026-12-09 · #672 · The Shared View on a phone: Gone keeps Copy link, the parts keep 24px, the Complete card has no eyebrow, the Copy dialog keeps Cancel
 
@@ -1490,3 +1495,71 @@ This is a component change, not a token block.
 **Why.** Ticket #739 of spec #698 (2.0.0 – Showtime, stories 64–74). The contrast is the a11y check's; the rest is what the spec asks and the hand-off leaves out.
 
 **What the handoff needs to take it in.** 25e's locked rows with the muted game and an unfaded Win Condition, an `arrow_downward` cut (or the turned arrow), a locked row with a running timer, the locked grip's focus, and the refusal toasts. Then this entry goes.
+
+## 2026-12-12 · #729 · The Landing's entrance on the Changelog, the Profile, the Shared View and the Workspace
+
+**What changed.** The Landing's entrance (#650, its entry above) comes to four more pages, where the handoff shows them at once. Each page's parts name how they come in (`data-entrance`), wait out of sight from the first paint under the same on-load pose (`main.css`), and come in with `m.landingEnter`, at least 80ms after the part before, once per page load and page (`usePageEntrance`, `takeEntrance` in `utils/motion/entrance.ts`). No page waits for a hero clip's turn. The parts:
+
+- The Changelog: the hero's title (`drop`), its line (`rise`) and Winniebert (`arrive`); the rail (`left`); each Release (`rise`); the footer (`rise`). They come in as they scroll into view.
+- The Profile: the heading (`drop`) and each part (`rise`), as they scroll into view.
+- The Shared View: the summary, the Complete card, each row, Nothing to watch yet and the freshness line (`rise`), and the list's heading (`drop`), as they scroll into view, in the Broadcast Dialect as they are, with no variant of their own. The header stays, as the Landing's nav does.
+- The Workspace: the summary and the rows in view at the first paint (`rise`), one after another; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
+
+The Overlay has none. Under Reduce motion every part is there at once. This is an engine and component change, not a token block.
+
+**Why.** Ticket #729 of spec #763 (1.7.1, stories 27 to 33): only the Landing had an entrance, and the other pages felt flat next to it.
+
+**What the handoff needs to take it in.** The Landing's entrance in `04-motion-and-sound.md` (#650's entry), with which part of each of these pages comes in which way, and the Workspace's rule of the first screen. Then this entry goes.
+
+## 2026-12-12 · #697 · Halo: the lip from the app's clay, two ways to draw it, and every focusable part
+
+**What changed.** The keyboard focus ring is Halo (candidate C of frames 28a–28c), with its tokens in `winnies-tokens.css` (`--focus-ring`, `--focus-halo`; `--focus-width` and `--focus-offset` stay 3px). Where the build differs from the kit's specimen (`winnies-kit.css`, `[data-focus="halo"]`):
+
+- **The lip's depth** is the app's own, not the kit's fixed `--fl` (button 4, large 5, icon button 3): a clay control's ring reaches `--btn-lip` − 1px below its box, which is where its lip ends (`utils/clay.ts`): 5px for a Workspace button, 3px small, 7px large, 4px for the Win toggle, 1px disabled; a chip that is on and the Note pill 3px, the Changelog rail's current entry 4px, the Shared View's Note pill 2px. The ring takes the lip in at rest; a hovered control's grown lip and a pressed one's collapsed lip are not followed.
+- **Two ways to draw it**, with the same look: a ring of its own (`focus-halo` in `main.css`, an `::after` round the whole shape) for a control with a lip or a shadow of its own, and the outline with the halo as a shadow (`focus-halo-outline`) for one without, where an `::after` cannot sit (a field) or would scroll with the content (a scroll area) or break across lines (a link in prose). A field keeps its well's shadow and adds the halo to it; a field in error keeps its Cherry ring in the gap, with the Halo ring outside it.
+- **Every focusable part** shows it, beyond the kit's controls the frames draw: chips in their wells (the ring reaches 2px past the well's 4px padding), the Counter's typeable count (before: the card's 2px outline), text links, the navs' links and wordmarks, the Changelog's rail, scroll areas, Winniebert's boop, the admin panel. The Profile's sort trigger keeps the ring while its menu is open, as it kept the violet one. This is a component change, not a token block.
+
+**Why.** The ring is the same on every control (spec #763); the app's lips are deeper than the kit's specimen, and a fixed `--fl` would leave the gap uneven at the bottom, the bug the ticket fixes.
+
+**What the handoff needs to take it in.** In `03-components.md` Part 12, the lip depth as `--btn-lip` − 1px per control and the outline form for the parts without a lip; in `winnies-kit.css`, `--fl` read from the lip. Then this entry goes.
+
+## 2026-12-12 · #764 · The Changelog without What's next?
+
+**What changed.** The Changelog (`app/pages/changelog.vue`, `app/components/changelog/`) shows only the Releases. Frame CL-a and `ChangelogPage.dc.html` draw What's next? as a sunken section card above the releases, with the Sky disc, and as the rail's first entry, "What's next?" over "Coming up"; both are gone, with `content/whats-next/`, its component and its strings. The rail starts with the newest Release, which is marked current at the top of the page. This is a component change, not a token block.
+
+**Why.** Spec #763 (1.7.1 – Briefing), story 36: the section of plans is no longer wanted.
+
+**What the handoff needs to take it in.** CL-a and the Changelog's page without the What's next? card and its rail entry. Then this entry goes.
+
+## 2026-12-12 · #766 · The Briefing's disclosure ease timed by the build, its chip is the rows' chip, and its dialog is the wide one
+
+**What changed.** The Briefing (`app/components/ui/briefing.vue`, `app/components/winnie/briefing-modal.vue`, frames 31a–31f) follows `03-components.md` Part 13, but:
+
+- **The disclosure's height ease** that `04-motion-and-sound.md` Part 13 asks for has no timing in the hand-off (Part 7 names it for Advanced settings, which opens at once in the app). The build eases the text's wrapper over `--dur-base` with `--ease-standard`, the chevron's 180° turn with it, under the recipes `m.disclose` and `m.chevronTurn`, names the hand-off does not have. `m.disclose` animates `height`, the one recipe on a layout property besides `m.themeReveal`'s `clip-path`, so what stands below the card follows in the flow. The gap above the text and the open card's 6px taller bottom are the wrapper's padding, so they ease with it.
+- **"After the start's own moment"** is read as R25's longest part, its ring over `--dur-land` (600ms): a Winnie that starts while someone who has not chosen watches folds the Briefing 600ms after the start shows, with the same ease.
+- **A removed Briefing** leaves with R14's exit (`m.exitRow`, its Mist puffs and `delete.poof` cue included) and the parts below it move up with the FLIP of the reorder motion (`m.flip`), on the Shared View, where the hand-off places it. The Workspace's panel, inside the summary, goes at once.
+- **The chip** of its change highlight is the Shared View's chip of a row (`shared-highlight.vue`: 30px, Cocoa ink on gold, the keyline), with `sync` and "Briefing updated" on the card's top edge 22px from the right; the kit's `.ring-chip` is 32px with `--color-on-accent` ink and `--shadow-sticker`. The ring is a row's ring on the card's 30px radius. As the hand-off asks, it cues `shared.update` (B01) through the engine's cue hook as it appears; the app has no sound to play yet, as for every cue.
+- **The dialog** is the kit's modal at its wide size, 660px, where `.brief-dialog` is 640px. Its hints are lines of the muted body text under the field.
+
+The icons `assignment`, `assignment_add` and `sync` are taken from the hand-off's own source (Material Symbols Rounded, `05-assets.md`) in its four cuts, since `assets/icons/` does not ship them. This is a component change, not a token block.
+
+**Why.** Ticket #766 of spec #763 (1.7.1): the Briefing's look, built on the kit's parts that exist; its motion came with the spec's review (Chris's decision), timed where the hand-off names an ease it does not define. The `.ring-chip` look needs a kit change of its own, which is not the ticket's.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 13 (and Part 7), the disclosure's duration and easing and its recipe names, the start's moment it waits for, and whether R14's puffs belong to the Briefing's exit; in `03-components.md` Part 13, the row's chip on the card and the 660px dialog; in `assets/icons/`, the three icons' cuts. Or the code takes `.ring-chip` once the kit has it. Then this entry goes.
+
+## 2026-12-12 · #721 · The give-up moment's recipes under names of their own
+
+**What changed.** `04-motion-and-sound.md` Part 14 gives the give-up moment (C06, C07) as a table of parts with no recipe names, so the engine (`app/utils/motion/engine.ts`) names them, where `CODING_STANDARDS.md` § Motion asks for the hand-off's names:
+
+- `winniebertSigh`: Winniebert's inner wrapper, the breath in at 160 ms, the sigh at 440 ms and the settle at 1160 ms, as one animation; it cues `giveup.sigh` as the sigh starts.
+- `sighPuffs`: the three Mist sigh puffs at 480 ms.
+- `tearIn`: Winniebert's tear welling at 900 ms.
+- `faceDroop`: each visible Face's droop (T07's droop) from 560 ms.
+- `discIn`: a Face's Glum disc, the pre-drawn layer, fading in at the droop's 45 %.
+- `pillPop`: the Given up pill's pop at 160 ms (R25's icon pop on the pill).
+
+The loops keep the hand-off's names, `glum` and `well`. This is an engine change, not a token block.
+
+**Why.** Ticket #721 of spec #763 (1.7.1): every recipe has a name in the engine, and Part 14 names none for these parts.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 14, these six names beside the rows they play, or names of its own the code then takes. Then this entry goes.

@@ -6,7 +6,8 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 // Winniebert's body (#409): the handoff's mascot built in layers (05-assets.md § Mascot), as ClayFace.dc.html draws it
 // with `shape="mochi"` and `mascot`. The values are ClayFace's: the colours of its fixed body are the
 // `--p-winniebert-*` tokens, and the tints at Fumes, Grumpy, Fuming and Party, the shadows and the band's tilt, which
-// have no token, are its literals.
+// have no token, are its literals. Glum's cool lilac grey, with its own lip and shadows, is `winniebert-glum.svg`'s
+// (05-assets.md § Mascot, spec #763).
 
 /** What Winniebert's face shows: its Mood, or Cheer for a moment after a Won. */
 export type WinniebertFace = WinniebertMood | "cheer";
@@ -75,7 +76,25 @@ const TINTED: Partial<Record<WinniebertFace, string>> = {
   grumpy: "radial-gradient(circle at 40% 28%,#FFFFFF,#FFE1E6 50%,#FFAEBB)",
   fuming: "radial-gradient(circle at 40% 28%,#FFF4F5,#FFC9D0 45%,#FF8C9C)",
   party: "radial-gradient(circle at 40% 28%,#FFFFFF,#FFF6D6 55%,#FFE08A)",
+  glum: "radial-gradient(circle at 40% 28%,#FFFFFF,#EFE8F5 55%,#CFC0DE)",
 };
+
+/**
+ * The lip, the drop shadow's and the inside shade's colours: Glum's are cool, every other face's pink.
+ * @param face the face he shows
+ * @returns the three colours, as CSS values
+ */
+function shades(face: WinniebertFace): { lip: string; drop: string; shade: string } {
+  if (face === "glum")
+    return { lip: "#DCC3DA", drop: "rgba(120,90,130,.4)", shade: "rgba(140,122,160,.25)" };
+  return {
+    lip: face === "grumpy" || face === "fuming"
+      ? "var(--p-winniebert-lip-angry)"
+      : "var(--p-winniebert-lip)",
+    drop: "rgba(160,60,110,.45)",
+    shade: "rgba(230,120,160,.25)",
+  };
+}
 
 /** ClayFace draws the mascot's shadows for a body 170px wide and scales them with the size. */
 const DRAWN_AT = 170;
@@ -93,13 +112,11 @@ const isStage = (face: WinniebertFace): face is FatigueStageName => (FATIGUE_STA
 export function winniebertLook(face: WinniebertFace, options: { size: number; headband?: boolean }): WinniebertLook {
   const { size, headband = true } = options;
   const px = (n: number) => `${Math.round(n * size / DRAWN_AT)}px`;
-  const lip = face === "grumpy" || face === "fuming"
-    ? "var(--p-winniebert-lip-angry)"
-    : "var(--p-winniebert-lip)";
+  const { lip, drop, shade } = shades(face);
   return {
     height: Math.round(size * 0.86),
     background: TINTED[face] ?? PLAIN,
-    boxShadow: `0 ${px(10)} 0 -${px(3)} ${lip}, 0 ${px(22)} ${px(26)} -${px(12)} rgba(160,60,110,.45), inset 0 -${px(10)} ${px(16)} rgba(230,120,160,.25)`,
+    boxShadow: `0 ${px(10)} 0 -${px(3)} ${lip}, 0 ${px(22)} ${px(26)} -${px(12)} ${drop}, inset 0 -${px(10)} ${px(16)} ${shade}`,
     band: headband && isStage(face)
       ? {
           top: face === "fumes"

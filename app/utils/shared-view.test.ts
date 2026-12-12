@@ -33,6 +33,7 @@ function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
   return {
     name: "Kitty vs. the world",
     trackLosses: false,
+    briefing: null,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
     givenUpAt: null,

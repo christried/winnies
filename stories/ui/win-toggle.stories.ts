@@ -4,7 +4,7 @@ import { computed, defineComponent, h, nextTick, reactive, ref } from "vue";
 import UiWinToggle from "../../app/components/ui/win-toggle.vue";
 import { useRowTravel } from "../../app/composables/use-row-travel";
 import { playWon } from "../../app/utils/win-motion";
-import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
+import { expectHalo, expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { expectTooltip } from "../support/tooltip";
@@ -215,10 +215,8 @@ export const Focus: Story = {
   async play({ canvasElement }) {
     const open = await findToggle(canvasElement, NOT_WON);
     const won = await findToggle(canvasElement, WON);
-    for (const el of [open, won]) {
-      expect(getComputedStyle(el).outlineStyle).toBe("solid");
-      expect(getComputedStyle(el).outlineWidth).not.toBe("0px");
-    }
+    for (const el of [open, won])
+      expectHalo(el);
 
     // Tab, so the focus is keyboard-driven and `:focus-visible` matches.
     await userEvent.tab();
@@ -228,10 +226,8 @@ export const Focus: Story = {
     // the bubble's, not the toggle's.
     await frames(2);
     expect(animations().filter(a => (a.effect as KeyframeEffect | null)?.target === open)).toHaveLength(0);
-    const ring = getComputedStyle(open);
-    expect(ring.outlineStyle).toBe("solid");
-    expect(ring.outlineWidth).not.toBe("0px");
-    expect(ring.transitionProperty).not.toMatch(/outline|\ball\b/);
+    expectHalo(open);
+    expect(getComputedStyle(open).transitionProperty).not.toMatch(/outline|\ball\b/);
     await parkPointer();
     await finish(canvasElement);
   },

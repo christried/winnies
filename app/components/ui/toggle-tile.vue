@@ -45,7 +45,7 @@ function onClick() {
     type="button"
     :aria-pressed="pressed"
     :aria-label="name"
-    class="relative flex min-w-[300px] cursor-pointer appearance-none items-center gap-4 rounded-[32px] border-0 bg-control py-4 pr-8 pl-4 text-left text-text [--btn-lip:8px] [--lip:var(--color-control-lip)] [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] max-sm:w-full max-sm:min-w-0 [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
+    class="focus-halo relative flex min-w-[300px] cursor-pointer appearance-none items-center gap-4 rounded-[32px] border-0 bg-control py-4 pr-8 pl-4 text-left text-text [--btn-lip:8px] [--focus-radius:32px] [--lip:var(--color-control-lip)] [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] max-sm:w-full max-sm:min-w-0"
     :class="[CLAY_LIP.glossy, CLAY_LIVELY.glossy]"
     @click="onClick"
   >

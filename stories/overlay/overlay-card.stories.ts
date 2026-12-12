@@ -699,11 +699,13 @@ export const Frame23eGivenUp: Story = {
     expect(timer()).toHaveAttribute("data-state", "givenUp");
     expect(getComputedStyle(timer().querySelector("[data-digits] [data-pos='0']")!).color).toBe(colourOf("--color-gone-text"));
     expect(getComputedStyle(timer().querySelector("[data-disc]")!).backgroundColor).toBe(colourOf("--color-gone-surface", "backgroundColor"));
-    // Nothing else: the rows rest with sleeping Faces, and there is no banner, stamp or particle.
+    // Nothing else: every Face is Glum, Won ones included (32d), its tear still, and there is no banner, stamp or particle.
     const rows = canvas.getAllByRole("listitem");
     expect(rows).toHaveLength(5);
-    for (const row of rows.filter(r => r.dataset.state !== "won"))
-      expect(row.querySelector<HTMLElement>("[data-face]")!.dataset.mood).toBe("snooze");
+    for (const row of rows) {
+      expect(row.querySelector<HTMLElement>("[data-face]")!.dataset.mood).toBe("glum");
+      expect(row.querySelector<HTMLElement>("[data-face-accent]")!.getAnimations()).toHaveLength(0);
+    }
     expect(canvasElement.querySelector("[data-complete-banner]")).toBeNull();
     expect(particleCount()).toBe(0);
 

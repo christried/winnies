@@ -9,7 +9,7 @@ import ChangelogFailure from "../../app/components/changelog/changelog-failure.v
 import ChangelogNav from "../../app/components/changelog/changelog-nav.vue";
 import ChangelogView from "../../app/components/changelog/changelog-view.vue";
 import { changelogReleases } from "../../app/utils/changelog";
-import { RELEASE_FILES, RELEASES, whatsNextNotes } from "../support/changelog-fixtures";
+import { RELEASE_FILES, RELEASES } from "../support/changelog-fixtures";
 import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -18,7 +18,7 @@ import { HoldClock, holdStill, innerOf, stillForThePicture, winniebertsIn } from
 import { inLanguage, startsWith, t } from "../support/words";
 
 // The Changelog's frame CL-a (#465, `cl-a-releases-*.jpg`): the page as `layouts/showcase.vue` and
-// `pages/changelog.vue` lay it out, from fixtures: the header, the hero, the rail, What's next? and the release cards,
+// `pages/changelog.vue` lay it out, from fixtures: the header, the hero, the rail and the release cards,
 // newest first, then the footer. The notes are drawn by the app's prose components, as the content renderer draws them.
 
 const meta = {
@@ -42,11 +42,10 @@ type Story = StoryObj<typeof meta>;
  * The Changelog's page.
  * @param options what the frame shows
  * @param options.owner an Owner is signed in
- * @param options.whatsNext the page has a What's next? file
  * @param options.releases the releases, the fixtures' by default
  * @returns the render function
  */
-function changelogFrame({ owner = false, whatsNext = true, releases = RELEASES }: { owner?: boolean; whatsNext?: boolean; releases?: readonly ChangelogRelease[] } = {}) {
+function changelogFrame({ owner = false, releases = RELEASES }: { owner?: boolean; releases?: readonly ChangelogRelease[] } = {}) {
   return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
@@ -56,9 +55,6 @@ function changelogFrame({ owner = false, whatsNext = true, releases = RELEASES }
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
       })),
       h(ChangelogView, { releases }, {
-        ...(whatsNext
-          ? { "whats-next": whatsNextNotes }
-          : {}),
         notes: ({ release }: { release: ChangelogRelease }) => (release.file as FixtureRelease).notes(),
         actions: ({ release }: { release: ChangelogRelease }) => h(ChangelogCopyLink, {
           version: release.version,
@@ -77,7 +73,7 @@ function changelogFrame({ owner = false, whatsNext = true, releases = RELEASES }
  */
 function versionsIn(canvasElement: HTMLElement) {
   return [
-    ...canvasElement.querySelectorAll("main > section[id]:not(#whats-next)"),
+    ...canvasElement.querySelectorAll("main > section[id]"),
   ].map(section => section.id);
 }
 
@@ -112,9 +108,8 @@ export const ClAReleases: Story = {
       expect((winniebert.firstElementChild as HTMLElement).offsetWidth).toBe(230);
     });
 
-    await step("What's next? first, then the releases newest first, Latest on the first only", () => {
+    await step("only the releases, newest first, Latest on the first only", () => {
       expect(canvas.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent?.trim())).toEqual([
-        t("changelog.whatsNext.title"),
         "0.9.2",
         "0.9.0",
         "0.4.0",
@@ -158,19 +153,17 @@ export const ClAReleases: Story = {
       expect(within(canvas.getByRole("region", { name: "0.4.0" })).getAllByRole("listitem")).toHaveLength(3);
     });
 
-    await step("the rail: What's next? and each release, the first current, then the GitHub link", () => {
+    await step("the rail: each release, the first current, then the GitHub link", () => {
       const rail = within(canvas.getByRole("navigation", {
         name: t("changelog.rail.releases"),
       }));
       const links = rail.getAllByRole("link");
       expect(links.map(link => link.getAttribute("href"))).toEqual([
-        "#whats-next",
         "#0.9.2",
         "#0.9.0",
         "#0.4.0",
       ]);
       expect(links.map(link => link.textContent)).toEqual([
-        `${t("changelog.whatsNext.title")}${t("changelog.rail.comingUp")}`,
         inLanguage({ en: "0.9.2Lights out12/10/26", de: "0.9.2Lights out12.10.26" }),
         inLanguage({ en: "0.9.028/09/26", de: "0.9.028.09.26" }),
         inLanguage({ en: "0.4.0The spreadsheet era14/06/26", de: "0.4.0The spreadsheet era14.06.26" }),
@@ -208,8 +201,8 @@ export const ClAReleases: Story = {
   },
 };
 
-// Deutsch (spec #483, #547, #641): the Changelog speaks the reader's language, the frame, the release notes and What's
-// next? alike, the Releases' names stay English, the dates take German's form. The toolbar's language is German for this
+// Deutsch (spec #483, #547, #641): the Changelog speaks the reader's language, the frame and the release notes
+// alike, the Releases' names stay English, the dates take German's form. The toolbar's language is German for this
 // story alone, which runs in Showcase's light and dark, with axe.
 export const ClAReleasesDeutsch: Story = {
   name: "CL-a Releases, Deutsch",
@@ -224,9 +217,8 @@ export const ClAReleasesDeutsch: Story = {
       expect(canvas.queryByText(/Everything new/)).toBeNull();
     });
 
-    await step("What's next? and Latest in German, the versions as they are", () => {
+    await step("Latest in German, the versions as they are", () => {
       expect(canvas.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent?.trim())).toEqual([
-        "Was kommt als Nächstes?",
         "0.9.2",
         "0.9.0",
         "0.4.0",
@@ -245,7 +237,6 @@ export const ClAReleasesDeutsch: Story = {
     await step("the rail: German labels, the names and the notes' words untouched", () => {
       const rail = within(canvas.getByRole("navigation", { name: "Versionen" }));
       expect(rail.getAllByRole("link").map(link => link.textContent)).toEqual([
-        "Was kommt als Nächstes?Demnächst",
         "0.9.2Lights out12.10.26",
         "0.9.028.09.26",
         "0.4.0The spreadsheet era14.06.26",
@@ -260,16 +251,13 @@ export const ClAReleasesDeutsch: Story = {
         expect(within(canvas.getByRole("region", { name: version })).getByRole("button", { name: `Link zu ${version} kopieren` })).toBeVisible();
     });
 
-    await step("the release notes and What's next? in German, in the page's language, the names English", () => {
+    await step("the release notes in German, in the page's language, the names English", () => {
       const notes = within(canvas.getByRole("region", { name: "0.9.0" }));
       const line = notes.getByText("Das erste öffentliche Release. Mit Discord anmelden und los.");
       expect(line).toBeVisible();
       expect(line.closest("[lang]")?.getAttribute("lang")).toBe("de");
       expect(canvas.queryByText(/first public release/)).toBeNull();
       expect(within(canvas.getByRole("region", { name: "0.4.0" })).getByText("The spreadsheet era")).toBeVisible();
-      const whatsNext = within(canvas.getByRole("region", { name: "Was kommt als Nächstes?" }));
-      expect(whatsNext.getByText("Drei Dinge sind unterwegs.")).toBeVisible();
-      expect(canvas.queryByText("Three things are on the way.")).toBeNull();
     });
 
     await parkPointer();
@@ -292,23 +280,6 @@ export const ClASignedIn: Story = {
       name: t("account.signIn"),
     })).toBeNull();
     expect(nav.queryByRole("button", { name: /^Account/ })).toBeNull();
-
-    await parkPointer();
-    holdStill(canvasElement);
-    await finish(canvasElement);
-  },
-};
-
-export const ClANoWhatsNext: Story = {
-  name: "CL-a Without What's next?",
-  render: changelogFrame({ whatsNext: false }),
-  async play({ canvasElement }) {
-    const canvas = within(canvasElement);
-    expect(canvas.queryByRole("heading", {
-      name: t("changelog.whatsNext.title"),
-    })).toBeNull();
-    expect(canvasElement.querySelector("#whats-next")).toBeNull();
-    expect(versionsIn(canvasElement)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
 
     await parkPointer();
     holdStill(canvasElement);
@@ -416,7 +387,7 @@ export const ClARail: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const current = () => canvasElement.querySelector("[aria-current]")?.getAttribute("href");
-    expect(current()).toBe("#whats-next");
+    expect(current()).toBe("#0.9.2");
 
     document.getElementById("0.9.0")!.scrollIntoView({ block: "start" });
     await waitFor(() => expect(current()).toBe("#0.9.0"));
@@ -427,7 +398,7 @@ export const ClARail: Story = {
     document.getElementById("0.9.2")!.scrollIntoView({ block: "start" });
     await waitFor(() => expect(current()).toBe("#0.9.2"));
     window.scrollTo(0, 0);
-    await waitFor(() => expect(current()).toBe("#whats-next"));
+    await waitFor(() => expect(current()).toBe("#0.9.2"));
 
     await parkPointer();
     holdStill(canvasElement);
@@ -435,9 +406,8 @@ export const ClARail: Story = {
   },
 };
 
-// #571: the rail in German with a release whose name is far too long for it. Every entry is three lines of one height
-// (What's next? two); the long name and German's long What's next? stay inside their entries, cut with "…", their full
-// words in the title and in the link's text.
+// #571: the rail in German with a release whose name is far too long for it. Every entry is three lines of one height;
+// the long name stays inside its entry, cut with "…", its full words in the title and in the link's text.
 const LONG_NAME = "Der große Mitternachtsmarathon der Bestzeitenjäger";
 
 export const ClARailLongName: Story = {

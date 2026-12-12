@@ -1,5 +1,6 @@
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { entranceInView } from "./support/entrance";
 import { answered, expectAnswered } from "./support/rows";
 
 // The Challenge's overflow menu in the built app (#418): Reset timer, Remove counter and Duplicate, each against the
@@ -94,6 +95,8 @@ test("the Challenge menu stays where it opened and its row holds its hover pose 
   });
   await ownerPage.setViewportSize({ width: 1280, height: 900 });
   await visit(ownerPage, "/");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(ownerPage);
 
   const row = (game: string) => ownerPage.locator("li", {
     has: ownerPage.locator("[data-name]", { hasText: game }),

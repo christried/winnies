@@ -29,6 +29,8 @@ export interface ElsewhereChange {
    * the answer cannot tell. The Reset is one change: its rows get no ring of their own.
    */
   reset: { endedRun: number; challengeId: string | null } | null;
+  /** The Winnie was given up: its moment plays (C06, spec #763) */
+  givenUp: boolean;
 }
 
 /**
@@ -82,6 +84,7 @@ export function changeElsewhere(shown: ShownWinnie, answer: ShownWinnie): Elsewh
   const after = progressOf(answer);
   const reset = resetBetween(shown, answer);
   const celebrated = (answer.celebratedRun ?? null) !== null && answer.celebratedRun !== shown.celebratedRun;
+  const givenUp = (winnie: ShownWinnie) => (winnie.givenUpAt ?? null) !== null;
   const change: ElsewhereChange = {
     rows: reset
       ? []
@@ -89,10 +92,10 @@ export function changeElsewhere(shown: ShownWinnie, answer: ShownWinnie): Elsewh
     wons: reset
       ? []
       : comparison.wons,
-    summary: before.won !== after.won || before.total !== after.total
-      || (shown.givenUpAt ?? null) === null !== ((answer.givenUpAt ?? null) === null),
+    summary: before.won !== after.won || before.total !== after.total || givenUp(shown) !== givenUp(answer),
     firstCompletion: comparison.firstCompletion || celebrated,
     reset,
+    givenUp: !givenUp(shown) && givenUp(answer),
   };
   return change.rows.length || change.summary || change.firstCompletion || change.reset
     ? change

@@ -1,5 +1,6 @@
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { entranceInView } from "./support/entrance";
 
 // Long content in the built app (#427, frame 12): a game of 80 characters is cut on its row and shows itself whole in a
 // tooltip, with "Click to edit" under it on hover (#665) and alone on the keyboard's focus, where Enter edits nothing; a
@@ -18,6 +19,8 @@ test("a cut game shows itself whole, with \"Click to edit\" on hover only, a gam
     ],
   });
   await visit(ownerPage, "/");
+  // The entrance (#729) has played: the name's height is read from its box, and a part still coming in is scaled.
+  await entranceInView(ownerPage);
   // The bubble repeats the text the line already holds, so it is hidden from the accessibility tree: found by its role
   // attribute. Every tooltip is in the page all along; a shown one has a box.
   const tooltipOf = (...lines: string[]) => ownerPage.locator("[role=tooltip]", {

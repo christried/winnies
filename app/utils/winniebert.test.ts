@@ -12,7 +12,13 @@ const RUNNING: WinniebertFace[] = [
   "grumpy",
   "fuming",
 ];
-const NOT_RUNNING: WinniebertFace[] = ["ready", "snooze", "cheer", "party"];
+const NOT_RUNNING: WinniebertFace[] = [
+  "ready",
+  "snooze",
+  "cheer",
+  "party",
+  "glum",
+];
 
 describe("the body", () => {
   it("is a mochi 0.86 times as tall as it is wide", () => {
@@ -59,6 +65,14 @@ describe("the body", () => {
     expect(winniebertLook("fuming", { size: 180 }).background).toBe("radial-gradient(circle at 40% 28%,#FFF4F5,#FFC9D0 45%,#FF8C9C)");
     expect(winniebertLook("party", { size: 180 }).background).toBe("radial-gradient(circle at 40% 28%,#FFFFFF,#FFF6D6 55%,#FFE08A)");
   });
+
+  it("is Snooze's body cooled to a lilac grey when Glum, on its own lip and shadows (05-assets.md, winniebert-glum)", () => {
+    const look = winniebertLook("glum", { size: 170 });
+    expect(look.background).toBe("radial-gradient(circle at 40% 28%,#FFFFFF,#EFE8F5 55%,#CFC0DE)");
+    expect(look.boxShadow).toBe(
+      "0 10px 0 -3px #DCC3DA, 0 22px 26px -12px rgba(120,90,130,.4), inset 0 -10px 16px rgba(140,122,160,.25)",
+    );
+  });
 });
 
 describe("the headband", () => {
@@ -73,7 +87,7 @@ describe("the headband", () => {
     ]);
   });
 
-  it("is not worn when Ready, in Snooze, in Cheer or at Party", () => {
+  it("is not worn when Ready, in Snooze, in Cheer, at Party or Glum", () => {
     for (const face of NOT_RUNNING)
       expect(winniebertLook(face, { size: 180 }).band).toBeNull();
   });

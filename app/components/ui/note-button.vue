@@ -120,7 +120,7 @@ onBeforeUnmount(cancelPreview);
 const buttonClass = computed(() => {
   if (!broadcast.value)
     return "size-7.5 justify-center rounded-full bg-surface-sunken p-0 text-text shadow-[inset_0_0_0_var(--border-thin)_var(--color-border)] hover:bg-control";
-  const pill = "h-8 gap-[5px] rounded-2xl pr-3 pl-2 font-body text-[13px]/none font-[800] whitespace-nowrap shadow-[0_0_0_2px_var(--color-keyline),0_3px_0_1px_var(--color-keyline)]";
+  const pill = "h-8 gap-[5px] rounded-2xl pr-3 pl-2 font-body text-[13px]/none font-[800] whitespace-nowrap shadow-[0_0_0_2px_var(--color-keyline),0_3px_0_1px_var(--color-keyline)] [--focus-lip:2px]";
   return shown.value
     ? `${pill} bg-highlight-gold text-(--p-cocoa-900)`
     : `${pill} bg-surface-raised text-text`;
@@ -137,7 +137,7 @@ const buttonClass = computed(() => {
       :aria-expanded="shown ? 'true' : 'false'"
       :aria-controls="id"
       :style="anchorStyle"
-      class="flex flex-none cursor-pointer items-center border-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid"
+      class="focus-halo relative flex flex-none cursor-pointer items-center border-0"
       :class="buttonClass"
       v-bind="attrs"
       @pointerenter="onPointerenter"

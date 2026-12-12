@@ -3,7 +3,8 @@ import type { MaterialIconName } from "../../app/utils/material-icons";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
-import { expectQuietAfter, finish, freezeSpinners, settled } from "../support/component-checks";
+import { haloOf } from "../../tests/support/halo";
+import { expectHalo, expectQuietAfter, finish, freezeSpinners, settled } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { animations, frames, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -214,21 +215,24 @@ export const Focus: Story = {
   async play({ canvasElement }) {
     // The forced ring (`is-focus`) is the same as the real one: both are checked.
     const buttons = await Promise.all(VARIANTS.map(([, label]) => findButton(canvasElement, label)));
-    for (const button of buttons) {
-      expect(getComputedStyle(button).outlineStyle).toBe("solid");
-      expect(getComputedStyle(button).outlineWidth).not.toBe("0px");
-    }
+    for (const button of buttons)
+      expectHalo(button);
+    // A clay button's ring takes its lip in, so it reaches further down than up; a ghost button has no lip.
+    expect(haloOf(buttons[0]!)!.reach.bottom).toBeGreaterThan(6);
+    expect(haloOf(buttons.at(-1)!)!.reach.bottom).toBe(6);
 
     const first = buttons[0]!;
+    first.classList.remove("is-focus");
+    const before = first.getBoundingClientRect();
     // Tab, so the focus is keyboard-driven and `:focus-visible` matches.
     await userEvent.tab();
     expect(first).toHaveFocus();
     expect(first.matches(":focus-visible")).toBe(true);
-    const ring = getComputedStyle(first);
-    expect(ring.outlineStyle).toBe("solid");
-    expect(ring.outlineWidth).not.toBe("0px");
+    expectHalo(first);
+    // The ring is drawn outside the flow: focusing moves nothing.
+    expect(first.getBoundingClientRect().toJSON()).toEqual(before.toJSON());
     // R32: the ring is never animated, so neither `outline` nor `all` is a transitioned property.
-    expect(ring.transitionProperty).not.toMatch(/outline|\ball\b/);
+    expect(getComputedStyle(first).transitionProperty).not.toMatch(/outline|\ball\b/);
     await finish(canvasElement);
   },
 };

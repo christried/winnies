@@ -44,7 +44,7 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
         :trailing-icon="isOpen(trigger) ? 'expand_less' : 'expand_more'"
         :aria-label="t('profile.winnies.sort.name', { sort: t(SORT_WORDS[modelValue]) })"
         class="h-11! max-w-full gap-2! pr-3! pl-3.5! [font-family:var(--font-body)]! text-[15px]! [font-weight:var(--font-weight-heavy)]! max-sm:w-full [&>svg:first-child]:text-text-muted"
-        :class="isOpen(trigger) ? 'outline-[length:var(--focus-width)] outline-offset-[var(--focus-offset)] outline-focus outline-solid' : ''"
+        :data-halo="isOpen(trigger) ? '' : undefined"
       >
         <span class="text-text-muted">{{ t("profile.winnies.sort.button") }}</span>
         <span class="min-w-0 flex-1 truncate text-left">{{ t(SORT_WORDS[modelValue]) }}</span>

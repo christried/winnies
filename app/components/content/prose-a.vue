@@ -16,7 +16,7 @@ const isExternal = computed(() => /^https?:\/\//.test(props.href ?? ""));
 <template>
   <NuxtLink
     :to="href"
-    class="-mx-[3px] rounded-[8px] px-[3px] [font-weight:var(--font-weight-heavy)] text-text-accent underline decoration-accent decoration-3 underline-offset-[5px] transition-[background-color,text-decoration-color] duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid hovering:bg-running-surface hovering:decoration-text-accent"
+    class="-mx-[3px] rounded-[8px] px-[3px] [font-weight:var(--font-weight-heavy)] text-text-accent underline decoration-accent decoration-3 underline-offset-[5px] focus-halo-outline transition-[background-color,text-decoration-color] duration-(--dur-fast) ease-out hovering:bg-running-surface hovering:decoration-text-accent"
     :target="isExternal ? '_blank' : undefined"
     :rel="isExternal ? 'noopener' : undefined"
   >

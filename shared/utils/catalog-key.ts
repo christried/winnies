@@ -1,7 +1,7 @@
 // The one rule for "the same" in the Catalog (ADR 0011, spec #213): two texts are one Game, or one Win Condition of a
 // Game, when their keys are equal. Shared, so the browser and the server agree.
 //
-// The 2.0 migration (`server/db/migrations/0022_*.sql`, `catalog_key()`) makes the same key in SQL for the Challenges
+// The 2.0 migration (`server/db/migrations/0023_*.sql`, `catalog_key()`) makes the same key in SQL for the Challenges
 // that existed before it, and its test holds the two to the same texts: a change here is a change there, in a new
 // migration that re-keys the Games.
 

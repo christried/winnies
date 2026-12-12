@@ -20,8 +20,21 @@ export function isShown(trigger: HTMLElement) {
   return popover.matches(":popover-open") && box.width > 0 && box.height > 0;
 }
 
-/** Waits until the tooltip shows. */
-export const expectShown = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(true), { timeout: 2000 });
+/** Whether the tooltip shows at all here: under the Broadcast Dialect only one marked `inBroadcast` does (#510, #498). */
+function showsHere(trigger: HTMLElement) {
+  return document.body.getAttribute("data-dialect") !== "broadcast" || !!tooltipOf(trigger)?.hasAttribute("data-in-broadcast");
+}
+
+/**
+ * Waits until the tooltip shows. Under the Broadcast Dialect a tooltip that has no `inBroadcast` never shows, so there it
+ * checks that the tooltip stays hidden: one play function then passes in every story variant.
+ * @param trigger the control
+ */
+export async function expectShown(trigger: HTMLElement) {
+  if (!showsHere(trigger))
+    return expectStaysHidden(trigger);
+  await waitFor(() => expect(isShown(trigger)).toBe(true), { timeout: 2000 });
+}
 /** Waits until the tooltip is hidden. */
 export const expectHidden = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(false), { timeout: 2000 });
 
@@ -37,7 +50,7 @@ async function expectStaysHidden(trigger: HTMLElement) {
 
 /**
  * Checks a control's tooltip: its words, how it is wired for a screen reader, and that a resting mouse and the keyboard's
- * focus both bring it up; under the Broadcast Dialect, that neither does. Tabs from where the focus is until the trigger
+ * focus both bring it up; under the Broadcast Dialect, that neither does unless the tooltip is `inBroadcast`. Tabs from where the focus is until the trigger
  * has it, so the focus is keyboard-driven.
  * @param trigger the control
  * @param text what the bubble says
@@ -56,20 +69,15 @@ export async function expectTooltip(trigger: HTMLElement, text: string, describe
     expect(popover).toHaveAttribute("aria-hidden", "true");
   }
 
-  const broadcast = document.body.getAttribute("data-dialect") === "broadcast";
-  const expectUp = broadcast
-    ? expectStaysHidden
-    : expectShown;
-
   await userEvent.hover(trigger);
-  await expectUp(trigger);
+  await expectShown(trigger);
   await userEvent.unhover(trigger);
   await expectHidden(trigger);
 
   for (let i = 0; i < 20 && document.activeElement !== trigger; i++)
     await userEvent.tab();
   expect(trigger).toHaveFocus();
-  await expectUp(trigger);
+  await expectShown(trigger);
   trigger.blur();
   await expectHidden(trigger);
 }

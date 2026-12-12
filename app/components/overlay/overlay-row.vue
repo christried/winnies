@@ -37,7 +37,8 @@ import { overlayRowParts } from "~/utils/overlay-look/shows";
 // (frame 06a draws no Overlay): `heart_broken` and the count, its word for a screen reader only, as the card is narrow.
 //
 // Motion: a started row gets its ring, which breathes (A06, `v-loop`); a count or Losses that change roll (R23); the Face plays
-// its own change of Mood and beats on the clock (T07); the Challenge Timer ticks as T06. Nothing else moves here: the
+// its own change of Mood and beats on the clock (T07), and Glum's tear stands still (32d: no give-up moment here, and
+// the tear's `well` is off as in Calm); the Challenge Timer ticks as T06. Nothing else moves here: the
 // Won moment with its stamp is #449's, and it finds the row by `data-row`.
 
 const props = withDefaults(defineProps<{
@@ -154,6 +155,7 @@ watch(() => props.challenge.losses, (now, before) => {
         ref="face"
         :mood="mood"
         :size="parts.tight ? 42 : 48"
+        still-tear
       />
       <!-- The state's badge on the Face's corner: `timer` while running, `check` once Won. -->
       <span

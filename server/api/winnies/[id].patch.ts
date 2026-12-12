@@ -15,7 +15,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw apiError("not-your-winnie");
 
-  // A rename, Track losses (the Winnie settings dialog, #618), the Game Mode and its Lives (spec #698), or any of them.
-  // Not a run write: a Given up Winnie's settings change too.
+  // A rename, Track losses (the Winnie settings dialog, #618), the Game Mode and its Lives (spec #698), the Briefing
+  // (#740), or any of them. Not a run write: a Given up Winnie's settings change too.
   return updateWinnie(winnieId, requestBody.data);
 });

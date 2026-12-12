@@ -32,6 +32,8 @@ export interface Snapshot {
   givenUpAt?: string | Date | null;
   /** A Gauntlet's current Run (spec #698); a Standard Winnie's snapshot carries none. */
   runNumber?: number;
+  /** Its Briefing (#740), null for none; a payload without it (the Overlay's) reads as none. */
+  briefing?: string | null;
   challenges: SnapshotChallenge[];
 }
 
@@ -59,6 +61,12 @@ export type SnapshotChip = Exclude<SnapshotChange, { kind: "edited" }> | { kind:
  */
 export type SummaryChip = { kind: "givenUp" } | { kind: "paused" } | { kind: "run"; run: number };
 
+/**
+ * What happened to the Winnie's Briefing (#766, spec #763): changed and new get the Briefing card's highlight with the
+ * chip "Briefing updated", a removed one goes. Null when it stayed as it was.
+ */
+export type BriefingChange = "changed" | "new" | "removed";
+
 /** What happened to one Challenge between two snapshots. */
 export type ChallengeChange
   /** In both snapshots, changed: `changes` in chip order, `chip` null when only `edited` is among them. */
@@ -81,6 +89,8 @@ export interface SnapshotComparison {
   firstCompletion: boolean;
   /** The summary's chip: the Winnie was given up or picked up again, or a Gauntlet's Run was reset; null for none. */
   summary: SummaryChip | null;
+  /** What happened to the Briefing, or null when it stayed as it was. */
+  briefing: BriefingChange | null;
 }
 
 /**
@@ -116,6 +126,24 @@ function summaryChip(before: Snapshot, after: Snapshot): SummaryChip | null {
  */
 function wasRunReset(before: Snapshot, after: Snapshot): boolean {
   return before.runNumber !== undefined && after.runNumber !== undefined && after.runNumber > before.runNumber;
+}
+
+/**
+ * What happened to the Briefing between two snapshots.
+ * @param before the snapshot before
+ * @param after the snapshot now
+ * @returns changed, new or removed, or null when it stayed as it was
+ */
+function briefingChange(before: Snapshot, after: Snapshot): BriefingChange | null {
+  const was = before.briefing ?? null;
+  const now = after.briefing ?? null;
+  if (was === now)
+    return null;
+  if (was === null)
+    return "new";
+  return now === null
+    ? "removed"
+    : "changed";
 }
 
 /**
@@ -184,9 +212,10 @@ function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChan
 }
 
 /**
- * Compares two snapshots of one Winnie: its Challenges, its Wons, its first completion and whether it was given up or
- * picked up again. A Gauntlet's Reset (spec #698, #737) is one change, the summary's: the rows it opened, set back and
- * paused change with it and are no change of their own, while a Challenge added or deleted meanwhile still is.
+ * Compares two snapshots of one Winnie: its Challenges, its Wons, its first completion, whether it was given up or
+ * picked up again, and its Briefing. A Gauntlet's Reset (spec #698, #737) is one change, the summary's: the rows it
+ * opened, set back and paused change with it and are no change of their own, while a Challenge added or deleted
+ * meanwhile still is.
  *
  * @param before the snapshot before
  * @param after the snapshot now
@@ -246,6 +275,7 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
     wons,
     firstCompletion: before.firstCompletedAt === null && after.firstCompletedAt !== null,
     summary: summaryChip(before, after),
+    briefing: briefingChange(before, after),
   };
 }
 

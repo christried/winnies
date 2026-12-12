@@ -3,10 +3,16 @@
  * as zod's `.max` counts it, so the counter turns Cherry exactly when the validation would refuse.
  * @param value the text in the input
  * @param limit the most characters the field allows
+ * @param o how it counts
+ * @param o.trim count the text without the blanks around it, for a field whose schema trims before it checks the length
+ *   (the Briefing's, #766), so the count and the check agree
  * @returns the `n / limit` text and whether `n` is above the limit (at the limit is not over)
  */
-export function counterState(value: string, limit: number): { text: string; over: boolean } {
-  return { text: `${value.length} / ${limit}`, over: value.length > limit };
+export function counterState(value: string, limit: number, o: { trim?: boolean } = {}): { text: string; over: boolean } {
+  const length = (o.trim
+    ? value.trim()
+    : value).length;
+  return { text: `${length} / ${limit}`, over: length > limit };
 }
 
 /**

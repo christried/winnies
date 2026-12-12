@@ -82,11 +82,7 @@
     "rail": {
       "title": "Auf dieser Seite",
       "releases": "Versionen",
-      "comingUp": "Demnächst",
       "reportBug": "Fehler gefunden? Sag’s mir auf GitHub"
-    },
-    "whatsNext": {
-      "title": "Was kommt als Nächstes?"
     },
     "latest": "Neueste",
     "copyLink": {
@@ -187,6 +183,7 @@
       "gameTooLong": "Das Spiel ist zu lang.",
       "specTooLong": "Die Siegbedingung ist zu lang.",
       "noteTooLong": "Die Notiz ist zu lang.",
+      "briefingTooLong": "Das Briefing ist zu lang.",
       "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}.",
       "webhookRequired": "Füg zuerst eine Webhook-URL ein.",
       "webhookInvite": "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
@@ -235,6 +232,8 @@
     "winnieMenu": {
       "trigger": "Weitere Winnie-Optionen",
       "rename": "Umbenennen",
+      "addBriefing": "Briefing hinzufügen",
+      "editBriefing": "Briefing bearbeiten",
       "duplicate": "Duplizieren",
       "settings": "Einstellungen",
       "runs": "Runs",
@@ -633,6 +632,17 @@
       "noteTitle": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet.",
       "noteTitleNoGame": "Run {run} ist vorbei.",
       "noteBody": "Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft."
+    },
+    "briefingModal": {
+      "addTitle": "Briefing hinzufügen",
+      "editTitle": "Briefing bearbeiten",
+      "lead": "Alle, die die Zuschauer-Ansicht öffnen, lesen es zuerst.",
+      "label": "Briefing",
+      "hint": "Downloads, Accounts, ein Tutorial: was alle vor dem Spielen erledigen sollten. Webadressen werden zu Links.",
+      "emptyHint": "Lass es leer, um das Briefing zu entfernen.",
+      "placeholder": "Lade vorher alles herunter.\nLeg einen Account an auf https://…\nSpiel zuerst das Tutorial.",
+      "save": "Speichern",
+      "busy": "Wird gespeichert…"
     }
   },
   "runs": {
@@ -750,6 +760,13 @@
       "lastLife": "Letztes Leben",
       "short": "{left} / {lives}"
     }
+  },
+  "briefing": {
+    "title": "Briefing",
+    "read": "Lesen",
+    "fold": "Einklappen",
+    "edit": "Briefing bearbeiten",
+    "newTab": "(öffnet in neuem Tab)"
   },
   "overlay": {
     "loading": "Lädt…",
@@ -983,14 +1000,16 @@
       "new": "Neu",
       "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen",
       "givenUp": "Aufgegeben",
-      "run": "Run {run}"
+      "run": "Run {run}",
+      "briefing": "Briefing geändert"
     },
     "live": {
       "won": "{game} gewonnen.",
       "progress": "{won} von {total}.",
       "complete": "Fertig. Jede Challenge gewonnen!",
       "givenUp": "Die Winnie wurde aufgegeben.",
-      "pickedUp": "Mit der Winnie geht es weiter, sie ist pausiert."
+      "pickedUp": "Mit der Winnie geht es weiter, sie ist pausiert.",
+      "briefing": "Das Briefing wurde geändert."
     },
     "gone": {
       "title": "Diese Winnie gibt’s nicht (mehr).",
@@ -1030,7 +1049,9 @@
         "targets": "{count} Zähler-Ziel | {count} Zähler-Ziele",
         "targetsSub": "Wie 0 / {target}",
         "notes": "{count} Notiz | {count} Notizen",
-        "notesSub": "Notizen kommen auch mit."
+        "notesSub": "Notizen kommen auch mit.",
+        "briefing": "Briefing",
+        "briefingSub": "Das Briefing kommt mit."
       },
       "fresh": {
         "heading": "Fängt neu an",

@@ -17,7 +17,7 @@ const home = useLandingPath();
       :to="home"
       :external="needReload"
       :aria-label="$t('nav.wordmarkHome')"
-      class="flex items-baseline rounded-[14px] pb-1 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="flex items-baseline rounded-[14px] pb-1 no-underline focus-halo-outline"
     >
       <WordmarkLetters
         :size="30"

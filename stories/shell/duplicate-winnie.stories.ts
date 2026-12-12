@@ -24,8 +24,10 @@ const TITLE = "Duplicate Winnie";
 /** The confirm's name: it is held for one second (#509). */
 const CONFIRM = "Duplicate, hold to confirm";
 
-/** The Winnie's Challenges as the dialog reads them: eight, one Pinned, two with a Counter, two with a note. */
+/** The Winnie as the dialog reads it: a Briefing, and eight Challenges, one Pinned, two with a Counter, two with a note. */
 const SOURCE = {
+  // A Copy carries the Briefing (#740)
+  briefing: "Download everything first.",
   challenges: [
     { pinned: true, target: 0, note: "Pantheon 5 counts." },
     { pinned: false, target: 120, note: null },
@@ -171,7 +173,7 @@ export const Dialog: Story = {
     let dialog = await open(canvasElement);
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
     expect(fieldOf(dialog)).toHaveValue(`${NAME} (copy)`);
-    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*2 counter targets.*2 notes.*Notes come along too./);
+    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*2 counter targets.*2 notes.*Notes come along too.*Briefing.*The Briefing comes along./);
     expect(within(dialog).queryByText("The original never changes.")).toBeNull();
     expect(within(dialog).getByRole("button", { name: CONFIRM })).toBeEnabled();
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, within } from "storybook/test";
 import { h } from "vue";
 import UiDragHandle from "../../app/components/ui/drag-handle.vue";
-import { finish, parkPointer } from "../support/component-checks";
+import { expectHalo, finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectNoTooltip, expectTooltip } from "../support/tooltip";
 import { labelled, page } from "../support/ui-kit";
@@ -78,7 +78,7 @@ export const Default: Story = {
     grip.focus();
     expect(grip).toHaveFocus();
     const ringed = canvas.getByRole("button", { name: "Drag to reorder, Cuphead" });
-    expect(getComputedStyle(ringed).outlineStyle).toBe("solid");
+    expectHalo(ringed);
 
     // A sortable control (#422), pressed while the keyboard holds its row.
     expect(grip).toHaveAttribute("aria-roledescription", "sortable");

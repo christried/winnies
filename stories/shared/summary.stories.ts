@@ -177,7 +177,7 @@ export const Phone: Story = {
 
 /**
  * Checks a Given up Winnie's summary (spec #165, #723; frame 23d): the one Given up pill that shows, Mist with its flag,
- * the Total Timer standing still and saying Given up, Winniebert at Snooze.
+ * the Total Timer standing still and saying Given up, Winniebert Glum (32c).
  * @param canvasElement the story's canvas
  * @returns the summary and its visible pill
  */
@@ -196,7 +196,7 @@ function checkGivenUp(canvasElement: HTMLElement) {
   expect(timer).toHaveTextContent(endsWith(`, ${t("ui.timer.state.givenUp")}`));
   expect(inHero.getByRole("button", {
     name: t("common.boopWinniebert"),
-  }).querySelector("[data-winniebert]")).toHaveAttribute("data-mood", "snooze");
+  }).querySelector("[data-winniebert]")).toHaveAttribute("data-mood", "glum");
   expect(hero.textContent).not.toContain(OWNER.name);
   return { hero, pill, inHero };
 }

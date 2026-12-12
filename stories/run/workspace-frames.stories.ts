@@ -227,6 +227,8 @@ export const Frame08dWinnieMenu: Story = {
     // Reset all timers is cut (#177). A Running Winnie can be given up (spec #165).
     expect(menuWords(menu)).toEqual([
       t("workspace.winnieMenu.rename"),
+      // Add Briefing follows Rename (#766, frame 31a): this Winnie has none.
+      t("workspace.winnieMenu.addBriefing"),
       t("workspace.winnieMenu.duplicate"),
       t("workspace.winnieMenu.settings"),
       t("workspace.winnieMenu.giveUp"),
@@ -294,6 +296,8 @@ export const Frame23aWinnieMenuGiveUp: Story = {
     let menu = await openWinnieMenu(canvasElement);
     expect(menuWords(menu)).toEqual([
       t("workspace.winnieMenu.rename"),
+      // Add Briefing follows Rename (#766, frame 31a): this Winnie has none.
+      t("workspace.winnieMenu.addBriefing"),
       t("workspace.winnieMenu.duplicate"),
       t("workspace.winnieMenu.settings"),
       t("workspace.winnieMenu.giveUp"),
@@ -340,6 +344,8 @@ export const Frame23aWinnieMenuPickUp: Story = {
     // Pick up again stands in Give up's place; Rename, Duplicate, Settings and Delete still work.
     expect(menuWords(menu)).toEqual([
       t("workspace.winnieMenu.rename"),
+      // Add Briefing follows Rename (#766, frame 31a): this Winnie has none.
+      t("workspace.winnieMenu.addBriefing"),
       t("workspace.winnieMenu.duplicate"),
       t("workspace.winnieMenu.settings"),
       t("workspace.winnieMenu.pickUp"),
@@ -394,7 +400,7 @@ async function checkGivenUp(canvasElement: HTMLElement) {
     name: t("ui.timer.total"),
   }))
     .toHaveTextContent(endsWith(`, ${t("ui.timer.state.givenUp")}`));
-  expect(canvasElement.querySelector("[data-hero] [data-winniebert]")).toHaveAttribute("data-mood", "snooze");
+  expect(canvasElement.querySelector("[data-hero] [data-winniebert]")).toHaveAttribute("data-mood", "glum");
 
   // The add row is locked and says why.
   expect(canvas.getByText(t("workspace.add.givenUp"))).toBeVisible();
@@ -402,10 +408,10 @@ async function checkGivenUp(canvasElement: HTMLElement) {
     name: t("workspace.fields.game"),
   })).toBeNull();
 
-  // Every row stands still: its controls are off, and every Face sleeps.
+  // Every row stands still: its controls are off, and every Face is Glum (32b), Won ones included.
   for (const challenge of GIVEN_UP_WINNIE.challenges) {
     const row = rowOf(canvasElement, challenge.game);
-    expect(moodOf(row), challenge.game).toBe("snooze");
+    expect(moodOf(row), challenge.game).toBe("glum");
     // Every control but the menu's trigger and the Note, which only reads: the grip, the toggles, the Counter and the
     // Loss counter.
     const controls = [

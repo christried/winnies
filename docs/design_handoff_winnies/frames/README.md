@@ -27,10 +27,13 @@ This project holds the Winnies look as it is today and the frames of features de
 | `21d`, `21d-phone` | Profile sort and filter | #725 |
 | `20a`, `13a`, `20a-phone`, `13a-phone` | Wider Winnie settings, Create Winnie | #727 |
 | `24a` … `24d`, `24a-phone` … `24c-phone` | Catalog suggestions, the combobox | 2.0 Showtime (#679, #680) |
+| `28a`, `28b`, `28c-phone` | Focus ring: five candidates, every control on page, card and running row, What’s new with the focused Got it | 1.7.1 (#696, #697) |
 | `29a` … `29e`, `29a-phone` | Overlay settings: the page, backgrounds, placements and sizes, fonts and palettes, motion, Players and Winniebert on the Overlay | 2.0 Showtime (#477, #688–#695) |
 | `30a` … `30g`, `30b-phone` … `30g-phone` | Players: the colours, the Bench, chips on rows, menu, drag, settings, Shared View legend | 2.0 Showtime (#681, #682–#685) |
+| `31a` … `31e`, `31a-phone` … `31f-phone` | The Briefing: the Winnie menu's Add / Edit Briefing, the dialog and its phone sheet, the Workspace summary's panel, the Shared View's card open and folded, its change highlight, the Copy dialogs' line | 1.7.1 Briefing (#763, #765, #766) |
+| `32a` … `32d` | Giving up gets its moment: Glum, the new Mood, beside Snooze; the moment on the Workspace and the Shared View as storyboards, then at rest; Glum on the Overlay | 1.7.1 Briefing (#763, #767, #721) |
 
-Frame series 25–30 are held by the `Claude Design:` issues (25 Gauntlet, 26 Minimal look, 27 Surprise me, 28 focus ring, 29 Overlay settings, 30 Players). Next free: **31**. One request, one series (31a, 31b …, `-phone` for 390 px).
+Frame series 26 and 27 are held by the open `Claude Design:` issues (26 Minimal look, 27 Surprise me). Next free frame ID: **33a**. One design request gets one letter series (33a, 33b …, `-phone` for 390 px).
 
 ## How to work here (keep it cheap)
 - Read only this file, `00 Design System` and the pages the request names. Never list or read the whole project.

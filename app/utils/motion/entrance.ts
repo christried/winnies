@@ -25,6 +25,39 @@ export const BELOW_HERO_FROM = 1150;
 /** The least time between two parts below the hero coming in, as between S03's letters. */
 export const ENTRANCE_STAGGER = 80;
 
+/**
+ * Every page with an entrance (spec #763): the Landing (#650), and the Changelog, the Profile, the Shared View and the
+ * Workspace (#729). The Overlay, the legal pages, the admin panel and the error page have none.
+ */
+export const ENTRANCE_PAGES = [
+  "landing",
+  "changelog",
+  "profile",
+  "shared",
+  "workspace",
+] as const;
+
+/** One of `ENTRANCE_PAGES`. */
+export type EntrancePage = typeof ENTRANCE_PAGES[number];
+
+/** The pages that have had their entrance in this page load. */
+export type EntrancesHad = Partial<Record<EntrancePage, true>>;
+
+/**
+ * The once-per-page-load rule: a page plays its entrance on its first visit in a page load, and a later visit in the
+ * same load shows everything at once. Each page has its own turn, whatever the others had.
+ *
+ * @param had the pages that have had their entrance in this page load; the page is added when it takes its turn
+ * @param page the page that is visited
+ * @returns true when the page plays its entrance now
+ */
+export function takeEntrance(had: EntrancesHad, page: EntrancePage): boolean {
+  if (had[page])
+    return false;
+  had[page] = true;
+  return true;
+}
+
 /** The browser, as the entrance needs it, so tests supply their own. */
 export interface EntranceEnv {
   /** The time now, in ms. */
@@ -83,6 +116,12 @@ export interface EntranceStart {
    * section or further down. True when omitted.
    */
   heroInView?: boolean;
+  /**
+   * Only the parts in view at the start come in, as the browser's observer first tells where each is; every other part
+   * stands at rest at once and never comes in (the Workspace, #729). False when omitted: a part comes in when it is
+   * reached.
+   */
+  firstScreen?: boolean;
   /** The browser; the real one when omitted. */
   env?: EntranceEnv;
 }
@@ -99,10 +138,12 @@ export interface EntranceStart {
  * @param parts the parts, in the page's order; a part with no known `data-entrance` is left alone
  * @param start how it starts
  * @param start.heroInView the page starts at the hero; true when omitted
+ * @param start.firstScreen only the parts in view at the start come in; false when omitted
  * @param start.env the browser; the real one when omitted
- * @returns the stop function, which lets every part still waiting show: call it when the Landing goes
+ * @returns the stop function, which lets every part still waiting show and ends every entrance under way at rest: call
+ * it when the page goes
  */
-export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], { heroInView = true, env = browserEntranceEnv() }: EntranceStart = {}): () => void {
+export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], { heroInView = true, firstScreen = false, env = browserEntranceEnv() }: EntranceStart = {}): () => void {
   if (!m.on("resp"))
     return noop;
   const from = heroInView
@@ -112,6 +153,8 @@ export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], {
   let last = Number.NEGATIVE_INFINITY;
   // Each waiting part and the call that stops watching it.
   const waiting = new Map<HTMLElement, () => void>();
+  // The entrances it started, which stopping ends at rest.
+  const comings: Animation[] = [];
 
   function release(el: HTMLElement) {
     waiting.get(el)?.();
@@ -128,6 +171,7 @@ export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], {
     [
       ...waiting.keys(),
     ].forEach(release);
+    comings.splice(0).forEach(a => a.finish());
   }
 
   for (const el of parts) {
@@ -137,15 +181,25 @@ export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], {
     el.dataset.entranceWait = "";
     // In the map before it is observed: the observer may call back at once.
     waiting.set(el, noop);
+    let first = true;
     const unobserve = env.observe(el, (inView) => {
-      if (!inView || !waiting.has(el))
+      const atStart = first;
+      first = false;
+      if (!waiting.has(el))
         return;
+      if (!inView) {
+        if (firstScreen && atStart)
+          release(el);
+        return;
+      }
       const now = env.now();
       const at = Math.max(now, from, last + ENTRANCE_STAGGER);
       last = at;
       release(el);
       // In the same task as the wait ends: the entrance's first keyframe holds the part out of sight through its delay.
-      m.landingEnter(el, kind, at - now);
+      const coming = m.landingEnter(el, kind, at - now);
+      if (coming)
+        comings.push(coming);
     });
     if (waiting.has(el))
       waiting.set(el, unobserve);

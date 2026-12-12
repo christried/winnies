@@ -6,6 +6,7 @@ import type { WinnieState } from "#shared/utils/winnie-state";
 import type { GauntletLine } from "~/utils/lives";
 import type { TimerState } from "~/utils/total-timer";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
+import { summarySigh } from "~/utils/give-up-moment";
 import { progressLine } from "~/utils/progress-bar";
 
 // The Winnie's summary (#412; frames 04, 05 and 06a; 03-components.md `winnie-summary`; WinniesWorkspace.dc.html's
@@ -29,6 +30,9 @@ import { progressLine } from "~/utils/progress-bar";
 // (`WinnieGauntletLine`); on a phone it spans the card under Winniebert's row. Beside the Total Timer a second well says
 // the current Run's time ("This Run", 34px digits, #735), so the Total Timer stays the big clock; on a phone it is a line
 // under the Total Timer. A Standard Winnie's card has neither.
+//
+// The `briefing` slot (#766, frame 31c) holds the Winnie's Briefing as a panel across the card's full width, under the
+// Total Timer and its buttons; on a phone under Start Winnie.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -91,10 +95,16 @@ interface SummaryWinniebert {
   cheer: () => Promise<void> | undefined;
   /** The Complete moment's double jump and burst. */
   celebrate: () => void;
+  /** The give-up moment's part of him. */
+  sigh: (delay: number) => Promise<void> | undefined;
 }
 const winniebert = useTemplateRef<SummaryWinniebert>("winniebert");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
+// The Given up pills: the desktop's, and the phone's, of which one shows.
+const givenUpPill = useTemplateRef<ComponentPublicInstance>("givenUpPill");
+const givenUpPhonePill = useTemplateRef<ComponentPublicInstance>("givenUpPhonePill");
+const givenUpPills = () => [givenUpPill.value?.$el as HTMLElement | undefined, givenUpPhonePill.value?.$el as HTMLElement | undefined];
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
 const line = computed(() => progressLine(t, props.won, props.challengeCount));
@@ -148,6 +158,19 @@ function celebrate() {
 }
 
 /**
+ * The summary's part of the give-up moment (C06, spec #763): the Given up pill pops and Winniebert sighs, `delay` ms from
+ * now; a Boop does nothing until he has settled. Called in the render that shows the Winnie Given up. Under reduced
+ * motion it creates nothing.
+ * @param delay when the pill pops and Winniebert's breath starts, in ms from now
+ */
+function sigh(delay: number) {
+  void during(summarySigh(m, {
+    pills: givenUpPills(),
+    winniebert: winniebert.value,
+  }, delay));
+}
+
+/**
  * The summary's part of a change from another device (#671, B01 in the Workspace): the Total Timer's digits wave and the
  * progress flashes. The ring is the `highlight` slot's. Under reduced motion it creates nothing.
  */
@@ -164,6 +187,7 @@ defineExpose({
    */
   cheer,
   celebrate,
+  sigh,
   highlight,
   /**
    * Winniebert's element, for the Complete moment's burst.
@@ -186,7 +210,7 @@ defineExpose({
       data-given-up-line
       class="flex w-full items-center gap-2.5 max-sm:col-span-2 sm:hidden"
     >
-      <UiStatePill variant="given-up" />
+      <UiStatePill ref="givenUpPhonePill" variant="given-up" />
       <p class="m-0 min-w-0 flex-1 font-body text-[13px] leading-normal font-semibold [text-wrap:pretty] text-text-muted">
         {{ t("workspace.summary.givenUpLine") }}
       </p>
@@ -251,6 +275,7 @@ defineExpose({
       <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
         <UiStatePill
           v-if="givenUp"
+          ref="givenUpPill"
           variant="given-up"
           class="max-sm:hidden"
         />
@@ -316,6 +341,9 @@ defineExpose({
         <slot name="menu" />
       </div>
     </div>
+
+    <!-- The Briefing's panel (#766): its own row across the card. -->
+    <slot name="briefing" />
 
     <!-- The change highlight of a change from another device (#671): its gold ring around the card. -->
     <slot name="highlight" />

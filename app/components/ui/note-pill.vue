@@ -42,7 +42,7 @@ defineExpose({
     :aria-label="label"
     :aria-expanded="open ? 'true' : 'false'"
     :aria-controls="controls"
-    class="inline-flex h-11 flex-none cursor-pointer items-center gap-1.5 rounded-pill border-0 px-3.5 font-body text-[14px] leading-none font-[800] whitespace-nowrap shadow-[0_4px_0_-1px_var(--color-complete-lip)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid"
+    class="focus-halo relative inline-flex h-11 flex-none cursor-pointer items-center gap-1.5 rounded-pill border-0 px-3.5 font-body text-[14px] leading-none font-[800] whitespace-nowrap shadow-[0_4px_0_-1px_var(--color-complete-lip)] [--focus-lip:3px]"
     :class="open
       ? 'bg-highlight-gold text-(--p-cocoa-900)'
       : 'bg-complete text-on-accent'"

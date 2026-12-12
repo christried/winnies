@@ -45,17 +45,21 @@ test("creates a Winnie and sees it", async ({ ownerPage }) => {
 // Boop Winniebert in the Winnie card (#536): he shows Cheer for a moment, then the Winnie's Mood again, and the Boop is
 // the Owner's own, with no request.
 test("Boop Winniebert in the Winnie card: Cheer for a moment, then Ready again, with no request", async ({ ownerPage }) => {
-  await seedWinnie(ownerPage.request, { name: NAME });
+  const winnie = await seedWinnie(ownerPage.request, { name: NAME });
   await visit(ownerPage, "/");
   const boop = ownerPage.getByRole("button", { name: "Boop Winniebert" });
   const face = boop.locator("[data-winniebert]");
   await expect(face).toHaveAttribute("data-mood", "ready");
 
   const requests: string[] = [];
-  // The app's own requests; Nuxt's check for a new build (`/_nuxt/builds/meta/`) comes on its own schedule.
+  // The app's own requests, but the live Workspace's poll (#669): its reads of the Winnies and the open one come every
+  // 5 s on their own cadence, and the two Boops with the entrance before the click can outlast one. Nuxt's check for a
+  // new build (`/_nuxt/builds/meta/`) comes on its own schedule too.
+  const polled = new Set(["/api/winnies", `/api/winnies/${winnie.id}`]);
   ownerPage.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/"))
-      requests.push(request.url());
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/") && !(request.method() === "GET" && polled.has(path)))
+      requests.push(`${request.method()} ${request.url()}`);
   });
   await boop.click();
   await expect(face).toHaveAttribute("data-mood", "cheer");

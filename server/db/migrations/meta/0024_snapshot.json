@@ -1,173 +1,9 @@
 {
-  "id": "a8535e79-d978-4939-9b93-4cbae6eee730",
-  "prevId": "0af4b192-189f-49fa-9437-c68e2e6b5f63",
+  "id": "0af4b192-189f-49fa-9437-c68e2e6b5f63",
+  "prevId": "2b0bfd2e-9c66-494a-8afa-bbf3115818ca",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.assignment": {
-      "name": "assignment",
-      "schema": "",
-      "columns": {
-        "challenge_id": {
-          "name": "challenge_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "assigned_at": {
-          "name": "assigned_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "clock_timestamp()"
-        }
-      },
-      "indexes": {
-        "assignment_player_id_index": {
-          "name": "assignment_player_id_index",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "assignment_challenge_id_challenge_id_fk": {
-          "name": "assignment_challenge_id_challenge_id_fk",
-          "tableFrom": "assignment",
-          "tableTo": "challenge",
-          "columnsFrom": [
-            "challenge_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "assignment_player_id_player_id_fk": {
-          "name": "assignment_player_id_player_id_fk",
-          "tableFrom": "assignment",
-          "tableTo": "player",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "assignment_challenge_id_player_id_pk": {
-          "name": "assignment_challenge_id_player_id_pk",
-          "columns": [
-            "challenge_id",
-            "player_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.winner": {
-      "name": "winner",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "challenge_id": {
-          "name": "challenge_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "winner_challenge_id_index": {
-          "name": "winner_challenge_id_index",
-          "columns": [
-            {
-              "expression": "challenge_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "winner_challenge_id_challenge_id_fk": {
-          "name": "winner_challenge_id_challenge_id_fk",
-          "tableFrom": "winner",
-          "tableTo": "challenge",
-          "columnsFrom": [
-            "challenge_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "winner_player_id_player_id_fk": {
-          "name": "winner_player_id_player_id_fk",
-          "tableFrom": "winner",
-          "tableTo": "player",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.account": {
       "name": "account",
       "schema": "",
@@ -1199,6 +1035,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",

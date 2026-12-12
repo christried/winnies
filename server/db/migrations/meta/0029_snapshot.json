@@ -1,6 +1,6 @@
 {
-  "id": "bf5a7657-2f76-4f78-8239-92e07c1531bc",
-  "prevId": "313033a6-8a89-4e5c-baee-b8f60d5774d0",
+  "id": "313033a6-8a89-4e5c-baee-b8f60d5774d0",
+  "prevId": "d92978f2-7639-442f-aca1-74ea6187085e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -977,13 +977,6 @@
           "notNull": true,
           "default": false
         },
-        "notify_reset": {
-          "name": "notify_reset",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "failures_in_a_row": {
           "name": "failures_in_a_row",
           "type": "integer",
@@ -1462,6 +1455,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "game_mode": {
           "name": "game_mode",

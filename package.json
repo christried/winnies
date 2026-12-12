@@ -30,6 +30,7 @@
     "clip": "node scripts/hero-clip/make.mjs",
     "footage": "node scripts/footage/make.mjs",
     "footage:masters": "node scripts/footage/masters.mjs",
+    "env:test": "node scripts/env-test.mjs",
     "test:db:up": "podman compose -f compose.test.yaml up -d",
     "test:db:down": "podman compose -f compose.test.yaml down -v"
   },

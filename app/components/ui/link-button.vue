@@ -12,7 +12,7 @@ defineEmits<{
 <template>
   <button
     type="button"
-    class="cursor-pointer appearance-none rounded-xs border-0 bg-transparent p-0 text-text-accent underline underline-offset-3 [font:inherit] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+    class="cursor-pointer appearance-none rounded-xs border-0 bg-transparent p-0 text-text-accent underline underline-offset-3 focus-halo-outline [font:inherit]"
     @click="$emit('click', $event)"
   >
     <slot />

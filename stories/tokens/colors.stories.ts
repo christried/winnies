@@ -8,7 +8,7 @@ const unregistered = declared("color").filter(name => !names.includes(name));
 
 // Grouped as the foundation card groups them. A name no rule claims falls into "Surfaces and text".
 const isState = (name: string) => /^--color-(?:danger|running|gone|offline)(?:-|$)|^--color-(?:won|pinned|complete)-(?:surface|text)/.test(name);
-const isAccent = (name: string) => /^--color-(?:on-accent|accent|won|pinned|complete|ready|snooze)(?:-lip)?$|^--color-(?:highlight-gold|tear|vein|tape)/.test(name);
+const isAccent = (name: string) => /^--color-(?:on-accent|accent|won|pinned|complete|ready|snooze|glum)(?:-lip)?$|^--color-(?:highlight-gold|tear|vein|tape)/.test(name);
 
 function swatch(name: string) {
   return `<div style="display:flex;flex-direction:column;gap:4px">`

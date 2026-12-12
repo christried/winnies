@@ -1,6 +1,6 @@
 {
-  "id": "0af4b192-189f-49fa-9437-c68e2e6b5f63",
-  "prevId": "2b0bfd2e-9c66-494a-8afa-bbf3115818ca",
+  "id": "2b0bfd2e-9c66-494a-8afa-bbf3115818ca",
+  "prevId": "775fefbd-a091-49df-9c55-18625f00c7a5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -889,102 +889,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.player": {
-      "name": "player",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "winnie_id": {
-          "name": "winnie_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "colour": {
-          "name": "colour",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "player_winnie_id_index": {
-          "name": "player_winnie_id_index",
-          "columns": [
-            {
-              "expression": "winnie_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "player_winnie_id_colour_index": {
-          "name": "player_winnie_id_colour_index",
-          "columns": [
-            {
-              "expression": "winnie_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "colour",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "player_winnie_id_winnie_id_fk": {
-          "name": "player_winnie_id_winnie_id_fk",
-          "tableFrom": "player",
-          "tableTo": "winnie",
-          "columnsFrom": [
-            "winnie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.winnie": {
       "name": "winnie",
       "schema": "",
@@ -1035,6 +939,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",

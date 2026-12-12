@@ -7,7 +7,7 @@ import LandingFooter from "../../app/components/landing/landing-footer.vue";
 import LandingHero from "../../app/components/landing/landing-hero.vue";
 import LandingNav from "../../app/components/landing/landing-nav.vue";
 import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
-import { finish } from "../support/component-checks";
+import { expectHalo, finish } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { t } from "../support/words";
@@ -194,7 +194,7 @@ export const Landing: Story = {
     for (const control of order) {
       await userEvent.tab();
       expect(control).toHaveFocus();
-      expect(getComputedStyle(control).outlineStyle).toBe("solid");
+      expectHalo(control);
     }
 
     await userEvent.click(main.getByRole("button", {

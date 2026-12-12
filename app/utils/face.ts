@@ -2,11 +2,11 @@ import type { FaceMood, FatigueStageName, WinniebertMood } from "../../shared/ut
 import type { LoopName } from "./motion/types";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
 
-// The artwork of a Face (#408): the handoff's 13 face layers (05-assets.md § Faces), committed unchanged in
+// The artwork of a Face (#408): the handoff's 14 face layers (05-assets.md § Faces), committed unchanged in
 // `app/assets/faces/`. The same layers sit on a Face's disc (`UiFace`) and on Winniebert's body, so both draw them
 // through `UiFaceArt`, which reads this module.
 
-/** The handoff's 13 face layers, by file name in `app/assets/faces/`. */
+/** The handoff's 14 face layers, by file name in `app/assets/faces/`. */
 export const FACE_ARTS = [
   "ready",
   "snooze",
@@ -21,6 +21,7 @@ export const FACE_ARTS = [
   "won-finally",
   "cheer",
   "party",
+  "glum",
 ] as const;
 
 /** One of the handoff's face layers. */
@@ -43,6 +44,7 @@ const ART_OF: Record<FaceArtMood, FaceArt> = {
   "finally": "won-finally",
   "cheer": "cheer",
   "party": "party",
+  "glum": "glum",
 };
 
 /**
@@ -54,7 +56,13 @@ export function faceArtOf(mood: FaceArtMood): FaceArt {
   return ART_OF[mood];
 }
 
-/** An accent of a face layer (sweat, vein, steam, zzz, sparkles): its markup and the A04 loop that moves it. */
+/**
+ * Where an accent scales or turns from: the face's corner (the SVG's own origin), its own centre or its own top
+ * (ClayFace's `transform-box: fill-box`).
+ */
+export type AccentOrigin = "corner" | "centre" | "top";
+
+/** An accent of a face layer (sweat, vein, steam, zzz, sparkles, Glum's tear): its markup and the A04 loop that moves it. */
 export interface FaceAccent {
   /** The accent's element, as in the file. */
   markup: string;
@@ -62,8 +70,8 @@ export interface FaceAccent {
   loop: LoopName;
   /** The loop's offset in ms: ClayFace's `data-ad`, so a second sweat drop does not fall with the first. */
   delay: number;
-  /** Scales or turns round its own centre (ClayFace's `transform-box: fill-box`), not round the face's corner. */
-  centred: boolean;
+  /** Where it scales or turns from: the vein and the sparkles round their own centre, Glum's tear from its own top. */
+  origin: AccentOrigin;
 }
 
 /** A face layer split for drawing: the still features, then the accents that loop. */
@@ -75,12 +83,14 @@ export interface FaceArtLayers {
 }
 
 // The handoff marks each accent with a class (the static files); ClayFace.dc.html names the loop that moves it.
-const ACCENT_LOOP: Record<string, { loop: LoopName; centred: boolean }> = {
-  sweat: { loop: "drip", centred: false },
-  vein: { loop: "vein", centred: true },
-  steam: { loop: "steam", centred: false },
-  zzz: { loop: "zzz", centred: false },
-  sparkle: { loop: "twinkle", centred: true },
+// Glum's tear (spec #763) is named by 03-components.md Part 14 and wells on 04's `well` loop.
+const ACCENT_LOOP: Record<string, { loop: LoopName; origin: AccentOrigin }> = {
+  sweat: { loop: "drip", origin: "corner" },
+  vein: { loop: "vein", origin: "centre" },
+  steam: { loop: "steam", origin: "corner" },
+  zzz: { loop: "zzz", origin: "corner" },
+  sparkle: { loop: "twinkle", origin: "centre" },
+  tear: { loop: "well", origin: "top" },
 };
 
 /** ClayFace's `data-ad` of its second sweat drop: it falls 700 ms ahead of the first. */
@@ -132,7 +142,7 @@ export function faceArtLayers(art: FaceArt): FaceArtLayers {
 
 /**
  * The colours of a Face's disc for a Mood (03-components.md `face-disc`): Sky when Ready, Butter in Snooze, the Fatigue
- * ramp while running, Matcha once Won, Butter for Party.
+ * ramp while running, Matcha once Won, Butter for Party, Mist when Glum (Part 14).
  * @param mood the Mood the Face shows, which decides the colours
  * @returns the disc's and its lip's colour, as CSS values
  */
@@ -147,6 +157,7 @@ export function faceDiscColours(mood: FaceMood): { disc: string; lip: string } {
         "won": ["--color-won", "--color-won-lip"],
         "finally": ["--color-won", "--color-won-lip"],
         "party": ["--color-complete", "--color-complete-lip"],
+        "glum": ["--color-glum", "--color-glum-lip"],
       }[mood as Exclude<FaceMood, FatigueStageName>];
   return { disc: `var(${disc})`, lip: `var(${lip})` };
 }

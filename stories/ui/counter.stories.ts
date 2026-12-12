@@ -4,7 +4,7 @@ import { h, ref } from "vue";
 import UiCounter from "../../app/components/ui/counter.vue";
 import { MAX_COUNT } from "../../shared/constants";
 import { isWonByCounter, nextCount } from "../../shared/utils/counter";
-import { expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
+import { expectHalo, expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectTooltip } from "../support/tooltip";
@@ -243,18 +243,13 @@ export const Editing: Story = {
     expect(onSet).toHaveBeenLastCalledWith(99);
     await waitFor(() => expect(input).toHaveValue("88"));
 
-    // The picture: the card's own ring, an outline of the thin border at 2px, and none of the input's own box-shadow ring.
+    // The picture: the count shows Halo, as every control does (#697).
     (document.activeElement as HTMLElement | null)?.blur();
     input.focus();
     await frames(2);
     expect(input).toHaveFocus();
     expect(input.matches(":focus-visible")).toBe(true);
-    const ring = getComputedStyle(input);
-    expect(ring.outlineStyle).toBe("solid");
-    expect(ring.outlineWidth).toBe("2px");
-    expect(ring.outlineOffset).toBe("2px");
-    expect(ring.outlineColor).toBe(colourOf("--color-focus", "backgroundColor"));
-    expect(ring.boxShadow).toBe("none");
+    expectHalo(input);
     expect(animations()).toHaveLength(0);
     await repaint(canvasElement);
     await parkPointer();

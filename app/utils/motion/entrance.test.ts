@@ -1,8 +1,8 @@
 import type { FakeElement } from "../../../tests/support/fake-motion";
-import type { EntranceEnv } from "./entrance";
+import type { EntranceEnv, EntrancesHad } from "./entrance";
 import { describe, expect, it } from "vitest";
 import { motionHarness, SHOWCASE } from "../../../tests/support/fake-motion";
-import { startEntrance } from "./entrance";
+import { ENTRANCE_PAGES, startEntrance, takeEntrance } from "./entrance";
 
 // The Landing's parts below the hero (#650): each waits out of sight until it scrolls into view, then comes in once, never
 // before the hero clip's turn, and one after another when several come into view together.
@@ -55,6 +55,7 @@ function landing(...kinds: string[]) {
     waiting,
     comings,
     start: (heroInView?: boolean) => startEntrance(h.m, parts, { env: view.env, heroInView }),
+    startFirstScreen: () => startEntrance(h.m, parts, { env: view.env, heroInView: false, firstScreen: true }),
   };
 }
 
@@ -160,5 +161,68 @@ describe("the Landing's entrance below the hero (#650)", () => {
     start();
     expect(waiting(part!)).toBe(false);
     expect(view.isObserved(part!)).toBe(false);
+  });
+});
+
+// Every page with an entrance (spec #763): the Landing, the Changelog, the Profile, the Shared View and the Workspace.
+describe("each page's entrance plays once per page load (#729)", () => {
+  it("names the five pages", () => {
+    expect([...ENTRANCE_PAGES].sort()).toEqual([
+      "changelog",
+      "landing",
+      "profile",
+      "shared",
+      "workspace",
+    ]);
+  });
+
+  it.each(ENTRANCE_PAGES)("the %s plays it on its first visit in a page load, and not on a later one", (page) => {
+    const had: EntrancesHad = {};
+    expect(takeEntrance(had, page)).toBe(true);
+    expect(takeEntrance(had, page)).toBe(false);
+    expect(takeEntrance(had, page)).toBe(false);
+  });
+
+  it.each(ENTRANCE_PAGES)("the %s still plays it after every other page has had its own", (page) => {
+    const had: EntrancesHad = {};
+    for (const other of ENTRANCE_PAGES.filter(p => p !== page))
+      expect(takeEntrance(had, other)).toBe(true);
+    expect(takeEntrance(had, page)).toBe(true);
+  });
+
+  it("a new page load plays every page's entrance again", () => {
+    const before: EntrancesHad = {};
+    ENTRANCE_PAGES.forEach(page => takeEntrance(before, page));
+    const reloaded: EntrancesHad = {};
+    expect(ENTRANCE_PAGES.map(page => takeEntrance(reloaded, page))).toEqual(ENTRANCE_PAGES.map(() => true));
+  });
+});
+
+// The Workspace (#729): the summary and the rows in view at first paint come in one after another; the rest stand at rest.
+describe("an entrance of the first screen only (#729)", () => {
+  it("brings in the parts in view at the start, one after another, and leaves the others at rest for good", () => {
+    const { view, parts: [summary, top, below], waiting, comings, startFirstScreen } = landing("rise", "rise", "rise");
+    view.at(0);
+    startFirstScreen();
+    // Where each part is at the start, as the browser's observer first tells it.
+    view.show(summary!);
+    view.show(top!);
+    view.hide(below!);
+    expect([summary, top].map(el => comings(el!)[0]?.options.delay)).toEqual([0, 80]);
+    expect(waiting(below!)).toBe(false);
+    expect(view.isObserved(below!)).toBe(false);
+    // Scrolled into view later, it plays nothing.
+    view.show(below!);
+    expect(comings(below!)).toHaveLength(0);
+  });
+
+  it("ends every entrance under way at rest when it stops, as before a row travels", () => {
+    const { view, parts: [summary, top], waiting, comings, startFirstScreen } = landing("rise", "rise");
+    view.at(0);
+    const stop = startFirstScreen();
+    view.show(summary!);
+    stop();
+    expect(comings(summary!)[0]?.animation.playState).toBe("finished");
+    expect(waiting(top!)).toBe(false);
   });
 });

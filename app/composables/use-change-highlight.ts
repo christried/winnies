@@ -8,12 +8,13 @@ import type { ShallowRef } from "vue";
  * @param ring the gold ring
  * @param chip the chip, absent for the ring alone
  * @param done what follows once the fade has ended: the highlight can go
+ * @param sound whether `shared.update` sounds as it appears (the Briefing's card on the Shared View)
  */
-export function useChangeHighlight(ring: Readonly<ShallowRef<HTMLElement | null>>, chip: Readonly<ShallowRef<HTMLElement | null>>, done: () => void): void {
+export function useChangeHighlight(ring: Readonly<ShallowRef<HTMLElement | null>>, chip: Readonly<ShallowRef<HTMLElement | null>>, done: () => void, sound = false): void {
   const m = useWinniesMotion();
 
   onMounted(() => {
-    const fade = m.highlight(ring.value);
+    const fade = m.highlight(ring.value, { sound });
     m.highlight(chip.value);
     // No fade under reduced motion: the highlight stays. A fade cut short (reduced motion switched on) leaves it too.
     fade?.finished.then(done, () => {});

@@ -47,6 +47,7 @@ const NOTHING = {
   wons: [],
   firstCompletion: false,
   summary: null,
+  briefing: null,
 };
 
 describe("compareSnapshots", () => {
@@ -559,6 +560,7 @@ describe("compareSnapshots", () => {
         wons: ["a"],
         firstCompletion: true,
         summary: null,
+        briefing: null,
       });
     });
 
@@ -580,6 +582,7 @@ describe("compareSnapshots", () => {
         wons: ["a"],
         firstCompletion: false,
         summary: null,
+        briefing: null,
       });
     });
   });
@@ -620,6 +623,7 @@ describe("compareSnapshots", () => {
       wons: ["b"],
       firstCompletion: false,
       summary: null,
+      briefing: null,
     });
   });
 
@@ -767,6 +771,51 @@ describe("compareSnapshots and the Winnie state (spec #165, #723)", () => {
 
     expect(comparison.challenges[0]?.chip).toEqual({ kind: "paused" });
     expect(comparison.summary).toEqual({ kind: "givenUp" });
+  });
+});
+
+// The Shared View's Briefing card (#766, spec #763): a changed or new Briefing is highlighted, a removed one goes.
+describe("compareSnapshots and the Briefing (#766)", () => {
+  const rows = [
+    challenge("a", 0),
+  ];
+  const briefed = (briefing: string | null | undefined): Snapshot => ({
+    ...snapshot(rows),
+    briefing,
+  });
+
+  it("reports a changed Briefing", () => {
+    expect(compareSnapshots(briefed("Download it all."), briefed("Download it all first."))).toEqual({
+      ...NOTHING,
+      briefing: "changed",
+    });
+  });
+
+  it("reports a new Briefing", () => {
+    expect(compareSnapshots(briefed(null), briefed("Download it all.")).briefing).toBe("new");
+  });
+
+  it("reports a removed Briefing", () => {
+    expect(compareSnapshots(briefed("Download it all."), briefed(null)).briefing).toBe("removed");
+  });
+
+  it("reports nothing for a Briefing that stays as it was, or stays none", () => {
+    expect(compareSnapshots(briefed("Download it all."), briefed("Download it all.")).briefing).toBeNull();
+    expect(compareSnapshots(briefed(null), briefed(null)).briefing).toBeNull();
+    // A snapshot that does not carry it (the Landing's example run, the Overlay) reads as none.
+    expect(compareSnapshots(briefed(undefined), briefed(undefined)).briefing).toBeNull();
+  });
+
+  it("reports a changed Briefing beside a Challenge's change", () => {
+    const comparison = compareSnapshots(briefed("Download it all."), {
+      ...snapshot([
+        challenge("a", 0, { count: 1 }),
+      ]),
+      briefing: "Download it all first.",
+    });
+
+    expect(comparison.briefing).toBe("changed");
+    expect(comparison.challenges[0]?.chip).toEqual({ kind: "count", from: 0, to: 1 });
   });
 });
 

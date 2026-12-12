@@ -1,6 +1,6 @@
 {
-  "id": "73978e2f-7bff-4d10-98c0-4e6f810d32bb",
-  "prevId": "d2450949-c0bf-43be-ae06-50f9e7131501",
+  "id": "d2450949-c0bf-43be-ae06-50f9e7131501",
+  "prevId": "a8535e79-d978-4939-9b93-4cbae6eee730",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -115,20 +115,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "via_all": {
-          "name": "via_all",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -1227,6 +1213,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",

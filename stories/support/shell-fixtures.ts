@@ -30,6 +30,8 @@ export interface FixtureWinnie {
   severalAtOnce: boolean;
   /** Track losses, a Winnie setting (#618). */
   trackLosses: boolean;
+  /** Its Briefing (#740); left out, as null, for none. */
+  briefing?: string | null;
   /** The Game Mode and a Gauntlet's Lives (spec #698). */
   gameMode: "standard" | "gauntlet";
   lives: number;

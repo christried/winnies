@@ -78,7 +78,7 @@ defineExpose({
         role="region"
         :aria-label="t('whatsNew.releases')"
         tabindex="0"
-        class="flex max-h-[min(56dvh,560px)] w-full flex-col gap-3.5 overflow-y-auto rounded-[30px] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+        class="flex max-h-[min(56dvh,560px)] w-full flex-col gap-3.5 overflow-y-auto rounded-[30px] focus-halo-outline"
       >
         <section
           v-for="release in releases"

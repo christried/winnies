@@ -42,19 +42,22 @@ export interface SharedChangesList {
  * un-won one carries "Open" back up (R18, #439), a reordered, pinned or unpinned row travels with no ring, the rows below a deleted one close
  * up, and the rows make room for a new one. A rename changes in place. A snapshot that changes nothing plays nothing.
  *
- * A give up and a pick up again (spec #165, #723) ring the summary with the chip "Given up" or "Paused".
+ * A give up and a pick up again (spec #165, #723) ring the summary with the chip "Given up" or "Paused". A changed or a
+ * new Briefing (#766) rings its card with the chip "Briefing updated", open or folded; a removed one simply goes.
  *
  * Under reduced motion nothing moves and the ring and the chip stay until the next change: B01's reduced end state.
  * @param o the snapshot and the Shared View's element
  * @returns the rows' highlights by Challenge id; `chipOf`, a row's chip in the language the page speaks now; and `faded`,
- *   which lets a highlight go once its fade has ended; and the same for the summary: `summary`, `summaryChip` and
- *   `summaryFaded`
+ *   which lets a highlight go once its fade has ended; the same for the summary: `summary`, `summaryChip` and
+ *   `summaryFaded`; and for the Briefing's card: `briefing` (the snapshot it came with, or null) and `briefingFaded`
  */
 export function useSharedChanges(o: SharedChangesList) {
   const m = useWinniesMotion();
   const { t } = useI18n();
   const highlights: Ref<Record<string, ShownHighlight>> = ref({});
   const summary: Ref<ShownSummaryHighlight | null> = ref(null);
+  // The Briefing's card's highlight, by the snapshot it came with.
+  const briefing: Ref<number | null> = ref(null);
   let snapshots = 0;
 
   const rowEls = (): [string, HTMLElement][] => [
@@ -85,7 +88,7 @@ export function useSharedChanges(o: SharedChangesList) {
         ]
       : []);
 
-    if (comparison.challenges.length || comparison.summary) {
+    if (comparison.challenges.length || comparison.summary || comparison.briefing) {
       snapshots += 1;
       highlights.value = Object.fromEntries(rows.map(({ id, chip }) => [
         id,
@@ -93,6 +96,9 @@ export function useSharedChanges(o: SharedChangesList) {
       ]));
       summary.value = comparison.summary
         ? { chip: comparison.summary, key: snapshots }
+        : null;
+      briefing.value = comparison.briefing === "changed" || comparison.briefing === "new"
+        ? snapshots
         : null;
     }
 
@@ -116,6 +122,15 @@ export function useSharedChanges(o: SharedChangesList) {
   return {
     highlights,
     summary,
+    briefing,
+    /**
+     * Lets the Briefing's highlight go once its fade has ended, unless a newer one has taken its place.
+     * @param key the snapshot the highlight came with
+     */
+    briefingFaded(key: number) {
+      if (briefing.value === key)
+        briefing.value = null;
+    },
     /**
      * The words of the summary's chip, in the language the page speaks now.
      * @returns "Given up" or "Paused", or null while the summary has no highlight

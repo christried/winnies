@@ -89,6 +89,7 @@ describe("changeElsewhere", () => {
       wons: [],
       summary: false,
       firstCompletion: false,
+      givenUp: false,
     });
   });
 
@@ -134,6 +135,14 @@ describe("changeElsewhere", () => {
     expect(gaveUp).toMatchObject({ rows: [], summary: true });
     expect(pickedUp).toMatchObject({ rows: [], summary: true });
     expect(elsewhereSentence(translatorFor("en"), gaveUp!, given)).toBeNull();
+  });
+
+  it("names a give up elsewhere for its moment (C06), and neither a pick up nor any other change", () => {
+    const given = { ...SHOWN, givenUpAt: "2026-03-01T12:00:00.000Z" };
+
+    expect(changeElsewhere({ ...SHOWN, givenUpAt: null }, given)?.givenUp).toBe(true);
+    expect(changeElsewhere(given, { ...SHOWN, givenUpAt: null })?.givenUp).toBe(false);
+    expect(changeElsewhere(SHOWN, changed("b", { status: "won" }))?.givenUp).toBe(false);
   });
 
   it("is the first completion when the answer set first completed at", () => {

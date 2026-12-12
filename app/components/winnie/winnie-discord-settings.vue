@@ -290,7 +290,7 @@ async function remove() {
         @submit.prevent="save"
       >
         <a
-          class="absolute top-0 right-0 flex items-center gap-1 rounded-xs text-xs font-bold text-text-accent underline underline-offset-3 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+          class="absolute top-0 right-0 flex items-center gap-1 rounded-xs text-xs font-bold text-text-accent underline underline-offset-3 focus-halo-outline"
           :href="HELP_URL"
           target="_blank"
           rel="noopener"

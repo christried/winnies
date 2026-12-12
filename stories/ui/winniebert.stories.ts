@@ -32,6 +32,7 @@ const MOODS: { mood: WinniebertFace; band: boolean; crown: boolean }[] = [
   { mood: "snooze", band: false, crown: false },
   { mood: "cheer", band: false, crown: false },
   { mood: "party", band: false, crown: true },
+  { mood: "glum", band: false, crown: false },
 ];
 
 const meta = {
@@ -50,7 +51,7 @@ function expectDecorative(outer: HTMLElement) {
   expect(outer.querySelector("[role], [aria-label], title")).toBeNull();
 }
 
-// The loop on the outer wrapper: A03 breathe, or Snooze's slower one (`--dur-breathe` × 1.45).
+// The loop on the outer wrapper: A03 breathe, or Snooze's slower one (`--dur-breathe` × 1.45), or Glum's (× 1.6).
 const ownLoops = (outer: HTMLElement) => outer.getAnimations().filter(isRunningLoop);
 
 export const Moods: Story = {
@@ -82,15 +83,14 @@ export const Moods: Story = {
     await expectQuietAfter(() => frames(3));
 
     await withMotion("full", async () => {
-      // A03: every Winniebert breathes, Snooze slower.
+      // A03: every Winniebert breathes, Snooze and Glum slower.
       const breathe = resolvedMs("--dur-breathe");
+      const slower: Partial<Record<WinniebertFace, number>> = { snooze: 1.45, glum: 1.6 };
       await waitFor(() => {
         for (const [i, outer] of all.entries()) {
           const loops = ownLoops(outer);
           expect(loops).toHaveLength(1);
-          expect(loops[0]!.effect!.getComputedTiming().duration).toBeCloseTo(MOODS[i]!.mood === "snooze"
-            ? breathe * 1.45
-            : breathe);
+          expect(loops[0]!.effect!.getComputedTiming().duration).toBeCloseTo(breathe * (slower[MOODS[i]!.mood] ?? 1));
         }
       }, { timeout: 4000 });
 

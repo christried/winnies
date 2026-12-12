@@ -22,12 +22,12 @@ In the UI, prefer the live-text wordmark (spans in Mochiy, so the nav/hero lette
 | `favicon-complete.svg` | Winnie Complete (crown) |
 
 ## Mascot — `assets/mascot/`
-Winniebert as static compositions (body + lip + face + accessory), 248 × 252 viewBox, body 200 × 172 at (0,0): `winniebert-snooze`, `winniebert-run-0` (Fired up) … `winniebert-run-5` (Fuming), `winniebert-cheer`, `winniebert-party` (crown). Running moods wear the Bubblegum headband (slips at run-3). Body tints: run-3 greyer, run-4/5 redder, party buttery. In the app, build Winniebert in HTML/CSS (body div with `--radius-mochi` + gradient + lip shadow, face SVG on top, accessories as separate layers) so the beats can animate layers independently; the reference implementation is `reference/prototype/ClayFace.dc.html` (`mochi` + `mascot` props).
+Winniebert as static compositions (body + lip + face + accessory), 248 × 252 viewBox, body 200 × 172 at (0,0): `winniebert-snooze`, `winniebert-run-0` (Fired up) … `winniebert-run-5` (Fuming), `winniebert-cheer`, `winniebert-party` (crown), `winniebert-glum` (Given up, 32a). Running moods wear the Bubblegum headband (slips at run-3). Body tints: run-3 greyer, run-4/5 redder, party buttery, glum a cool lilac grey (#FFFFFF → #EFE8F5 → #CFC0DE, lip #DCC3DA). In the app, build Winniebert in HTML/CSS (body div with `--radius-mochi` + gradient + lip shadow, face SVG on top, accessories as separate layers) so the beats can animate layers independently; the reference implementation is `reference/prototype/ClayFace.dc.html` (`mochi` + `mascot` props).
 
 ## Faces — `assets/faces/`
-13 transparent face-feature layers, viewBox 0 0 100 100, Cocoa features. They sit on a coloured `face-disc` (rows, Overlay) or on Winniebert (placed at left 19 %, top 30 %, width 62 % of the body).
-`ready` (untouched) · `snooze` (idle) · `run-0-fired-up` · `run-1-locked-in` · `run-2-sweating` · `run-3-fumes` · `run-4-grumpy` · `run-5-fuming` · `won-too-easy` (< 1 h) · `won` (1–3 h) · `won-finally` (≥ 3 h) · `cheer` · `party`.
-Accent layers (zzz, sweat drops, veins, steam, sparkles) animate per A04; in the static SVGs they are part of the face. The prototype (`ClayFace.dc.html`) draws them as separate paths if you need to animate them individually.
+14 transparent face-feature layers, viewBox 0 0 100 100, Cocoa features. They sit on a coloured `face-disc` (rows, Overlay) or on Winniebert (placed at left 19 %, top 30 %, width 62 % of the body).
+`ready` (untouched) · `snooze` (idle) · `run-0-fired-up` · `run-1-locked-in` · `run-2-sweating` · `run-3-fumes` · `run-4-grumpy` · `run-5-fuming` · `won-too-easy` (< 1 h) · `won` (1–3 h) · `won-finally` (≥ 3 h) · `cheer` · `party` · `glum` (Given up, 32a; its tear is an accent with class `tear`).
+Accent layers (zzz, sweat drops, veins, steam, sparkles, Glum's tear) animate per A04; in the static SVGs they are part of the face. The prototype (`ClayFace.dc.html`) draws them as separate paths if you need to animate them individually.
 
 ## Brand marks — `assets/brand/`
 Discord and Twitch from Simple Icons (CC0 icon data; the marks are trademarks of their owners — follow their brand guidelines). `*-official.svg` = brand colour, `*-cocoa.svg` = #4A2B3A. Never redraw them.

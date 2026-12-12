@@ -167,6 +167,8 @@ rain particle = from y −40 → 55% H (sway ±80px) @.6 → H+60 (opacity .2), 
 | twinkle (sparkles) | scale(.6) rotate(0) o.4 → scale(1.15) rotate(20°) o1 → back | 1600ms · in-out | yes |
 | spin (R35) | rotate(0 → 360°) | 900ms · linear | Responsive tier |
 | skel (shimmer) | translateX(−100% → 100%) | 1400ms · in-out | Responsive tier |
+| well † (Glum's tear) | scale(1) translateY(0) → scale(1.12, 1.18) translateY(1px) @40% → back, transform-box fill-box, origin top | 3200ms · in-out | yes |
+| glum † (Winniebert, Given up) | scale(1,1) → (1+.02g, 1−.03g) translateY(1px) → 1 | --dur-breathe × 1.6 (3520ms) · in-out, in place of A03 | — |
 | drip / vein / steam / zzz (face accents) | translateY(0→5px@70%→0) / scale(1→1.3@15%→1@30%) / translateY(2px) scale(.9) ↔ (−6px, 1.08) / translate(0,0) o.3 → (4px,−6px) o1 | 1400 ease-in / 900 / 700 steps(4,end) / 2400 in-out | yes |
 
 ## Moment table (71 moments, Phase 4 IDs; still final)
@@ -239,6 +241,8 @@ rain particle = from y −40 → 55% H (sway ±80px) @.6 → H+60 (opacity .2), 
 | C03 | Winnie Complete on the Overlay: entrance | Celebratory | Complete while the Overlay is live. Not on source reload. | Card, COMPLETE banner, cannons, rain | Card jelly scale(1.06, .94). Banner drops translateY(−220px) rotate(−12°) → lands with a bounce. Two cannons from the card top corners. Rain over the whole 1920 canvas. | --dur-celebrate | --spring-bouncy · --ease-out | Calm: banner fades in, one small cannon, no rain | Banner + gold keyline | overlay.complete (banner lands) |
 | C04 | Overlay Complete: sustained | Celebratory | While the Winnie stays Complete | Banner, gold keyline glow, 4 sparkles, gloss | Banner rotate(−2° ↔ 2°). Glow opacity .5 ↔ 1. Sparkles scale/opacity loop, staggered. A05 sweep. | --dur-wave · --dur-breathe · 1600ms | --ease-in-out | Calm: glow static, no sparkles, sweep off | Static banner + gold keyline | — |
 | C05 | Shared View Complete | Celebratory | Complete snapshot received | Banner, rain, Total | Banner unfurls. Rain. Total digits wave. Gold ring on the hero. | --dur-celebrate | --spring-bouncy | No Winniebert | Banner + 100% | shared.complete |
+| C06 † | Winnie given up (Workspace) | Celebratory | The Owner's give up (the held confirm fills), or a give up from another device through the live Workspace. Plays once, when the state becomes Given up: never on reopen or reload. | Winniebert (inner wrapper), his face and tear, the visible Faces, the Given up pill, three sigh puffs | See Part 14: breath in, Glum at its top, the sigh, the puffs, the Faces droop one by one and turn Glum, a tear wells, Winniebert settles. | 1500 ms after the dialog leaves (1660 ms from the hold's end); Complete's is 2400 | --ease-out · --ease-in-out · --spring-soft | Phone: same timing, puffs ×.55. | Glum for Winniebert and every Face, the Given up pill, the tear still | giveup.sigh (the sigh starts) |
+| C07 † | Winnie given up (Shared View) | Celebratory | A snapshot shows the Winnie Given up while a Viewer watches | B01 on the summary with the chip “Given up”, then C06's recipe | B01 first; C06 starts 300 ms in, once the ring is full, at the Broadcast gain 1.25. | 1800 ms from the snapshot to rest; the ring fades out by 3000 ms | as C06 | Overlay: none (32d) | B01's end state (ring and chip until the next update), Glum, the pill | shared.update, then giveup.sigh |
 | P01 | Gauntlet reset | Celebratory | A Gauntlet Challenge is lost, so the whole Winnie is wiped | All rows, progress, Total, Winniebert | 1) All rows shake together (R33). 2) Rows melt scaleY(1 → .92) translateY(6px) + saturate(.3), bottom-up, 30ms stagger. 3) Progress drains (translateX → −100%). 4) Total digits roll back to 00:00 (T03 recipe reversed). 5) Rows spring back to Idle. Winniebert Fuming → Snooze. | ≈ --dur-celebrate in total | --ease-in, then --spring-bouncy | Overlay: card shake + Cherry "RESET" stamp (B05 recipe). Calm: stamp only. | All rows Idle at 00:00 + Cherry toast "Gauntlet reset. Back to zero." | gauntlet.wipe |
 | P02 | Confirmation failed | Responsive | A confirm step is rejected (e.g. a second confirmation fails) | Control, row, message | Toggle un-fills scale(1 → .8 → 1) + R33 shake. Row stays put. Cherry message translateY(−4px) → 0. | --dur-flick | linear · --spring-snappy | All | Cherry ring + message | confirm.fail |
 | P03 | Timeboxed run lost | Celebratory | Countdown hits zero | Row digits, row, face, TIME stamp | Last 10s: digits pulse Cherry and hop × 1.3 each second. At 0: row deflates scale(1.04, .9) → (.98, 1.02). Face → Fuming. "TIME" stamp. Mist particles. | --dur-tick per second · --dur-stamp | --ease-out | Overlay: stream-scale stamp (B05 recipe in Cherry). Calm: stamp only. | Lost state (cancel icon + "Time's up") | timebox.tick (last 10s) → timebox.lost |
@@ -308,6 +312,7 @@ No audio files exist. Settings will offer **Off (default) / Subtle / Full**; the
 | `complete.fanfare` | C02 | kazoo + glockenspiel fanfare, 2.4s | Winniebert's first jump apex |
 | `shared.update` | B01 | soft blip | highlight appears |
 | `shared.complete` | C05 | short fanfare | banner unfurls |
+| `giveup.sigh` † | C06 C07 | a warm two-note ocarina falling a third, then a soft breathy puff; kind, never a sad trombone or a buzzer, 0.9 s | the sigh starts (Winniebert's slump) |
 | `reconnect.lost / reconnect.found` | B02 B03 | falling two-note / rising two-note | banner lands |
 | `page.flip` | B04 | card riffle | first row flips (off on stream by default) |
 | `overlay.won` | B05 | stamp thud + sparkle stinger | stamp lands (55% of --dur-stamp) |
@@ -414,3 +419,33 @@ Nothing moves differently on the Profile.
 - **Reduced motion** (and Calm on the Overlay where named): no drain, no pulse, no stamp, no wave, no fill; states change at once, the note, banner and card appear and go without movement.
 - **Sound:** none.
 
+### Part 13 · The Briefing
+
+- **Open and fold:** the body's height eases open or shut with the disclosure's height ease (Part 7's Advanced settings), the chevron turns 180°, the pill's word swaps at the midpoint. Reduced motion: at once.
+- **The Winnie starts while a Viewer or the Owner watches** (and they haven't chosen): the card folds with the same ease, after the start's own moment has played, so the two don't compete.
+- **A changed or new Briefing on the Shared View:** B01 on the card, as on a row (ring, chip pop, fade over `--dur-highlight`), with `shared.update`'s sound where sound is on. Folded, it lights up as one line and stays folded. A removed Briefing leaves with the list's standard exit; the Challenges move up with the reorder motion.
+- **The dialog** opens and closes as every modal and sheet does. A refused Save shakes the field (R33), as the Note's does.
+
+### Part 14 · The give-up moment and Glum (C06, C07)
+
+The moment is Celebratory: it is on wherever Complete's is, and the same switches and Reduce motion turn it off. It is shorter and quieter than Complete: no confetti, no banner, no colour of an error. `g` is the surface's `--motion-gain` (Workspace 1, Broadcast 1.25). Times are from the hold's end on the Workspace (32b); on the Shared View add 140 ms (the moment starts 300 ms after the snapshot, 32c).
+
+| ms | Element | Keyframes | Duration · easing |
+|---|---|---|---|
+| 0 | Give up dialog, running rows | R07 out; running timers stop with R25's pause morph (as today) | --dur-fast; --dur-flick |
+| 160 | Given up pill | scale(.6) → 1 (R25's icon pop) | --dur-flick · --spring-bouncy |
+| 160 | Winniebert, inner | none → translateY(−8g px) scale(1 − .04g, 1 + .06g) (**breath in**) | 280 · --ease-out |
+| 440 | Winniebert's face | swaps to Glum, tear hidden (opacity 0) | 0 |
+| 440 | Winniebert, inner | breath → translateY(6g px) scale(1 + .08g, 1 − .1g) @45% → translateY(4g px) scale(1 + .06g, 1 − .08g) (**the sigh**) | 720 (--dur-minute) · --ease-in-out |
+| 480 | Sigh puffs | three Mist circles (18, 13, 9 px; ×.55 on a phone) from the mouth: translate(0,0) scale(.4) opacity .9 → translate(28–44g px, −22–36g px) scale(1) opacity 0, 90 ms apart | 900 each · --ease-out |
+| 560 | Each visible Face | T07's droop: none → translateY(3px) scale(1.07, .88) @45% → none; at 45% its art swaps to Glum and the Glum disc (a pre-drawn layer) fades in over --dur-base. Top to bottom, --stagger-list (40 ms) apart; Faces off screen are simply Glum | 570 · --ease-in-out |
+| 900 | Winniebert's tear | scale(0) opacity 0 → scale(1.15) opacity 1 @60% → scale(1) translateY(2px) | 540 · --ease-out |
+| 1160 | Winniebert, inner | sigh's end → none (**settle**) | 500 · --spring-soft |
+| 1660 | Winniebert, outer · tear | the `glum` loop replaces A03's breathe; the tear's `well` loop starts | ambient |
+
+- **From another device:** the live Workspace's change highlight (04c's B01 on the summary) comes first, and the moment starts 300 ms in, once the ring is full. No dialog step, so take 160 ms off the times above.
+- **Reduce motion, or the Celebratory tier off:** no animation is created; Winniebert and every Face show Glum at once, the pill is there, the tear stands still, and the `glum` loop does not run.
+- **Overlay:** no moment. The Faces swap to Glum with no motion and the Given up chip pops as 23e says. The `well` accent is off there as all accents are in Calm.
+- **Picking up again:** no moment; Snooze comes back with today's state change.
+- **Sound:** `giveup.sigh` (cue list), planned and muted by default like every cue; Complete's moment has `complete.fanfare`, so this one gets a cue too.
+- **Performance:** at most 3 puffs, well under the Overlay's 28 and the Workspace's 24 particles. Only transform and opacity move.

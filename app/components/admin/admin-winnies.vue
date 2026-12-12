@@ -51,7 +51,7 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
       role="group"
       tabindex="0"
       aria-labelledby="admin-winnies-heading"
-      class="overflow-auto rounded-[22px] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="overflow-auto rounded-[22px] focus-halo-outline"
     >
       <table class="w-full min-w-[720px] border-collapse font-body">
         <thead>
@@ -95,7 +95,7 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
               <!-- The way to the Winnie's page, where the Admin repairs it (#585). -->
               <NuxtLink
                 :to="`/admin/winnies/${winnie.id}`"
-                class="rounded-sm text-text underline decoration-2 underline-offset-4 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+                class="rounded-sm text-text underline decoration-2 underline-offset-4 focus-halo-outline"
               >
                 {{ winnie.name }}
               </NuxtLink>

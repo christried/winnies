@@ -1,15 +1,26 @@
 <script setup lang="ts">
-import type { FaceArtMood } from "~/utils/face";
+import type { AccentOrigin, FaceArtMood } from "~/utils/face";
 import { faceArtLayers, faceArtOf } from "~/utils/face";
 
 // The features of a face (05-assets.md § Faces): the handoff's layer for a Mood, filling its box. A Face draws it on
 // its disc (`UiFace`), Winniebert on his body (at left 19 %, top 30 %, 62 % wide). The accents (sweat, vein, steam, zzz,
-// sparkles) loop on the engine's A04 loops, one element each as ClayFace draws them, and stand still under reduced
-// motion, where `v-loop` starts nothing. Decorative always: whatever must speak is named by its component.
+// sparkles, Glum's tear) loop on the engine's A04 loops, one element each as ClayFace draws them, and stand still under
+// reduced motion, where `v-loop` starts nothing. Glum's tear stands still on the Overlay too (04-motion-and-sound.md
+// Part 14), and while Winniebert's give-up moment wells it in (`stillTear`). Decorative always: whatever must speak is
+// named by its component.
 const props = defineProps<{
   /** The Mood to draw: a Face's, Winniebert's, or Cheer */
   mood: FaceArtMood;
+  /** Glum's tear stands still: its `well` loop does not start */
+  stillTear?: boolean;
 }>();
+
+// Where an accent scales or turns from (`faceArtLayers`): the face's corner needs no class.
+const ORIGIN_CLASSES: Record<AccentOrigin, string> = {
+  corner: "",
+  centre: "origin-center transform-fill",
+  top: "origin-top transform-fill",
+};
 
 const vLoop = useLoopDirective();
 const layers = computed(() => faceArtLayers(faceArtOf(props.mood)));
@@ -33,9 +44,9 @@ const layers = computed(() => faceArtLayers(faceArtOf(props.mood)));
     <g
       v-for="(accent, i) in layers.accents"
       :key="`${faceArtOf(mood)}-${i}`"
-      v-loop="{ name: accent.loop, delay: accent.delay }"
+      v-loop="!(stillTear && accent.loop === 'well') && { name: accent.loop, delay: accent.delay }"
       data-face-accent
-      :class="accent.centred && 'origin-center transform-fill'"
+      :class="ORIGIN_CLASSES[accent.origin]"
       v-html="accent.markup"
     />
     <!-- eslint-enable vue/no-v-html -->

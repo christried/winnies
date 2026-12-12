@@ -168,6 +168,19 @@ describe("sharedSentence", () => {
     expect(sharedSentence(en, { ...news, from: "given-up", to: "given-up" })).toBeNull();
   });
 
+  it("says that the Briefing was updated, alone or after the snapshot's other sentence (#766)", () => {
+    expect(sharedSentence(en, { ...news, briefing: true })).toBe("The Briefing was updated.");
+    expect(sharedSentence(de, { ...news, briefing: true })).toBe("Das Briefing wurde geändert.");
+    expect(sharedSentence(en, {
+      ...news,
+      wonGames: ["Elden Ring"],
+      won: 4,
+      briefing: true,
+    })).toBe("Elden Ring won. 4 of 8. The Briefing was updated.");
+    expect(sharedSentence(en, { ...news, to: "given-up", briefing: true })).toBe("The Winnie was given up. The Briefing was updated.");
+    expect(sharedSentence(en, { ...news, briefing: false })).toBeNull();
+  });
+
   it("says the Won, the progress and Complete in the Viewer's German", () => {
     expect(sharedSentence(de, {
       ...news,

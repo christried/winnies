@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 26–28 are held by the open `Claude Design:` issues (26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696); 25 is the Gauntlet (#733, Part 10 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below). Next free series: **31**.
+Frame series 26 and 27 are held by the open `Claude Design:` issues (26 Minimal look #716, 27 Surprise me #710); 25 is the Gauntlet (#733, Part 10 below); 28 is the focus ring (#696, Part 12 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below). Next free series: **33**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -197,3 +197,42 @@ A Game Mode with Lives where the last Loss resets the Run: the picker in Create 
 | 25i | Overlay · the Gauntlet line and the Reset card · 1920 × 1080 | The line (chip, Run, Lives) in the corner (light; dark at the last Life) and close up; in the sidebar (Per Challenge; 37 of 50); the centred Reset card on light and dark cards. |
 | 25j | Winnie settings · Discord, the Reset switch · 1440 | The fifth switch “A Run is reset” (Gauntlet only), off and on; the preview of the Reset post; German. |
 | 25j-phone | Winnie settings · Discord · 390 | The switch and the preview in the sheet. |
+
+### Part 12 · Focus ring (1.7.1, #696)
+
+A keyboard focus ring that fits the clay controls: five candidates next to today's violet outline. Chris picks one on the PR; ticket #697 builds only that one. Kit: `.is-focus` on the control, `data-focus="hug|tint|halo|lift|keyline"` on the frame.
+
+| # | Frame | Notes |
+|---|---|---|
+| 28a | Focus ring · five candidates | Today, A Hug, B Tint, C Halo, D Lift, E Keyline side by side: the primary button (56 px), a secondary button and an icon button, on the page and on a card, light and dark, each with a line on what it is. |
+| 28b | Focus ring · every control | Per candidate: primary and secondary button, icon button, play toggle (Pause on the running row), Won toggle (Won on page and card, Mark Won on the running row), text field, switch, menu item; on the page, a card and a running row; light and dark. |
+| 28c-phone | What's new · the focused Got it · 390 | 20e-phone's sheet with focus on Got it, once per candidate and today; light row, dark row. |
+
+### Part 13 · The Briefing (1.7.1, #763, #765)
+
+A Winnie's Briefing: written by the Owner, shown in the Workspace's summary and as a card under the Winnie's head on the Shared View. Kit: `.brief` (`--ws`, `--phone`, `.is-folded`), `.ring-chip`.
+
+| # | Frame | Notes |
+|---|---|---|
+| 31a | Briefing · The Winnie menu · 1440 | Running without a Briefing: Add Briefing (`assignment_add`) right after Rename; with one: Edit Briefing (`assignment`), the summary's panel folded. |
+| 31a-phone | Briefing · The Winnie menu · 390 | The same two menus as a sheet. |
+| 31b | Briefing · The dialog · 1440 | Empty (Add Briefing, placeholder); filled with line breaks and two links (Edit Briefing); 1013 characters, count in danger, “Briefing is too long.” |
+| 31b-phone | Briefing · The dialog · 390, keyboard open | The same three as a sheet grown to the top, Cancel and Save riding on the keyboard (06b-phone). |
+| 31c | Briefing · The Workspace summary · 1440 | The white panel across the summary: open while Not started, folded to one line while Running; a pencil to Edit Briefing. |
+| 31c-phone | Briefing · The Workspace summary · 390 | The panel closes the summary under Start Winnie; open and folded. |
+| 31d | Briefing · The Shared View card · 1440 | Under the summary, above Challenges, on the Broadcast keyline: open (Not started), folded (Running), opened again by a Viewer, 1000 characters. |
+| 31d-phone | Briefing · The Shared View card · 390 | The same four. |
+| 31e | Briefing · The change highlight · 1440 | Gold ring and the chip “Briefing updated”, on the open card and on the folded line. |
+| 31e-phone | Briefing · The change highlight · 390 | The same two. |
+| 31f-phone | Briefing · Duplicate and Play this myself! · 390 | “Comes with you” ends with Briefing, “The Briefing comes along.” |
+
+### Part 14 · The give-up moment and Glum (1.7.1, #763, #767, #721)
+
+Giving up gets its own beat, as Complete gets its celebration, and a Given up Winnie shows a new Mood, **Glum**, instead of Snooze. Kit: `.face--glum`, and the board-only storyboard pieces `.sb`, `.puff`, `.tl`. Proposed tokens `--color-glum` / `--color-glum-lip` in a `<style id="glum-tokens">` block on each page.
+
+| # | Frame | Notes |
+|---|---|---|
+| 32a | Give up · Glum, the new Mood · light / dark | The Face (120, 50, 44, 28 px) and Winniebert (170 and 80 px) beside Snooze; what makes it Glum; a Paused row beside a Given up one. |
+| 32b | Give up · The moment on the Workspace · 1440 and 390, light / dark | Five key poses from the hold's end to rest (hold ends, breath in, the sigh, the tear, at rest) at both widths, the timeline, then 23c's Given up Workspace at rest with Glum. |
+| 32c | Give up · The moment on the Shared View · 390 and 1440, light / dark | The same five poses under the summary's highlight with the chip “Given up”, the timeline, then 23d at rest with Glum; picked up again shows Snooze. |
+| 32d | Give up · Glum on the Overlay · 1920 × 1080, light / dark | 23e's Given up card with Glum Faces, at rest; no moment. |

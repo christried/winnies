@@ -19,10 +19,10 @@ const clock = useSurfaceClock();
 const { t } = useI18n();
 const modal = useTemplateRef("modal");
 
-// Read once on open: the Winnie the dialog copies, its name and the counts of "Comes with you".
+// Read once on open: the Winnie the dialog copies, its name, and its Briefing and the counts of "Comes with you".
 const winnieId = ref("");
 const winnieName = ref("");
-const source = ref<CopySourceFacts>({ challenges: [] });
+const source = ref<CopySourceFacts>({ briefing: null, challenges: [] });
 let made: WinnieRead | null = null;
 
 const dialog = duplicateDialog({
@@ -55,6 +55,7 @@ defineExpose({
     winnieId.value = winnie.id;
     winnieName.value = winnie.name;
     source.value = {
+      briefing: winnie.briefing,
       challenges: challenges.value.map(c => ({ pinned: c.pinned, target: c.target, note: c.note })),
     };
     made = null;

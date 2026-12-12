@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { translatorFor } from "../../tests/support/translator";
 import { changelogReleases, currentSection, listScrollFor, railAnchors, railEntries, releaseDate, releaseDateLabel } from "./changelog";
 
 describe("changelogReleases", () => {
@@ -118,16 +117,8 @@ describe("railEntries", () => {
     { version: "1.0.0", date: "2026-12-24", name: "Winniebert" },
   ]);
 
-  it("lists What's next? first, then each release on three lines, version, name and date, each linking to its anchor", () => {
-    expect(railEntries(releases, true, translatorFor("en"), "en")).toEqual([
-      {
-        anchor: "whats-next",
-        label: "What’s next?",
-        sub: "Coming up",
-        date: null,
-        icon: "explore",
-        kind: "next",
-      },
+  it("lists each release on three lines, version, name and date, each linking to its anchor", () => {
+    expect(railEntries(releases, "en")).toEqual([
       {
         anchor: "1.0.0",
         label: "1.0.0",
@@ -147,16 +138,8 @@ describe("railEntries", () => {
     ]);
   });
 
-  it("speaks German in German: the labels and the dates' form, the release's name as it is", () => {
-    expect(railEntries(releases, true, translatorFor("de"), "de")).toEqual([
-      {
-        anchor: "whats-next",
-        label: "Was kommt als Nächstes?",
-        sub: "Demnächst",
-        date: null,
-        icon: "explore",
-        kind: "next",
-      },
+  it("speaks German in German: the dates' form, the release's name as it is", () => {
+    expect(railEntries(releases, "de")).toEqual([
       {
         anchor: "1.0.0",
         label: "1.0.0",
@@ -179,13 +162,9 @@ describe("railEntries", () => {
   it("leaves a release without a name with no name line, its date still the third", () => {
     const [entry] = railEntries(changelogReleases([
       { version: "0.4.0", date: "2026-06-14" },
-    ]), false, translatorFor("en"), "en");
+    ]), "en");
 
     expect(entry).toMatchObject({ label: "0.4.0", sub: null, date: "14/06/26" });
-  });
-
-  it("has no What's next? entry when the page has no such card", () => {
-    expect(railEntries(releases, false, translatorFor("en"), "en").map(entry => entry.anchor)).toEqual(["1.0.0", "0.9.0"]);
   });
 });
 
@@ -195,9 +174,8 @@ describe("railAnchors", () => {
     { version: "1.0.0", date: "2026-12-24" },
   ]);
 
-  it("lists What's next? first when the page has it, then the releases", () => {
-    expect(railAnchors(releases, true)).toEqual(["whats-next", "1.0.0", "0.9.0"]);
-    expect(railAnchors(releases, false)).toEqual(["1.0.0", "0.9.0"]);
+  it("lists the releases, newest first, and nothing else", () => {
+    expect(railAnchors(releases)).toEqual(["1.0.0", "0.9.0"]);
   });
 });
 

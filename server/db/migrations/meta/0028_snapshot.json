@@ -1,6 +1,6 @@
 {
-  "id": "313033a6-8a89-4e5c-baee-b8f60d5774d0",
-  "prevId": "d92978f2-7639-442f-aca1-74ea6187085e",
+  "id": "d92978f2-7639-442f-aca1-74ea6187085e",
+  "prevId": "73978e2f-7bff-4d10-98c0-4e6f810d32bb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -730,20 +730,6 @@
           "notNull": true,
           "default": 0
         },
-        "run_losses": {
-          "name": "run_losses",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "run_start_seconds": {
-          "name": "run_start_seconds",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
         "accumulated_seconds": {
           "name": "accumulated_seconds",
           "type": "integer",
@@ -1456,52 +1442,9 @@
           "notNull": true,
           "default": false
         },
-        "game_mode": {
-          "name": "game_mode",
-          "type": "game_mode",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'standard'"
-        },
-        "lives": {
-          "name": "lives",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "lives_per_challenge": {
-          "name": "lives_per_challenge",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "run_number": {
-          "name": "run_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "run_start_seconds": {
-          "name": "run_start_seconds",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "run_played": {
-          "name": "run_played",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "celebrated_run": {
-          "name": "celebrated_run",
-          "type": "integer",
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -1649,14 +1592,6 @@
         "winnie",
         "challenge",
         "avatar"
-      ]
-    },
-    "public.game_mode": {
-      "name": "game_mode",
-      "schema": "public",
-      "values": [
-        "standard",
-        "gauntlet"
       ]
     }
   },

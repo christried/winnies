@@ -1,6 +1,6 @@
 {
-  "id": "be0e180d-3072-4b86-81ee-7cd08217a806",
-  "prevId": "14a8b710-9497-4c41-bdc8-7114686a94fa",
+  "id": "14a8b710-9497-4c41-bdc8-7114686a94fa",
+  "prevId": "bf5a7657-2f76-4f78-8239-92e07c1531bc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1679,6 +1679,12 @@
           "notNull": true,
           "default": false
         },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "game_mode": {
           "name": "game_mode",
           "type": "game_mode",
@@ -1696,13 +1702,6 @@
         },
         "lives_per_challenge": {
           "name": "lives_per_challenge",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "in_order": {
-          "name": "in_order",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

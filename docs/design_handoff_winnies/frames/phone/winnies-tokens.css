@@ -99,7 +99,7 @@
 
   /* border */
   --border-hairline: 1px; --border-thin: 2px; --border-ring: 3px; --border-state: 4px; --border-keyline: 5px;
-  --focus-width: 3px; --focus-offset: 3px;
+  --focus-width: 3px; --focus-offset: 3px;   /* Halo: the ring's width, and the gap the halo fills */
 
   /* lips (solid clay thickness) */
   --lip-xs: 3px; --lip-sm: 4px; --lip-md: 5px; --lip-lg: 8px; --lip-xl: 12px;
@@ -173,6 +173,7 @@
   --color-complete: var(--p-butter-300);  --color-complete-lip: var(--p-butter-500);
   --color-ready: var(--p-sky-300);        --color-ready-lip: var(--p-sky-500);
   --color-snooze: var(--p-butter-300);    --color-snooze-lip: var(--p-butter-500);
+  --color-glum: var(--p-mist-300);        --color-glum-lip: var(--p-mist-600);   /* Glum, a Given up Winnie (32a) */
   --color-highlight-gold: var(--p-butter-gold);
   --color-tear: var(--p-sky-tear);
   --color-vein: var(--p-cherry-500);
@@ -220,6 +221,8 @@
   --color-border: var(--p-pink-300);
   --color-focus: var(--p-lilac-700);
   --color-player-ring: var(--p-white);         /* a Player chip's 2px edge (#481) */
+  /* Halo (#697): the keyboard focus ring and the fixed halo that fills its gap. --color-focus stays for the other rings. */
+  --focus-ring: var(--p-cocoa-900); --focus-halo: var(--p-white);
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-100);
   --color-danger-text: var(--p-cherry-700);
@@ -280,6 +283,7 @@
   --color-border: var(--p-night-600);
   --color-focus: var(--p-lilac-300);
   --color-player-ring: var(--p-night-muted);   /* 5.3–8.0:1 on night surfaces */
+  --focus-ring: var(--p-night-ink); --focus-halo: var(--p-night-1000);
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-night);
   --color-danger-text: var(--p-cherry-night-text);

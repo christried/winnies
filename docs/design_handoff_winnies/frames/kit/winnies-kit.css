@@ -642,3 +642,116 @@ mark { font: inherit; }
 .dc-fields { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 24px; justify-content: start; font-size: 14px; }
 .dc-fields > div > i { display: block; font-style: normal; font-weight: 700; color: #F2F3F5; font-size: 13px; }
 .dc-foot { font-size: 12px; color: #949BA4; }
+
+/* ---------- Focus ring candidates (28a–28c, #696) ----------
+   Put .is-focus on the focused control and data-focus="today|hug|tint|halo|lift|keyline" on any ancestor (tile, frame).
+   The ring is a ::before that follows the control's whole shape, lip included (--fl = how far the lip hangs below
+   the box), so the gap is the same all round. Ring colours are proposed tokens in a <style id="focus-tokens"> block
+   on each 28 page until the build moves the chosen one into winnies-tokens.css (02-tokens.md). */
+.btn { --fl: 4px; } .btn--lg, .btn--xl { --fl: 5px; } .ibtn { --fl: 3px; } .ibtn--ghost { --fl: 0px; }
+.mi { --fr-r: 20px; }
+.is-focus { position: relative; overflow: visible; }
+[data-focus] .is-focus::before { --o: calc(var(--fr-g, 3px) + var(--fr-w, 3px)); content: ""; position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; inset: calc(-1 * var(--o)) calc(-1 * var(--o)) calc(-1 * (var(--o) + var(--fl, 0px))); border: var(--fr-w, 3px) solid var(--fr-c); border-radius: calc(var(--fr-r, 999px) + var(--o)); }
+/* Today: the 3 px violet outline 3 px outside the box; the lip eats the bottom gap */
+[data-focus="today"] .is-focus { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+[data-focus="today"] .is-focus::before { content: none; }
+/* A · Hug: Cocoa ring, 3 px clear gap, lip included */
+[data-focus="hug"] .is-focus { --fr-w: 3px; --fr-g: 3px; --fr-c: var(--focus-ring); }
+/* B · Tint: as Hug, in the control's own deep tint */
+[data-focus="tint"] .is-focus { --fr-w: 3px; --fr-g: 3px; --fr-c: var(--focus-tint-control); }
+[data-focus="tint"] :is(.btn--accent, .ibtn--accent).is-focus { --fr-c: var(--focus-tint-accent); }
+[data-focus="tint"] .ibtn--won.is-focus { --fr-c: var(--focus-tint-won); }
+/* C · Halo: as Hug, the gap filled with a fixed halo colour, so the ring never depends on what is behind it */
+[data-focus="halo"] .is-focus { --fr-w: 3px; --fr-g: 3px; --fr-c: var(--focus-ring); }
+[data-focus="halo"] .is-focus::before { box-shadow: inset 0 0 0 var(--fr-g) var(--focus-halo); }
+/* D · Lift: the control rises as on hover (its lip grows by the same), a ring inside its edge */
+[data-focus="lift"] .is-focus { --fr-w: 3px; --fr-c: var(--focus-inner); }
+[data-focus="lift"] :is(.btn--accent, .ibtn--accent, .ibtn--won, .switch[aria-checked="true"]).is-focus { --fr-c: var(--focus-inner-on-accent); }
+[data-focus="lift"] .is-focus::before { inset: 3px; border-radius: calc(var(--fr-r, 999px) - 3px); }
+[data-focus="lift"] :is(.btn, .ibtn):not(.ibtn--ghost).is-focus { transform: translateY(var(--lift-hover)); filter: drop-shadow(0 calc(-1 * var(--lift-hover)) 0 var(--fr-lip, var(--color-control-lip))); }
+[data-focus="lift"] :is(.btn--accent, .ibtn--accent) { --fr-lip: var(--color-accent-lip); }
+[data-focus="lift"] .ibtn--won { --fr-lip: var(--color-won-surface-lip); }
+/* E · Keyline: Cocoa ring right on the clay, no gap, lip included (the Broadcast keyline's cousin) */
+[data-focus="keyline"] .is-focus { --fr-w: 3px; --fr-g: 0px; --fr-c: var(--focus-ring); }
+/* Specimen helpers for the 28 pages */
+.fband { display: flex; align-items: center; gap: 26px; flex-wrap: nowrap; box-sizing: border-box; padding: 22px 26px 26px; }
+.fband--card { margin: 0 16px; border-radius: 38px; background: var(--color-surface); box-shadow: var(--shadow-raised); }
+.fband--run { margin: 0 16px; border-radius: 38px; background: var(--color-running-surface); box-shadow: 0 0 0 4px var(--color-running-ring), 0 8px 0 0 var(--color-running-lip); }
+.fband-tag { flex: none; width: 92px; font: 800 13px/1.3 var(--font-body); color: var(--color-text-muted); }
+.fmenu { flex: none; width: 210px; padding: 6px; border-radius: 26px; background: var(--color-surface-raised); box-shadow: var(--shadow-popover); }
+.ftile { display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; padding: 8px 0 26px; border-radius: 24px; background: var(--backdrop-dots); color: var(--color-text); font-family: var(--font-body); box-shadow: 0 0 0 1px rgba(74,43,58,.18); }
+
+/* ---------- Briefing (31a–31f, #763) ----------
+   A Winnie's Briefing. Shared View: a card under the Winnie's head, on the Broadcast keyline (.brief).
+   Workspace: a white panel across the summary (.brief.brief--ws). Open while Not started; .is-folded (one line) once started.
+   The head is one button with aria-expanded. Sky badge and `assignment`, never the Note's Butter and `sticky_note_2`. */
+.brief { position: relative; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 16px 16px 22px 20px; border-radius: 30px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-raised-shared); }
+.brief.is-folded { padding-bottom: 16px; }
+.brief--phone { padding: 12px 12px 18px 14px; }
+.brief--phone.is-folded { padding-bottom: 12px; }
+.brief--ws { grid-column: 1 / -1; padding: 12px 12px 18px 16px; background: var(--color-surface-raised); box-shadow: 0 4px 0 -1px var(--color-border); }
+.brief--ws.is-folded { padding-bottom: 12px; }
+.brief-top { display: flex; align-items: center; gap: 4px; }
+.brief-top > .brief-head { flex: 1 1 0; }
+.brief-head { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; text-align: left; }
+.brief-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--color-ready); color: var(--color-on-accent); box-shadow: 0 4px 0 -1px var(--color-ready-lip); }
+.brief-badge--lg { width: 52px; height: 52px; }
+.brief-title { flex: 1 1 0; min-width: 0; font: 400 22px/1.25 var(--font-display); }
+.brief--phone .brief-title { font-size: 20px; }
+/* The toggle's look; the whole head is the button. "Fold" open, "Read" folded. */
+.brief-tog { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 40px; padding: 0 10px 0 16px; border-radius: 999px; background: var(--color-control); box-shadow: 0 4px 0 -1px var(--color-control-lip); font: 400 15px/1 var(--font-display); white-space: nowrap; }
+.brief-body { margin: 0; padding: 0 8px 0 56px; max-width: 72ch; font: 600 16px/1.6 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.brief--phone .brief-body { padding: 0 4px; font-size: 15.5px; }
+.brief-body a { color: var(--color-link); font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.brief-ext { font-size: 16px; vertical-align: -3px; margin-left: 2px; }
+/* The change highlight's chip on a card (B01); the card carries .ring-gold */
+.ring-chip { position: absolute; top: -17px; right: 22px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--color-highlight-gold); color: var(--color-on-accent); font: 800 14px/1 var(--font-body); white-space: nowrap; box-shadow: var(--shadow-sticker); }
+/* The dialog (desktop) and the sheet (phone, keyboard open) */
+.brief-dialog { position: absolute; top: 96px; left: 50%; width: 640px; margin-left: -320px; }
+.brief-form { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.brief-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px; }
+.brief-count { font: 800 13px/1 var(--font-body); color: var(--color-text-muted); }
+.brief-count--over { color: var(--color-danger-text); }
+.brief-field { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-height: 220px; max-height: 340px; padding: 14px 18px; border-radius: 22px; font: 600 16px/1.55 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.brief-field > .brief-val { display: block; }
+.brief-field--placeholder { justify-content: flex-start; color: var(--color-text-muted); }
+.brief-field--phone { min-height: 0; height: 236px; max-height: none; font-size: 15.5px; }
+.brief-help { display: flex; align-items: flex-start; gap: 6px; padding: 0 6px; }
+.caret { display: inline-block; width: 2px; height: 1.25em; margin: 0 1px; vertical-align: -4px; background: var(--color-text); }
+.brief-sheet { top: 52px; bottom: 291px; padding-bottom: 0; gap: 12px; }
+.brief-sheet-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.brief-sheet-foot { display: flex; gap: 12px; margin: 0 -16px; padding: 10px 16px 12px; background: var(--color-surface); box-shadow: 0 -10px 24px -14px var(--color-drop-strong); }
+
+/* ---------- Glum and the give-up moment (32a–32d, #767) ----------
+   Glum is a Given up Winnie's Mood: a Mist disc (proposed tokens --color-glum / --color-glum-lip, in a
+   <style id="glum-tokens"> block on each 32 page until the build moves them into winnies-tokens.css).
+   The .sb pieces draw a storyboard of key poses on a design board; they are not app pieces. */
+.face--glum { --face-bg: var(--color-glum, #DCCFD6); --face-lip: var(--color-glum-lip, #8C7A84); }
+.sb { display: flex; gap: 18px; align-items: flex-start; }
+.sb-pose { display: flex; flex-direction: column; gap: 10px; width: 236px; flex: none; }
+.sb-pose--phone { width: 200px; }
+.sb-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font: 400 16px/1.2 var(--font-display); color: var(--color-text); }
+.sb-t small { font: 800 12px/1.2 var(--font-body); color: var(--color-text-muted); }
+.sb-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; box-sizing: border-box; padding: 16px 14px 18px; border-radius: 32px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-raised); font-family: var(--font-body); }
+.sb-stage--shared { margin-top: 12px; box-shadow: var(--shadow-raised-shared); }
+.sb-name { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; font: 400 15px/1.2 var(--font-display); }
+.sb-wb { position: relative; width: 150px; height: 152px; transform-origin: 50% 100%; }
+.sb-wb--80 { width: 80px; height: 81px; }
+.sb-wb > img, .sb-wb > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sb-faces { display: flex; gap: 10px; padding-top: 4px; }
+.sb-faces .face { transform-origin: 50% 100%; }
+.sb-cap { margin: 0; font: 600 13.5px/1.45 var(--font-body); color: var(--color-text); }
+.sb-cap b { font-weight: 800; }
+.puff { position: absolute; border-radius: 50%; background: var(--color-glum, #DCCFD6); box-shadow: inset 0 2px 3px rgba(255,255,255,.55), 0 0 0 2px color-mix(in srgb, var(--color-glum-lip, #8C7A84) 60%, transparent); pointer-events: none; }
+.sb-hl { position: absolute; inset: -7px; border-radius: 38px; box-shadow: 0 0 0 4px var(--color-highlight-gold); pointer-events: none; }
+.sb-arrow { position: absolute; font: 800 11px/1 var(--font-body); color: var(--color-text-muted); white-space: nowrap; }
+/* The timeline under a storyboard: one lane per element, bars placed by inline left/width in % of the moment */
+.tl { flex: none; display: grid; grid-template-columns: 140px 1fr; row-gap: 8px; column-gap: 14px; width: 1260px; font-family: var(--font-body); color: var(--color-text); }
+.tl-l { font: 800 13px/22px var(--font-body); color: var(--color-text-muted); text-align: right; }
+.tl-lane { position: relative; height: 22px; border-radius: 999px; background: var(--color-surface-sunken); }
+.tl-bar { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; padding: 0 8px; border-radius: 999px; background: var(--color-glum, #DCCFD6); color: #4A2B3A; font: 800 11px/1 var(--font-body); white-space: nowrap; overflow: hidden; box-sizing: border-box; }
+.tl-bar--accent { background: var(--color-accent); color: var(--color-on-accent); }
+.tl-bar--gold { background: var(--color-highlight-gold); color: var(--color-on-accent); }
+.tl-bar--quiet { background: var(--color-control); color: var(--color-text); box-shadow: inset 0 0 0 2px var(--color-border); }
+.tl-axis { position: relative; height: 18px; font: 800 11px/18px var(--font-body); color: var(--color-text-muted); }
+.tl-axis span { position: absolute; transform: translateX(-50%); }

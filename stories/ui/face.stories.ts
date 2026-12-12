@@ -92,6 +92,12 @@ const MOODS: { mood: FaceMood; art: string; disc: string; accents: number }[] = 
     disc: "--color-complete",
     accents: 1,
   },
+  {
+    mood: "glum",
+    art: "glum",
+    disc: "--color-glum",
+    accents: 1,
+  },
 ];
 
 const meta = {
@@ -171,6 +177,7 @@ const STEPS: { label: string; mood: FaceMood }[] = [
   { label: "Snooze", mood: "snooze" },
   { label: "Won", mood: "won" },
   { label: "Party", mood: "party" },
+  { label: "Glum", mood: "glum" },
 ];
 
 export const MoodChange: Story = {
@@ -209,7 +216,7 @@ export const MoodChange: Story = {
         await press(label, mood);
     }));
 
-    await step("full: a stage change plays T08, a Won or Party plays nothing here, any other change the jelly", () => withMotion("full", async () => {
+    await step("full: a stage change plays T08, a Won, Party or Glum plays nothing here, any other change the jelly", () => withMotion("full", async () => {
       await settled();
       // The first render started nothing.
       expect(own()).toHaveLength(0);
@@ -241,15 +248,22 @@ export const MoodChange: Story = {
       expect((a.effect as KeyframeEffect).getKeyframes()).toHaveLength(5);
       await settled();
 
-      // Won and Party: C01 and C02 are the row's and the Workspace's, so the Face itself plays nothing.
+      // Won, Party and Glum: C01, C02 and the give-up moment (C06) are the row's and the surface's, so the Face itself
+      // plays nothing.
       for (const [label, mood] of [
         ["Won", "won"],
         ["Party", "party"],
+        ["Glum", "glum"],
       ] as const) {
         await press(label, mood);
         await frames(3);
         expect(own()).toHaveLength(0);
       }
+
+      // Out of Glum into Snooze, as a pick up again: the jelly.
+      await press("Snooze", "snooze");
+      a = await played();
+      await a.finished;
 
       // Back to Ready, as a reset: the jelly.
       await press("Ready", "ready");

@@ -3,11 +3,12 @@ import type { FixtureRunWinnie } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, provide } from "vue";
 import { cheerClockKey } from "../../app/utils/winniebert";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { createFakeClock } from "../support/fake-clock";
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { EMPTY_WINNIE, GIVEN_UP_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { expectPhoneWidth, PHONE } from "../support/phone";
+import { BRIEFING, EMPTY_WINNIE, GIVEN_UP_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { renameFails, summaryHarness } from "../support/summary-harness";
 import { expectTooltip } from "../support/tooltip";
 import { pageWithoutCaret } from "../support/ui-kit";
@@ -35,6 +36,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 interface Spied { onToggle: ReturnType<typeof fn> }
+
+/** Every press that asks for the Briefing dialog (#766). */
+const briefingSpy = fn();
 
 /** The sample Winnie before anything ran: its Total Timer and every Challenge Timer at zero. */
 const NOT_STARTED: FixtureRunWinnie = {
@@ -316,6 +320,7 @@ export const Boop: Story = {
 
 // The Winnie menu by Winnie state (spec #165, frame 23a): Give up after the divider for a Running or Paused Winnie, Pick
 // up again in its place for a Given up one, and neither for a Not started or Complete one, left out rather than off.
+// Add Briefing follows Rename in every state (#766, frame 31a): none of these Winnies has a Briefing.
 export const MenuByState: Story = {
   name: "Winnie menu by state",
   render: () => summaryPage(
@@ -337,6 +342,7 @@ export const MenuByState: Story = {
      */
     const items = (...state: ("giveUp" | "pickUp")[]) => ([
       "rename",
+      "addBriefing",
       "duplicate",
       "settings",
       ...state,
@@ -361,6 +367,121 @@ export const MenuByState: Story = {
 
     await parkPointer();
     holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// The Workspace's Briefing (#766, spec #763; frames 31a and 31c): a panel across the summary under the Total Timer and its
+// buttons, open while the Winnie is Not started and folded to one line once it has started, opened and folded by the
+// Owner. Its pencil opens Edit Briefing, as the Winnie menu's entry does, which is Add Briefing on a Winnie without one.
+
+/**
+ * The Briefing's panel of a summary.
+ * @param summary the summary
+ * @returns the panel, a region named "Briefing"
+ */
+function briefingOf(summary: HTMLElement) {
+  return within(summary).getByRole("region", {
+    name: t("briefing.title"),
+  });
+}
+
+/**
+ * The panel's head, the one button that opens and folds it.
+ * @param summary the summary
+ * @returns the head
+ */
+function briefingHead(summary: HTMLElement) {
+  return within(briefingOf(summary)).getByRole("button", {
+    name: t("briefing.title"),
+  });
+}
+
+export const Briefing: Story = {
+  render: () => summaryPage(
+    "Winnie summary Briefing",
+    // One Briefing on the page, as on the Workspace: the open one of a Not started Winnie is the phone story's.
+    summaryHarness({ ...SAMPLE_WINNIE, briefing: BRIEFING }, { onBriefing: briefingSpy }),
+    summaryHarness(SAMPLE_WINNIE, { onBriefing: briefingSpy }),
+  ),
+  async play({ canvasElement }) {
+    briefingSpy.mockClear();
+    const [running, none] = summaries(canvasElement);
+
+    // Folded once started, across the summary's width under its buttons.
+    expect(briefingHead(running!)).toHaveAttribute("aria-expanded", "false");
+    const panel = briefingOf(running!);
+    expect(panel.offsetWidth).toBeGreaterThan(running!.clientWidth - 80);
+    const toggle = within(running!).getByRole("button", {
+      name: t("workspace.summary.pause"),
+    });
+    expect(panel.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
+
+    // The Owner opens it, and folds it again.
+    await userEvent.click(briefingHead(running!));
+    expect(briefingHead(running!)).toHaveAttribute("aria-expanded", "true");
+    expect(within(briefingOf(running!)).getAllByRole("link")).toHaveLength(2);
+    await userEvent.click(briefingHead(running!));
+    expect(briefingHead(running!)).toHaveAttribute("aria-expanded", "false");
+
+    // The pencil opens Edit Briefing.
+    await userEvent.click(within(panel).getByRole("button", {
+      name: t("briefing.edit"),
+    }));
+    expect(briefingSpy).toHaveBeenCalledTimes(1);
+
+    // No Briefing: no panel; the menu offers Add Briefing right after Rename, and Edit Briefing on a Winnie with one.
+    expect(within(none!).queryByRole("region", {
+      name: t("briefing.title"),
+    })).toBeNull();
+    let menu = await openMenu(within(none!).getByRole("button", {
+      name: t("workspace.winnieMenu.trigger"),
+    }));
+    const items = within(menu).getAllByRole("menuitem").map(item => item.textContent.trim());
+    expect(items.slice(0, 2)).toEqual([
+      t("workspace.winnieMenu.rename"),
+      t("workspace.winnieMenu.addBriefing"),
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("workspace.winnieMenu.addBriefing"),
+    }));
+    expect(briefingSpy).toHaveBeenCalledTimes(2);
+    menu = await openMenu(within(running!).getByRole("button", {
+      name: t("workspace.winnieMenu.trigger"),
+    }));
+    expect(within(menu).getByRole("menuitem", {
+      name: t("workspace.winnieMenu.editBriefing"),
+    })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(document.querySelector("[role=menu]")).toBeNull());
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const BriefingPhone: Story = {
+  name: "Briefing, phone",
+  parameters: PHONE,
+  render: () => summaryPage(
+    "Winnie summary Briefing",
+    summaryHarness({ ...NOT_STARTED, briefing: BRIEFING }, { onBriefing: briefingSpy }),
+  ),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    const [summary] = summaries(canvasElement);
+    // Open while Not started, under Start Winnie, across the card.
+    expect(briefingHead(summary!)).toHaveAttribute("aria-expanded", "true");
+    const panel = briefingOf(summary!);
+    const start = within(summary!).getByRole("button", {
+      name: t("workspace.summary.start"),
+    });
+    expect(panel.getBoundingClientRect().top).toBeGreaterThan(start.getBoundingClientRect().bottom);
+    expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    await userEvent.click(briefingHead(summary!));
+    expect(briefingHead(summary!)).toHaveAttribute("aria-expanded", "false");
+    expectPhoneWidth();
+    await parkPointer();
     await finish(canvasElement);
   },
 };

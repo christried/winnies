@@ -1,6 +1,6 @@
 {
-  "id": "d2450949-c0bf-43be-ae06-50f9e7131501",
-  "prevId": "a8535e79-d978-4939-9b93-4cbae6eee730",
+  "id": "a8535e79-d978-4939-9b93-4cbae6eee730",
+  "prevId": "0af4b192-189f-49fa-9437-c68e2e6b5f63",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -682,13 +682,6 @@
           "notNull": true,
           "default": false
         },
-        "all_players": {
-          "name": "all_players",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -1200,19 +1193,18 @@
           "notNull": true,
           "default": false
         },
-        "several_at_once": {
-          "name": "several_at_once",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "track_losses": {
           "name": "track_losses",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",

@@ -118,6 +118,8 @@ export interface SharedNews {
   won: number;
   /** How many Challenges the Winnie has now */
   total: number;
+  /** The Briefing changed, came or went (#766) */
+  briefing?: boolean;
 }
 
 /**
@@ -130,9 +132,28 @@ export interface SharedNews {
  * @param news the Wons and the Winnie state the snapshot brings
  * @returns "{game} won. {won} of {total}.", with every Won of the snapshot; "{game} won. Complete. Every Challenge
  * Won!" when it completes the Winnie, the Complete sentence alone when it becomes Complete with no Won; "The Winnie was
- * given up." and "The Winnie was picked up again and is paused." (spec #165, #723), one sentence each; else null
+ * given up." and "The Winnie was picked up again and is paused." (spec #165, #723), one sentence each; each of them,
+ * or alone, followed by "The Briefing was updated." when the Briefing changed, came or went (#766); else null
  */
 export function sharedSentence(t: Translate, news: SharedNews): string | null {
+  const sentences = [
+    stateSentence(t, news),
+    news.briefing
+      ? t("shared.live.briefing")
+      : null,
+  ].filter(sentence => sentence !== null);
+  return sentences.length
+    ? sentences.join(" ")
+    : null;
+}
+
+/**
+ * What `sharedSentence` says about the Winnie state and the Wons.
+ * @param t the Viewer's translate function
+ * @param news the Wons and the Winnie state the snapshot brings
+ * @returns the sentence, or null
+ */
+function stateSentence(t: Translate, news: SharedNews): string | null {
   if (news.to === "given-up" && news.from !== "given-up")
     return t("shared.live.givenUp");
   if (news.from === "given-up" && news.to !== "given-up")
