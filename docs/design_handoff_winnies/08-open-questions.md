@@ -26,7 +26,6 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **Q10 · Favicon “won”.** The brief says the favicon reflects idle / running / won; interpreted as idle / running / paused / **Complete** (a crown). A per-Challenge Won flash in the favicon was not designed.
 - **Q11 · Field lengths.** Designed for ~80 characters in Game and Win Condition (wrap/ellipsis rules in 01 · 12 and 18i). Current limits 30 / 40; Winnie name 30. Notes (6a) 200.
 - **Q12 · Sound.** Planned, muted by default: Off / Subtle / Full in settings, separate Overlay switch. Cue list in 04. No audio files exist; the moods are briefs for a sound designer.
-- **Q13 · 6b rules are proposals.** Gauntlet attempts 1–20 per Winnie; Timeboxed 30 min–48 h; Cursed step sizes; Archive 30 days; Shared View reset banner stays 20 s then folds into the summary; Overlay reset card 8 s centre-screen. All need product sign-off. Game Mode is chosen once at creation (picker in Create Winnie).
 - **Q14 · Placeholder facts.** `winnies.app` URLs, GitHub repo `winnies-app/winnies`, issue numbers, version numbers (v0.9.2 · beta), release dates and the changelog content are invented.
 
 ## Implementation assumptions
@@ -34,7 +33,6 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **I2 · Fonts** are self-hosted Latin/Latin-Ext subsets; no Japanese.
 - **I3 · Wordmark SVG** is outlined from Mochiy Pop One glyphs without kerning (the live-text version is also unkerned because each letter is its own span). Identical shapes.
 - **I4 · Winniebert SVGs** are static references; the animated mascot should be built from layers (see 05).
-- **I5 · Prototype code** (`reference/prototype/*.dc.html`) is a design reference built on a small in-house runtime (`support.js`). Don’t port it; port the tokens, components and the motion engine.
 - **I6 · Reduced motion** also stops the favicon’s ticking arc (static dot) but not the tab title, which is content.
 - **I7 · Tab title** updates once per second (“▶ 1:02:03 · Kitty vs. the world”), including in background tabs where the browser allows.
 - **I8 · Contrast** was computed from the token hex values; the visual material effects (inner highlights, grain at 5 % alpha) don’t sit under text in a way that lowers these ratios.

@@ -1,9 +1,6 @@
 # 02 · Tokens
 
-Files:
-- `tokens/winnies-tokens.css` — **the single source of truth** (v1.2). Plain CSS custom properties, framework-agnostic.
-- `tokens/tailwind-theme.css` — Tailwind v4 entry that registers utility names against those properties.
-- `assets/fonts/fonts.css` — self-hosted `@font-face` rules.
+The single source of truth is the app's own file, **`app/assets/css/winnies-tokens.css`**. Its Tailwind registrations are in `app/assets/css/main.css`. Design pages load a byte-for-byte copy, `frames/phone/winnies-tokens.css`; when the app's file changes, copy it there (and into the Claude artifact) in the same PR.
 
 ## Layers
 | Layer | Prefix | Rule |
@@ -19,28 +16,11 @@ Components read **only layers 2 and 3**.
 - **Theme:** `<html data-theme="light|dark">`. “Match system” (the UI label for System) = JS reads `matchMedia('(prefers-color-scheme: dark)')`, writes `data-theme`, and listens for changes. The choice (`light|dark|system`) is stored per user (server, with a cookie so SSR renders the right theme with no flash).
 - **Dialect:** set on the surface root. Workspace pages: none (or `workspace`). Shared View + Overlay: `data-dialect="broadcast"`. Landing + Changelog: `data-dialect="showcase"`.
 - **Reduced motion:** the OS media query is handled inside the token file. The in-app preference writes `<html data-motion="reduce">`.
-- **Overlay Calm preset:** `data-motion-preset="calm"` on the Overlay root (Owner setting, 6a · 03).
+- **Overlay Calm preset:** `data-motion-preset="calm"` on the Overlay root (Owner setting, Overlay settings in 2.0).
 - Composite tokens (`--shadow-*`, `--backdrop-dots`) are declared inside the theme blocks, so set `data-theme` on `<html>` (where the blocks match), not on a nested element.
 
-## What changed in v1.2 (vs the Phase 4 file in the design system)
-| Token | Was | Now | Why |
-|---|---|---|---|
-| `--overlay-card-w` | 600px | **660px** | Phase 5 phone test: glance layer must read on a portrait phone. |
-| `--overlay-row-h` | 60px | **66px** | same |
-| `--overlay-pad` | 24px | **22px** | same |
-| `--timer-overlay-size` / `-h` | 58 / 88px | **68 / 96px** | same |
-| `--overlay-sidebar-w`, `--overlay-safe`, `--overlay-title-size`, `--overlay-game-size`, `--overlay-stamp-size`, `--overlay-banner-size` | — | 520 / 48 / 28 / 26 / 72 / 60px | Overlay placements + type sizes, previously inline in the prototype. |
-| `--color-link`, `--color-link-hover` | — | pink-700 / cocoa (light), night-run-text / night-ink (dark) | Link colours were hard-coded in every screen. |
-| `--color-tape`, `--color-tape-stripe` | — | lilac-300 / lilac-200 | Pinned tape stripes (#E4D9FF was hard-coded). |
-| `--confetti-1…5` | — | Bubblegum, gold, Matcha, Lilac, Sky | Particle palette (was hard-coded in the motion engine). |
-| `--p-winniebert-*` | — | body gradient, lips, headband, crown | Mascot colours, fixed in both modes. |
-| `--p-blob-*` + dark Showcase backdrop | light only, hex | tokens + a dark variant (#4A2140 / #2E2350) | Dark Landing/Changelog blobs were hard-coded. |
-| `--mode-*-disc/-ink` | — | 5 Game Modes | 6b proposal, ready if modes ship. |
-
-Everything else is unchanged from v1.1. The full-process bundle still has the v1.1 file (`winnies_full_process/tokens/winnies-tokens.css`); use the one in this handoff.
-
 ## Tailwind v4 usage
-`tailwind-theme.css` does three things:
+The Tailwind entry does three things:
 1. Imports `winnies-tokens.css` **unlayered**. Unlayered CSS beats Tailwind’s `@layer theme`, so runtime values (theme, dialect, reduced motion) always win.
 2. `@theme inline { --color-surface: var(--color-surface); … }` registers utility names (`bg-surface`, `text-text-muted`, `rounded-2xl`, `shadow-raised`, `ease-spring`, `font-display`, `text-xl`). The registrations point at the same names, so utilities read the live variable. (If your Tailwind build warns about a self-reference, keep the registrations and move them to a separate file imported **before** the token file; the cascade result is the same.)
 3. Removes Tailwind’s default colour palette (`--color-*: initial`) and sets `--spacing: 4px`, so `p-3` = `--space-3` = 12px, `gap-3.5` = 14px.
@@ -53,7 +33,7 @@ Things that stay plain CSS (no utilities): multi-layer shadows with lips on stat
 A skin = a new pair of layer-1 + layer-2 blocks, e.g. `[data-skin="arcade"][data-theme="light"] { … }`. Rules:
 - Keep every semantic name; change only values.
 - Accents (`--color-accent / won / pinned / complete / ready`) must keep ≥ 4.5:1 with `--color-on-accent`.
-- Run the contrast table in `07-accessibility.md` against the new values (the pairs are listed; a script in the full-process bundle notes how they were computed).
+- Run the contrast table in `07-accessibility.md` against the new values.
 - Layers 3 and 4 never change per skin.
 
 ## Token reference (quick)
