@@ -22,6 +22,10 @@ _Avoid_: spec (the code name), rule
 A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
 _Avoid_: comment, description, memo
 
+**Briefing**:
+A Winnie's optional plain text for everyone who plays or watches it, up to 1000 characters, written by the Owner: what to know or do before playing, like downloads, accounts or a tutorial. It shows on the Workspace and prominently on the Shared View, open there while the Winnie is Not started; never on the Overlay. A Copy carries it.
+_Avoid_: Winnie Note, note (a Challenge's), description, info
+
 **Won**:
 A Challenge state the Owner sets explicitly, or that a Counter sets on reaching its Target. Un-winning reverses it and puts a Counter one below its Target, so a Counter at or over its Target always means Won.
 _Avoid_: done, finished, completed (reserved for the Winnie)
@@ -225,6 +229,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Loss                         | Niederlage (die Niederlage)        |
 | Win Condition                | Siegbedingung                      |
 | Note                         | Notiz (die Notiz)                  |
+| Briefing                     | Briefing (das Briefing)            |
 | Last played                  | Zuletzt gespielt                   |
 | Copy                         | Kopie                              |
 | Shared View                  | Zuschauer-Ansicht                  |
@@ -250,6 +255,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
 - An **Admin** is an **Owner** too, with Winnies and a **Quota** of their own.
 - An **Owner**'s **Quota** covers the **Winnies** and the **Challenges** they create, across all their Winnies, and their **Avatar** uploads.
+- A **Winnie** has at most one **Briefing**; each **Challenge** has at most one **Note**.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
 - A **Copy** belongs to whoever made it and counts against their **Quota**; the original **Winnie** never changes.
