@@ -97,7 +97,7 @@ _Avoid_: limit (that's the cap on a field or on a Winnie's Challenges), daily ca
 ### People
 
 **Owner**:
-The signed-in user who created a Winnie. Only the Owner can change it.
+The signed-in user who created a Winnie. Only the Owner can change it. One person is one Owner, whether they sign in with Discord or with Twitch: the same email is the same Owner.
 
 **Display name**:
 The name Winnies shows for an Owner. It starts as the name their first sign-in brought and the Owner changes it on their Profile; a later sign-in never overwrites it. Only the Owner and Admins see it: no public surface names an Owner.
@@ -225,6 +225,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Loss                         | Niederlage (die Niederlage)        |
 | Win Condition                | Siegbedingung                      |
 | Note                         | Notiz (die Notiz)                  |
+| Last played                  | Zuletzt gespielt                   |
 | Copy                         | Kopie                              |
 | Shared View                  | Zuschauer-Ansicht                  |
 | My Winnies (the Workspace)   | Meine Winnies                      |
