@@ -1192,6 +1192,7 @@ This is a component change, not a token block.
 **Why.** Spec #763, story 17: the Copy dialog names the Briefing when there is one, as it names the Notes (#583 entry). The hand-off draws no such line, and the Briefing's own design (frame series 31) was not there yet, so the line follows the Notes' and takes an icon the app already ships.
 
 **What the handoff needs to take it in.** In the Copy dialog's "Comes with you", a line for the Briefing with its icon and words, or other words the code then follows. Then this entry goes.
+
 ## 2026-12-12 · #697 · Halo: the lip from the app's clay, two ways to draw it, and every focusable part
 
 **What changed.** The keyboard focus ring is Halo (candidate C of frames 28a–28c), with its tokens in `winnies-tokens.css` (`--focus-ring`, `--focus-halo`; `--focus-width` and `--focus-offset` stay 3px). Where the build differs from the kit's specimen (`winnies-kit.css`, `[data-focus="halo"]`):
