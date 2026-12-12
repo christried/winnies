@@ -178,6 +178,7 @@
       "gameTooLong": "Das Spiel ist zu lang.",
       "specTooLong": "Die Siegbedingung ist zu lang.",
       "noteTooLong": "Die Notiz ist zu lang.",
+      "briefingTooLong": "Das Briefing ist zu lang.",
       "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}.",
       "webhookRequired": "Füg zuerst eine Webhook-URL ein.",
       "webhookInvite": "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
@@ -681,7 +682,9 @@
         "targets": "{count} Zähler-Ziel | {count} Zähler-Ziele",
         "targetsSub": "Wie 0 / {target}",
         "notes": "{count} Notiz | {count} Notizen",
-        "notesSub": "Notizen kommen auch mit."
+        "notesSub": "Notizen kommen auch mit.",
+        "briefing": "Briefing",
+        "briefingSub": "Das Briefing kommt mit."
       },
       "fresh": {
         "heading": "Fängt neu an",

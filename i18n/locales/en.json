@@ -178,6 +178,7 @@
       "gameTooLong": "Game is too long.",
       "specTooLong": "Win Condition is too long.",
       "noteTooLong": "Note is too long.",
+      "briefingTooLong": "Briefing is too long.",
       "targetOutOfRange": "Use a whole number from {min} to {max}.",
       "webhookRequired": "Paste a webhook URL first.",
       "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
@@ -681,7 +682,9 @@
         "targets": "{count} counter target | {count} counter targets",
         "targetsSub": "Like 0 / {target}",
         "notes": "{count} note | {count} notes",
-        "notesSub": "Notes come along too."
+        "notesSub": "Notes come along too.",
+        "briefing": "Briefing",
+        "briefingSub": "The Briefing comes along."
       },
       "fresh": {
         "heading": "Starts fresh",

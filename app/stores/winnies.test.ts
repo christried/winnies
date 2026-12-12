@@ -74,6 +74,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     shareSlug: "slug",
     playersOn: false,
     trackLosses: false,
+    briefing: null,
     totalAccumulatedSeconds: 100,
     totalRunningSince: null,
     firstCompletedAt: null,

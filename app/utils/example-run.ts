@@ -581,6 +581,8 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
     name: winnie.name,
     // The Example run tracks no Losses (#618)
     trackLosses: false,
+    // The example run has no Briefing (spec #763)
+    briefing: null,
     createdAt: winnie.createdAt,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,

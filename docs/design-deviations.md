@@ -1184,3 +1184,11 @@ This is a component change, not a token block.
 **Why.** Ticket #675 of spec #165 (1.7.0 – Pocket, stories 24 to 28): the Profile on a phone, every action by a tap; from 640px up nothing changes. The marks keep one drawing for both widths, and the hint has its one place since #664.
 
 **What the handoff needs to take it in.** 21a-phone's linked accounts with the marks on their brand discs, and 21a-phone and 21b-phone without the hint under the choices. Then this entry goes.
+
+## 2026-12-12 · #740 · The Copy dialog says the Briefing comes along in its "Comes with you" list
+
+**What changed.** The Copy dialog (`app/components/shared/play-myself-prompt.vue`, for Play this myself! and for Duplicate alike) gets a last line in "Comes with you" when the source Winnie has a Briefing: the icon `campaign`, "Briefing" (in German too) and under it "The Briefing comes along." ("Das Briefing kommt mit."), after the Notes' line. A source without a Briefing has no such line. This is a component change, not a token block.
+
+**Why.** Spec #763, story 17: the Copy dialog names the Briefing when there is one, as it names the Notes (#583 entry). The hand-off draws no such line, and the Briefing's own design (frame series 31) was not there yet, so the line follows the Notes' and takes an icon the app already ships.
+
+**What the handoff needs to take it in.** In the Copy dialog's "Comes with you", a line for the Briefing with its icon and words, or other words the code then follows. Then this entry goes.
