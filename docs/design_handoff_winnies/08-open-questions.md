@@ -52,3 +52,10 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **Other rings that use `--color-focus`** (the drop slot, the Bench while dropping, the Players rename field, `.field--focus`) stay violet unless Chris wants them to follow.
 - **No new UI strings.**
 
+
+## The Briefing (31a–31f, #765)
+- **The pencil on the Workspace panel** is an addition: the spec puts Add and Edit only in the Winnie menu. It is a shortcut to the same dialog; drop it if the menu should be the only way.
+- **Past 1000 characters.** The frames let the text run past the limit with the count in danger and refuse Save with “Briefing is too long.”, like the Note's soft limit, but show the count from the first character. A hard `maxlength` would make the error unreachable from the UI.
+- **The folded line shows no preview** of the text, as the spec says (“Briefing” and the toggle). A first-line preview would tell a Viewer whether it is worth opening; not drawn.
+- **The panel on the Workspace sits inside the summary.** On a phone an open Briefing pushes the Challenges down while the Winnie is Not started; assumed fine, since nothing runs yet.
+- **A Briefing on the Profile's Winnie cards and the Winnie picker:** not shown anywhere but the Workspace and the Shared View.
