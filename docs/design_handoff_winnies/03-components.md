@@ -365,3 +365,18 @@ B01's ring and chip, adapted to the Workspace's clay look (B01 is drawn for Broa
 - **D Lift** reuses the hover lift (`--lift-hover`) with the lip grown to match, plus a 3 px ring inset 3 px.
 - Candidates and values: `02-tokens.md`; contrast: `07-accessibility.md`.
 
+
+### Part 13 · The Briefing (frames 31a–31f)
+- **`briefing-card`** (new, Shared View): directly under the Winnie's head, above “Challenges”, as wide as the summary. It wears the Broadcast keyline (`--shadow-raised-shared`) like the summary, so it reads as part of the page's head, not as a row's Note.
+  - Head: a 44 px Sky badge (`--color-ready`, its lip `--color-ready-lip`, `assignment` filled), the title “Briefing” (22 px display; 20 px on a phone), and the toggle pill (40 px, control colours, display 15 px, chevron). The whole head is one `<button aria-expanded aria-controls>`; the pill is only its look.
+  - Body: 16 px (15.5 on a phone), weight 600, line height 1.6, `white-space: pre-wrap`, `overflow-wrap: anywhere`. Desktop indents it to the title (56 px) and stops at 72 characters a line; a phone runs it full width. Padding 16/16/22/20 (phone 12/12/18/14), radius 30.
+  - Links: `--color-link`, weight 800, a 2 px underline 3 px below, and `open_in_new` (16 px) after the address. `target="_blank" rel="noopener noreferrer"`; the accessible name adds “(opens in a new tab)” / „(öffnet in neuem Tab)“.
+  - Folded: the head alone, one line; the pill says Read.
+  - No Briefing: nothing renders.
+  - Distinct from the Note on purpose: the Note is Butter, `sticky_note_2`, a white bubble inside its row; the Briefing is Sky, `assignment`, a page-level card.
+- **`briefing-panel`** (new, Workspace): the same head and body inside the Winnie summary, across its full width (`grid-column: 1 / -1`) under the Total Timer and its buttons; on a phone under Start Winnie. `--color-surface-raised` with a 4 px `--color-border` lip, radius 30. Beside the head a 44 px ghost pencil, “Edit Briefing”, opens the dialog.
+- **The fold** (both): open while the Winnie is Not started, folded once started. A person's own open or fold wins until reload and is not stored.
+- **Winnie menu**: Add Briefing (`assignment_add`) or Edit Briefing (`assignment`) right after Rename, in every Winnie state.
+- **`briefing-dialog`** (new, on the kit's modal; a sheet on a phone): the 52 px Sky badge (44 on a phone), the title (Add Briefing / Edit Briefing), one muted line under it, ×; then the field: label “Briefing” and the count “n / 1000” always on one line above it; a textarea radius 22, at least 220 px, growing to 60 % of the viewport and then scrolling; one hint under it, and on Edit a second one about emptying. Cancel and Save (primary, `check`). Past 1000 the count turns `--color-danger-text`, Save is refused with the field's error. On a phone with the keyboard open the sheet grows to the top and Cancel and Save ride on the keyboard (06b-phone's rule); Return makes a new line.
+- **Copy dialogs**: “Comes with you” gains a last line when there is a Briefing: `assignment`, “Briefing”, “The Briefing comes along.”
+- **Change highlight**: B01 on the card (`.ring-gold`), with the chip in `.ring-chip` (gold, `sync`) on its top edge at the right. Kit: `.ring-chip` is new and fits any highlighted card.

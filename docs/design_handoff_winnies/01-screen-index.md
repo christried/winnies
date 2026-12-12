@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 25–27, 29 and 30 are held by 2.x designs that live on `next` (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 29 Overlay settings #687, 30 Players #681); 28 is the focus ring (#696, Part 12 below). Next free series: **31**.
+Frame series 25–27, 29 and 30 are held by 2.x designs that live on `next` (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 29 Overlay settings #687, 30 Players #681); 28 is the focus ring (#696, Part 12 below); 31 is the Briefing (#765, Part 13 below). Next free series: **32**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -147,3 +147,21 @@ A keyboard focus ring that fits the clay controls: five candidates next to today
 | 28a | Focus ring · five candidates | Today, A Hug, B Tint, C Halo, D Lift, E Keyline side by side: the primary button (56 px), a secondary button and an icon button, on the page and on a card, light and dark, each with a line on what it is. |
 | 28b | Focus ring · every control | Per candidate: primary and secondary button, icon button, play toggle (Pause on the running row), Won toggle (Won on page and card, Mark Won on the running row), text field, switch, menu item; on the page, a card and a running row; light and dark. |
 | 28c-phone | What's new · the focused Got it · 390 | 20e-phone's sheet with focus on Got it, once per candidate and today; light row, dark row. |
+
+### Part 13 · The Briefing (1.7.1, #763, #765)
+
+A Winnie's Briefing: written by the Owner, shown in the Workspace's summary and as a card under the Winnie's head on the Shared View. Kit: `.brief` (`--ws`, `--phone`, `.is-folded`), `.ring-chip`.
+
+| # | Frame | Notes |
+|---|---|---|
+| 31a | Briefing · The Winnie menu · 1440 | Running without a Briefing: Add Briefing (`assignment_add`) right after Rename; with one: Edit Briefing (`assignment`), the summary's panel folded. |
+| 31a-phone | Briefing · The Winnie menu · 390 | The same two menus as a sheet. |
+| 31b | Briefing · The dialog · 1440 | Empty (Add Briefing, placeholder); filled with line breaks and two links (Edit Briefing); 1013 characters, count in danger, “Briefing is too long.” |
+| 31b-phone | Briefing · The dialog · 390, keyboard open | The same three as a sheet grown to the top, Cancel and Save riding on the keyboard (06b-phone). |
+| 31c | Briefing · The Workspace summary · 1440 | The white panel across the summary: open while Not started, folded to one line while Running; a pencil to Edit Briefing. |
+| 31c-phone | Briefing · The Workspace summary · 390 | The panel closes the summary under Start Winnie; open and folded. |
+| 31d | Briefing · The Shared View card · 1440 | Under the summary, above Challenges, on the Broadcast keyline: open (Not started), folded (Running), opened again by a Viewer, 1000 characters. |
+| 31d-phone | Briefing · The Shared View card · 390 | The same four. |
+| 31e | Briefing · The change highlight · 1440 | Gold ring and the chip “Briefing updated”, on the open card and on the folded line. |
+| 31e-phone | Briefing · The change highlight · 390 | The same two. |
+| 31f-phone | Briefing · Duplicate and Play this myself! · 390 | “Comes with you” ends with Briefing, “The Briefing comes along.” |
