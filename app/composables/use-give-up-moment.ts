@@ -1,7 +1,7 @@
 import type { GiveUpPart } from "~/utils/give-up-moment";
 import { useWinnieStore } from "~/stores/winnies";
-import { facesInView, GIVE_UP_LEAD, playGiveUpMoment } from "~/utils/give-up-moment";
-import { provideGiveUpFaces } from "./use-give-up-faces";
+import { GIVE_UP_LEAD } from "~/utils/give-up-moment";
+import { playGiveUpInView, provideGiveUpFaces } from "./use-give-up-faces";
 
 /**
  * The Workspace's give-up moment (C06): the Owner's own give up starts it 160 ms after the hold's end, one from another
@@ -14,12 +14,8 @@ export function useGiveUpMoment(summary: () => GiveUpPart | null | undefined) {
   const m = useWinniesMotion();
   const faces = provideGiveUpFaces();
   watch(() => winnieStore.giveUps, (news) => {
-    playGiveUpMoment(m, {
-      lead: news.elsewhere
-        ? GIVE_UP_LEAD.elsewhere
-        : GIVE_UP_LEAD.own,
-      summary: summary(),
-      faces: facesInView(faces, window.innerHeight),
-    });
+    playGiveUpInView(m, faces, news.elsewhere
+      ? GIVE_UP_LEAD.elsewhere
+      : GIVE_UP_LEAD.own, summary());
   }, { flush: "post" });
 }

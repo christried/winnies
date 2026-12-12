@@ -4,8 +4,8 @@ import { expect, waitFor, within } from "storybook/test";
 import { defineComponent, h, nextTick, ref } from "vue";
 import UiFace from "../../app/components/ui/face.vue";
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
-import { provideGiveUpFaces } from "../../app/composables/use-give-up-faces";
-import { facesInView, GIVE_UP_LEAD, playGiveUpMoment } from "../../app/utils/give-up-moment";
+import { playGiveUpInView, provideGiveUpFaces } from "../../app/composables/use-give-up-faces";
+import { GIVE_UP_LEAD } from "../../app/utils/give-up-moment";
 import { finish } from "../support/component-checks";
 import { page, section } from "../support/motion-kit";
 import { clickReplay, frames, isLoop, isRunningLoop, particleCount, withMotion } from "../support/motion-play";
@@ -34,11 +34,7 @@ const GiveUp = defineComponent({
       await nextTick();
       givenUp.value = true;
       await nextTick();
-      playGiveUpMoment(m, {
-        lead: GIVE_UP_LEAD.own,
-        summary: summary.value,
-        faces: facesInView(faces, window.innerHeight),
-      });
+      playGiveUpInView(m, faces, GIVE_UP_LEAD.own, summary.value);
     };
     // The server refuses the give up 300 ms in, after the breath has begun: the Winnie goes back to Paused.
     const refuse = async () => {
@@ -125,6 +121,12 @@ export const Default: StoryObj<typeof meta> = {
       await frames(1);
       expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "snooze");
       expect(moodsOf(canvasElement)).toEqual(BEFORE);
+      // Both of the summary's Given up pills pop, the desktop's and the phone's, of which one shows.
+      const pills = [
+        ...canvasElement.querySelectorAll<HTMLElement>("[data-hero] [data-state='given-up']"),
+      ];
+      expect(pills).toHaveLength(2);
+      expect(pills.map(pill => pill.getAnimations().length)).toEqual([1, 1]);
 
       await waitFor(() => expect(particleCount()).toBe(3));
       await waitFor(() => expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "glum"));

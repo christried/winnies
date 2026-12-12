@@ -6,7 +6,7 @@ import type { SharedWinnie } from "~/utils/shared-view";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
-import { facesInView, GIVE_UP_LEAD, playGiveUpMoment } from "~/utils/give-up-moment";
+import { GIVE_UP_LEAD } from "~/utils/give-up-moment";
 import { isPhoneWidth } from "~/utils/phone-width";
 import { sharedSummary } from "~/utils/shared-view";
 
@@ -133,11 +133,7 @@ function celebrate() {
  * after the render that shows the Winnie Given up. Under reduced motion it creates nothing: Glum is what shows.
  */
 function sigh() {
-  playGiveUpMoment(m, {
-    lead: GIVE_UP_LEAD.elsewhere,
-    summary: summaryPart.value,
-    faces: facesInView(faces, window.innerHeight),
-  });
+  playGiveUpInView(m, faces, GIVE_UP_LEAD.elsewhere, summaryPart.value);
 }
 
 defineExpose({
