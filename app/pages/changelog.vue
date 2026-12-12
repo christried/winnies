@@ -59,6 +59,11 @@ function onCopyRefused() {
 }
 
 useTextTags(() => tags.value);
+
+// The Changelog's entrance (#729): its hero, its rail, each Release and the footer come in as the Landing's parts below
+// its hero do, as they scroll into view, once per page load.
+const root = useTemplateRef<HTMLElement>("root");
+usePageEntrance("changelog", () => root.value, () => ({ heroInView: false }));
 // The Landing's Preview Card (#470, #189), in the page's language (#641): the Changelog has no card of its own.
 usePreviewCard(() => "landing", {
   language: () => language.value,
@@ -66,7 +71,7 @@ usePreviewCard(() => "landing", {
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div ref="root" class="flex flex-col">
     <ChangelogHeader />
 
     <ChangelogView v-if="changelog && loaded" :releases="changelog.releases">
@@ -84,6 +89,6 @@ usePreviewCard(() => "landing", {
       @retry="retry()"
     />
 
-    <AppFooter :version="appVersion" />
+    <AppFooter data-entrance="rise" :version="appVersion" />
   </div>
 </template>

@@ -9,14 +9,22 @@
 <template>
   <section aria-labelledby="changelog-title" class="relative mx-auto box-border grid w-full max-w-[1220px] grid-cols-[minmax(0,1fr)_auto] items-end gap-10 px-6 pt-16 pb-10 max-md:grid-cols-1">
     <div class="flex min-w-0 flex-col gap-[18px]">
-      <h1 id="changelog-title" class="m-0 [font-family:var(--font-display)] text-[92px] leading-[1.15] [font-weight:var(--font-weight-display)] tracking-[-0.01em] max-sm:text-[56px]">
+      <h1
+        id="changelog-title"
+        data-entrance="drop"
+        class="m-0 [font-family:var(--font-display)] text-[92px] leading-[1.15] [font-weight:var(--font-weight-display)] tracking-[-0.01em] max-sm:text-[56px]"
+      >
         {{ $t("changelog.hero.title") }}
       </h1>
-      <p class="m-0 max-w-[620px] text-[21px] leading-[1.55] [font-weight:var(--font-weight-body)] text-pretty text-text-muted">
+      <p data-entrance="rise" class="m-0 max-w-[620px] text-[21px] leading-[1.55] [font-weight:var(--font-weight-body)] text-pretty text-text-muted">
         {{ $t("changelog.hero.line") }}
       </p>
     </div>
-    <div data-changelog-winniebert class="me-6 flex-none max-md:me-0 max-md:justify-self-center">
+    <div
+      data-changelog-winniebert
+      data-entrance="arrive"
+      class="me-6 flex-none max-md:me-0 max-md:justify-self-center"
+    >
       <UiWinniebertButton mood="ready" :size="230" />
     </div>
   </section>
