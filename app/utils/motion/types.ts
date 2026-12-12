@@ -282,7 +282,8 @@ export interface WinniesMotion {
   themeReveal: (x: number, y: number, swap: () => void | Promise<void>) => void;
 
   // broadcast
-  highlight: (el: MaybeEl) => Animation | null;
+  /** B01's ring or chip; with `sound`, `shared.update` sounds as it appears. */
+  highlight: (el: MaybeEl, opt?: { sound?: boolean }) => Animation | null;
   bannerIn: (el: MaybeEl) => Animation | null;
   bannerOut: (el: MaybeEl) => Promise<unknown>;
   mute: (el: MaybeEl, on: boolean) => void;

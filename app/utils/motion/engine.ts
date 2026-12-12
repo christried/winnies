@@ -987,9 +987,13 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
 
   // ---------- broadcast ----------
-  m.highlight = (el) => {
+  m.highlight = (el, opt = {}) => {
     if (!el)
       return null;
+    // B01's sound where one is asked for (the Briefing's card, 04-motion-and-sound.md Part 13), as the ring appears:
+    // under reduced motion too, where it shows at once.
+    if (opt.sound)
+      m.cue("shared.update", "B01");
     el.getAnimations().forEach(a => a.cancel());
     return m.play("resp", el, [
       { opacity: 0, transform: "scale(1.04)", easing: tk().E.out },

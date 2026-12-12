@@ -199,6 +199,7 @@ defineExpose({
             :key="briefingHighlight"
             place="card"
             icon="sync"
+            sound
             :chip="$t('shared.highlight.briefing')"
             @done="briefingFaded(briefingHighlight)"
           />

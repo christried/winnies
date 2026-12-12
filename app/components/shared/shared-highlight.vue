@@ -8,18 +8,22 @@
 // edge near the right corner: "Given up" when the Owner gave the Winnie up, "Paused" when they picked it up again.
 //
 // Around the Briefing's card (#766; frame 31e, the kit's `.ring-chip`) the ring follows the card's 30px radius as a row's
-// does, and the chip, "Briefing updated" with `sync`, sits on its top edge 22px from the right.
-withDefaults(defineProps<{
+// does, and the chip, "Briefing updated" with `sync`, sits on its top edge 22px from the right, and `shared.update`
+// sounds as it appears (`sound`, 04-motion-and-sound.md Part 13).
+const props = withDefaults(defineProps<{
   /** The chip's words, or null for the ring alone */
   chip?: string | null;
   /** Around a Challenge row, around the Winnie's summary, or around the Briefing's card */
   place?: "row" | "summary" | "card";
   /** The chip's icon: `bolt`, or the Briefing's `sync` */
   icon?: "bolt" | "sync";
+  /** `shared.update` sounds as it appears: the Briefing's card */
+  sound?: boolean;
 }>(), {
   chip: null,
   place: "row",
   icon: "bolt",
+  sound: false,
 });
 
 const emit = defineEmits<{
@@ -27,7 +31,7 @@ const emit = defineEmits<{
   done: [];
 }>();
 
-useChangeHighlight(useTemplateRef<HTMLElement>("ring"), useTemplateRef<HTMLElement>("chipEl"), () => emit("done"));
+useChangeHighlight(useTemplateRef<HTMLElement>("ring"), useTemplateRef<HTMLElement>("chipEl"), () => emit("done"), props.sound);
 </script>
 
 <template>

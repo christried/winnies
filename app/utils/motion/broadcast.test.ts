@@ -221,6 +221,35 @@ describe("highlight", () => {
   it("returns null without an element", () => {
     expect(motionHarness().m.highlight(null)).toBeNull();
   });
+
+  // The Briefing's card on the Shared View (04-motion-and-sound.md Part 13): B01 with `shared.update`'s sound.
+  it("with its sound, cues shared.update (B01) as the highlight appears", () => {
+    const h = motionHarness({ cue: true });
+    h.m.highlight(h.el(), { sound: true });
+    vi.advanceTimersByTime(0);
+    expect(h.cues).toEqual([
+      ["shared.update", "B01"],
+    ]);
+  });
+
+  it("with its sound, cues it under reduced motion too, where the ring shows at once", () => {
+    const h = motionHarness({
+      cue: true,
+      cfg: { reduced: true },
+    });
+    expect(h.m.highlight(h.el(), { sound: true })).toBeNull();
+    vi.advanceTimersByTime(0);
+    expect(h.cues).toEqual([
+      ["shared.update", "B01"],
+    ]);
+  });
+
+  it("cues nothing without its sound, the Workspace's highlight", () => {
+    const h = motionHarness({ cue: true });
+    h.m.highlight(h.el());
+    vi.advanceTimersByTime(5000);
+    expect(h.cues).toEqual([]);
+  });
 });
 
 describe("mute", () => {
