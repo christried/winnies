@@ -1184,3 +1184,11 @@ This is a component change, not a token block.
 **Why.** Ticket #675 of spec #165 (1.7.0 – Pocket, stories 24 to 28): the Profile on a phone, every action by a tap; from 640px up nothing changes. The marks keep one drawing for both widths, and the hint has its one place since #664.
 
 **What the handoff needs to take it in.** 21a-phone's linked accounts with the marks on their brand discs, and 21a-phone and 21b-phone without the hint under the choices. Then this entry goes.
+
+## 2026-12-12 · #764 · The Changelog without What's next?
+
+**What changed.** The Changelog (`app/pages/changelog.vue`, `app/components/changelog/`) shows only the Releases. Frame CL-a and `ChangelogPage.dc.html` draw What's next? as a sunken section card above the releases, with the Sky disc, and as the rail's first entry, "What's next?" over "Coming up"; both are gone, with `content/whats-next/`, its component and its strings. The rail starts with the newest Release, which is marked current at the top of the page. This is a component change, not a token block.
+
+**Why.** Spec #763 (1.7.1 – Briefing), story 36: the section of plans is no longer wanted.
+
+**What the handoff needs to take it in.** CL-a and the Changelog's page without the What's next? card and its rail entry. Then this entry goes.

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-// The notes of a release or of What's next? (#465), in the handoff's `markdown-prose` (Changelog.dc.html's element
+// The notes of a release (#465), in the handoff's `markdown-prose` (Changelog.dc.html's element
 // spec, ChangelogPage.dc.html's body): 18px between blocks, at most 740px wide. The page puts Nuxt Content's renderer
 // in it, whose prose components (`components/content/prose-*.vue`) draw each element; what depends on where an element
 // sits (a list item's marker, an h3's sprinkle colour) is drawn here. The notes speak the page's language (#641), so the
