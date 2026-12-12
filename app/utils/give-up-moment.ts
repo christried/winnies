@@ -47,6 +47,24 @@ export function facesInView(faces: Iterable<GiveUpFace>, height: number): GiveUp
 }
 
 /**
+ * A summary's part of the moment, the Workspace's and the Shared View's alike: its Given up pills pop and its Winniebert
+ * sighs, `delay` ms from now. Under reduced motion it creates nothing.
+ * @param m the surface's motion instance
+ * @param part the summary's pills (the desktop's and the phone's, of which one shows) and its Winniebert
+ * @param part.pills the Given up pills
+ * @param part.winniebert Winniebert, in either of his forms
+ * @param delay when the pills pop and Winniebert's breath starts, in ms from now
+ * @returns when Winniebert has settled
+ */
+export function summarySigh(m: Pick<WinniesMotion, "pillPop">, part: {
+  pills: (HTMLElement | null | undefined)[];
+  winniebert: { sigh: (delay: number) => Promise<void> | undefined } | null | undefined;
+}, delay: number): Promise<void> | undefined {
+  part.pills.forEach(pill => m.pillPop(pill, delay));
+  return part.winniebert?.sigh(delay);
+}
+
+/**
  * Plays the give-up moment, called once the page shows the Winnie Given up: every part holds the Mood it had and plays
  * its part on the moment's clock (the Given up pill and Winniebert at `lead`, the Faces in view from `lead` + 400 ms, 40
  * ms apart). Under reduced motion, or with the Celebratory tier off, nothing plays: Glum is what the page already shows.

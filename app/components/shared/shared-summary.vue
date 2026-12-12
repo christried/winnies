@@ -4,6 +4,7 @@ import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { TimerState } from "~/utils/total-timer";
+import { summarySigh } from "~/utils/give-up-moment";
 import { progressLine } from "~/utils/progress-bar";
 
 // The Shared View's summary (#435, frame 17b; SharedView.dc.html's `data-hero` section): the Winnie's name, the
@@ -57,7 +58,6 @@ const WINNIEBERT_SIZE = 120;
 const { t } = useI18n();
 const m = useWinniesMotion();
 const ring = useTemplateRef<HTMLElement>("ring");
-const root = useTemplateRef<HTMLElement>("root");
 /** Winniebert, in either of his forms (`UiWinniebertButton`, `UiWinniebert`): what the give-up moment plays on him. */
 const winniebert = useTemplateRef<{
   /** The give-up moment's part of him. */
@@ -65,6 +65,10 @@ const winniebert = useTemplateRef<{
 }>("winniebert");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
+// The Given up pills: the desktop's, and the phone's, of which one shows.
+const givenUpPill = useTemplateRef<ComponentPublicInstance>("givenUpPill");
+const givenUpPhonePill = useTemplateRef<ComponentPublicInstance>("givenUpPhonePill");
+const givenUpPills = () => [givenUpPill.value?.$el as HTMLElement | undefined, givenUpPhonePill.value?.$el as HTMLElement | undefined];
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
 const line = computed(() => progressLine(t, props.won, props.challengeCount));
@@ -95,8 +99,10 @@ function celebrate() {
  * @param delay when the pill pops and Winniebert's breath starts, in ms from now
  */
 function sigh(delay: number) {
-  root.value?.querySelectorAll<HTMLElement>("[data-state='given-up']").forEach(pill => m.pillPop(pill, delay));
-  void winniebert.value?.sigh(delay);
+  void summarySigh(m, {
+    pills: givenUpPills(),
+    winniebert: winniebert.value,
+  }, delay);
 }
 
 defineExpose({
@@ -108,7 +114,6 @@ defineExpose({
 
 <template>
   <section
-    ref="root"
     data-hero
     :aria-label="$t('shared.summary.label')"
     class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
@@ -152,6 +157,7 @@ defineExpose({
           <!-- The desktop's Given up pill; the phone's stands above the Total Timer. -->
           <UiStatePill
             v-if="state === 'given-up'"
+            ref="givenUpPill"
             variant="given-up"
             class="max-sm:hidden"
           />
@@ -177,6 +183,7 @@ defineExpose({
     <div class="relative ml-auto flex flex-none flex-col items-end gap-3 max-sm:ml-0 max-sm:items-stretch max-sm:[--timer-total-h:84px] max-sm:[--timer-total-size:50px]">
       <UiStatePill
         v-if="state === 'given-up'"
+        ref="givenUpPhonePill"
         variant="given-up"
         class="self-start sm:hidden"
       />

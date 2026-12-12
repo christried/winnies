@@ -5,6 +5,7 @@ import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { TimerState } from "~/utils/total-timer";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
+import { summarySigh } from "~/utils/give-up-moment";
 import { progressLine } from "~/utils/progress-bar";
 
 // The Winnie's summary (#412; frames 04, 05 and 06a; 03-components.md `winnie-summary`; WinniesWorkspace.dc.html's
@@ -84,9 +85,12 @@ interface SummaryWinniebert {
   sigh: (delay: number) => Promise<void> | undefined;
 }
 const winniebert = useTemplateRef<SummaryWinniebert>("winniebert");
-const root = useTemplateRef<HTMLElement>("root");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
+// The Given up pills: the desktop's, and the phone's, of which one shows.
+const givenUpPill = useTemplateRef<ComponentPublicInstance>("givenUpPill");
+const givenUpPhonePill = useTemplateRef<ComponentPublicInstance>("givenUpPhonePill");
+const givenUpPills = () => [givenUpPill.value?.$el as HTMLElement | undefined, givenUpPhonePill.value?.$el as HTMLElement | undefined];
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
 const line = computed(() => progressLine(t, props.won, props.challengeCount));
@@ -146,8 +150,10 @@ function celebrate() {
  * @param delay when the pill pops and Winniebert's breath starts, in ms from now
  */
 function sigh(delay: number) {
-  root.value?.querySelectorAll<HTMLElement>("[data-state='given-up']").forEach(pill => m.pillPop(pill, delay));
-  void during(winniebert.value?.sigh(delay));
+  void during(summarySigh(m, {
+    pills: givenUpPills(),
+    winniebert: winniebert.value,
+  }, delay));
 }
 
 /**
@@ -179,7 +185,6 @@ defineExpose({
 
 <template>
   <section
-    ref="root"
     data-stag
     data-hero
     class="@container relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg max-sm:grid max-sm:grid-cols-[80px_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
@@ -191,7 +196,7 @@ defineExpose({
       data-given-up-line
       class="flex w-full items-center gap-2.5 max-sm:col-span-2 sm:hidden"
     >
-      <UiStatePill variant="given-up" />
+      <UiStatePill ref="givenUpPhonePill" variant="given-up" />
       <p class="m-0 min-w-0 flex-1 font-body text-[13px] leading-normal font-semibold [text-wrap:pretty] text-text-muted">
         {{ t("workspace.summary.givenUpLine") }}
       </p>
@@ -249,6 +254,7 @@ defineExpose({
       <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
         <UiStatePill
           v-if="givenUp"
+          ref="givenUpPill"
           variant="given-up"
           class="max-sm:hidden"
         />
