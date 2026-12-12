@@ -15,16 +15,36 @@ One game plus an optional Win Condition that has to be won inside a Winnie. It h
 _Avoid_: task, entry, item
 
 **Game**:
-One game as the Catalog knows it. Every Challenge whose game reads the same points to it, across all Owners; the Challenge keeps the text its Owner typed, and the Game has a name of its own.
+One game as the Catalog knows it. Every Challenge whose game reads the same points to it, across all Owners; the Challenge keeps the text its Owner typed, and the Game has a name of its own, which an Admin can fix without changing any Challenge. When an Admin merges two Games that are one game (CS2 and Counter-Strike 2), their Challenges point to the one kept, and so does whatever is typed later as either.
 _Avoid_: title, entry
 
 **Catalog**:
-Every Game, and every Win Condition played in it, that any Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first.
+Every Game, and every Win Condition played in it, that any Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
 _Avoid_: library, database, suggestions (what the Catalog offers, not the Catalog)
 
+**Surprise**:
+The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Win Conditions of Approved Games that have an Expected time, each Game once, and never shows a time. The Winnie it makes is like any other, with no tie to the Catalog.
+_Avoid_: mix, random Winnie, generated Winnie
+
 **Win Condition**:
-Free text that says what winning a Challenge's game means (e.g. "no hits").
+What winning a Challenge's game means (e.g. "no hits"). A Challenge holds it as text; the Catalog knows each Win Condition played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
 _Avoid_: spec (the code name), rule
+
+**Genre**:
+A kind of game from Winnies' own list, which grows over time (e.g. Platformer). An Approved Game has one to three: Winnies sorts it into them when an Admin asks, or an Admin sets them, and an Admin's choice is never overwritten. A Game that fits none is marked so until the list grows.
+_Avoid_: category, tag, type
+
+**Expected time**:
+How long a Win Condition of a Game usually takes: drawn from the times of its Won Challenges that an Admin let count, or set by an Admin. Nobody outside the admin panel ever sees it.
+_Avoid_: estimate, average time, duration
+
+**Review**:
+An Admin's decision on a Game or on a Win Condition of a Game: **Approved** or **Rejected**; until then it is **Unreviewed**, and an Admin can change it at any time. Rejected is never suggested and its Challenges stay in their Winnies as they are. Approving a Win Condition approves its Game; rejecting a Game takes its Win Conditions out with it.
+_Avoid_: moderation, approval (one of its outcomes), vetting
+
+**Time check**:
+An Admin's look at the time of one Won Challenge: it **Counts** towards its Win Condition's Expected time or it **Doesn't count** (a forgotten timer, a test, a joke). A Won Challenge with no time, or whose Game or Win Condition is Rejected, gets none. A Challenge won again with another time, or moved to another Win Condition, is checked again; a time that counts stays counted after its Challenge is deleted.
+_Avoid_: time review, verification
 
 **Note**:
 A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
@@ -168,7 +188,7 @@ A Challenge's mark that the whole team plays it, in place of single Players: it 
 _Avoid_: everyone, team (as a name)
 
 **Preference**:
-A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose is English, whatever the browser lists.
+A person's choice of theme, of Look, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose is English, whatever the browser lists.
 _Avoid_: setting (see Winnie settings), option
 
 ### Surfaces
@@ -193,7 +213,7 @@ The compact, auto-paging view of a Winnie made to sit in an OBS browser source o
 _Avoid_: widget, stream view
 
 **Overlay settings**:
-An Owner's choices of how their Overlay looks on stream: what it shows, where it sits, its font, size, colours, background, paging and motion. They are the Owner's, not a Winnie's: one look for every Winnie they put on stream.
+An Owner's choices of how their Overlay looks on stream: what it shows, where it sits, its Look, font, size, colours, background, paging and motion. They are the Owner's, not a Winnie's: the same for every Winnie they put on stream, whatever the Owner's own Preference.
 _Avoid_: Overlay theme, Winnie settings (a Winnie's own), Preference (how the app looks to a person)
 
 **Gone**:
@@ -223,6 +243,10 @@ _Avoid_: release pop-up, news, changelog popup
 The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live, so it shows no running timer. A Shared View's speaks its Owner's chosen language, English if they chose none; the Changelog's speaks the page's language.
 _Avoid_: OG image, thumbnail, embed
 
+**Look**:
+How loud Winnies looks: **Kawaii** (pastel clay, Winniebert, Faces, confetti; the default) or **Minimal** (calm and plain, none of those). In the app it is a Preference and holds on every surface but the Landing and the Changelog, which stay Kawaii; a Viewer's own Look holds on the Shared View. On the Overlay its Owner's Overlay settings choose it. It sits across the Dialects, which say where a surface is read.
+_Avoid_: theme (light or dark), style, skin, Calm (the Overlay's motion), No-Kawaii, Less-Kawaii
+
 **Dialect**:
 The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none. A page speaks one Dialect; a part of it can speak another, as the three parts of the Example run do on the Landing.
 _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
@@ -230,7 +254,7 @@ _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
 ### Character
 
 **Winniebert**:
-The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog, and small on the Overlay when its Owner's Overlay settings show him.
+The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog, and small on the Overlay when its Owner's Overlay settings show him; never in the Minimal Look.
 _Avoid_: Nini (the design handoff's name for it), mascot as a name
 
 **Boop**:
@@ -238,7 +262,7 @@ A press on Winniebert: he hops, throws confetti and shows Cheer for a moment, th
 _Avoid_: poke, tap, click as a name
 
 **Face**:
-The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
+The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay, never in the Minimal Look.
 _Avoid_: face-disc (the design handoff's name for it), emoji, avatar
 
 **Mood**:
@@ -255,54 +279,64 @@ The app's words in German (spec #483, user story 29), the same everywhere: in th
 and in specs and tickets that write German. A German speaker is addressed with "du". The names stay English where the
 table says so; what an Owner typed and the Example run's sample are never translated.
 
-| Term                         | German                             |
-| ---------------------------- | ---------------------------------- |
-| Winnie                       | Winnie (die Winnie)                |
-| Challenge                    | Challenge (die Challenge)          |
-| Overlay                      | Overlay (das Overlay)              |
-| Won                          | Gewonnen                           |
-| Open                         | Offen                              |
-| Pinned                       | Angepinnt                          |
-| Complete                     | Fertig (never „komplett“)          |
-| Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert   |
-| Given up                     | Aufgegeben                         |
-| Total Timer                  | Gesamt-Timer                       |
-| Challenge Timer              | Challenge-Timer                    |
-| Counter                      | Zähler                             |
-| Target                       | Ziel                               |
-| Overshoot                    | über dem Ziel („12 über dem Ziel“) |
-| Loss                         | Niederlage (die Niederlage)        |
-| Game Mode                    | Spielmodus (der Spielmodus)        |
-| Standard, Gauntlet           | Standard, Gauntlet (der Gauntlet)  |
-| Run                          | Run (der Run)                      |
-| Lives, Shared, Per Challenge | Leben, Geteilt, Pro Challenge      |
-| Reset                        | Reset (der Reset), zurückgesetzt   |
-| In order                     | Der Reihe nach                     |
-| Runs (the record)            | Runs                               |
-| Win Condition                | Siegbedingung                      |
-| Note                         | Notiz (die Notiz)                  |
-| Copy                         | Kopie                              |
-| Shared View                  | Zuschauer-Ansicht                  |
-| My Winnies (the Workspace)   | Meine Winnies                      |
-| Workspace (specs and code)   | Workspace (der Workspace)          |
-| Example run                  | Beispiel-Run                       |
-| Changelog                    | Changelog                          |
-| Release                      | Release (das Release)              |
-| What's new                   | Was ist neu                        |
-| Owner                        | Owner                              |
-| Admin                        | Admin (der Admin)                  |
-| Display name                 | Anzeigename                        |
-| Avatar                       | Avatar (der Avatar)                |
-| Player                       | Spieler (der Spieler)              |
-| Bench                        | Bank (die Bank)                    |
-| All (on a Challenge)         | Alle                               |
-| Profile                      | Profil (das Profil)                |
-| Winniebert, Boop             | Winniebert, anstupsen              |
-| Reduce motion                | Weniger Bewegung                   |
-| Settings (the cog)           | Einstellungen                      |
-| Winnie settings              | Winnie-Einstellungen               |
-| Advanced settings            | Erweiterte Einstellungen           |
-| Overlay settings             | Overlay-Einstellungen              |
+| Term                           | German                                            |
+| ------------------------------ | ------------------------------------------------- |
+| Winnie                         | Winnie (die Winnie)                               |
+| Challenge                      | Challenge (die Challenge)                         |
+| Overlay                        | Overlay (das Overlay)                             |
+| Won                            | Gewonnen                                          |
+| Open                           | Offen                                             |
+| Pinned                         | Angepinnt                                         |
+| Complete                       | Fertig (never „komplett“)                         |
+| Not started, Running, Paused   | Nicht gestartet, Läuft, Pausiert                  |
+| Given up                       | Aufgegeben                                        |
+| Total Timer                    | Gesamt-Timer                                      |
+| Challenge Timer                | Challenge-Timer                                   |
+| Counter                        | Zähler                                            |
+| Target                         | Ziel                                              |
+| Overshoot                      | über dem Ziel („12 über dem Ziel“)                |
+| Loss                           | Niederlage (die Niederlage)                       |
+| Game Mode                      | Spielmodus (der Spielmodus)                       |
+| Standard, Gauntlet             | Standard, Gauntlet (der Gauntlet)                 |
+| Run                            | Run (der Run)                                     |
+| Lives, Shared, Per Challenge   | Leben, Geteilt, Pro Challenge                     |
+| Reset                          | Reset (der Reset), zurückgesetzt                  |
+| In order                       | Der Reihe nach                                    |
+| Runs (the record)              | Runs                                              |
+| Win Condition                  | Siegbedingung                                     |
+| Game                           | Spiel (das Spiel)                                 |
+| Catalog                        | Katalog (der Katalog)                             |
+| Expected time                  | Erwartungszeit                                    |
+| Genre                          | Genre (das Genre)                                 |
+| Surprise                       | Überraschung (die Überraschung), „Überrasch mich“ |
+| Review                         | Prüfung                                           |
+| Unreviewed, Approved, Rejected | Ungeprüft, Freigegeben, Abgelehnt                 |
+| Time check                     | Zeitprüfung                                       |
+| Counts, Doesn't count          | Zählt, Zählt nicht                                |
+| Note                           | Notiz (die Notiz)                                 |
+| Copy                           | Kopie                                             |
+| Shared View                    | Zuschauer-Ansicht                                 |
+| My Winnies (the Workspace)     | Meine Winnies                                     |
+| Workspace (specs and code)     | Workspace (der Workspace)                         |
+| Example run                    | Beispiel-Run                                      |
+| Changelog                      | Changelog                                         |
+| Release                        | Release (das Release)                             |
+| What's new                     | Was ist neu                                       |
+| Owner                          | Owner                                             |
+| Admin                          | Admin (der Admin)                                 |
+| Display name                   | Anzeigename                                       |
+| Avatar                         | Avatar (der Avatar)                               |
+| Player                         | Spieler (der Spieler)                             |
+| Bench                          | Bank (die Bank)                                   |
+| All (on a Challenge)           | Alle                                              |
+| Profile                        | Profil (das Profil)                               |
+| Winniebert, Boop               | Winniebert, anstupsen                             |
+| Reduce motion                  | Weniger Bewegung                                  |
+| Settings (the cog)             | Einstellungen                                     |
+| Winnie settings                | Winnie-Einstellungen                              |
+| Advanced settings              | Erweiterte Einstellungen                          |
+| Overlay settings               | Overlay-Einstellungen                             |
+| Look: Kawaii, Minimal          | Look (der Look): Kawaii, Minimal                  |
 
 ## Relationships
 
