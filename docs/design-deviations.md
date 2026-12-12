@@ -1233,3 +1233,20 @@ The icons `assignment`, `assignment_add` and `sync` are taken from the hand-off'
 **Why.** Ticket #766 of spec #763 (1.7.1): the Briefing's look, built on the kit's parts that exist. A height ease, a non-row exit and the `.ring-chip` look each need an engine or kit change of their own, and none is the ticket's.
 
 **What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 13, the Briefing without motion of its own; in `03-components.md` Part 13, the row's chip on the card and the 660px dialog; in `assets/icons/`, the three icons' cuts. Or the code takes the height ease, the exit and `.ring-chip` once the engine and kit have them. Then this entry goes.
+
+## 2026-12-12 · #721 · The give-up moment's recipes under names of their own
+
+**What changed.** `04-motion-and-sound.md` Part 14 gives the give-up moment (C06, C07) as a table of parts with no recipe names, so the engine (`app/utils/motion/engine.ts`) names them, where `CODING_STANDARDS.md` § Motion asks for the hand-off's names:
+
+- `winniebertSigh`: Winniebert's inner wrapper, the breath in at 160 ms, the sigh at 440 ms and the settle at 1160 ms, as one animation; it cues `giveup.sigh` as the sigh starts.
+- `sighPuffs`: the three Mist sigh puffs at 480 ms.
+- `tearIn`: Winniebert's tear welling at 900 ms.
+- `faceDroop`: each visible Face's droop (T07's droop) from 560 ms.
+- `discIn`: a Face's Glum disc, the pre-drawn layer, fading in at the droop's 45 %.
+- `pillPop`: the Given up pill's pop at 160 ms (R25's icon pop on the pill).
+
+The loops keep the hand-off's names, `glum` and `well`. This is an engine change, not a token block.
+
+**Why.** Ticket #721 of spec #763 (1.7.1): every recipe has a name in the engine, and Part 14 names none for these parts.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 14, these six names beside the rows they play, or names of its own the code then takes. Then this entry goes.
