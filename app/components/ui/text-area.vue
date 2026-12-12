@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
    * and then scrolling, 16px text; not resizable by hand.
    */
   tall?: boolean;
+  /** The counter counts the text without the blanks and line breaks around it, as the field's trimming schema checks it */
+  trimCount?: boolean;
 }>(), {
   icon: undefined,
   placeholder: undefined,
@@ -41,6 +43,7 @@ const props = withDefaults(defineProps<{
   counter: undefined,
   rows: 2,
   tall: false,
+  trimCount: false,
 });
 
 const model = defineModel<string | null | undefined>();
@@ -57,7 +60,7 @@ const field = useTemplateRef<HTMLTextAreaElement>("field");
 
 const count = computed(() => props.counter === undefined
   ? null
-  : counterState(String(model.value ?? ""), props.counter));
+  : counterState(String(model.value ?? ""), props.counter, { trim: props.trimCount }));
 
 const describedBy = computed(() => [
   props.error ? messageId : null,

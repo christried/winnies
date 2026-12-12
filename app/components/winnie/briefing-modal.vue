@@ -4,7 +4,7 @@ import { MAX_BRIEFING_LENGTH } from "#shared/constants";
 // The Briefing dialog (#766, spec #763; frames 31b and 31b-phone, `03-components.md` `briefing-dialog`): the kit's modal
 // with the Sky disc and `assignment`, "Add Briefing" for a Winnie without one and "Edit Briefing" for one with it, the
 // line that everyone who opens the Shared View reads it first, and the field "Briefing" with its count "n / 1000" from
-// the first character. The text may run past 1000: the count turns Cherry and Save is refused with the field's error
+// the first character, counting the text without the blanks around it as Save checks it. The text may run past 1000: the count turns Cherry and Save is refused with the field's error
 // (Chris's call on the hand-off's open point). Under the field the hint, and on Edit a second one that emptying it
 // removes the Briefing. Cancel and Save (`check`). Return makes a new line. On a phone it is a sheet that rides on the
 // keyboard (`UiSheet`). Presentational: the text is a model, Save goes out as `save`, and the container
@@ -62,6 +62,7 @@ defineExpose({
         :label="t('workspace.briefingModal.label')"
         :placeholder="t('workspace.briefingModal.placeholder')"
         :counter="MAX_BRIEFING_LENGTH"
+        trim-count
         :error="error"
         :readonly="pending"
         tall

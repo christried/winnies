@@ -207,6 +207,25 @@ export const OverTheLimit: Story = {
   },
 };
 
+// Blanks and line breaks around the text are dropped on Save, so the count leaves them out too: a text over 1000 only by
+// them counts 1000, stays muted, and saves.
+export const BlanksAround: Story = {
+  name: "Blanks around the text",
+  render: frame(null),
+  async play({ canvasElement }) {
+    const { dialog, field } = await open(canvasElement, t("workspace.briefingModal.addTitle"));
+    await userEvent.paste(`  ${"x".repeat(1000)}\n\n  `);
+    expect(field).toHaveValue(`  ${"x".repeat(1000)}\n\n  `);
+    const count = countOf(dialog);
+    expect(count).toHaveTextContent("1000 / 1000");
+    expect(getComputedStyle(count).color).toBe(colourOf("--color-text-muted", "color"));
+
+    await userEvent.click(saveOf(dialog));
+    expect(saved).toBe("x".repeat(1000));
+    await finish(canvasElement);
+  },
+};
+
 // On a phone (31b-phone): the dialog is a sheet, Cancel over Save at full width.
 export const Phone: Story = {
   parameters: PHONE,
