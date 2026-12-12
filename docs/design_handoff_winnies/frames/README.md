@@ -29,8 +29,9 @@ This project holds the Winnies look as it is today and the frames of features de
 | `24a` … `24d`, `24a-phone` … `24c-phone` | Catalog suggestions, the combobox | 2.0 Showtime (#679, #680) |
 | `28a`, `28b`, `28c-phone` | Focus ring: five candidates, every control on page, card and running row, What’s new with the focused Got it | 1.7.1 (#696, #697) |
 | `31a` … `31e`, `31a-phone` … `31f-phone` | The Briefing: the Winnie menu's Add / Edit Briefing, the dialog and its phone sheet, the Workspace summary's panel, the Shared View's card open and folded, its change highlight, the Copy dialogs' line | 1.7.1 Briefing (#763, #765, #766) |
+| `32a` … `32d` | Giving up gets its moment: Glum, the new Mood, beside Snooze; the moment on the Workspace and the Shared View as storyboards, then at rest; Glum on the Overlay | 1.7.1 Briefing (#763, #767, #721) |
 
-Next free frame ID: **32a** (25–27, 29 and 30 are held on `next`). One design request gets one letter series (32a, 32b …, `-phone` for 390 px).
+Next free frame ID: **33a** (25–27, 29 and 30 are held on `next`). One design request gets one letter series (32a, 32b …, `-phone` for 390 px).
 
 ## How to work here (keep it cheap)
 - Read only this file, `00 Design System` and the pages the request names. Never list or read the whole project.
