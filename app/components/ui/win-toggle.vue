@@ -103,7 +103,7 @@ function onClick(event: MouseEvent) {
       :aria-label="label"
       :aria-busy="busy ? 'true' : undefined"
       :disabled="disabled"
-      class="relative inline-flex size-(--toggle-size) flex-none appearance-none items-center justify-center rounded-round border-0 p-0 [--btn-lip:var(--lip-md)] [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
+      class="focus-halo relative inline-flex size-(--toggle-size) flex-none appearance-none items-center justify-center rounded-round border-0 p-0 [--btn-lip:var(--lip-md)] [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)]"
       :class="[
         STATE_CLASSES[state],
         disabled ? CLAY_LIP.disabled : CLAY_LIP.matte,

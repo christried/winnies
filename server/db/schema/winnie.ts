@@ -4,7 +4,7 @@ import { relations, sql } from "drizzle-orm";
 
 import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { winnieNameSchema } from "../../../shared/schemas/winnie";
+import { briefingSchema, winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
 import { challenge } from "./challenge";
@@ -28,6 +28,10 @@ export const winnie = pgTable("winnie", {
 
   // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
   trackLosses: boolean().notNull().default(false),
+
+  // Its Briefing (GLOSSARY.md, #740): the Owner's plain text for everyone who plays or watches it; no Briefing is null.
+  // Written like a rename, in every Winnie state. A Copy carries it.
+  briefing: text(),
 
   // Timer
   totalAccumulatedSeconds: integer().notNull().default(0),
@@ -83,6 +87,8 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   shareCode: true,
   shareSlug: true,
   playersOn: true,
+  // Written through the Winnie's update only (`updateWinnieSchema`), never with Create
+  briefing: true,
   totalAccumulatedSeconds: true,
   totalRunningSince: true,
   firstCompletedAt: true,
@@ -95,11 +101,12 @@ export const insertWinnieSchema = createInsertSchema(winnie,
 });
 
 /**
- * The Winnie's own update (#618): a rename, Track losses, or both. Each part may come alone, as the Winnie settings
- * dialog saves each change on its own; a body with neither is refused on the name, as a rename without one always was.
+ * The Winnie's own update (#618, #740): a rename, Track losses, its Briefing, or any of them together. Each part may
+ * come alone, as the Winnie settings dialog saves each change on its own; a Briefing that is empty or null removes it.
+ * A body with none of them is refused on the name, as a rename without one always was.
  */
-export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
-  if (body.name === undefined && body.trackLosses === undefined) {
+export const updateWinnieSchema = insertWinnieSchema.extend({ briefing: briefingSchema }).partial().superRefine((body, context) => {
+  if (body.name === undefined && body.trackLosses === undefined && body.briefing === undefined) {
     context.addIssue({
       code: "custom",
       path: ["name"],
@@ -116,6 +123,10 @@ export const selectWinnieSchema = createSelectSchema(winnie);
  * Type used when creating a database-compatible Winnie.
  */
 export type InsertWinnie = z.infer<typeof insertWinnieSchema>;
+/**
+ * The validated parts of the Winnie's own update.
+ */
+export type UpdateWinnie = z.infer<typeof updateWinnieSchema>;
 /**
  * Type used for selecting a Winnie from the database.
  */

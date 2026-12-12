@@ -2,10 +2,10 @@ name: CI
 
 on:
   pull_request:
-  # Every pushed branch, not only main: a ticket branch may have no PR. A branch with a PR runs twice per push;
-  # Actions minutes are free on a public repo.
+  # Only the long-lived branches: any other branch is checked by its PR's run. A push run beside the PR's run doubled
+  # every flake, and branch protection counts both runs, so a cancelled push run blocked a green PR.
   push:
-    branches: ["**"]
+    branches: [main, staging, next]
 
 # A new push to a branch cancels that branch's in-flight run. A pull request's run is let finish, and only the newest
 # push waits behind it: a spec's PR then reports e2e on its integration branch while tickets keep landing.
@@ -99,7 +99,7 @@ jobs:
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
     # reason as in `check`: `nuxt prepare` runs on install and validates all ten app variables. The nine
-    # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`, and every copy must match.
+    # of HARNESS_ENV in tests/support/harness-env.mjs are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
       # Only has to parse, for `nuxt prepare`; nothing connects to it. The harness gives the build and the
@@ -208,12 +208,12 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `staging` or `main`, and
-  # on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
+  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `staging`, `next` or `main`,
+  # and on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
   # One entry per variant, so the run takes as long as the slowest variant; the list is the names in
   # `.storybook/story-variants.ts`, and tests/build/story-variants.test.ts holds the two to each other.
   stories:
-    if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'main')
+    if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
     name: stories / ${{ matrix.variant }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -260,11 +260,11 @@ jobs:
       - name: Story tests
         run: pnpm test:stories --project ${{ matrix.variant }}
 
-  # The one check branch protection requires on `staging` and `main`: a matrix entry's check is named after its variant,
+  # The one check branch protection requires on `staging`, `next` and `main`: a matrix entry's check is named after its variant,
   # so the list of required checks would change with the variants. Green when every variant passed; skipped, like the
   # entries, where the story run does not run.
   stories-result:
-    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'main')
+    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
     name: stories
     needs: stories
     runs-on: ubuntu-latest

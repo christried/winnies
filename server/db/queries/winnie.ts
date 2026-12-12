@@ -1,5 +1,5 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
-import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { InsertWinnie, SelectChallenge, UpdateWinnie } from "../schema";
 import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
@@ -61,10 +61,10 @@ const SHARE_CODE_DRAWS = 5;
  * Inserts a Winnie with a share code no other Winnie has (ADR 0009, #610). The database draws the code with the row;
  * a draw that meets a taken code inserts nothing, and the insert is made again with a new draw.
  * @param tx The transaction the Winnie is created in.
- * @param values The Winnie's name and Owner.
+ * @param values The Winnie's name and Owner, and for a Copy its Briefing.
  * @returns The created row, or undefined when it could not be inserted.
  */
-async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string }) {
+async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string; briefing?: string | null }) {
   for (let draw = 0; draw < SHARE_CODE_DRAWS; draw++) {
     const [created] = await tx.insert(winnie)
       .values(values)
@@ -110,16 +110,18 @@ export function createWinnie(
 }
 
 /**
- * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618), of its Challenges only
- * their definition.
+ * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618) and its Briefing
+ * (#740), of its Challenges only their definition.
  */
 export interface CopySource {
   trackLosses: boolean;
+  briefing: string | null;
   challenges: Pick<SelectChallenge, "game" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
- * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618) and each
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618), its
+ * Briefing (#740) and each
  * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched.
  *
@@ -155,6 +157,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const copy = await insertWinnie(tx, {
       ownerId,
       trackLosses: source.trackLosses,
+      briefing: source.briefing,
       name: typeof name === "string"
         ? name
         : name(source),
@@ -189,8 +192,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 }
 
 /**
- * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618) and its Challenges'
- * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618), its Briefing (#740) and
+ * its Challenges' definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
  * @param shareCode The share code taken from the Share Link.
  * @param tx The Copy's transaction.
  * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
@@ -198,7 +201,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
   return tx.query.winnie.findFirst({
     where: eq(winnie.shareCode, shareCode),
-    columns: { trackLosses: true },
+    columns: { trackLosses: true, briefing: true },
     with: {
       challenges: {
         orderBy: [challenge.position],
@@ -216,12 +219,12 @@ export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<Co
 }
 
 /**
- * Updates a Winnie in the DB: its name, its Track losses (#618), or both.
+ * Updates a Winnie in the DB: its name, its Track losses (#618), its Briefing (#740), or any of them together.
  * @param winnieId The Winnie being updated.
  * @param changes The validated changes; a part left out stays as it is.
  * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses">>) {
+export async function updateWinnie(winnieId: string, changes: UpdateWinnie) {
   const [updatedWinnie] = await db
     .update(winnie)
     .set(changes)
@@ -263,6 +266,8 @@ export async function findWinnieByShareCode(shareCode: string) {
       name: true,
       // Whether the Shared View and the Overlay show Losses (#618)
       trackLosses: true,
+      // Its Briefing (#740), for the Shared View; the Overlay never shows it
+      briefing: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       firstCompletedAt: true,

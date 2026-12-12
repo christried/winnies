@@ -82,11 +82,7 @@
     "rail": {
       "title": "On this page",
       "releases": "Releases",
-      "comingUp": "Coming up",
       "reportBug": "Found a bug? Tell me on GitHub"
-    },
-    "whatsNext": {
-      "title": "What’s next?"
     },
     "latest": "Latest",
     "copyLink": {
@@ -178,6 +174,7 @@
       "gameTooLong": "Game is too long.",
       "specTooLong": "Win Condition is too long.",
       "noteTooLong": "Note is too long.",
+      "briefingTooLong": "Briefing is too long.",
       "targetOutOfRange": "Use a whole number from {min} to {max}.",
       "webhookRequired": "Paste a webhook URL first.",
       "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
@@ -217,6 +214,8 @@
     "winnieMenu": {
       "trigger": "More Winnie options",
       "rename": "Rename",
+      "addBriefing": "Add Briefing",
+      "editBriefing": "Edit Briefing",
       "duplicate": "Duplicate",
       "settings": "Settings",
       "giveUp": "Give up",
@@ -477,6 +476,17 @@
     "losses": {
       "recorded": "Loss recorded. {game} is at {count}. It happens.",
       "undo": "Undo"
+    },
+    "briefingModal": {
+      "addTitle": "Add Briefing",
+      "editTitle": "Edit Briefing",
+      "lead": "Everyone who opens the Shared View reads it first.",
+      "label": "Briefing",
+      "hint": "Downloads, accounts, a tutorial: what everyone should do before playing. Web addresses become links.",
+      "emptyHint": "Leave it empty to remove the Briefing.",
+      "placeholder": "Download everything beforehand.\nMake an account at https://…\nPlay the tutorial first.",
+      "save": "Save",
+      "busy": "Saving…"
     }
   },
   "ui": {
@@ -549,6 +559,13 @@
       "locked": "Won. Losses are locked in.",
       "word": "loss | losses"
     }
+  },
+  "briefing": {
+    "title": "Briefing",
+    "read": "Read",
+    "fold": "Fold",
+    "edit": "Edit Briefing",
+    "newTab": "(opens in a new tab)"
   },
   "overlay": {
     "loading": "Loading…",
@@ -634,14 +651,16 @@
       "paused": "Paused",
       "new": "New",
       "losses": "{from} → {to} loss | {from} → {to} losses",
-      "givenUp": "Given up"
+      "givenUp": "Given up",
+      "briefing": "Briefing updated"
     },
     "live": {
       "won": "{game} won.",
       "progress": "{won} of {total}.",
       "complete": "Complete. Every Challenge Won!",
       "givenUp": "The Winnie was given up.",
-      "pickedUp": "The Winnie was picked up again and is paused."
+      "pickedUp": "The Winnie was picked up again and is paused.",
+      "briefing": "The Briefing was updated."
     },
     "gone": {
       "title": "This Winnie doesn’t exist (anymore).",
@@ -681,7 +700,9 @@
         "targets": "{count} counter target | {count} counter targets",
         "targetsSub": "Like 0 / {target}",
         "notes": "{count} note | {count} notes",
-        "notesSub": "Notes come along too."
+        "notesSub": "Notes come along too.",
+        "briefing": "Briefing",
+        "briefingSub": "The Briefing comes along."
       },
       "fresh": {
         "heading": "Starts fresh",

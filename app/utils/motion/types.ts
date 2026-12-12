@@ -147,7 +147,8 @@ export type FatigueStage = 0 | 1 | 2 | 3 | 4 | 5;
 /** The ambient and responsive loops, under the names `data-amb` and `data-loop` use. */
 export type LoopName
   = | "drift" | "blob1" | "blob2" | "breathe" | "snooze" | "shimmer" | "ring" | "sheen" | "stripes" | "float" | "hop"
-    | "bob" | "stick" | "wobble" | "glow" | "twinkle" | "spin" | "skel" | "drip" | "vein" | "steam" | "zzz" | "wordmark";
+    | "bob" | "stick" | "wobble" | "glow" | "twinkle" | "spin" | "skel" | "drip" | "vein" | "steam" | "zzz" | "wordmark"
+    | "well" | "glum";
 
 /** What a loop recipe needs: the reference closes over these, this module passes them in. */
 export interface LoopContext {
@@ -197,7 +198,8 @@ export interface WinniesMotion {
   play: (tier: Tier, el: Element | null | undefined, kf: Keyframe[], opt: KeyframeAnimationOptions) => Animation | null;
   done: (a: Animation | null) => Promise<unknown>;
   wait: (ms: number) => Promise<void>;
-  cue: (name: string, id: string, at?: number) => void;
+  /** Schedules a sound cue `at` ms from now; the function it returns calls it off. */
+  cue: (name: string, id: string, at?: number) => () => void;
 
   // listening and loops
   /**
@@ -267,6 +269,13 @@ export interface WinniesMotion {
   progress: (fill: MaybeEl, fromX: number, toX: number) => Animation | null;
   /** The switch knob's slide, as a share of the knob's own width. No moment ID in the handoff (#316). */
   switchSlide: (knob: MaybeEl, fromX: number, toX: number) => Animation | null;
+  /**
+   * The Briefing's text eases open or shut, its wrapper's height from `from` to `to` px (Part 13's disclosure, #766):
+   * the one recipe on `height`. No moment ID in the handoff.
+   */
+  disclose: (el: MaybeEl, from: number, to: number) => Animation | null;
+  /** A chevron turns into the place it now rests in, from `from` degrees away, with the disclosure's timing (#766). */
+  chevronTurn: (el: MaybeEl, from: number) => Animation | null;
   /** Hold-to-confirm's fill, empty to full over `ms`; it plays under reduced motion too (#507). */
   holdFill: (el: MaybeEl, ms: number) => Animation | null;
   /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */
@@ -280,7 +289,8 @@ export interface WinniesMotion {
   themeReveal: (x: number, y: number, swap: () => void | Promise<void>) => void;
 
   // broadcast
-  highlight: (el: MaybeEl) => Animation | null;
+  /** B01's ring or chip; with `sound`, `shared.update` sounds as it appears. */
+  highlight: (el: MaybeEl, opt?: { sound?: boolean }) => Animation | null;
   bannerIn: (el: MaybeEl) => Animation | null;
   bannerOut: (el: MaybeEl) => Promise<unknown>;
   mute: (el: MaybeEl, on: boolean) => void;
@@ -344,4 +354,22 @@ export interface WinniesMotion {
   unfurl: (el: MaybeEl) => Animation | null;
   flash: (el: MaybeEl) => Animation | null;
   bannerDrop: (el: MaybeEl) => Animation | null;
+
+  // celebratory · the give-up moment (C06, C07; spec #763)
+  /** Winniebert's inner wrapper breathes in, sighs and settles: 1500 ms from the breath's start, at the surface's gain. */
+  winniebertSigh: (el: MaybeEl) => Animation | null;
+  /**
+   * Three Mist puffs (18, 13 and 9 px, times `k`: .55 on a phone) leave Winniebert's mouth, 90 ms apart after `delay`,
+   * up and away in the surface's particle layer. Returns their animations (none when the tier is off): a cancelled one
+   * takes its puff away.
+   */
+  sighPuffs: (el: MaybeEl, opt?: { k?: number; delay?: number }) => Animation[];
+  /** Glum's tear wells in after `delay`, unseen until then. */
+  tearIn: (el: MaybeEl, delay?: number) => Animation | null;
+  /** A Face droops once after `delay` (T07's droop); its art turns Glum at the droop's 45 %, its caller's part. */
+  faceDroop: (el: MaybeEl, delay?: number) => Animation | null;
+  /** A Face's Glum disc, a layer over the old one, fades in over --dur-base. */
+  discIn: (el: MaybeEl) => Animation | null;
+  /** The Given up pill pops in after `delay` (R25's icon pop), held small until then. */
+  pillPop: (el: MaybeEl, delay?: number) => Animation | null;
 }

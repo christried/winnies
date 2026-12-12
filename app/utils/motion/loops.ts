@@ -204,6 +204,24 @@ export const LOOPS: Record<LoopName, LoopRecipe> = {
     ],
     { duration: 2400, easing: c.E["in-out"] },
   ],
+  // Glum (spec #763, 04-motion-and-sound.md Part 14): the tear wells from its own top, and Given up Winniebert breathes
+  // slower and lower than A03, in its place.
+  well: c => [
+    [
+      { transform: "scale(1) translateY(0)" },
+      { transform: "scale(1.12,1.18) translateY(1px)", offset: 0.4 },
+      { transform: "scale(1) translateY(0)" },
+    ],
+    { duration: 3200, easing: c.E["in-out"] },
+  ],
+  glum: c => [
+    [
+      { transform: "scale(1,1) translateY(0)" },
+      { transform: `scale(${1 + 0.02 * c.gain},${1 - 0.03 * c.gain}) translateY(1px)` },
+      { transform: "scale(1,1) translateY(0)" },
+    ],
+    { duration: c.D.breathe * 1.6, easing: c.E["in-out"] },
+  ],
   // The wordmark's wave (#511, not in the reference): a letter rises 3px and settles in 420ms, then rests for the rest
   // of six seconds. Each letter starts it 100ms after the one before (`wordmark-letters.vue`), so the wave crosses the word
   // in about a second.
@@ -233,6 +251,7 @@ export const CALM_OFF: ReadonlySet<LoopName> = new Set<LoopName>([
   "vein",
   "steam",
   "zzz",
+  "well",
   "wordmark",
 ]);
 

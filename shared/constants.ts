@@ -33,6 +33,8 @@ export const MAX_WINNIE_NAME_LENGTH = 30;
 export const MAX_DISPLAY_NAME_LENGTH = 30;
 // A Challenge's Note (#581)
 export const MAX_NOTE_LENGTH = 200;
+// A Winnie's Briefing (#740)
+export const MAX_BRIEFING_LENGTH = 1000;
 // A Counter's Target; an empty Target means no Counter
 export const MIN_TARGET = 1;
 export const MAX_TARGET = 9999;

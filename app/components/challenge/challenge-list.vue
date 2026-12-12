@@ -186,7 +186,8 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     </template>
   </ChallengeEmpty>
 
-  <!-- Picking up any row closes the open edit card without saving it, as Cancel does (#419). -->
+  <!-- Picking up any row closes the open edit card without saving it, as Cancel does (#419). A row in view at the page
+       load's first paint comes in (#729, `useWorkspaceEntrance`): the row inside its list item, which is what travels. -->
   <ChallengeRows
     v-show="totalCount > 0"
     ref="rows"
@@ -199,6 +200,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     @announce="announce"
   >
     <WorkspaceChallengeRow
+      data-entrance="rise"
       :challenge
       :dragging
       :picked-up

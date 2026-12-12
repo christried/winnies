@@ -47,6 +47,10 @@ test("a give up reaches the Viewer with Given up and its chip, Play this myself!
   await expect(summary.locator("[data-state=given-up]").filter({ visible: true })).toHaveText("Given up");
   await expect(summary.getByRole("timer", { name: "Total Timer" })).toContainText("given up");
   await expect(live).toHaveText("The Winnie was given up.");
+  // Glum (spec #763): Winniebert and every Face.
+  await expect(summary.locator("[data-winniebert]")).toHaveAttribute("data-mood", "glum");
+  for (const face of await page.getByRole("listitem").locator("[data-face]").all())
+    await expect(face).toHaveAttribute("data-mood", "glum");
   // The row that ran stopped: it reads Paused.
   await expect(eldenRing.locator("[data-chip]")).toHaveText("Paused");
 
@@ -76,4 +80,5 @@ test("a give up reaches the Viewer with Given up and its chip, Play this myself!
   await expect(summary.locator("[data-state=given-up]")).toHaveCount(0);
   await expect(summary.getByRole("timer", { name: "Total Timer" })).toContainText("paused");
   await expect(live).toHaveText("The Winnie was picked up again and is paused.");
+  await expect(summary.locator("[data-winniebert]")).toHaveAttribute("data-mood", "snooze");
 });

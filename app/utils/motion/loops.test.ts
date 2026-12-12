@@ -216,6 +216,25 @@ const ROWS: [LoopName, Keyframe[], KeyframeAnimationOptions][] = [
     ],
     { duration: 6000, easing: IO },
   ],
+  // Glum (spec #763, 04-motion-and-sound.md Part 14): the tear's welling and Winniebert's slower, lower breath.
+  [
+    "well",
+    [
+      { transform: "scale(1) translateY(0)" },
+      { transform: "scale(1.12,1.18) translateY(1px)", offset: 0.4 },
+      { transform: "scale(1) translateY(0)" },
+    ],
+    { duration: 3200, easing: IO },
+  ],
+  [
+    "glum",
+    [
+      { transform: "scale(1,1) translateY(0)" },
+      { transform: `scale(${1 + 0.02},${1 - 0.03}) translateY(1px)` },
+      { transform: "scale(1,1) translateY(0)" },
+    ],
+    { duration: 2200 * 1.6, easing: IO },
+  ],
 ];
 
 describe("the gloss sweep (spec #494)", () => {
@@ -269,9 +288,13 @@ describe("the key of a loop (#335)", () => {
 });
 
 describe("lOOPS", () => {
-  it("has the 22 loops of the reference and the wordmark's wave", () => {
+  it("has the 22 loops of the reference, the wordmark's wave and Glum's two", () => {
     expect(Object.keys(LOOPS).sort()).toEqual(ROWS.map(r => r[0]).sort());
-    expect(ROWS).toHaveLength(23);
+    expect(ROWS).toHaveLength(25);
+  });
+
+  it.each([1, 1.25])("glum follows the gain (%d)", (gain) => {
+    expect(LOOPS.glum(ctx(gain))[0][1]).toEqual({ transform: `scale(${1 + 0.02 * gain},${1 - 0.03 * gain}) translateY(1px)` });
   });
 
   it.each(ROWS)("%s plays its keyframes and options at gain 1", (name, keyframes, options) => {
@@ -317,7 +340,7 @@ describe("lOOPS", () => {
 });
 
 describe("cALM_OFF, RESPONSIVE_LOOPS and loopTier", () => {
-  it("calm turns off exactly these 13 loops", () => {
+  it("calm turns off exactly these 14 loops, the face accents among them", () => {
     expect([...CALM_OFF].sort()).toEqual([
       "bob",
       "drift",
@@ -329,6 +352,7 @@ describe("cALM_OFF, RESPONSIVE_LOOPS and loopTier", () => {
       "steam",
       "twinkle",
       "vein",
+      "well",
       "wobble",
       "wordmark",
       "zzz",

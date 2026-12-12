@@ -43,7 +43,8 @@ Every later Admin is made in the panel. On `pnpm dev` and on staging no SQL is n
 ### Environment variables
 
 Each variable lives in five places, and is described in this section: `.env.example`, the Zod schema in
-[`server/utils/env.ts`](server/utils/env.ts), the test harness's `HARNESS_ENV` and its schema in
+[`server/utils/env.ts`](server/utils/env.ts), the test harness's `HARNESS_ENV` in
+[`tests/support/harness-env.mjs`](tests/support/harness-env.mjs) and its schema in
 [`tests/support/env.ts`](tests/support/env.ts), the three `env:` blocks in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`check`, `api-tests` and `e2e`; the last two repeat
 `HARNESS_ENV` and must match it) plus the repository secrets behind them, and your hosting provider (Vercel in my case,
@@ -82,7 +83,7 @@ no dashboard variable can turn production into staging.
 that brings its own instead of the one
 `pnpm exec playwright install chromium` downloads. Unset everywhere but in a cloud session's environment; it lives in `.env.example` (commented out) and nowhere else.
 
-The other values the tests need (`HARNESS_ENV` in `tests/support/env.ts`) are repeated in those two jobs,
+The other values the tests need (`HARNESS_ENV` in `tests/support/harness-env.mjs`) are repeated in those two jobs,
 and the copies, the service images and `compose.test.yaml` must agree.
 
 ## Scripts
@@ -133,12 +134,16 @@ job; the fix is a stub beside `useState` or a prop instead of the global.
 A Storybook that outlives the shell that started it (a stopped background task leaves it listening) keeps port 6006. On Windows, `Get-NetTCPConnection -LocalPort 6006 -State Listen | Select-Object OwningProcess` in PowerShell names the process, and `Stop-Process -Id <that id>` ends it.
 
 CI runs lint, typecheck, the Storybook build, test, build and the build test (the `check` job), the API tests (the
-`api-tests` job) and the browser tests (the `e2e` job) on every pull request and every pushed branch. The story run (the
-`stories` job, one entry per variant) runs only on a pull request into `staging` or `main`, once the work is ready (ADR-0006);
+`api-tests` job) and the browser tests (the `e2e` job) on every pull request and every push to `main`, `staging` and `next`; any other branch is checked by its PR. The story run (the
+`stories` job, one entry per variant) runs only on a pull request into `staging`, `next` or `main`, once the work is ready (ADR-0006);
 its check `stories` is green when every variant passed.
 
 ## Tests
 
+- A fresh checkout, a worktree or a cloud container: `pnpm env:test` before `pnpm install`. It writes `.env` (only when
+  missing) and `.env.test` (or adds what an existing one lacks) with the harness's test values and no secret, enough for
+  install, typecheck, lint and every test suite. `nuxt prepare` (the postinstall) and the unit tests stop with "Invalid
+  environment configuration" without them.
 - `pnpm test` runs the unit tests. No database needed.
 - `pnpm build`, then `pnpm test:build`: fails if the production build carries `/api/dev/sign-in` or `/storybook`
   (ADR-0005), or the Discord stand-in the API tests post to in place of Discord (#623).
@@ -153,8 +158,8 @@ its check `stories` is green when every variant passed.
   1. Install [Podman](https://podman.io) with its compose provider (`winget install RedHat.Podman`,
      then `podman machine init` and `podman machine start`). Podman is the prerequisite on this machine and Docker is not used here; a cloud container has Docker
      instead.
-  2. Create `.env.test` (git-ignored) with the `TEST_DATABASE_URL` line from `.env.example`. The
-     other values the tests need are committed in `tests/support/env.ts`.
+  2. `pnpm env:test` creates `.env.test` (git-ignored) with the `TEST_DATABASE_URL` of `.env.example`. The other
+     values the tests need are committed in `tests/support/harness-env.mjs`.
   3. `pnpm test:db:up` starts the test database, `pnpm test:api` runs the tests,
      `pnpm test:db:down` removes the database again. The compose project is named `winnies-test`, so
      `up` and `down` act on the same database from every checkout and worktree. `test:db:down` therefore
@@ -197,13 +202,19 @@ its check `stories` is green when every variant passed.
 
 ## Deployment
 
-Only `main` and `staging` build on Vercel ([`vercel.json`](vercel.json), ADR-0005). A push to any
-other branch creates no deployment, and a pull request into `staging` gets no preview: a ticket is
-checked on staging after its merge.
+Only `main`, `staging` and `next` build on Vercel ([`vercel.json`](vercel.json), ADR-0005). A push to any
+other branch creates no deployment, and a pull request into `staging` or `next` gets no preview: a ticket is
+checked on staging, or a 2.0 ticket on next, after its merge.
+
+The path to production (ADR-0007, ADR-0013): a fix goes from `staging` into `staging`, then by the Release PR into
+`main`. 2.0 grows on `next`: its tickets go from `next` into `next`, `staging` is merged into `next` regularly, and at
+2.0's Release `next` goes into `staging` by PR. `next` is a second staging build, with the dev sign-in, Storybook and
+the staging branding.
 
 | Branch    | Served at                                                  | Database                                                 |
 | --------- | ---------------------------------------------------------- | -------------------------------------------------------- |
 | `staging` | https://staging.winnies.christried.me, behind Vercel login | Neon `staging` branch, database `winnies_staging`        |
+| `next`    | https://next.winnies.christried.me, behind Vercel login    | Neon `next` branch, database `winnies_staging`           |
 | `main`    | https://winnies.christried.me                              | Neon `production` branch, the project's primary database |
 
 The Vercel build command is `pnpm db:migrate && pnpm build`: each deploy first applies the committed
@@ -213,7 +224,7 @@ deployment keeps serving. Fix forward with a new migration; never edit a migrati
 on staging.
 
 A non-production Vercel build (`VERCEL_ENV` `preview` or `development`, which in practice is the `staging`
-deployment) also runs `storybook build` inside `nuxt build` and serves the result at `/storybook/`; `nuxt.config.ts`
+and `next` deployments) also runs `storybook build` inside `nuxt build` and serves the result at `/storybook/`; `nuxt.config.ts`
 does it and `buildsStorybook` in [`stage.ts`](stage.ts) decides. A production build never does, and the build command
 above is unchanged.
 

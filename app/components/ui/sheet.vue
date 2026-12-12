@@ -2,6 +2,7 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { keyboardInset } from "~/utils/keyboard-inset";
+import { DISC_TONES, discTone } from "~/utils/modal-disc";
 import { sheetDragOffset, swipeCloses } from "~/utils/sheet-swipe";
 
 // The handoff's `sheet` (phone-part1.md, D36; #672): the kit's surface docked to the bottom edge, full width, its top
@@ -32,6 +33,8 @@ const props = defineProps<{
   destructive?: boolean;
   /** Given up's disc: Mist with its 2px ring (`UiModal`'s `mist`); the safe action takes the first focus */
   mist?: boolean;
+  /** The Briefing's disc: Sky with its lip (`UiModal`'s `ready`, 31b-phone) */
+  ready?: boolean;
   /** The Winnie settings' disc: on the sunken surface, without a lip (`UiModal`'s `wide-settings`, 20a-phone) */
   quiet?: boolean;
   /** Busy: the close button is disabled, and Esc, the scrim and a swipe do nothing */
@@ -53,6 +56,7 @@ defineSlots<{
 }>();
 
 const dialog = useTemplateRef<HTMLElement>("dialog");
+const disc = computed(() => DISC_TONES[discTone(props)]);
 
 /**
  * Whether the dialog, or the modeless sheet's popover, is up.
@@ -343,19 +347,13 @@ defineExpose({
                 data-modal-disc
                 aria-hidden="true"
                 class="flex size-11 flex-none items-center justify-center rounded-full"
-                :class="quiet
-                  ? 'bg-surface-sunken text-text'
-                  : destructive
-                    ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                    : mist
-                      ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
-                      : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
+                :class="disc.classes"
               >
                 <UiIcon
                   :name="icon"
                   size="md"
                   :weight="quiet ? 600 : 700"
-                  :fill="destructive || mist || quiet"
+                  :fill="disc.fill"
                 />
               </span>
               <div class="flex min-w-0 flex-1 flex-col gap-px">

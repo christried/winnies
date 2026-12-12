@@ -21,6 +21,8 @@ export interface ElsewhereChange {
   summary: boolean;
   /** The Winnie became Complete for the first time: its celebration plays */
   firstCompletion: boolean;
+  /** The Winnie was given up: its moment plays (C06, spec #763) */
+  givenUp: boolean;
 }
 
 /** A Winnie as the Workspace shows it: a snapshot, and when it was given up, if it was (#722). */
@@ -49,12 +51,13 @@ export function changeElsewhere(shown: ShownWinnie, answer: ShownWinnie): Elsewh
   const comparison = compareSnapshots(shown, answer);
   const before = progressOf(shown);
   const after = progressOf(answer);
+  const givenUp = (winnie: ShownWinnie) => (winnie.givenUpAt ?? null) !== null;
   const change: ElsewhereChange = {
     rows: rowHighlights(comparison),
     wons: comparison.wons,
-    summary: before.won !== after.won || before.total !== after.total
-      || (shown.givenUpAt ?? null) === null !== ((answer.givenUpAt ?? null) === null),
+    summary: before.won !== after.won || before.total !== after.total || givenUp(shown) !== givenUp(answer),
     firstCompletion: comparison.firstCompletion,
+    givenUp: !givenUp(shown) && givenUp(answer),
   };
   return change.rows.length || change.summary || change.firstCompletion
     ? change

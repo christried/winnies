@@ -53,6 +53,8 @@
   --color-ready-lip: var(--color-ready-lip);
   --color-snooze: var(--color-snooze);
   --color-snooze-lip: var(--color-snooze-lip);
+  --color-glum: var(--color-glum);
+  --color-glum-lip: var(--color-glum-lip);
   --color-highlight-gold: var(--color-highlight-gold);
   --color-tear: var(--color-tear);
   --color-vein: var(--color-vein);
@@ -159,6 +161,44 @@
   --ease-soft: var(--spring-soft);
 }
 /* Durations are not a Tailwind namespace: use duration-(--dur-hover) style arbitrary values, or the motion composable. */
+
+/* Halo (#697, frames 28a–28c, 02-tokens.md): the keyboard focus ring of every control. A ring of --focus-width in
+   --focus-ring, --focus-offset outside the control, the gap filled with --focus-halo, so the ring is measured against the
+   halo and holds on any surface. It is drawn outside the flow, so focus moves nothing. `.is-focus` is the stories' hook;
+   `[data-halo]` holds the ring on a control that keeps it without the focus (the Profile's sort trigger while its menu is
+   open).
+   `focus-halo` is the ring of its own, an `::after` that goes round the whole shape, lip included: the control is
+   positioned and sets `--focus-lip`, how far its lip hangs below its box (0 by default), and `--focus-radius` when it is
+   not a pill. `focus-halo-outline` is the outline with the halo as a shadow: for what has no lip and no shadow of its own,
+   an `::after` cannot sit in (a field, an inline link that wraps) or would scroll with (a scroll area). A field draws its
+   halo in its own shadow list and takes the outline. A forced-colors mode drops the halo and keeps the ring. */
+@utility focus-halo {
+  &:is(:focus-visible, .is-focus, [data-halo]) {
+    outline: none;
+  }
+
+  &:is(:focus-visible, .is-focus, [data-halo])::after {
+    --focus-reach: calc(var(--focus-offset) + var(--focus-width));
+    content: "";
+    position: absolute;
+    z-index: 1;
+    box-sizing: border-box;
+    inset: calc(-1 * var(--focus-reach)) calc(-1 * var(--focus-reach))
+      calc(-1 * (var(--focus-reach) + var(--focus-lip, 0px)));
+    border: var(--focus-width) solid var(--focus-ring);
+    border-radius: calc(var(--focus-radius, var(--radius-pill)) + var(--focus-reach));
+    box-shadow: inset 0 0 0 var(--focus-offset) var(--focus-halo);
+    pointer-events: none;
+  }
+}
+
+@utility focus-halo-outline {
+  &:is(:focus-visible, .is-focus, [data-halo]) {
+    outline: var(--focus-width) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+    box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo);
+  }
+}
 
 /* Base page styles, from the handoff's .w-root (font, ink, antialiasing) and .w-page (backdrop).
    @layer base sits under Tailwind's utilities, so a utility on <body> overrides it (the Overlay's transparent
@@ -291,10 +331,11 @@ html[data-theme-reveal="fade"] *::after {
   }
 }
 /* The Landing's entrance (#650). `[data-pose="hero-entrance"]` is the hero's headline, its buttons and Winniebert with his
-   chips; `[data-entrance]` is every part below the hero that comes in as it scrolls into view, the hero clip first. Both
+   chips; `[data-entrance]` is every part below the hero that comes in as it scrolls into view, the hero clip first, and
+   every part of the Changelog, the Profile, the Shared View and the Workspace that comes in (#729). Both
    wait out of sight from the first paint where motion is allowed, under the same conditions as the wordmark's pose and
    with the same safety timeout, until the engine takes over: the hero's parts with `m.heroEntrance`, whose first
-   keyframe holds them through their delays, the parts below with `[data-entrance-wait]`, which the Landing's entrance
+   keyframe holds them through their delays, the parts below with `[data-entrance-wait]`, which a page's entrance
    (`utils/motion/entrance.ts`) keeps on each part until it comes into view. The wait is a style, not an animation, and
    only where motion is allowed: a Reduce motion that comes on shows every waiting part at once. */
 @keyframes winnies-pose-entrance {

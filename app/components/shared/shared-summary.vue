@@ -4,6 +4,7 @@ import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { TimerState } from "~/utils/total-timer";
+import { summarySigh } from "~/utils/give-up-moment";
 import { progressLine } from "~/utils/progress-bar";
 
 // The Shared View's summary (#435, frame 17b; SharedView.dc.html's `data-hero` section): the Winnie's name, the
@@ -57,8 +58,17 @@ const WINNIEBERT_SIZE = 120;
 const { t } = useI18n();
 const m = useWinniesMotion();
 const ring = useTemplateRef<HTMLElement>("ring");
+/** Winniebert, in either of his forms (`UiWinniebertButton`, `UiWinniebert`): what the give-up moment plays on him. */
+const winniebert = useTemplateRef<{
+  /** The give-up moment's part of him. */
+  sigh: (delay: number) => Promise<void> | undefined;
+}>("winniebert");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
+// The Given up pills: the desktop's, and the phone's, of which one shows.
+const givenUpPill = useTemplateRef<ComponentPublicInstance>("givenUpPill");
+const givenUpPhonePill = useTemplateRef<ComponentPublicInstance>("givenUpPhonePill");
+const givenUpPills = () => [givenUpPill.value?.$el as HTMLElement | undefined, givenUpPhonePill.value?.$el as HTMLElement | undefined];
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
 const line = computed(() => progressLine(t, props.won, props.challengeCount));
@@ -83,9 +93,22 @@ function celebrate() {
   m.jelly("cel", well, 0.6);
 }
 
+/**
+ * The summary's part of the give-up moment (C07, spec #763): the Given up pill pops and Winniebert sighs, `delay` ms from
+ * now. Called in the render that shows the Winnie Given up. Under reduced motion it creates nothing.
+ * @param delay when the pill pops and Winniebert's breath starts, in ms from now
+ */
+function sigh(delay: number) {
+  void summarySigh(m, {
+    pills: givenUpPills(),
+    winniebert: winniebert.value,
+  }, delay);
+}
+
 defineExpose({
   /** Plays the summary's part of the first Complete (C05). */
   celebrate,
+  sigh,
 });
 </script>
 
@@ -111,11 +134,13 @@ defineExpose({
       <div class="flex flex-none max-sm:[zoom:0.667]">
         <UiWinniebertButton
           v-if="boopable"
+          ref="winniebert"
           :mood="mood"
           :size="WINNIEBERT_SIZE"
         />
         <UiWinniebert
           v-else
+          ref="winniebert"
           :mood="mood"
           :size="WINNIEBERT_SIZE"
         />
@@ -132,6 +157,7 @@ defineExpose({
           <!-- The desktop's Given up pill; the phone's stands above the Total Timer. -->
           <UiStatePill
             v-if="state === 'given-up'"
+            ref="givenUpPill"
             variant="given-up"
             class="max-sm:hidden"
           />
@@ -157,6 +183,7 @@ defineExpose({
     <div class="relative ml-auto flex flex-none flex-col items-end gap-3 max-sm:ml-0 max-sm:items-stretch max-sm:[--timer-total-h:84px] max-sm:[--timer-total-size:50px]">
       <UiStatePill
         v-if="state === 'given-up'"
+        ref="givenUpPhonePill"
         variant="given-up"
         class="self-start sm:hidden"
       />

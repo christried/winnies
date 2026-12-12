@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h, provide } from "vue";
 import UiWinniebertButton from "../../app/components/ui/winniebert-button.vue";
 import { cheerClockKey } from "../../app/utils/winniebert";
-import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
+import { expectHalo, expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { createFakeClock } from "../support/fake-clock";
 import { frames, isLoop, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -66,9 +66,7 @@ export const Boop: Story = {
       expect(landing).toHaveAttribute("type", "button");
       await userEvent.tab();
       expect(landing).toHaveFocus();
-      const outline = getComputedStyle(landing);
-      expect(outline.outlineStyle).toBe("solid");
-      expect(Number.parseFloat(outline.outlineWidth)).toBeGreaterThan(0);
+      expectHalo(landing);
       landing.blur();
     });
 

@@ -17,7 +17,7 @@ defineProps<{
         <NuxtLink
           :to="link.to"
           :aria-current="link.page === current ? 'page' : undefined"
-          class="inline-flex h-[42px] items-center rounded-pill px-4 text-sm leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid"
+          class="focus-halo relative inline-flex h-[42px] items-center rounded-pill px-4 text-sm leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap no-underline"
           :class="link.page === current
             ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)]'
             : 'bg-transparent text-text-muted hovering:text-text'"

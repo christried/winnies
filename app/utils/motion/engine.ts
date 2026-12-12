@@ -140,10 +140,11 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   m.cue = (name, id, at = 0) => {
     const hook = o.cue;
     if (!hook)
-      return;
-    setTimeout(hook, isReduced()
+      return () => {};
+    const timer = setTimeout(hook, isReduced()
       ? 0
       : at, name, id);
+    return () => clearTimeout(timer);
   };
 
   // ---------- listening and loops ----------
@@ -900,6 +901,17 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // Hold-to-confirm (#507): the fill of a held button, a moment the handoff does not have. It is progress, not
   // decoration, so it plays past the gate, under reduced motion too, as a progress bar's value would change; the
   // duration is the hold's, never a token, so the reduce block's zeros do not touch it.
+  // The Briefing's open and fold (04-motion-and-sound.md Part 13): "the disclosure's height ease", which the hand-off
+  // does not time, over --dur-base with --ease-standard (#766, docs/design-deviations.md). The one recipe that animates
+  // `height`: the text's wrapper grows and shrinks, and what stands below it follows in the flow.
+  m.disclose = (el, from, to) => m.play("resp", el, [
+    { height: `${from}px` },
+    { height: `${to}px` },
+  ], { duration: tk().D.base, easing: tk().E.standard });
+  m.chevronTurn = (el, from) => m.play("resp", el, [
+    { transform: `rotate(${from}deg)` },
+    { transform: "none" },
+  ], { duration: tk().D.base, easing: tk().E.standard });
   m.holdFill = (el, ms) => {
     if (!el)
       return null;
@@ -986,9 +998,13 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
 
   // ---------- broadcast ----------
-  m.highlight = (el) => {
+  m.highlight = (el, opt = {}) => {
     if (!el)
       return null;
+    // B01's sound where one is asked for (the Briefing's card, 04-motion-and-sound.md Part 13), as the ring appears:
+    // under reduced motion too, where it shows at once.
+    if (opt.sound)
+      m.cue("shared.update", "B01");
     el.getAnimations().forEach(a => a.cancel());
     return m.play("resp", el, [
       { opacity: 0, transform: "scale(1.04)", easing: tk().E.out },
@@ -1301,6 +1317,97 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         { transform: "translateY(-14px) rotate(-1deg)", offset: 0.65 },
         { transform: "none" },
       ], { duration: tk().D.land * 1.5, easing: tk().E.out });
+
+  // ---------- celebratory · the give-up moment (C06, C07; 04-motion-and-sound.md Part 14, spec #763) ----------
+  // A Given up Winnie's beat: Winniebert breathes in, turns Glum, sighs out three Mist puffs and settles; the Faces droop
+  // and turn Glum; a tear wells. Its parts are timed by their caller (`playGiveUpMoment`); every one is Celebratory.
+  const GLUM = "var(--color-glum)";
+  const GLUM_LIP = "var(--color-glum-lip)";
+  /**
+   * Where the breath in has Winniebert, as a transform at gain `k`.
+   * @param k the surface's gain
+   * @returns the transform
+   */
+  const breathAt = (k: number) => `translateY(${-8 * k}px) scale(${1 - 0.04 * k},${1 + 0.06 * k})`;
+  m.winniebertSigh = (el) => {
+    const k = g();
+    // 280 ms breath in, 720 ms sigh (its deepest at 45 %), 500 ms settle: one animation of 1500 ms, eased per part. The
+    // cue sounds as the sigh starts: C07 on the Shared View, C06 on the Workspace.
+    const a = m.play("cel", el, [
+      { transform: "translateY(0) scale(1,1)", easing: tk().E.out },
+      {
+        transform: breathAt(k),
+        offset: 280 / 1500,
+        easing: tk().E["in-out"],
+      },
+      { transform: `translateY(${6 * k}px) scale(${1 + 0.08 * k},${1 - 0.1 * k})`, offset: (280 + 720 * 0.45) / 1500, easing: tk().E["in-out"] },
+      { transform: `translateY(${4 * k}px) scale(${1 + 0.06 * k},${1 - 0.08 * k})`, offset: 1000 / 1500, easing: tk().E.soft },
+      { transform: "translateY(0) scale(1,1)" },
+    ], { duration: 1500, easing: "linear" });
+    if (a) {
+      const silence = m.cue("giveup.sigh", dia() === "broadcast"
+        ? "C07"
+        : "C06", 280);
+      // A sigh cancelled before it starts (a refused give up) sounds no sigh.
+      a.finished.catch(silence);
+    }
+    return a;
+  };
+  m.sighPuffs = (el, opt = {}) => {
+    if (!m.on("cel"))
+      return [];
+    // From the mouth: the face sits 30 % down a body 0.86 as tall as wide, its mouth 71 % down a face 62 % wide.
+    const at = origin(el, 0.5, 0.78);
+    if (!at)
+      return [];
+    const k = g();
+    const sizes = [18, 13, 9];
+    return sizes.map((size, i) => {
+      const p = spawn(at.L, at.x, at.y, "circle", GLUM, size * (opt.k ?? 1));
+      p.style.boxShadow = `inset 0 2px 3px rgba(255,255,255,.55), 0 0 0 2px color-mix(in srgb, ${GLUM_LIP} 60%, transparent)`;
+      const dx = (28 + 8 * i) * k;
+      const dy = -(22 + 7 * i) * k;
+      const a = p.animate([
+        { transform: "translate(-50%,-50%) translate(0px,0px) scale(.4)", opacity: 0.9 },
+        { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(1)`, opacity: 0 },
+      ], {
+        duration: 900,
+        delay: (opt.delay ?? 0) + i * 90,
+        easing: tk().E.out,
+        fill: "backwards",
+      });
+      settle(a, () => p.remove());
+      return a;
+    });
+  };
+  m.tearIn = (el, delay = 0) => m.play("cel", el, [
+    { transform: "scale(0) translateY(0)", opacity: 0 },
+    { transform: "scale(1.15) translateY(0)", opacity: 1, offset: 0.6 },
+    { transform: "scale(1) translateY(2px)", opacity: 1 },
+  ], {
+    duration: 540,
+    delay,
+    easing: tk().E.out,
+    fill: "backwards",
+  });
+  m.faceDroop = (el, delay = 0) => m.play("cel", el, [
+    { transform: "translateY(0) scale(1,1)" },
+    { transform: "translateY(3px) scale(1.07,.88)", offset: 0.45 },
+    { transform: "translateY(0) scale(1,1)" },
+  ], { duration: 570, delay, easing: tk().E["in-out"] });
+  m.discIn = el => m.play("cel", el, [
+    { opacity: 0 },
+    { opacity: 1 },
+  ], { duration: tk().D.base, easing: tk().E.out });
+  m.pillPop = (el, delay = 0) => m.play("cel", el, [
+    { transform: "scale(.6)" },
+    { transform: "scale(1)" },
+  ], {
+    duration: tk().D.flick,
+    delay,
+    easing: tk().E.bouncy,
+    fill: "backwards",
+  });
 
   return m;
 }

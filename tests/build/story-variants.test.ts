@@ -222,8 +222,8 @@ describe("the stories job of CI", () => {
     expect(job).toMatch(/pnpm test:stories --project \$\{\{ matrix\.variant \}\}\n/);
   });
 
-  it("runs on a pull request into staging or main only", () => {
-    expect(job).toContain("if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'main')");
+  it("runs on a pull request into staging, next or main only", () => {
+    expect(job).toContain("if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')");
   });
 });
 
