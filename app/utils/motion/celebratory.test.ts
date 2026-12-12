@@ -334,6 +334,24 @@ describe("the give-up moment", () => {
     expect(calls[2]?.keyframes[1]).toEqual({ transform: "translate(-50%,-50%) translate(44px,-36px) scale(1)", opacity: 0 });
   });
 
+  // A give up the server refuses puts the moment back at rest (spec #763): what is cancelled leaves nothing behind.
+  it("winniebertSigh cancelled before the sigh starts sounds no cue", async () => {
+    const h = motionHarness({ cue: true });
+    const sigh = h.m.winniebertSigh(h.el());
+    await vi.advanceTimersByTimeAsync(100);
+    sigh!.cancel();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.cues).toEqual([]);
+  });
+
+  it("sighPuffs hands back its puffs' animations, and a cancelled puff leaves the layer", () => {
+    const h = motionHarness();
+    const puffs = h.m.sighPuffs(h.el(), { delay: 40 });
+    expect(puffs).toHaveLength(3);
+    puffs.forEach(a => a.cancel());
+    expect(h.layer.children).toHaveLength(0);
+  });
+
   it("sighPuffs are .55 as big on a phone", () => {
     const h = motionHarness();
     h.m.sighPuffs(h.el(), { k: 0.55 });

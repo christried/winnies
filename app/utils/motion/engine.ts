@@ -140,10 +140,11 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   m.cue = (name, id, at = 0) => {
     const hook = o.cue;
     if (!hook)
-      return;
-    setTimeout(hook, isReduced()
+      return () => {};
+    const timer = setTimeout(hook, isReduced()
       ? 0
       : at, name, id);
+    return () => clearTimeout(timer);
   };
 
   // ---------- listening and loops ----------
@@ -1329,27 +1330,29 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "translateY(0) scale(1,1)" },
     ], { duration: 1500, easing: "linear" });
     if (a) {
-      m.cue("giveup.sigh", dia() === "broadcast"
+      const silence = m.cue("giveup.sigh", dia() === "broadcast"
         ? "C07"
         : "C06", 280);
+      // A sigh cancelled before it starts (a refused give up) sounds no sigh.
+      a.finished.catch(silence);
     }
     return a;
   };
   m.sighPuffs = (el, opt = {}) => {
     if (!m.on("cel"))
-      return;
+      return [];
     // From the mouth: the face sits 30 % down a body 0.86 as tall as wide, its mouth 71 % down a face 62 % wide.
     const at = origin(el, 0.5, 0.78);
     if (!at)
-      return;
+      return [];
     const k = g();
     const sizes = [18, 13, 9];
-    sizes.forEach((size, i) => {
+    return sizes.map((size, i) => {
       const p = spawn(at.L, at.x, at.y, "circle", GLUM, size * (opt.k ?? 1));
       p.style.boxShadow = `inset 0 2px 3px rgba(255,255,255,.55), 0 0 0 2px color-mix(in srgb, ${GLUM_LIP} 60%, transparent)`;
       const dx = (28 + 8 * i) * k;
       const dy = -(22 + 7 * i) * k;
-      settle(p.animate([
+      const a = p.animate([
         { transform: "translate(-50%,-50%) translate(0px,0px) scale(.4)", opacity: 0.9 },
         { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(1)`, opacity: 0 },
       ], {
@@ -1357,7 +1360,9 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         delay: (opt.delay ?? 0) + i * 90,
         easing: tk().E.out,
         fill: "backwards",
-      }), () => p.remove());
+      });
+      settle(a, () => p.remove());
+      return a;
     });
   };
   m.tearIn = (el, delay = 0) => m.play("cel", el, [

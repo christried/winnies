@@ -198,7 +198,8 @@ export interface WinniesMotion {
   play: (tier: Tier, el: Element | null | undefined, kf: Keyframe[], opt: KeyframeAnimationOptions) => Animation | null;
   done: (a: Animation | null) => Promise<unknown>;
   wait: (ms: number) => Promise<void>;
-  cue: (name: string, id: string, at?: number) => void;
+  /** Schedules a sound cue `at` ms from now; the function it returns calls it off. */
+  cue: (name: string, id: string, at?: number) => () => void;
 
   // listening and loops
   /**
@@ -351,9 +352,10 @@ export interface WinniesMotion {
   winniebertSigh: (el: MaybeEl) => Animation | null;
   /**
    * Three Mist puffs (18, 13 and 9 px, times `k`: .55 on a phone) leave Winniebert's mouth, 90 ms apart after `delay`,
-   * up and away in the surface's particle layer.
+   * up and away in the surface's particle layer. Returns their animations (none when the tier is off): a cancelled one
+   * takes its puff away.
    */
-  sighPuffs: (el: MaybeEl, opt?: { k?: number; delay?: number }) => void;
+  sighPuffs: (el: MaybeEl, opt?: { k?: number; delay?: number }) => Animation[];
   /** Glum's tear wells in after `delay`, unseen until then. */
   tearIn: (el: MaybeEl, delay?: number) => Animation | null;
   /** A Face droops once after `delay` (T07's droop); its art turns Glum at the droop's 45 %, its caller's part. */
