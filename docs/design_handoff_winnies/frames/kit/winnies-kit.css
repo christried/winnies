@@ -642,3 +642,121 @@ mark { font: inherit; }
 .dc-fields { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 24px; justify-content: start; font-size: 14px; }
 .dc-fields > div > i { display: block; font-style: normal; font-weight: 700; color: #F2F3F5; font-size: 13px; }
 .dc-foot { font-size: 12px; color: #949BA4; }
+
+/* Today's focus ring on a frame: .is-focus on the focused control, data-focus="today" on any ancestor.
+   The other candidates (28a–28c, #696) come with the focus ring's own hand-off. */
+.is-focus { position: relative; overflow: visible; }
+[data-focus="today"] .is-focus { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+
+/* ---------- Surprise (27, #710): Create Winnie's modal and what it draws ---------- */
+/* The Create Winnie modal (13a), as classes. Desktop: 800 px, footer pinned. Phone: a sheet; with a Surprise open it grows to the top and pins its footer. */
+.modal { position: absolute; left: 50%; z-index: 20; display: flex; flex-direction: column; box-sizing: border-box; width: 800px; margin-left: -400px; border-radius: 48px; background: var(--color-surface); box-shadow: var(--shadow-raised-lg); overflow: hidden; }
+.modal-head { display: flex; align-items: flex-start; gap: 16px; padding: 28px 32px 12px; box-shadow: 0 2px 0 var(--color-border); position: relative; z-index: 2; }
+.modal-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
+.modal-title { margin: 0; font: 400 30px/1.25 var(--font-display); }
+.modal-sub { font: 600 15px/1.5 var(--font-body); color: var(--color-text-muted); text-wrap: pretty; }
+.modal-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 32px; }
+.modal-scroll { display: flex; flex-direction: column; gap: 10px; padding: 22px 0 24px; }
+.modal-foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 32px 24px; background: var(--color-surface); box-shadow: 0 -2px 0 var(--color-border); }
+.modal-foot--lift { box-shadow: 0 -2px 0 var(--color-border), 0 -14px 24px -14px var(--color-drop-strong); }
+.btn--ghost { background: transparent; box-shadow: none; }
+.modal--sheet { left: 0; right: 0; bottom: 0; width: auto; margin: 0; border-radius: 30px 30px 0 0; box-shadow: 0 -12px 40px -8px var(--color-drop-strong), inset 0 2px 0 var(--color-rim); }
+.modal--sheet .modal-head { flex-direction: column; gap: 0; padding: 8px 16px 8px; box-shadow: none; }
+.modal--sheet .modal-head > .line { width: 100%; gap: 12px; }
+.modal--sheet .modal-badge { width: 44px; height: 44px; }
+.modal--sheet .modal-title { font-size: 22px; }
+.modal--sheet .modal-body { padding: 0 16px; }
+.modal--sheet .modal-scroll { gap: 10px; padding: 4px 0 20px; }
+.modal--sheet .modal-foot { padding: 12px 16px 20px; }
+.modal--sheet .modal-foot--stack { flex-direction: column; align-items: stretch; gap: 10px; }
+.modal--sheet .modal-head.is-scrolled { box-shadow: 0 2px 0 var(--color-border); }
+/* A scrollbar hint inside a scrolled body (desktop) */
+.scrollthumb { position: absolute; right: 8px; width: 6px; border-radius: 3px; background: var(--color-border); }
+
+/* Disclosure: "Or let Winnies surprise you", "Advanced settings" (tune). aria-expanded on the button. */
+.disclose { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 22px; background: none; color: var(--color-text); font: 800 16px/1 var(--font-body); }
+.disclose-help { padding: 0 8px; font: 600 14px/1.5 var(--font-body); color: var(--color-text-muted); text-wrap: pretty; }
+
+/* The Surprise panel: everything the Owner chooses, then the list */
+.sx { display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; padding: 20px 20px 22px; border-radius: 34px; background: var(--color-surface-raised); box-shadow: 0 4px 0 -1px var(--color-lip), inset 0 0 0 2px var(--color-border); }
+.sx--phone { gap: 16px; padding: 16px 12px 16px; border-radius: 28px; }
+.sx-q { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sx-label { display: flex; align-items: baseline; gap: 8px; padding: 0 6px; font: 800 14px/1.3 var(--font-body); color: var(--color-text); }
+.sx-label .t-muted { font-weight: 700; }
+.sx-time { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+/* Hours stepper: − [ 10 h ] +, the value a short field (type a number 1–24) */
+.stepper { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.stepper-val { display: inline-flex; align-items: baseline; justify-content: center; gap: 5px; box-sizing: border-box; width: 92px; height: 52px; padding: 13px 10px 0; border-radius: 999px; background: var(--color-surface-sunken); box-shadow: var(--shadow-well); color: var(--color-text); }
+.stepper-val b { font: 400 22px/1 var(--font-display); }
+.stepper-val small { font: 800 14px/1 var(--font-body); color: var(--color-text-muted); }
+.stepper-val.is-focus { box-shadow: var(--shadow-well), 0 0 0 3px var(--color-focus); }
+
+/* Quick picks: a segmented choice (kit .seg); none is on when the hours match no pick. The hours sit in a quieter weight. */
+.seg--picks > span { gap: 7px; }
+.seg--picks > span small { font: 700 13px/1 var(--font-body); color: var(--color-text-muted); }
+.seg--grid { display: grid; grid-template-columns: 1fr 1fr; border-radius: 26px; }
+.seg--grid > span { height: 44px; border-radius: 22px; }
+.seg > span.is-hover { background: var(--color-control-hover); }
+.seg > span.is-pressed { background: var(--color-control); box-shadow: inset 0 3px 5px var(--color-well-shade); transform: translateY(1px); }
+.seg > span.is-off { opacity: .45; }
+
+/* Genre toggle (aria-pressed). Off: a clay chip. On: Sky, as a switch that is on, with a check. */
+.gtogs { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+.gtog { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 38px; box-sizing: border-box; padding: 0 15px; border: 0; border-radius: 999px; background: var(--color-control); color: var(--color-text); font: 800 14px/1 var(--font-body); white-space: nowrap; box-shadow: 0 3px 0 -1px var(--color-control-lip), inset 0 0 0 2px var(--color-border); }
+.gtog .ic { font-size: 18px; margin-left: -4px; }
+.gtog--44 { height: 44px; padding: 0 16px; font-size: 15px; }
+.gtog[aria-pressed="true"] { padding-left: 11px; background: var(--color-ready); color: var(--color-on-accent); box-shadow: 0 3px 0 -1px var(--color-ready-lip); }
+.gtog.is-hover { background: var(--color-control-hover); transform: translateY(-1px); box-shadow: 0 4px 0 -1px var(--color-control-lip), inset 0 0 0 2px var(--color-border); }
+.gtog[aria-pressed="true"].is-hover { background: var(--color-ready); box-shadow: 0 4px 0 -1px var(--color-ready-lip); filter: brightness(1.04); }
+.gtog.is-pressed { transform: translateY(2px); box-shadow: 0 1px 0 -1px var(--color-control-lip), inset 0 0 0 2px var(--color-border), inset 0 3px 5px var(--color-well-shade); }
+.gtog[aria-pressed="true"].is-pressed { box-shadow: 0 1px 0 -1px var(--color-ready-lip), inset 0 3px 5px rgba(0,0,0,.18); }
+.gtog[disabled] { opacity: .45; box-shadow: inset 0 0 0 2px var(--color-border); cursor: not-allowed; }
+
+/* Hover and pressed for buttons in state specimens */
+.btn.is-hover, .ibtn.is-hover { transform: translateY(-1px); filter: brightness(1.04); }
+.btn:not(.btn--accent):not(.btn--ghost).is-hover, .ibtn:not(.ibtn--ghost):not(.ibtn--accent).is-hover { background: var(--color-control-hover); }
+.btn--ghost.is-hover, .ibtn--ghost.is-hover { background: var(--color-surface-sunken); }
+.btn.is-pressed, .ibtn.is-pressed { transform: translateY(3px); box-shadow: 0 1px 0 -1px var(--lip, var(--color-control-lip)), inset 0 3px 5px var(--color-well-shade); }
+.btn--accent.is-pressed { box-shadow: 0 1px 0 -1px var(--color-accent-lip), inset 0 3px 5px rgba(0,0,0,.18); }
+.ibtn--ghost.is-pressed, .btn--ghost.is-pressed { background: var(--color-surface-sunken); box-shadow: inset 0 3px 5px var(--color-well-shade); }
+.disclose.is-hover { background: var(--color-surface-sunken); }
+.disclose.is-pressed { background: var(--color-surface-sunken); box-shadow: inset 0 3px 5px var(--color-well-shade); }
+
+/* The drawn list: header "for about 10 h" + Reroll all (sticky while the body scrolls), then rows */
+.sx-head { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 0 0 6px; }
+.sx-head h3 { flex: 1 1 0; min-width: 0; margin: 0; font: 400 20px/1.3 var(--font-display); }
+.sx-head--stuck { position: relative; z-index: 3; margin: 0 -20px; padding: 10px 20px 10px 26px; background: var(--color-surface-raised); box-shadow: 0 2px 0 var(--color-border), 0 12px 18px -14px var(--color-drop-strong); }
+.sx-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sx-row { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 6px; min-height: 64px; box-sizing: border-box; padding: 8px 8px 8px 20px; border-radius: 28px; background: var(--color-surface); box-shadow: 0 3px 0 -1px var(--color-lip), inset 0 0 0 2px var(--color-border); }
+.sx-row .stack { gap: 1px; padding-right: 6px; }
+.sx-game { font: 400 17px/1.35 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.sx-cond { font: 500 14px/1.35 var(--font-body); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-row--phone { gap: 4px; padding: 8px 6px 8px 16px; border-radius: 24px; }
+.sx-row--phone .sx-game { font-size: 16px; }
+.sx-row--phone .sx-cond { font: 600 13.5px/1.3 var(--font-body); }
+/* Rerolling: the row waits, the die turns; the row's text stays, dimmed (aria-busy on the row) */
+.sx-row.is-rolling .stack { opacity: .4; }
+.sx-row.is-rolling { background: var(--color-surface-sunken); box-shadow: var(--shadow-well); }
+.sx-row.is-rolling .ibtn .ic { animation: sx-roll var(--dur-tick) var(--ease-in-out) infinite; }
+/* Just replaced: the change highlight's gold ring, fading over --dur-highlight */
+.sx-row.is-new { box-shadow: 0 3px 0 -1px var(--color-lip), 0 0 0 3px var(--color-highlight-gold), 0 0 16px 3px color-mix(in srgb, var(--color-highlight-gold) 50%, transparent); }
+/* Leaving (remove): folds away to the right */
+.sx-row.is-leaving { opacity: .35; transform: translateX(16px) scale(.98); }
+/* Notices: short (the list stays) and nothing found (no list) */
+.sx-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 22px; background: var(--color-surface-sunken); color: var(--color-text); font: 700 14px/1.45 var(--font-body); text-wrap: pretty; }
+.sx-note .ic { font-size: 20px; color: var(--color-text-muted); margin-top: 1px; }
+.sx-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px 8px; text-align: center; }
+.sx-empty img { width: 92px; height: 92px; }
+.sx-empty b { font: 400 18px/1.3 var(--font-display); }
+.sx-empty span { font: 600 14px/1.45 var(--font-body); color: var(--color-text-muted); max-width: 420px; text-wrap: pretty; }
+
+@keyframes sx-roll { 0% { transform: rotate(0); } 60% { transform: rotate(200deg); } 100% { transform: rotate(360deg); } }
+@keyframes sx-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes sx-out { to { opacity: 0; transform: translateX(16px) scale(.98); } }
+.sx-list.is-entering > li { animation: sx-in var(--dur-base) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@media (prefers-reduced-motion: reduce) { .sx-row.is-rolling .ibtn .ic, .sx-list.is-entering > li { animation: none; } }
+[data-motion="reduce"] .sx-row.is-rolling .ibtn .ic, [data-motion="reduce"] .sx-list.is-entering > li { animation: none; }
+/* Clay controls on the white Surprise panel get the panel's border, as the Genre toggles do */
+.sx .stepper .ibtn, .sx .sx-head .btn { box-shadow: 0 4px 0 -1px var(--color-control-lip), inset 0 0 0 2px var(--color-border); }
+.sx .stepper .ibtn[disabled] { box-shadow: inset 0 0 0 2px var(--color-border); }
