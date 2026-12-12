@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Next free frame ID: **25a**.
+Frame series 25–27, 29 and 30 are held by 2.x designs that live on `next` (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 29 Overlay settings #687, 30 Players #681); 28 is the focus ring (#696, Part 12 below). Next free series: **31**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -138,3 +138,12 @@ New section:
 | 13a | Workspace · Create Winnie, wider · 1440 | Advanced settings closed (with its one-line summary), open, open and scrolled to the end; English and German. |
 | 20a-phone | Workspace · Winnie settings · 390 (replaces Part 1's) | Not set up, webhook saved, Track losses off; top, scrolled, end; German. |
 | 13a-phone | Workspace · Create Winnie, Advanced settings open · 390 (replaces Part 1's) | Top, scrolled, end; German. |
+### Part 12 · Focus ring (1.7.1, #696)
+
+A keyboard focus ring that fits the clay controls: five candidates next to today's violet outline. Chris picks one on the PR; ticket #697 builds only that one. Kit: `.is-focus` on the control, `data-focus="hug|tint|halo|lift|keyline"` on the frame.
+
+| # | Frame | Notes |
+|---|---|---|
+| 28a | Focus ring · five candidates | Today, A Hug, B Tint, C Halo, D Lift, E Keyline side by side: the primary button (56 px), a secondary button and an icon button, on the page and on a card, light and dark, each with a line on what it is. |
+| 28b | Focus ring · every control | Per candidate: primary and secondary button, icon button, play toggle (Pause on the running row), Won toggle (Won on page and card, Mark Won on the running row), text field, switch, menu item; on the page, a card and a running row; light and dark. |
+| 28c-phone | What's new · the focused Got it · 390 | 20e-phone's sheet with focus on Got it, once per candidate and today; light row, dark row. |

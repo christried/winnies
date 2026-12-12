@@ -43,3 +43,12 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **Players group in Winnie settings.** 20a keeps a place for it under Discord notifications as one more group, not a tab. Its content is not designed.
 - **Discord post for giving up.** The setting is designed (20a); the message it posts is not written yet.
 - **Given up and the daily quota.** Assumed: a Given up Winnie still counts as one of the Owner's Winnies and can be duplicated, renamed and deleted like any other.
+
+## Focus ring (28a–28c, #696)
+- **Which candidate.** Chris picks one on the PR. The frames assume the same ring on every control and surface; the build makes only that one.
+- **Focus by mouse.** The frames show keyboard focus only (`:focus-visible`); a click shows no ring, as today.
+- **D Lift and the press.** A focused button that is pressed sinks from its lifted height; the frames don't show it. Also: Lift moves on hover and on focus the same way, so a hovered button and a focused one look alike apart from the ring.
+- **Broadcast and Showcase.** The Shared View has no hover and the Overlay no focus; the Landing and Changelog have deeper lips (12/16 px). The ring follows the lip there too; not drawn.
+- **Other rings that use `--color-focus`** (the drop slot, the Bench while dropping, the Players rename field, `.field--focus`) stay violet unless Chris wants them to follow.
+- **No new UI strings.**
+

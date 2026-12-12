@@ -27,6 +27,7 @@ This project holds the Winnies look as it is today and the frames of features de
 | `21d`, `21d-phone` | Profile sort and filter | #725 |
 | `20a`, `13a`, `20a-phone`, `13a-phone` | Wider Winnie settings, Create Winnie | #727 |
 | `24a` … `24d`, `24a-phone` … `24c-phone` | Catalog suggestions, the combobox | 2.0 Showtime (#679, #680) |
+| `28a`, `28b`, `28c-phone` | Focus ring: five candidates, every control on page, card and running row, What’s new with the focused Got it | 1.7.1 (#696, #697) |
 
 Next free frame ID: **25a**. One design request gets one letter series (25a, 25b …, `-phone` for 390 px).
 
