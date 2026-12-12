@@ -1192,6 +1192,17 @@ This is a component change, not a token block.
 **Why.** Spec #763, story 17: the Copy dialog names the Briefing when there is one, as it names the Notes (#583 entry). The hand-off draws no such line, and the Briefing's own design (frame series 31) was not there yet, so the line follows the Notes' and takes an icon the app already ships.
 
 **What the handoff needs to take it in.** In the Copy dialog's "Comes with you", a line for the Briefing with its icon and words, or other words the code then follows. Then this entry goes.
+## 2026-12-12 · #697 · Halo: the lip from the app's clay, two ways to draw it, and every focusable part
+
+**What changed.** The keyboard focus ring is Halo (candidate C of frames 28a–28c), with its tokens in `winnies-tokens.css` (`--focus-ring`, `--focus-halo`; `--focus-width` and `--focus-offset` stay 3px). Where the build differs from the kit's specimen (`winnies-kit.css`, `[data-focus="halo"]`):
+
+- **The lip's depth** is the app's own, not the kit's fixed `--fl` (button 4, large 5, icon button 3): a clay control's ring reaches `--btn-lip` − 1px below its box, which is where its lip ends (`utils/clay.ts`): 5px for a Workspace button, 3px small, 7px large, 4px for the Win toggle, 1px disabled; a chip that is on and the Note pill 3px, the Changelog rail's current entry 4px, the Shared View's Note pill 2px. The ring takes the lip in at rest; a hovered control's grown lip and a pressed one's collapsed lip are not followed.
+- **Two ways to draw it**, with the same look: a ring of its own (`focus-halo` in `main.css`, an `::after` round the whole shape) for a control with a lip or a shadow of its own, and the outline with the halo as a shadow (`focus-halo-outline`) for one without, where an `::after` cannot sit (a field) or would scroll with the content (a scroll area) or break across lines (a link in prose). A field keeps its well's shadow and adds the halo to it; a field in error keeps its Cherry ring in the gap, with the Halo ring outside it.
+- **Every focusable part** shows it, beyond the kit's controls the frames draw: chips in their wells (the ring reaches 2px past the well's 4px padding), the Counter's typeable count (before: the card's 2px outline), text links, the navs' links and wordmarks, the Changelog's rail, scroll areas, Winniebert's boop, the admin panel. The Profile's sort trigger keeps the ring while its menu is open, as it kept the violet one. This is a component change, not a token block.
+
+**Why.** The ring is the same on every control (spec #763); the app's lips are deeper than the kit's specimen, and a fixed `--fl` would leave the gap uneven at the bottom, the bug the ticket fixes.
+
+**What the handoff needs to take it in.** In `03-components.md` Part 12, the lip depth as `--btn-lip` − 1px per control and the outline form for the parts without a lip; in `winnies-kit.css`, `--fl` read from the lip. Then this entry goes.
 
 ## 2026-12-12 · #764 · The Changelog without What's next?
 

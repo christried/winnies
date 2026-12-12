@@ -145,7 +145,7 @@ defineExpose({
       :rows="rows"
       :placeholder="placeholder"
       :readonly="readonly"
-      class="box-border block min-h-[78px] w-full min-w-0 resize-y appearance-none rounded-[24px] border-0 bg-surface-sunken px-[18px] py-3.5 text-[15px] leading-normal [font-weight:var(--font-weight-strong)] text-text caret-focus shadow-well outline-none placeholder:text-text-muted not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-focus)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-transparent focus-visible:outline-solid aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]"
+      class="box-border block min-h-[78px] w-full min-w-0 resize-y appearance-none rounded-[24px] border-0 bg-surface-sunken px-[18px] py-3.5 text-[15px] leading-normal [font-weight:var(--font-weight-strong)] text-text caret-focus shadow-well outline-none placeholder:text-text-muted not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:[outline-color:var(--focus-ring)] focus-visible:outline-solid aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]"
       v-bind="fieldBindings()"
       @input="model = ($event.target as HTMLTextAreaElement).value"
     />

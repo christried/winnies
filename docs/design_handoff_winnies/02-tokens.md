@@ -42,5 +42,20 @@ A skin = a new pair of layer-1 + layer-2 blocks, e.g. `[data-skin="arcade"][data
 - **Type**: display = Mochiy Pop One (display, game names, buttons, **all digits**); body = M PLUS Rounded 1c 500/700/800. Sizes 2xs 11 · xs 13 · sm 15 · md 16 · base 17 · lg 18 · xl 21 · 2xl 22 · 3xl 24 · 4xl 34 · 5xl 44 · 6xl 54 · 7xl 92 · 8xl 120. Single-line Mochiy needs line-height ≥ 1.4 (`--leading-label` 1.45).
 - **Timers**: Mochiy has no tabular figures, so every character sits in a fixed slot: digits `0.7em`, colons `0.36em` (muted colour). Total 66px in a 100px pill well, Overlay 68px in a 96px well, row 22px (row slots are slightly tighter in the prototype: 0.66em / 0.34em). Formats, as built: **Total Timer** `MM:SS` under an hour, `H:MM:SS` from one hour. **Challenge Timer** `00:00` when untouched, otherwise always `H:MM:SS` (e.g. `0:52:40`, matching the brief’s sample data), so a row timer never changes width mid-run.
 - **Lips** (solid clay thickness, unblurred offset shadow): xs 3 · sm 4 · md 5 · lg 8 · xl 12 (Showcase 12/16). Press = move down by the lip height and collapse the lip.
-- **Borders**: hairline 1 · thin 2 · ring 3 · state 4 (running ring) · keyline 5 (Overlay). Focus 3px + 3px offset.
+- **Borders**: hairline 1 · thin 2 · ring 3 · state 4 (running ring) · keyline 5 (Overlay). Focus: Halo, a 3px ring 3px outside the control with the gap filled (below).
 - **Z-index**: base 0 · raised 1 · sticky 10 · dropdown 20 · popover 30 · scrim 40 · modal 50 · toast 60 · tooltip 70 · confetti 80 (theme wipe 90).
+## Focus ring candidates (1.7.1, #696 · frames 28a–28c)
+**Chosen: C Halo, built in #697.** `winnies-tokens.css` holds its values: `--focus-ring` #4A2B3A (`--p-cocoa-900`), dark #FFEEF5 (`--p-night-ink`); `--focus-halo` #FFFFFF, dark #140A11 (`--p-night-1000`); `--focus-width` 3px; `--focus-offset` 3px, the gap the halo fills. `--color-focus` stays violet for the rings that aren't keyboard focus (the drop slot, the Bench while dropping, the copied link's field). The other candidates' rows below stay until 1.7.1's cleanup.
+
+Five candidates; Chris picks one on the PR. The build moves only the chosen one's values into `winnies-tokens.css` and drops the rest. On the 28 pages they sit in a `<style id="focus-tokens">` block. Every candidate but D draws the ring round the whole shape, lip included: the ring's box is the control's box grown by offset + width on every side, plus the lip's depth at the bottom (`--fl`: button 4, large button 5, icon button 3, ghost/field/switch/menu item 0 px).
+
+| Candidate | `--focus-width` | `--focus-offset` | `--focus-color` light | `--focus-color` dark | Other |
+|---|---|---|---|---|---|
+| Today | 3px | 3px (outline, box only) | `--color-focus` #6A44C9 | #CDB8FF | — |
+| A Hug | 3px | 3px clear | `--focus-ring` #4A2B3A (Cocoa 900) | #FFEEF5 (Night ink) | follows the lip |
+| B Tint | 3px | 3px clear | per control: `--focus-tint-control` #6E4558, `--focus-tint-accent` #9E1450, `--focus-tint-won` #2E6B45 | #CFA9BB, #FF9FC8, #9BE3B4 | follows the lip |
+| C Halo | 3px | 3px filled with `--focus-halo` | `--focus-ring` #4A2B3A, halo #FFFFFF | #FFEEF5, halo #140A11 (Night 1000) | follows the lip |
+| D Lift | 3px | −6px (ring inside the edge, inset 3px) | `--focus-inner` #4A2B3A; on Bubblegum, Won and an on switch `--focus-inner-on-accent` #4A2B3A | #FFEEF5; on-accent #4A2B3A | buttons rise by `--lift-hover` (−4px) and the lip grows by 4px, as on hover; fields, switches, menu items don't move |
+| E Keyline | 3px | 0 | `--focus-ring` #4A2B3A | #FFEEF5 | follows the lip |
+
+Proposed new names: `--focus-ring`, `--focus-halo`, `--focus-tint-*`, `--focus-inner`, `--focus-inner-on-accent`; whichever wins replaces `--color-focus` in the components (keep `--color-focus` for the other uses: drop slots, the Bench while dropping, the Players rename field).

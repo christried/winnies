@@ -287,8 +287,8 @@ defineExpose({
       :style="{ width: bareWidth ?? digitsWidth }"
       :class="{
         'cursor-not-allowed': disabled && attrs['aria-disabled'] === 'true',
-        'w-full rounded-pill bg-surface-sunken text-text shadow-well focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-focus)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-transparent focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]': !isBare,
-        'h-auto rounded-[6px] bg-transparent p-0 text-center focus-visible:outline-[length:var(--border-thin)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid': isBare,
+        'w-full rounded-pill bg-surface-sunken text-text shadow-well focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:[outline-color:var(--focus-ring)] focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]': !isBare,
+        'h-auto rounded-[6px] bg-transparent p-0 text-center focus-halo-outline': isBare,
         'h-(--input-h) px-(--input-pad-x) text-base leading-none [font-weight:var(--font-weight-strong)]': variant === 'default',
         'h-(--input-h) [appearance:textfield] text-center [font-family:var(--font-display)] text-base leading-none [font-weight:var(--font-weight-display)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none': variant === 'number',
         'px-4': variant === 'number' && !digits,

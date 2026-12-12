@@ -36,8 +36,8 @@ defineEmits<{
   clear: [];
 }>();
 
-const CHIP = "inline-flex h-11 cursor-pointer appearance-none items-center gap-1.5 rounded-pill border-0 pr-4 pl-3 font-body text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid";
-const ON = "bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)]";
+const CHIP = "inline-flex h-11 cursor-pointer appearance-none items-center gap-1.5 rounded-pill border-0 pr-4 pl-3 font-body text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap relative focus-halo";
+const ON = "bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)]";
 const OFF = "bg-transparent text-text-muted";
 </script>
 

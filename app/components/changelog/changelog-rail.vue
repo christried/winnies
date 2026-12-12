@@ -77,7 +77,7 @@ onMounted(() => {
         :href="`#${entry.anchor}`"
         :aria-current="entry.anchor === current ? 'location' : undefined"
         data-rail-entry
-        class="flex h-[76px] items-center gap-3 rounded-[29px] py-1.5 pr-4 pl-2.5 text-text no-underline transition-[transform,background-color] duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid active:translate-y-1 aria-[current]:bg-accent aria-[current]:text-on-accent aria-[current]:shadow-[0_5px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.5)] hovering:-translate-y-1"
+        class="focus-halo relative flex h-[76px] items-center gap-3 rounded-[29px] py-1.5 pr-4 pl-2.5 text-text no-underline transition-[transform,background-color] duration-(--dur-fast) ease-out [--focus-radius:29px] active:translate-y-1 aria-[current]:bg-accent aria-[current]:text-on-accent aria-[current]:shadow-[0_5px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.5)] aria-[current]:[--focus-lip:4px] hovering:-translate-y-1"
       >
         <span
           aria-hidden="true"
@@ -113,7 +113,7 @@ onMounted(() => {
       external
       target="_blank"
       rel="noopener"
-      class="flex min-h-11 items-center gap-2 rounded-[22px] px-3.5 text-[15px] leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text no-underline transition-colors duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid hovering:bg-surface-sunken"
+      class="flex min-h-11 items-center gap-2 rounded-[22px] px-3.5 text-[15px] leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text no-underline focus-halo-outline transition-colors duration-(--dur-fast) ease-out hovering:bg-surface-sunken"
     >
       <UiIcon
         name="bug_report"

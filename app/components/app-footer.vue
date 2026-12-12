@@ -11,7 +11,7 @@ defineProps<{
 
 const home = useLandingPath();
 
-const LINK = "text-text no-underline hover:text-text-accent hover:underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid rounded-xs";
+const LINK = "text-text no-underline hover:text-text-accent hover:underline focus-halo-outline rounded-xs";
 </script>
 
 <template>

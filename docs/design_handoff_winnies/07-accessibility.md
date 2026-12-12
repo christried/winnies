@@ -68,6 +68,18 @@ Notes:
 - **Overlay over gameplay:** the card is opaque, so all text pairs above apply. The light card (default) separates from any footage: Cocoa keyline vs white footage 12.4:1, Milk card vs black footage 20.07:1. **Dark card caveat:** on very dark footage the Night card (#352230) vs black is only 1.42:1, and the black keyline doesn’t help. Content still reads (AAA text), but the card edge doesn’t. Proposed fix (not in the prototypes): in dark, add an outer 2px ring in `--color-control-lip` (#A07890, 5.58:1 on black). See Q7.
 - Players: always colour + number/initial; over gameplay a 3px surface ring + 1px keyline.
 
+## Focus ring: Halo (#696, #697 · frames 28a–28c)
+The rule: at least 4.5:1 against every surface the ring can sit on, light and dark; no layout shift; never reads as selected or running. Ratios computed as above; the lowest figure is in bold.
+
+| Ring | Theme | Colour | Page | Card | Sunken well | Running row | Won row | Menu (raised) | Lowest |
+|---|---|---|---|---|---|---|---|---|---|
+| Halo (`--focus-ring`) | light | #4A2B3A | 10.28 | 11.82 | 10.28 | 9.19 | 10.60 | 12.37 | **9.19** |
+| Halo (`--focus-ring`) | dark | #FFEEF5 | 15.67 | 13.21 | 15.00 | 11.92 | 11.10 | 9.88 | **9.88** |
+
+Ring on its halo (`--focus-halo`), which fills the gap whatever is behind it: light 12.37 (#4A2B3A / #FFFFFF), dark 17.39 (#FFEEF5 / #140A11).
+
+Notes: Cocoa / Night ink everywhere, far from the running Bubblegum and the Lilac Pinned colour. The ring is drawn outside the flow (an `::after`, or the outline with the halo as a shadow), so focus moves nothing; in a forced-colors mode the halo goes and the ring stays.
+
 ## Non-colour cues (every state has a shape/icon/word)
 Idle: raised pill, Ready/Snooze face, `play_arrow`, word “Idle” for screen readers · Running: pink ring + `timer` badge + Running pill + pink timer · Won: Matcha, `check_circle`, filled check, ★ sticker, sorted last, word “Won” · Pinned: tape + `push_pin` + sorted first + “Pinned” · Complete: Butter banner, `emoji_events`, “Complete” · Gone: dashed outline, no lip, `link_off` · Error: Cherry ring + `error` + message · Offline: `cloud_off` + freshness line · Loading: spinner + `aria-busy` + “Loading…”.
 

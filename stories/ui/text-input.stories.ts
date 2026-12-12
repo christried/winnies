@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import UiTextInput from "../../app/components/ui/text-input.vue";
-import { expectQuietAfter } from "../support/component-checks";
+import { expectHalo, expectQuietAfter } from "../support/component-checks";
 import { animations, frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
@@ -273,17 +273,12 @@ export const Bare: Story = {
     expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
     await userEvent.type(el, "{Backspace}");
 
-    // Focus: the card's 2px outline, no ring of box-shadow, nothing animated.
+    // Focus: Halo, as on every control (#697), nothing animated.
     (document.activeElement as HTMLElement | null)?.blur();
     el.focus();
     await frames(2);
     expect(el.matches(":focus-visible")).toBe(true);
-    const ring = getComputedStyle(el);
-    expect(ring.outlineStyle).toBe("solid");
-    expect(ring.outlineWidth).toBe("2px");
-    expect(ring.outlineOffset).toBe("2px");
-    expect(ring.outlineColor).toBe(colourOf("--color-focus", "backgroundColor"));
-    expect(ring.boxShadow).toBe("none");
+    expectHalo(el);
     expect(animations()).toHaveLength(0);
     el.select();
   },
@@ -325,11 +320,8 @@ export const Focus: Story = {
     expect(el.matches(":focus-visible")).toBe(true);
 
     const style = getComputedStyle(el);
-    // A 3px ring in `--color-focus`, on top of the well's shadow, and a transparent outline for forced-colors mode.
-    expect(style.boxShadow).toContain(colourOf("--color-focus"));
-    expect(style.boxShadow).toContain("3px");
-    expect(style.outlineStyle).toBe("solid");
-    expect(style.outlineWidth).toBe("3px");
+    // Halo (#697): the ring is the outline, so forced-colors mode keeps it, and the halo sits on top of the well's shadow.
+    expectHalo(el);
 
     // R32: the ring appears at once and never animates. No property has a duration, and nothing is running.
     for (const duration of style.transitionDuration.split(",")) {
@@ -343,7 +335,7 @@ export const Focus: Story = {
     if (pointer) {
       await pointer.hover(el);
       await waitFor(() => expect(el.matches(":hover")).toBe(true));
-      expect(ringOf(el)).toContain(colourOf("--color-focus"));
+      expectHalo(el);
       await pointer.unhover(el);
     }
     // The ring stays until the story is left: it is the picture.
@@ -423,7 +415,7 @@ export const ErrorState: Story = {
     await userEvent.tab();
     expect(game).toHaveFocus();
     expect(ringOf(game)).toContain(colourOf("--color-danger"));
-    expect(ringOf(game)).not.toContain(colourOf("--color-focus"));
+    expect(ringOf(game)).not.toContain(colourOf("--focus-halo"));
     game.blur();
   },
 };
@@ -469,7 +461,7 @@ export const Disabled: Story = {
     await userEvent.tab();
     expect(disabled).not.toHaveFocus();
     expect(readonly).toHaveFocus();
-    expect(ringOf(readonly)).toContain(colourOf("--color-focus"));
+    expectHalo(readonly);
     readonly.blur();
     // The selection Tab made would stay in the picture.
     readonly.setSelectionRange(0, 0);

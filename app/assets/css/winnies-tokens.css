@@ -104,7 +104,7 @@
 
   /* border */
   --border-hairline: 1px; --border-thin: 2px; --border-ring: 3px; --border-state: 4px; --border-keyline: 5px;
-  --focus-width: 3px; --focus-offset: 3px;
+  --focus-width: 3px; --focus-offset: 3px;   /* Halo: the ring's width, and the gap the halo fills */
 
   /* lips (solid clay thickness) */
   --lip-xs: 3px; --lip-sm: 4px; --lip-md: 5px; --lip-lg: 8px; --lip-xl: 12px;
@@ -224,6 +224,8 @@
   --color-control-hover: var(--p-pink-50);
   --color-border: var(--p-pink-300);
   --color-focus: var(--p-lilac-700);
+  /* Halo (#697): the keyboard focus ring and the fixed halo that fills its gap. --color-focus stays for the other rings. */
+  --focus-ring: var(--p-cocoa-900); --focus-halo: var(--p-white);
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-100);
   --color-danger-text: var(--p-cherry-700);
@@ -283,6 +285,7 @@
   --color-control-hover: #574050;
   --color-border: var(--p-night-600);
   --color-focus: var(--p-lilac-300);
+  --focus-ring: var(--p-night-ink); --focus-halo: var(--p-night-1000);
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-night);
   --color-danger-text: var(--p-cherry-night-text);

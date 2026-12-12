@@ -358,3 +358,10 @@ B01's ring and chip, adapted to the Workspace's clay look (B01 is drawn for Broa
 - **Webhook, not set up**, desktop: the label row (“Webhook URL” and “Where do I find this?” ↗), then the field and Save webhook on one line. On a phone the button sits under the field at full width.
 - **Webhook, saved**, desktop: the hidden address (sunken pill with `lock`), then Send test message (primary), Replace webhook (control) and Remove (ghost) in one row of 46 px buttons; the row wraps in German. On a phone, Send test message runs full width, with Replace webhook and Remove under it.
 - **Create Winnie**: the name field and the daily-quota line, then the Advanced settings toggle (`tune`, chevron, `aria-expanded`). Closed, it says what you get: “Losses off, no Discord. You can change both later in Winnie settings.” („Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern.“). Open, it shows the same groups as Winnie settings (`settings-group` with the first divider).
+
+### Part 12 · Focus ring (frames 28a–28c)
+- **The ring** is one piece for every focusable control: drawn outside the flow (a pseudo-element or a box-shadow stack, never a border or margin), so focus never moves anything. For A, B, C and E it follows the control's whole shape with the lip: same gap at top, sides and bottom. Pills keep a pill ring; round icon buttons get a ring round the circle and its lip; menu items a ring at their 20 px radius + offset.
+- **What it needs from each control**: its lip depth (`--fl`), its radius, and for B its colour family (neutral, Bubblegum, Won). Controls with `overflow: hidden` (buttons, fields) have to let the ring out.
+- **D Lift** reuses the hover lift (`--lift-hover`) with the lip grown to match, plus a 3 px ring inset 3 px.
+- Candidates and values: `02-tokens.md`; contrast: `07-accessibility.md`.
+

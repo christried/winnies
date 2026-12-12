@@ -42,7 +42,7 @@ watch(() => props.modelValue, (on) => {
     :aria-checked="modelValue ? 'true' : 'false'"
     :aria-label="label"
     :disabled="disabled"
-    class="relative block h-[30px] w-[50px] flex-none appearance-none rounded-pill border-0 p-0 shadow-well focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid disabled:opacity-45"
+    class="focus-halo relative block h-[30px] w-[50px] flex-none appearance-none rounded-pill border-0 p-0 shadow-well disabled:opacity-45"
     :class="modelValue ? 'bg-ready' : 'bg-surface-sunken'"
     @click="emit('update:modelValue', !modelValue)"
   >
