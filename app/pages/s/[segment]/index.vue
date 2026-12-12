@@ -166,6 +166,8 @@ watch(shown, (after, before) => {
     wonGames: comparison.wons.map(id => games.get(id)!),
     won: after.challenges.filter(c => c.status === "won").length,
     total: after.challenges.length,
+    // A changed, new or removed Briefing (#766)
+    briefing: comparison.briefing !== null,
   });
   if (sentence)
     announce(sentence);

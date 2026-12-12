@@ -32,6 +32,8 @@ const props = defineProps<{
   destructive?: boolean;
   /** Given up's disc: Mist with its 2px ring (`UiModal`'s `mist`); the safe action takes the first focus */
   mist?: boolean;
+  /** The Briefing's disc: Sky with its lip (`UiModal`'s `ready`, 31b-phone) */
+  ready?: boolean;
   /** The Winnie settings' disc: on the sunken surface, without a lip (`UiModal`'s `wide-settings`, 20a-phone) */
   quiet?: boolean;
   /** Busy: the close button is disabled, and Esc, the scrim and a swipe do nothing */
@@ -349,13 +351,15 @@ defineExpose({
                     ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
                     : mist
                       ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
-                      : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
+                      : ready
+                        ? 'bg-ready text-on-accent shadow-[0_4px_0_-1px_var(--color-ready-lip)]'
+                        : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
               >
                 <UiIcon
                   :name="icon"
                   size="md"
                   :weight="quiet ? 600 : 700"
-                  :fill="destructive || mist || quiet"
+                  :fill="destructive || mist || quiet || ready"
                 />
               </span>
               <div class="flex min-w-0 flex-1 flex-col gap-px">

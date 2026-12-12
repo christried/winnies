@@ -227,6 +227,8 @@ export const Frame08dWinnieMenu: Story = {
     // Reset all timers is cut (#177). A Running Winnie can be given up (spec #165).
     expect(menuWords(menu)).toEqual([
       t("workspace.winnieMenu.rename"),
+      // Add Briefing follows Rename (#766, frame 31a): this Winnie has none.
+      t("workspace.winnieMenu.addBriefing"),
       t("workspace.winnieMenu.duplicate"),
       t("workspace.winnieMenu.settings"),
       t("workspace.winnieMenu.giveUp"),
@@ -294,6 +296,8 @@ export const Frame23aWinnieMenuGiveUp: Story = {
     let menu = await openWinnieMenu(canvasElement);
     expect(menuWords(menu)).toEqual([
       t("workspace.winnieMenu.rename"),
+      // Add Briefing follows Rename (#766, frame 31a): this Winnie has none.
+      t("workspace.winnieMenu.addBriefing"),
       t("workspace.winnieMenu.duplicate"),
       t("workspace.winnieMenu.settings"),
       t("workspace.winnieMenu.giveUp"),
@@ -340,6 +344,8 @@ export const Frame23aWinnieMenuPickUp: Story = {
     // Pick up again stands in Give up's place; Rename, Duplicate, Settings and Delete still work.
     expect(menuWords(menu)).toEqual([
       t("workspace.winnieMenu.rename"),
+      // Add Briefing follows Rename (#766, frame 31a): this Winnie has none.
+      t("workspace.winnieMenu.addBriefing"),
       t("workspace.winnieMenu.duplicate"),
       t("workspace.winnieMenu.settings"),
       t("workspace.winnieMenu.pickUp"),

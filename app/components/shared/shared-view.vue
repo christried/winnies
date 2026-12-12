@@ -27,6 +27,10 @@ import { sharedSummary } from "~/utils/shared-view";
 // shows (17c-phone), so the chip on a row's top edge never touches the row above. The page's parts keep their 24px, where
 // the frame has 16px: the header's and the summary's shadows end inside the gap below them (#498). The first Complete's rain is 28
 // particles there (C05 on a phone), Broadcast's particle count once, where a desktop rains it twice.
+//
+// The Briefing (#766, spec #763; frame 31d) is a card directly under the summary and above the Challenges, open while
+// the Winnie is Not started and folded once it has started, unless the Viewer opened or folded it (`useBriefingFold`).
+// Without a Briefing there is no card. A changed or new one gets the change highlight with "Briefing updated".
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -81,10 +85,12 @@ const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
-const { highlights, chipOf, faded, summary: summaryHighlight, summaryChip, summaryFaded } = useSharedChanges({
+const { highlights, chipOf, faded, summary: summaryHighlight, summaryChip, summaryFaded, briefing: briefingHighlight, briefingFaded } = useSharedChanges({
   winnie: () => props.winnie,
   root: () => root.value,
 });
+
+const briefing = useBriefingFold(() => summary.value.state);
 
 // B02 desaturates the summary and the list while Reconnecting, B03 gives them their colour back (#441).
 const m = useWinniesMotion();
@@ -183,6 +189,25 @@ defineExpose({
           />
         </template>
       </SharedSummary>
+
+      <UiBriefing
+        v-if="winnie.briefing"
+        data-entrance="rise"
+        :text="winnie.briefing"
+        :open="briefing.open.value"
+        @toggle="briefing.toggle()"
+      >
+        <template #highlight>
+          <SharedHighlight
+            v-if="briefingHighlight !== null"
+            :key="briefingHighlight"
+            place="card"
+            icon="sync"
+            :chip="$t('shared.highlight.briefing')"
+            @done="briefingFaded(briefingHighlight)"
+          />
+        </template>
+      </UiBriefing>
 
       <SharedComplete
         v-if="summary.state === 'complete'"

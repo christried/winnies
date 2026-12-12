@@ -3,14 +3,19 @@
 // name shows at once with the rename closed, and a failed save puts the old one back and reopens with the typed text. The container in the app is
 // `WorkspaceWinnieSummary`; this is its stand-in for a story, which has no store. The Winnie's menu is the product's
 // `WinnieOverflowMenu` (#413): its Rename opens the rename, as the app's container does, and its Give up opens the
-// product's Give up dialog (spec #165), whose hold reports to the story and closes it.
+// product's Give up dialog (spec #165), whose hold reports to the story and closes it. A Winnie with a Briefing (#766)
+// shows its panel under the fold rule (`useBriefingFold`); its pencil and the menu's Add or Edit Briefing report to the
+// story.
 
 import type { FixtureRunWinnie } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";
 import { i18n } from "../../.storybook/i18n";
+import UiBriefing from "../../app/components/ui/briefing.vue";
+import UiIconButton from "../../app/components/ui/icon-button.vue";
 import GiveUpModal from "../../app/components/winnie/give-up-modal.vue";
 import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu.vue";
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
+import { useBriefingFold } from "../../app/composables/use-briefing-fold";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
 import { renameOutcome } from "../../app/utils/winnie-name";
 import { winniebertMood } from "../../shared/utils/mood";
@@ -41,6 +46,8 @@ export interface SummaryHarnessOptions {
   onPickUp?: () => void;
   /** The change highlight the summary lays over itself (#671), or undefined for none. */
   highlight?: () => unknown;
+  /** Called with every press of the Briefing's pencil, and of the menu's Add or Edit Briefing (#766). */
+  onBriefing?: () => void;
 }
 
 /**
@@ -60,6 +67,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
       const failedDraft = ref<string>();
       const giveUp = ref<{ open: () => void; close: () => void } | null>(null);
       const state = winnieState(winnie);
+      const briefing = useBriefingFold(() => state);
 
       async function rename(draft: string) {
         const outcome = renameOutcome(i18n.global.t, draft, name.value);
@@ -110,13 +118,33 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
           menu: () => h(WinnieOverflowMenu, {
             state,
             attention: options.attention ?? false,
+            briefed: Boolean(winnie.briefing),
             onRename: () => {
               renaming.value = true;
             },
+            onBriefing: () => options.onBriefing?.(),
             onGiveUp: () => giveUp.value?.open(),
             onPickUp: () => options.onPickUp?.(),
           }),
           highlight: options.highlight,
+          briefing: winnie.briefing
+            ? () => h(UiBriefing, {
+                variant: "panel",
+                class: "w-full basis-full max-sm:col-span-2",
+                text: winnie.briefing!,
+                open: briefing.open.value,
+                onToggle: () => briefing.toggle(),
+              }, {
+                edit: () => h(UiIconButton, {
+                  class: "size-11!",
+                  icon: "edit",
+                  variant: "ghost",
+                  size: "sm",
+                  label: i18n.global.t("briefing.edit"),
+                  onClick: () => options.onBriefing?.(),
+                }),
+              })
+            : undefined,
         }),
         h(GiveUpModal, {
           ref: giveUp,

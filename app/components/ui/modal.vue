@@ -29,6 +29,10 @@ const props = defineProps<{
    * `mist`. The action button leads with the same icon.
    */
   icon?: MaterialIconName;
+  /** The Briefing's disc (#766, frame 31b): Sky (`--color-ready`) with its lip, in place of Pinned. */
+  ready?: boolean;
+  /** The action button's icon, when it is not the disc's: the Briefing dialog's Save leads with `check` (#766). */
+  actionIcon?: MaterialIconName;
   /** A muted line under the title, cut with an ellipsis when it is longer than the card (Play this myself!, #489). */
   subtitle?: string;
   /** The prototype's 660px card of a prompt with two columns (Play this myself!, #489) instead of 520px. */
@@ -131,7 +135,7 @@ const action = computed(() => ({
     : props.mist
       ? "secondary" as const
       : "primary" as const,
-  "icon": props.icon,
+  "icon": props.actionIcon ?? props.icon,
   "busy": props.pending,
   "busyLabel": props.busyLabel,
 }));
@@ -263,6 +267,7 @@ defineExpose({ open, close, focusAction });
     :icon="icon"
     :destructive="destructive"
     :mist="mist"
+    :ready="ready"
     :quiet="settingsSize"
     :pending="pending"
     @closed="emit('closed')"
@@ -342,17 +347,19 @@ defineExpose({ open, close, focusAction });
               class="flex flex-none items-center justify-center rounded-full"
               :class="settingsSize
                 ? 'size-[52px] bg-surface-sunken text-text'
-                : ['size-12', destructive
+                : [ready ? 'size-[52px]' : 'size-12', destructive
                   ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
                   : mist
                     ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
-                    : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
+                    : ready
+                      ? 'bg-ready text-on-accent shadow-[0_4px_0_-1px_var(--color-ready-lip)]'
+                      : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
             >
               <UiIcon
                 :name="icon"
                 size="lg"
                 :weight="settingsSize ? 600 : 700"
-                :fill="destructive || mist || settingsSize"
+                :fill="destructive || mist || settingsSize || ready"
               />
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">

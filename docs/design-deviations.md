@@ -1200,14 +1200,6 @@ The Overlay has none. Under Reduce motion every part is there at once. This is a
 
 **What the handoff needs to take it in.** The Landing's entrance in `04-motion-and-sound.md` (#650's entry), with which part of each of these pages comes in which way, and the Workspace's rule of the first screen. Then this entry goes.
 
-## 2026-12-12 · #740 · The Copy dialog says the Briefing comes along in its "Comes with you" list
-
-**What changed.** The Copy dialog (`app/components/shared/play-myself-prompt.vue`, for Play this myself! and for Duplicate alike) gets a last line in "Comes with you" when the source Winnie has a Briefing: the icon `campaign`, "Briefing" (in German too) and under it "The Briefing comes along." ("Das Briefing kommt mit."), after the Notes' line. A source without a Briefing has no such line. This is a component change, not a token block.
-
-**Why.** Spec #763, story 17: the Copy dialog names the Briefing when there is one, as it names the Notes (#583 entry). The hand-off draws no such line, and the Briefing's own design (frame series 31) was not there yet, so the line follows the Notes' and takes an icon the app already ships.
-
-**What the handoff needs to take it in.** In the Copy dialog's "Comes with you", a line for the Briefing with its icon and words, or other words the code then follows. Then this entry goes.
-
 ## 2026-12-12 · #697 · Halo: the lip from the app's clay, two ways to draw it, and every focusable part
 
 **What changed.** The keyboard focus ring is Halo (candidate C of frames 28a–28c), with its tokens in `winnies-tokens.css` (`--focus-ring`, `--focus-halo`; `--focus-width` and `--focus-offset` stay 3px). Where the build differs from the kit's specimen (`winnies-kit.css`, `[data-focus="halo"]`):
@@ -1227,3 +1219,17 @@ The Overlay has none. Under Reduce motion every part is there at once. This is a
 **Why.** Spec #763 (1.7.1 – Briefing), story 36: the section of plans is no longer wanted.
 
 **What the handoff needs to take it in.** CL-a and the Changelog's page without the What's next? card and its rail entry. Then this entry goes.
+
+## 2026-12-12 · #766 · The Briefing opens, folds and goes at once, its chip is the rows' chip, and its dialog is the wide one
+
+**What changed.** The Briefing (`app/components/ui/briefing.vue`, `app/components/winnie/briefing-modal.vue`, frames 31a–31f) follows `03-components.md` Part 13, but:
+
+- **No motion of its own.** Its text shows and hides at once when it opens or folds, the chevron swaps rather than turns, and a Winnie that starts while someone watches folds it at once; `04-motion-and-sound.md` Part 13 asks for the disclosure's height ease, a 180° turn and a fold after the start's moment. A removed Briefing's card goes at once and the Challenges below it jump up, where the hand-off has the list's standard exit and the reorder motion. The engine has no height ease for a disclosure (Create Winnie's Advanced settings opens at once too), and no recipe moves a part that is not a row.
+- **The chip** of its change highlight is the Shared View's chip of a row (`shared-highlight.vue`: 30px, Cocoa ink on gold, the keyline), with `sync` and "Briefing updated" on the card's top edge 22px from the right; the kit's `.ring-chip` is 32px with `--color-on-accent` ink and `--shadow-sticker`. The ring is a row's ring on the card's 30px radius. No sound plays: the app has none yet.
+- **The dialog** is the kit's modal at its wide size, 660px, where `.brief-dialog` is 640px. Its hints are lines of the muted body text under the field.
+
+The icons `assignment`, `assignment_add` and `sync` are taken from the hand-off's own source (Material Symbols Rounded, `05-assets.md`) in its four cuts, since `assets/icons/` does not ship them. This is a component change, not a token block.
+
+**Why.** Ticket #766 of spec #763 (1.7.1): the Briefing's look, built on the kit's parts that exist. A height ease, a non-row exit and the `.ring-chip` look each need an engine or kit change of their own, and none is the ticket's.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 13, the Briefing without motion of its own; in `03-components.md` Part 13, the row's chip on the card and the 660px dialog; in `assets/icons/`, the three icons' cuts. Or the code takes the height ease, the exit and `.ring-chip` once the engine and kit have them. Then this entry goes.
