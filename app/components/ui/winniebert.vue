@@ -68,15 +68,11 @@ const loop = computed(() => loopOf(sighing.value ?? face.value));
 const look = computed(() => winniebertLook(face.value, { size: props.size, headband: props.headband }));
 const stage = computed(() => FATIGUE_STAGES.indexOf(face.value as typeof FATIGUE_STAGES[number]));
 
-// The face before the latest change of Mood, which the give-up moment shows again; a new Mood ends a moment's hold.
-let before: WinniebertFace | null = null;
-let sighs = 0;
-watch(() => props.mood, (_, prev) => {
-  before = prev;
-  sighs++;
+// The give-up moment shows the face he had before; a new Mood, a refused give up's too, ends its hold and stops it.
+const hold = useGlumHold(() => props.mood, () => {
   held.value = null;
   sighing.value = null;
-}, { flush: "sync" });
+});
 
 watch(() => props.mood, (next, prev) => {
   const isStage = (mood: WinniebertFace) => (FATIGUE_STAGES as readonly string[]).includes(mood);
@@ -141,31 +137,29 @@ const REST = 1500;
  * @returns when he has settled
  */
 async function sigh(delay: number) {
-  const from = before;
-  if (!m.on("cel") || props.mood !== "glum" || from === null || from === "glum")
+  const moment = hold.begin();
+  if (!moment)
     return;
-  const id = ++sighs;
-  const still = () => mounted && id === sighs;
-  held.value = from;
-  sighing.value = from;
+  held.value = moment.from;
+  sighing.value = moment.from;
   await m.wait(delay);
-  if (!still())
+  if (!moment.still())
     return;
-  m.winniebertSigh(inner.value);
-  m.sighPuffs(inner.value, {
+  moment.keep(m.winniebertSigh(inner.value));
+  moment.keep(m.sighPuffs(inner.value, {
     k: isPhoneWidth()
       ? 0.55
       : 1,
     delay: PUFFS,
-  });
+  }));
   await m.wait(TURN);
-  if (!still())
+  if (!moment.still())
     return;
   held.value = null;
   await nextTick();
-  m.tearIn(inner.value?.querySelector<HTMLElement>("[data-face-accent]"), TEAR - TURN);
+  moment.keep(m.tearIn(inner.value?.querySelector<HTMLElement>("[data-face-accent]"), TEAR - TURN));
   await m.wait(REST - TURN);
-  if (still())
+  if (moment.still())
     sighing.value = null;
 }
 

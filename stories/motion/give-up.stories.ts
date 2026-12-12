@@ -8,7 +8,7 @@ import { provideGiveUpFaces } from "../../app/composables/use-give-up-faces";
 import { facesInView, GIVE_UP_LEAD, playGiveUpMoment } from "../../app/utils/give-up-moment";
 import { finish } from "../support/component-checks";
 import { page, section } from "../support/motion-kit";
-import { clickReplay, frames, isRunningLoop, particleCount, withMotion } from "../support/motion-play";
+import { clickReplay, frames, isLoop, isRunningLoop, particleCount, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { PAUSED_WINNIE } from "../support/run-fixtures";
 
@@ -16,7 +16,8 @@ import { PAUSED_WINNIE } from "../support/run-fixtures";
 // a Paused Winnie is given up, and in the render that shows it Glum, every part takes back the Mood it had. 160 ms on,
 // the pill pops and Winniebert breathes in, turns Glum at the breath's top and sighs three Mist puffs; from 560 ms the
 // Faces droop one by one and turn Glum; then he settles into the Glum loop and his tear wells. `useGiveUpMoment` plays
-// it the same way when the Owner gives a Winnie up.
+// it the same way when the Owner gives a Winnie up. A give up the server refuses takes the Winnie back while the moment
+// plays: every part stops at once and stands at rest in the Mood it had.
 
 const BEFORE: FaceMood[] = ["snooze", "ready", "won"];
 
@@ -38,6 +39,12 @@ const GiveUp = defineComponent({
         summary: summary.value,
         faces: facesInView(faces, window.innerHeight),
       });
+    };
+    // The server refuses the give up 300 ms in, after the breath has begun: the Winnie goes back to Paused.
+    const refuse = async () => {
+      await replay();
+      await new Promise(resolve => setTimeout(resolve, 300));
+      givenUp.value = false;
     };
 
     return () => page("Give up", { replay }, [
@@ -68,6 +75,12 @@ const GiveUp = defineComponent({
           }))),
         ]),
       ]),
+      section({
+        id: "refused",
+        title: "Refused",
+        moment: "C06",
+        replay: refuse,
+      }, []),
     ]);
   },
 });
@@ -124,6 +137,19 @@ export const Default: StoryObj<typeof meta> = {
         expect(winniebertOf(canvasElement).querySelector("[data-face-accent]")!.getAnimations().filter(isRunningLoop)).toHaveLength(1);
       }, { timeout: 3000 });
       await waitFor(() => expect(particleCount()).toBe(0), { timeout: 3000 });
+    }));
+
+    await step("a refused give up stops the moment: every part stands at rest in the Mood it had, with no puff", () => withMotion("full", async () => {
+      await clickReplay(canvasElement, "refused");
+      await waitFor(() => expect(particleCount()).toBe(3));
+      // The puffs would rise until 1.5 s in; the refusal at 300 ms takes them away at once.
+      await waitFor(() => expect(particleCount()).toBe(0), { timeout: 500 });
+      expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "snooze");
+      expect(moodsOf(canvasElement)).toEqual(BEFORE);
+      // The Faces' jelly back out of Glum is today's change of Mood; nothing of the moment's 1.5 s is left after it.
+      await waitFor(() => expect(document.getAnimations().filter(a => !isLoop(a))).toEqual([]), { timeout: 1000 });
+      expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "snooze");
+      expect(moodsOf(canvasElement)).toEqual(BEFORE);
     }));
 
     await finish(canvasElement);

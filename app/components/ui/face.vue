@@ -39,21 +39,13 @@ const MOTIONLESS: ReadonlySet<FaceMood> = new Set<FaceMood>([
 const isStage = (mood: FaceMood) => (FATIGUE_STAGES as readonly string[]).includes(mood);
 
 // The give-up moment (C06, C07) holds the Mood the Face had until its droop is 45 % through: the art, and the disc until
-// the Glum one has faded in over it. A new Mood meanwhile ends the hold.
+// the Glum one has faded in over it. A new Mood meanwhile, a refused give up's too, ends the hold and stops the droop.
 const heldArt = ref<FaceMood | null>(null);
 const heldDisc = ref<FaceMood | null>(null);
-let before: FaceMood | null = null;
-let sighs = 0;
-let mounted = true;
-onBeforeUnmount(() => {
-  mounted = false;
-});
-watch(() => props.mood, (_, prev) => {
-  before = prev;
-  sighs++;
+const hold = useGlumHold(() => props.mood, () => {
   heldArt.value = null;
   heldDisc.value = null;
-}, { flush: "sync" });
+});
 
 watch(() => props.mood, (next, prev) => {
   if (isStage(next) && isStage(prev))
@@ -73,20 +65,19 @@ const TURN_AT = 0.45;
  * @param delay when its droop starts, in ms from now
  */
 async function sigh(delay: number) {
-  const from = before;
-  if (!m.on("cel") || props.mood !== "glum" || from === null || from === "glum")
+  const moment = hold.begin();
+  if (!moment)
     return;
-  const id = ++sighs;
-  heldArt.value = from;
-  heldDisc.value = from;
-  m.faceDroop(el.value, delay);
+  heldArt.value = moment.from;
+  heldDisc.value = moment.from;
+  moment.keep(m.faceDroop(el.value, delay));
   await m.wait(delay + DROOP_MS * TURN_AT);
-  if (!mounted || id !== sighs)
+  if (!moment.still())
     return;
   heldArt.value = null;
   await nextTick();
-  await m.done(m.discIn(glumLayer.value));
-  if (mounted && id === sighs)
+  await m.done(moment.keep(m.discIn(glumLayer.value)));
+  if (moment.still())
     heldDisc.value = null;
 }
 

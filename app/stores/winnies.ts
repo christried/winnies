@@ -579,7 +579,8 @@ export const useWinnieStore = defineStore("winnies", () => {
   async function giveUp(): Promise<boolean> {
     const id = currentWinnie.value?.id;
 
-    // News in the same tick as the change it tells of: the moment takes over the Mood the page has just drawn.
+    // News in the same tick as the change it tells of: the moment takes over the Mood the page has just drawn. A refusal
+    // takes the Winnie back out of Glum, and that change of Mood stops the moment where it is (`useGlumHold`).
     if (id)
       giveUps.value = { count: giveUps.value.count + 1, elsewhere: false };
     return optimistic({
