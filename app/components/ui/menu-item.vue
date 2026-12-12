@@ -82,7 +82,7 @@ function onSpace(event: KeyboardEvent) {
     tabindex="-1"
     :aria-current="current ? 'true' : undefined"
     :aria-checked="radio ? String(checked) : undefined"
-    class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 max-sm:h-13 max-sm:gap-3.5 max-sm:rounded-[20px] max-sm:text-base [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
+    class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline focus-halo-outline disabled:opacity-45 max-sm:h-13 max-sm:gap-3.5 max-sm:rounded-[20px] max-sm:text-base [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
     :class="[
       current || checked ? 'bg-surface-sunken' : 'bg-transparent',
       danger ? 'text-danger-text' : 'text-text',

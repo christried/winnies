@@ -3,8 +3,8 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import UiPlayToggle from "../../app/components/ui/play-toggle.vue";
-import { expectQuietAfter, finish, freezeSpinners, parkPointer, repaint, settled } from "../support/component-checks";
-import { resolved, resolvedMs } from "../support/html";
+import { expectHalo, expectQuietAfter, finish, freezeSpinners, parkPointer, repaint, settled } from "../support/component-checks";
+import { resolvedMs } from "../support/html";
 import { animations, frames, isLoop, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectTooltip } from "../support/tooltip";
@@ -304,7 +304,6 @@ export const Focus: Story = {
   async play({ canvasElement }) {
     const idle = await findButton(canvasElement, START);
     const running = await findButton(canvasElement, PAUSE);
-    const focusColour = colourOf("--color-focus", "backgroundColor");
 
     // Reduced first: the running toggle's ring loop is the one animation the page would otherwise have.
     await withMotion("reduce", async () => {
@@ -312,12 +311,9 @@ export const Focus: Story = {
       await userEvent.tab();
       expect(idle).toHaveFocus();
       expect(idle.matches(":focus-visible")).toBe(true);
-      const ring = getComputedStyle(idle);
-      expect(ring.outlineStyle).toBe("solid");
-      expect(ring.outlineWidth).toBe(resolved("--focus-width"));
-      expect(ring.outlineColor).toBe(focusColour);
+      expectHalo(idle);
       // R32: the ring is never animated, so neither `outline` nor `all` is a transitioned property, and nothing is running.
-      expect(ring.transitionProperty).not.toMatch(/outline|\ball\b/);
+      expect(getComputedStyle(idle).transitionProperty).not.toMatch(/outline|\ball\b/);
       await frames();
       expect(animations()).toHaveLength(0);
     });
@@ -325,10 +321,7 @@ export const Focus: Story = {
     // The running toggle draws the ring layer round its disc, and the focus ring is not hidden by it.
     await withMotion("full", async () => {
       expect(ringOf(running)).not.toBeNull();
-      const forced = getComputedStyle(running);
-      expect(forced.outlineStyle).toBe("solid");
-      expect(forced.outlineWidth).toBe(resolved("--focus-width"));
-      expect(forced.outlineColor).toBe(focusColour);
+      expectHalo(running);
       expect(running.matches(":focus-visible")).toBe(false);
       await waitFor(() => expect(ringOf(running)!.getAnimations().filter(a => a.playState === "running")).toHaveLength(1), { timeout: 4000 });
       freezeRing(canvasElement);

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { MOTION_COOKIE } from "../../shared/constants";
+import { haloOf } from "../support/halo";
 import { expect, test, visit } from "./fixtures";
 import { holdProvider } from "./support/providers";
 import { pickLanguage } from "./support/settings-popover";
@@ -238,7 +239,7 @@ test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, 
   await page.keyboard.press("Tab");
   const boop = page.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await expect(boop).toBeFocused();
-  expect(await boop.evaluate(element => getComputedStyle(element).outlineWidth)).toBe("3px");
+  expect((await boop.evaluate(haloOf))?.width).toBe(3);
   // He rests in Ready, not CL-a's Cheer, so a boop shows (docs/design-deviations.md).
   const face = boop.locator("[data-winniebert]");
   await expect(face).toHaveAttribute("data-mood", "ready");

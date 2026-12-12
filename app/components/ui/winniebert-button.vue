@@ -113,7 +113,7 @@ defineExpose({
     <button
       v-bind="triggerAttrs(trigger, attrs)"
       type="button"
-      class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-halo-outline"
       @click="boop()"
     >
       <span class="sr-only">{{ name }}</span>

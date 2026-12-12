@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import { useState } from "../../.storybook/nuxt/stubs";
 import AppWordmark from "../../app/components/app-wordmark.vue";
+import { expectHalo } from "../support/component-checks";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
 import { frames, runningLoops, withMotion } from "../support/motion-play";
@@ -99,7 +100,7 @@ export const Default: Story = {
         await userEvent.tab();
       expect(link()).toHaveFocus();
       expect(link().matches(":focus-visible")).toBe(true);
-      expect(getComputedStyle(link()).outlineStyle).toBe("solid");
+      expectHalo(link());
       link().blur();
     });
 

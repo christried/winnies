@@ -65,7 +65,7 @@ defineExpose({
     <NuxtLink
       :to="home"
       :aria-label="$t('nav.wordmarkHome')"
-      class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="flex flex-none rounded-2xl pb-2 no-underline focus-halo-outline"
     >
       <WordmarkLetters
         :size="40"

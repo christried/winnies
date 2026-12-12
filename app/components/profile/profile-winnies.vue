@@ -249,7 +249,7 @@ function dates(winnie: ProfileWinnie) {
                  is the link's name. The ring is drawn round the card. -->
             <a
               :href
-              class="text-text no-underline outline-none after:absolute after:inset-0 after:z-1 after:rounded-[22px] after:content-[''] hover:underline hover:decoration-2 hover:underline-offset-4 focus-visible:after:outline-[length:var(--focus-width)] focus-visible:after:outline-offset-[var(--focus-offset)] focus-visible:after:outline-focus focus-visible:after:outline-solid"
+              class="text-text no-underline outline-none after:absolute after:inset-0 after:z-1 after:rounded-[22px] after:content-[''] hover:underline hover:decoration-2 hover:underline-offset-4 focus-visible:after:shadow-[0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:after:outline-[length:var(--focus-width)] focus-visible:after:outline-offset-[var(--focus-offset)] focus-visible:after:[outline-color:var(--focus-ring)] focus-visible:after:outline-solid"
             >{{ winnie.name }}</a>
           </h3>
           <span
