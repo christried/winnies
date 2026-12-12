@@ -23,6 +23,9 @@ import { progressLine } from "~/utils/progress-bar";
 // at 80px beside the name at 28px, the progress line at the full width, the Total Timer's well at the full width (84px,
 // digits 50px), then Start or Pause Winnie (56px, the rest of the row) and the Winnie's menu (56px). While the name is
 // renamed the Total Timer and the buttons step aside (frame 06a-phone), so the field and its Save stay above the keyboard.
+//
+// The `briefing` slot (#766, frame 31c) holds the Winnie's Briefing as a panel across the card's full width, under the
+// Total Timer and its buttons; on a phone under Start Winnie.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -287,6 +290,9 @@ defineExpose({
         <slot name="menu" />
       </div>
     </div>
+
+    <!-- The Briefing's panel (#766): its own row across the card. -->
+    <slot name="briefing" />
 
     <!-- The change highlight of a change from another device (#671): its gold ring around the card. -->
     <slot name="highlight" />

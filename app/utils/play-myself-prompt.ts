@@ -439,7 +439,7 @@ export function copyContents(t: Translate, source: CopySourceFacts): { keeps: Co
   }
   if (source.briefing !== null) {
     keeps.push({
-      icon: "campaign",
+      icon: "assignment",
       label: t("shared.copyDialog.keeps.briefing"),
       sub: t("shared.copyDialog.keeps.briefingSub"),
     });

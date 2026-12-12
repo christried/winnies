@@ -399,3 +399,20 @@ export const GIVEN_UP_WINNIE: FixtureRunWinnie = {
       : c.note,
   })),
 };
+
+/**
+ * The hand-off's Briefing (frames 31c–31e, #766): line breaks and two web addresses, one in the middle of a line and one
+ * at its end.
+ */
+export const BRIEFING = [
+  "Before Saturday:",
+  "1. Download all eight games and let them update.",
+  "2. Make an account at https://www.speedrun.com so your times count.",
+  "3. Join our Discord: https://discord.gg/kittyvsworld",
+].join("\n");
+
+/** A Briefing at the limit, 1000 characters with its line breaks (frame 31d's fourth card). */
+export const BRIEFING_FULL = `${BRIEFING}\n\n${"Bring snacks, water and a lot of patience for the last boss of the night. ".repeat(20)}`
+  .slice(0, 1000)
+  .trimEnd()
+  .padEnd(1000, "!");

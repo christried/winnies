@@ -27,6 +27,11 @@ const props = withDefaults(defineProps<{
   counter?: number;
   /** The rows the field opens with. */
   rows?: number;
+  /**
+   * The Briefing's field (#766, frame 31b): at least 220px, radius 22, growing with its text up to 60% of the viewport
+   * and then scrolling, 16px text; not resizable by hand.
+   */
+  tall?: boolean;
 }>(), {
   icon: undefined,
   placeholder: undefined,
@@ -35,6 +40,7 @@ const props = withDefaults(defineProps<{
   info: undefined,
   counter: undefined,
   rows: 2,
+  tall: false,
 });
 
 const model = defineModel<string | null | undefined>();
@@ -145,7 +151,10 @@ defineExpose({
       :rows="rows"
       :placeholder="placeholder"
       :readonly="readonly"
-      class="box-border block min-h-[78px] w-full min-w-0 resize-y appearance-none rounded-[24px] border-0 bg-surface-sunken px-[18px] py-3.5 text-[15px] leading-normal [font-weight:var(--font-weight-strong)] text-text caret-focus shadow-well outline-none placeholder:text-text-muted not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:[outline-color:var(--focus-ring)] focus-visible:outline-solid aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]"
+      class="box-border block w-full min-w-0 appearance-none border-0 bg-surface-sunken px-[18px] py-3.5 [font-weight:var(--font-weight-strong)] text-text caret-focus shadow-well outline-none placeholder:text-text-muted not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:[outline-color:var(--focus-ring)] focus-visible:outline-solid aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]"
+      :class="tall
+        ? '[field-sizing:content] max-h-[60dvh] min-h-[220px] resize-none rounded-[22px] text-base leading-[1.55] max-sm:text-[15.5px]'
+        : 'min-h-[78px] resize-y rounded-[24px] text-[15px] leading-normal'"
       v-bind="fieldBindings()"
       @input="model = ($event.target as HTMLTextAreaElement).value"
     />

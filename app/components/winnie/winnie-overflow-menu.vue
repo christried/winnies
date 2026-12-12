@@ -11,6 +11,8 @@ import type { WinnieState } from "#shared/utils/winnie-state";
 // While the Winnie's Discord notifications are paused (#624), a warning dot sits on the trigger and on Settings,
 // in place of the handoff's sticky toast and tab badge (02f, 02g, `docs/design-deviations.md`); the words say it to a
 // screen reader.
+// Right after Rename, in every Winnie state, Add Briefing opens the Briefing dialog on a Winnie without one and Edit
+// Briefing on a Winnie with one (#766, frame 31a).
 
 const props = defineProps<{
   /** Where the Winnie stands: whether Give up or Pick up again shows. */
@@ -19,11 +21,15 @@ const props = defineProps<{
   attention?: boolean;
   /** The Winnie's name, the sheet's title on a phone (frame 08d-phone). */
   name?: string;
+  /** The Winnie has a Briefing: Edit Briefing in Add Briefing's place. */
+  briefed?: boolean;
 }>();
 
 const emit = defineEmits<{
   /** Rename was chosen. */
   rename: [];
+  /** Add Briefing or Edit Briefing was chosen. */
+  briefing: [];
   /** Duplicate was chosen. */
   duplicate: [];
   /** Settings was chosen. */
@@ -64,6 +70,9 @@ const givable = computed(() => props.state === "running" || props.state === "pau
 
     <UiMenuItem icon="edit" @click="emit('rename')">
       {{ t("workspace.winnieMenu.rename") }}
+    </UiMenuItem>
+    <UiMenuItem :icon="briefed ? 'assignment' : 'assignment_add'" @click="emit('briefing')">
+      {{ briefed ? t("workspace.winnieMenu.editBriefing") : t("workspace.winnieMenu.addBriefing") }}
     </UiMenuItem>
     <UiMenuItem icon="control_point_duplicate" @click="emit('duplicate')">
       {{ t("workspace.winnieMenu.duplicate") }}
