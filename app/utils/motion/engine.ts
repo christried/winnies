@@ -901,6 +901,17 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // Hold-to-confirm (#507): the fill of a held button, a moment the handoff does not have. It is progress, not
   // decoration, so it plays past the gate, under reduced motion too, as a progress bar's value would change; the
   // duration is the hold's, never a token, so the reduce block's zeros do not touch it.
+  // The Briefing's open and fold (04-motion-and-sound.md Part 13): "the disclosure's height ease", which the hand-off
+  // does not time, over --dur-base with --ease-standard (#766, docs/design-deviations.md). The one recipe that animates
+  // `height`: the text's wrapper grows and shrinks, and what stands below it follows in the flow.
+  m.disclose = (el, from, to) => m.play("resp", el, [
+    { height: `${from}px` },
+    { height: `${to}px` },
+  ], { duration: tk().D.base, easing: tk().E.standard });
+  m.chevronTurn = (el, from) => m.play("resp", el, [
+    { transform: `rotate(${from}deg)` },
+    { transform: "none" },
+  ], { duration: tk().D.base, easing: tk().E.standard });
   m.holdFill = (el, ms) => {
     if (!el)
       return null;

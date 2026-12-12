@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
 import type { Language, ThemePreference } from "~~/shared/constants";
 import type SharedComplete from "~/components/shared/shared-complete.vue";
 import type SharedSummary from "~/components/shared/shared-summary.vue";
@@ -30,7 +31,9 @@ import { sharedSummary } from "~/utils/shared-view";
 //
 // The Briefing (#766, spec #763; frame 31d) is a card directly under the summary and above the Challenges, open while
 // the Winnie is Not started and folded once it has started, unless the Viewer opened or folded it (`useBriefingFold`).
-// Without a Briefing there is no card. A changed or new one gets the change highlight with "Briefing updated".
+// Without a Briefing there is no card. A changed or new one gets the change highlight with "Briefing updated", and
+// `shared.update`'s cue. A removed one leaves with the list's exit (R14, `m.exitRow`) and the parts below it move up with
+// the reorder motion (FLIP, `m.flip`); under reduced motion it goes at once (04-motion-and-sound.md Part 13).
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -100,6 +103,42 @@ onMounted(() => {
     m.mute(content.value, true);
 });
 watch(() => props.muted, muted => m.mute(content.value, muted), { flush: "post" });
+
+// The Briefing the card shows: a removed one's text stays while the card leaves.
+const briefingText = ref(props.winnie.briefing);
+const briefingCard = useTemplateRef<ComponentPublicInstance>("briefingCard");
+let leaves = 0;
+let leaving = false;
+watch(() => props.winnie.briefing, async (text) => {
+  const id = ++leaves;
+  const card = briefingCard.value?.$el as HTMLElement | undefined;
+  if (text || !briefingText.value) {
+    // A Briefing back while its card leaves: the card stays, its exit undone.
+    if (leaving)
+      card?.getAnimations().forEach(a => a.cancel());
+    leaving = false;
+    briefingText.value = text;
+    return;
+  }
+  leaving = true;
+  await m.exitRow(card);
+  if (id !== leaves)
+    return;
+  leaving = false;
+  // The parts below the card: what moves up into its place.
+  const below = (): [string, HTMLElement][] => [
+    ...content.value?.children ?? [],
+  ]
+    .filter(el => el instanceof HTMLElement && !el.hasAttribute("data-briefing"))
+    .map((el, i) => [
+      String(i),
+      el as HTMLElement,
+    ]);
+  const before = m.capture(below());
+  briefingText.value = null;
+  await nextTick();
+  m.flip(before, below());
+});
 
 const total = computed(() => ({
   accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
@@ -187,9 +226,10 @@ defineExpose({
       </SharedSummary>
 
       <UiBriefing
-        v-if="winnie.briefing"
+        v-if="briefingText"
+        ref="briefingCard"
         data-entrance="rise"
-        :text="winnie.briefing"
+        :text="briefingText"
         :open="briefing.open.value"
         @toggle="briefing.toggle()"
       >

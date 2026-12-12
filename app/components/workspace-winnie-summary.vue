@@ -111,7 +111,9 @@ defineExpose({
       <WorkspaceBriefingModal ref="briefingModal" />
     </template>
     <template v-if="currentWinnie.briefing" #briefing>
+      <!-- Keyed by the Winnie: another Winnie's panel is a new one, which shows its fold at once rather than easing to it. -->
       <UiBriefing
+        :key="currentWinnie.id"
         variant="panel"
         class="w-full basis-full max-sm:col-span-2"
         :text="currentWinnie.briefing"

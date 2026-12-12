@@ -11,7 +11,12 @@ import { briefingParts } from "~/utils/briefing-links";
 // Workspace's `briefing-panel`, the raised panel across the Winnie summary, with the `edit` slot beside the head for its
 // pencil. Presentational: the text and whether it is open come in, a press on the head goes out as `toggle`; the fold
 // rule is the caller's (`briefingOpen`). The `highlight` slot holds the Shared View's change highlight (B01).
-withDefaults(defineProps<{
+//
+// Its motion (04-motion-and-sound.md Part 13), the engine's and none of it under reduced motion: on a change of `open`
+// the text's wrapper eases its height open or shut (`m.disclose`), the chevron turns 180° (`m.chevronTurn`) and the
+// pill's word swaps at the midpoint. Folding, the text stays until it has eased shut. The gap above the text and the
+// open card's taller bottom are the wrapper's own padding, so they ease with it.
+const props = withDefaults(defineProps<{
   /** The Briefing's text, as the Owner wrote it */
   text: string;
   /** Whether the text shows; folded, the head alone */
@@ -33,6 +38,53 @@ defineSlots<{
 }>();
 
 const bodyId = useId();
+
+const m = useWinniesMotion();
+const body = useTemplateRef<HTMLElement>("body");
+const chevron = useTemplateRef<HTMLElement>("chevron");
+// Whether the text's wrapper shows: while it eases shut too. And the pill's word, which swaps halfway.
+const shown = ref(props.open);
+const word = ref(props.open);
+let turns = 0;
+
+watch(() => props.open, async (open) => {
+  const id = ++turns;
+  const el = body.value;
+  // An ease cut short starts the next one from where it was.
+  const from = shown.value && el
+    ? el.getBoundingClientRect().height
+    : 0;
+  el?.getAnimations().forEach(a => a.cancel());
+  shown.value = true;
+  await nextTick();
+  if (id !== turns)
+    return;
+  const to = open
+    ? body.value?.getBoundingClientRect().height ?? 0
+    : 0;
+  if (body.value)
+    body.value.style.overflow = "hidden";
+  const ease = m.disclose(body.value, from, to);
+  m.chevronTurn(chevron.value, open
+    ? -180
+    : 180);
+  if (!ease) {
+    word.value = open;
+    shown.value = open;
+  }
+  else {
+    void m.wait(m.T().D.base / 2).then(() => {
+      if (id === turns)
+        word.value = open;
+    });
+  }
+  await m.done(ease);
+  if (id !== turns)
+    return;
+  if (body.value)
+    body.value.style.overflow = "";
+  shown.value = open;
+});
 </script>
 
 <template>
@@ -40,12 +92,10 @@ const bodyId = useId();
     data-briefing
     :data-folded="open ? undefined : ''"
     :aria-label="$t('briefing.title')"
-    class="relative flex flex-col gap-2.5 rounded-[30px] text-text"
-    :class="[
-      variant === 'card'
-        ? ['bg-surface pt-4 pr-4 pl-5 shadow-(--shadow-raised-shared) max-sm:pt-3 max-sm:pr-3 max-sm:pl-3.5', open ? 'pb-[22px] max-sm:pb-[18px]' : 'pb-4 max-sm:pb-3']
-        : ['bg-surface-raised pt-3 pr-3 pl-4 shadow-[0_4px_0_-1px_var(--color-border)]', open ? 'pb-[18px]' : 'pb-3'],
-    ]"
+    class="relative flex flex-col rounded-[30px] text-text"
+    :class="variant === 'card'
+      ? 'bg-surface pt-4 pr-4 pb-4 pl-5 shadow-(--shadow-raised-shared) max-sm:pt-3 max-sm:pr-3 max-sm:pb-3 max-sm:pl-3.5'
+      : 'bg-surface-raised pt-3 pr-3 pb-3 pl-4 shadow-[0_4px_0_-1px_var(--color-border)]'"
   >
     <slot name="highlight" />
 
@@ -63,35 +113,49 @@ const bodyId = useId();
         </span>
         <span class="min-w-0 flex-1 font-display text-[22px]/[1.25] max-sm:text-[20px]">{{ $t("briefing.title") }}</span>
         <span aria-hidden="true" class="inline-flex h-10 flex-none items-center gap-0.5 rounded-pill bg-control pr-2.5 pl-4 font-display text-[15px]/none whitespace-nowrap shadow-[0_4px_0_-1px_var(--color-control-lip)] [--icon-sm:20px]">
-          {{ open ? $t("briefing.fold") : $t("briefing.read") }}
-          <UiIcon :name="open ? 'expand_less' : 'expand_more'" size="sm" />
+          {{ word ? $t("briefing.fold") : $t("briefing.read") }}
+          <span
+            ref="chevron"
+            data-briefing-chevron
+            class="inline-flex"
+            :class="open && 'rotate-180'"
+          >
+            <UiIcon name="expand_more" size="sm" />
+          </span>
         </span>
       </button>
       <slot name="edit" />
     </div>
 
-    <p
-      v-show="open"
-      :id="bodyId"
-      data-briefing-text
-      class="m-0 max-w-[72ch] pr-2 pl-14 font-body text-base/[1.6] font-semibold [text-wrap:pretty] [overflow-wrap:anywhere] whitespace-pre-wrap max-sm:px-1 max-sm:text-[15.5px]"
+    <!-- The gap above the text (10px) and the open card's taller bottom (6px more) are the wrapper's, so they ease with it. -->
+    <div
+      v-show="shown"
+      ref="body"
+      data-briefing-body
+      class="pt-2.5 pb-1.5"
     >
-      <!-- A plain part on one line: the text keeps its own blanks and line breaks (`pre-wrap`), the template adds none. -->
-      <template v-for="(part, index) in briefingParts(text)" :key="index">
-        <a
-          v-if="part.kind === 'link'"
-          :href="part.href"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="rounded-sm font-extrabold text-link underline decoration-2 underline-offset-3 focus-halo-outline [--icon-sm:16px] hover:text-link-hover"
-        >{{ part.text }}<UiIcon
-          name="open_in_new"
-          size="sm"
-          :weight="600"
-          class="ml-0.5 align-[-3px]"
-        /><span class="sr-only">{{ ` ${$t("briefing.newTab")}` }}</span></a>
-        <span v-else>{{ part.text }}</span>
-      </template>
-    </p>
+      <p
+        :id="bodyId"
+        data-briefing-text
+        class="m-0 max-w-[72ch] pr-2 pl-14 font-body text-base/[1.6] font-semibold [text-wrap:pretty] [overflow-wrap:anywhere] whitespace-pre-wrap max-sm:px-1 max-sm:text-[15.5px]"
+      >
+        <!-- A plain part on one line: the text keeps its own blanks and line breaks (`pre-wrap`), the template adds none. -->
+        <template v-for="(part, index) in briefingParts(text)" :key="index">
+          <a
+            v-if="part.kind === 'link'"
+            :href="part.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-sm font-extrabold text-link underline decoration-2 underline-offset-3 focus-halo-outline [--icon-sm:16px] hover:text-link-hover"
+          >{{ part.text }}<UiIcon
+            name="open_in_new"
+            size="sm"
+            :weight="600"
+            class="ml-0.5 align-[-3px]"
+          /><span class="sr-only">{{ ` ${$t("briefing.newTab")}` }}</span></a>
+          <span v-else>{{ part.text }}</span>
+        </template>
+      </p>
+    </div>
   </section>
 </template>

@@ -1220,19 +1220,21 @@ The Overlay has none. Under Reduce motion every part is there at once. This is a
 
 **What the handoff needs to take it in.** CL-a and the Changelog's page without the What's next? card and its rail entry. Then this entry goes.
 
-## 2026-12-12 · #766 · The Briefing opens, folds and goes at once, its chip is the rows' chip, and its dialog is the wide one
+## 2026-12-12 · #766 · The Briefing's disclosure ease timed by the build, its chip is the rows' chip, and its dialog is the wide one
 
 **What changed.** The Briefing (`app/components/ui/briefing.vue`, `app/components/winnie/briefing-modal.vue`, frames 31a–31f) follows `03-components.md` Part 13, but:
 
-- **No motion of its own.** Its text shows and hides at once when it opens or folds, the chevron swaps rather than turns, and a Winnie that starts while someone watches folds it at once; `04-motion-and-sound.md` Part 13 asks for the disclosure's height ease, a 180° turn and a fold after the start's moment. A removed Briefing's card goes at once and the Challenges below it jump up, where the hand-off has the list's standard exit and the reorder motion. The engine has no height ease for a disclosure (Create Winnie's Advanced settings opens at once too), and no recipe moves a part that is not a row.
+- **The disclosure's height ease** that `04-motion-and-sound.md` Part 13 asks for has no timing in the hand-off (Part 7 names it for Advanced settings, which opens at once in the app). The build eases the text's wrapper over `--dur-base` with `--ease-standard`, the chevron's 180° turn with it, under the recipes `m.disclose` and `m.chevronTurn`, names the hand-off does not have. `m.disclose` animates `height`, the one recipe on a layout property besides `m.themeReveal`'s `clip-path`, so what stands below the card follows in the flow. The gap above the text and the open card's 6px taller bottom are the wrapper's padding, so they ease with it.
+- **"After the start's own moment"** is read as R25's longest part, its ring over `--dur-land` (600ms): a Winnie that starts while someone who has not chosen watches folds the Briefing 600ms after the start shows, with the same ease.
+- **A removed Briefing** leaves with R14's exit (`m.exitRow`, its Mist puffs and `delete.poof` cue included) and the parts below it move up with the FLIP of the reorder motion (`m.flip`), on the Shared View, where the hand-off places it. The Workspace's panel, inside the summary, goes at once.
 - **The chip** of its change highlight is the Shared View's chip of a row (`shared-highlight.vue`: 30px, Cocoa ink on gold, the keyline), with `sync` and "Briefing updated" on the card's top edge 22px from the right; the kit's `.ring-chip` is 32px with `--color-on-accent` ink and `--shadow-sticker`. The ring is a row's ring on the card's 30px radius. As the hand-off asks, it cues `shared.update` (B01) through the engine's cue hook as it appears; the app has no sound to play yet, as for every cue.
 - **The dialog** is the kit's modal at its wide size, 660px, where `.brief-dialog` is 640px. Its hints are lines of the muted body text under the field.
 
 The icons `assignment`, `assignment_add` and `sync` are taken from the hand-off's own source (Material Symbols Rounded, `05-assets.md`) in its four cuts, since `assets/icons/` does not ship them. This is a component change, not a token block.
 
-**Why.** Ticket #766 of spec #763 (1.7.1): the Briefing's look, built on the kit's parts that exist. A height ease, a non-row exit and the `.ring-chip` look each need an engine or kit change of their own, and none is the ticket's.
+**Why.** Ticket #766 of spec #763 (1.7.1): the Briefing's look, built on the kit's parts that exist; its motion came with the spec's review (Chris's decision), timed where the hand-off names an ease it does not define. The `.ring-chip` look needs a kit change of its own, which is not the ticket's.
 
-**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 13, the Briefing without motion of its own; in `03-components.md` Part 13, the row's chip on the card and the 660px dialog; in `assets/icons/`, the three icons' cuts. Or the code takes the height ease, the exit and `.ring-chip` once the engine and kit have them. Then this entry goes.
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 13 (and Part 7), the disclosure's duration and easing and its recipe names, the start's moment it waits for, and whether R14's puffs belong to the Briefing's exit; in `03-components.md` Part 13, the row's chip on the card and the 660px dialog; in `assets/icons/`, the three icons' cuts. Or the code takes `.ring-chip` once the kit has it. Then this entry goes.
 
 ## 2026-12-12 · #721 · The give-up moment's recipes under names of their own
 

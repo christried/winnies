@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h, shallowRef } from "vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
 import { finish, parkPointer } from "../support/component-checks";
-import { frames, withMotion } from "../support/motion-play";
+import { frames, isLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { BRIEFING, BRIEFING_FULL } from "../support/run-fixtures";
@@ -17,6 +17,11 @@ import { t } from "../support/words";
 // by the Viewer, whose choice wins until reload. Its web addresses are links that open a new tab. Without a Briefing
 // there is no card. A changed or new Briefing rings the card with "Briefing updated", open or folded, without changing
 // its fold; a removed one goes. The clock stands still at the fixtures' start.
+//
+// Its motion (04-motion-and-sound.md Part 13): the text's height eases open or shut, the chevron turns 180° and the
+// pill's word swaps at the midpoint; a Winnie that starts while the Viewer watches folds it once the start's own moment
+// has played; a removed Briefing leaves with the list's exit (R14) and the parts below move up (FLIP). Under reduced
+// motion all of it is at once.
 
 const meta = {
   title: "Shared/Briefing",
@@ -96,14 +101,31 @@ async function expectOpen(canvasElement: HTMLElement, open: boolean) {
   const head = headOf(canvasElement);
   await waitFor(() => expect(head).toHaveAttribute("aria-expanded", String(open)));
   const text = document.getElementById(head.getAttribute("aria-controls")!)!;
-  if (open)
-    expect(text).toBeVisible();
-  else
-    expect(text).not.toBeVisible();
-  expect(head).toHaveTextContent(open
-    ? t("briefing.fold")
-    : t("briefing.read"));
+  // With full motion the text eases shut and the word swaps halfway: the card is at rest once both are done.
+  await waitFor(() => {
+    if (open)
+      expect(text).toBeVisible();
+    else
+      expect(text).not.toBeVisible();
+    expect(head).toHaveTextContent(open
+      ? t("briefing.fold")
+      : t("briefing.read"));
+  });
 }
+
+/**
+ * The animations under the card that are not loops.
+ * @param canvasElement the story's root
+ * @returns what plays on the card now
+ */
+const cardAnimations = (canvasElement: HTMLElement) => cardOf(canvasElement).getAnimations({ subtree: true }).filter(a => !isLoop(a));
+
+/**
+ * The part of the card that eases open and shut: the text's wrapper.
+ * @param canvasElement the story's root
+ * @returns its element
+ */
+const bodyOf = (canvasElement: HTMLElement) => cardOf(canvasElement).querySelector<HTMLElement>("[data-briefing-body]")!;
 
 /**
  * The card's chip, if any.
@@ -169,6 +191,112 @@ export const Folded: Story = {
     await userEvent.keyboard("{Enter}");
     await expectOpen(canvasElement, false);
     await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The heights an ease goes between.
+ * @param ease the text's ease
+ * @returns its first and last height in px
+ */
+function heightsOf(ease: Animation): number[] {
+  return (ease.effect as KeyframeEffect).getKeyframes().map(k => Number.parseFloat(String(k.height)));
+}
+
+export const Motion: Story = {
+  render: sharedView(NOT_STARTED),
+  async play({ canvasElement, step }) {
+    await expectOpen(canvasElement, true);
+
+    await step("under reduced motion it folds and opens at once", () => withMotion("reduce", async () => {
+      await userEvent.click(headOf(canvasElement));
+      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.read"));
+      expect(bodyOf(canvasElement)).not.toBeVisible();
+      expect(cardAnimations(canvasElement)).toEqual([]);
+      await userEvent.click(headOf(canvasElement));
+      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.fold"));
+      expect(bodyOf(canvasElement)).toBeVisible();
+      expect(cardAnimations(canvasElement)).toEqual([]);
+    }));
+
+    await step("folding eases the text shut, turns the chevron and swaps the word halfway", () => withMotion("full", async () => {
+      const body = bodyOf(canvasElement);
+      const open = body.getBoundingClientRect().height;
+      await userEvent.click(headOf(canvasElement));
+      expect(headOf(canvasElement)).toHaveAttribute("aria-expanded", "false");
+      // The text still shows while it eases shut, and the word is still the open card's.
+      expect(body).toBeVisible();
+      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.fold"));
+      const ease = body.getAnimations()[0]!;
+      const [shutFrom, shutTo] = heightsOf(ease);
+      expect(shutFrom).toBeCloseTo(open, 1);
+      expect(shutTo).toBe(0);
+      const chevron = cardOf(canvasElement).querySelector<HTMLElement>("[data-briefing-chevron]")!;
+      expect((chevron.getAnimations()[0]!.effect as KeyframeEffect).getKeyframes().map(k => k.transform)).toEqual(["rotate(180deg)", "none"]);
+      await waitFor(() => expect(headOf(canvasElement)).toHaveTextContent(t("briefing.read")));
+      await waitFor(() => expect(body).not.toBeVisible());
+      expect(cardAnimations(canvasElement)).toEqual([]);
+
+      // Opening eases it open from nothing.
+      await userEvent.click(headOf(canvasElement));
+      expect(body).toBeVisible();
+      const [openFrom, openTo] = heightsOf(body.getAnimations()[0]!);
+      expect(openFrom).toBe(0);
+      expect(openTo).toBeCloseTo(open, 1);
+      await expectOpen(canvasElement, true);
+      await waitFor(() => expect(cardAnimations(canvasElement)).toEqual([]));
+    }));
+    await finish(canvasElement);
+  },
+};
+
+export const StartFolds: Story = {
+  name: "Start folds it after its moment",
+  render: sharedView(NOT_STARTED),
+  async play({ canvasElement, step }) {
+    await expectOpen(canvasElement, true);
+    await step("the start's moment plays first, then the card folds with the ease", () => withMotion("full", async () => {
+      snapshot.value = RUNNING;
+      await frames();
+      // R25's ring (--dur-land) has the stage first: the card is still open.
+      expect(headOf(canvasElement)).toHaveAttribute("aria-expanded", "true");
+      expect(bodyOf(canvasElement).getAnimations()).toEqual([]);
+      await waitFor(() => expect(bodyOf(canvasElement).getAnimations()).toHaveLength(1));
+      expect(headOf(canvasElement)).toHaveAttribute("aria-expanded", "false");
+      await expectOpen(canvasElement, false);
+    }));
+    await finish(canvasElement);
+  },
+};
+
+export const Leaves: Story = {
+  name: "A removed Briefing leaves",
+  render: sharedView(RUNNING),
+  async play({ canvasElement, step }) {
+    const heading = () => within(canvasElement).getByRole("heading", {
+      name: t("shared.list.heading"),
+    }).parentElement!;
+    await step("under reduced motion the card goes at once", () => withMotion("reduce", async () => {
+      snapshot.value = { ...snapshot.value, briefing: null };
+      await frames();
+      expect(canvasElement.querySelector("[data-briefing]")).toBeNull();
+      snapshot.value = { ...snapshot.value, briefing: BRIEFING };
+      await frames();
+    }));
+    await step("with full motion it leaves with the list's exit, and the parts below move up", () => withMotion("full", async () => {
+      const card = cardOf(canvasElement);
+      snapshot.value = { ...snapshot.value, briefing: null };
+      await frames(1);
+      // Still there while it leaves, as a row deleted from the list does (R14).
+      expect(card).toBeInTheDocument();
+      expect(card.getAnimations().map(a => (a.effect as KeyframeEffect).getKeyframes().at(-1)!.transform)).toEqual(["scale(0.6)"]);
+      await waitFor(() => expect(canvasElement.querySelector("[data-briefing]")).toBeNull());
+      // The heading moves up from where it stood (a translate down to its old place, then none), with the reorder motion.
+      const from = (heading().getAnimations()[0]!.effect as KeyframeEffect).getKeyframes()[0]!.transform as string;
+      expect(Number(/translateY\((-?[\d.]+)px\)/.exec(from)![1])).toBeGreaterThan(0);
+      await waitFor(() => expect(heading().getAnimations()).toEqual([]));
+    }));
     await finish(canvasElement);
   },
 };

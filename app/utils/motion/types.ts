@@ -269,6 +269,13 @@ export interface WinniesMotion {
   progress: (fill: MaybeEl, fromX: number, toX: number) => Animation | null;
   /** The switch knob's slide, as a share of the knob's own width. No moment ID in the handoff (#316). */
   switchSlide: (knob: MaybeEl, fromX: number, toX: number) => Animation | null;
+  /**
+   * The Briefing's text eases open or shut, its wrapper's height from `from` to `to` px (Part 13's disclosure, #766):
+   * the one recipe on `height`. No moment ID in the handoff.
+   */
+  disclose: (el: MaybeEl, from: number, to: number) => Animation | null;
+  /** A chevron turns into the place it now rests in, from `from` degrees away, with the disclosure's timing (#766). */
+  chevronTurn: (el: MaybeEl, from: number) => Animation | null;
   /** Hold-to-confirm's fill, empty to full over `ms`; it plays under reduced motion too (#507). */
   holdFill: (el: MaybeEl, ms: number) => Animation | null;
   /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */
