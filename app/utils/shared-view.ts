@@ -49,6 +49,8 @@ export interface SharedWinnie {
   name: string;
   /** Whether the Winnie tracks Losses (#618): the Shared View and the Overlay show them only then. */
   trackLosses: boolean;
+  /** Its Briefing (#740): null for none. The Overlay never shows it. */
+  briefing: string | null;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
   /** When the Owner gave it up: null unless it is Given up (spec #165). */

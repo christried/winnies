@@ -3,7 +3,7 @@ import type { PropType } from "vue";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import UiInlineEdit from "../../app/components/ui/inline-edit.vue";
-import { expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
+import { expectHalo, expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { chip } from "../support/html";
 import { animations, frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -268,10 +268,9 @@ export const Editing: Story = {
     expect(el).toHaveValue(NAME);
     expect(el).toHaveAttribute("maxlength", "30");
 
-    // The raised fill, and the focus ring on top of the well.
+    // The raised fill, and Halo round the well (#697).
     expect(getComputedStyle(el).backgroundColor).toBe(colourOf("--color-surface-raised", "backgroundColor"));
-    expect(ringOf(el)).toContain(colourOf("--color-focus"));
-    expect(ringOf(el)).toContain("3px");
+    expectHalo(el);
     expect(el.getBoundingClientRect().height).toBeCloseTo(50, 0);
 
     // The hint and the counter are what a screen reader hears with the name.

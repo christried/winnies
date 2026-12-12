@@ -319,6 +319,7 @@ const style = computed((): CSSProperties => fixed.value && placement.value === "
     role="tooltip"
     :aria-hidden="describes ? undefined : 'true'"
     data-tooltip
+    :data-in-broadcast="inBroadcast || undefined"
     :data-placement="placement"
     class="pointer-events-none [inset:auto] m-0 w-max max-w-[440px] [translate:50%_100%] overflow-visible border-0 bg-transparent p-0"
     :style="style"

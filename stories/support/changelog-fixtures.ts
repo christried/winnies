@@ -86,15 +86,3 @@ export const RELEASE_FILES: readonly FixtureRelease[] = [
 
 /** The release cards in the page's order. */
 export const RELEASES = changelogReleases(RELEASE_FILES);
-
-/** What's next?'s notes. */
-export function whatsNextNotes(): VNode[] {
-  return [
-    p(say("Three things are on the way.", "Drei Dinge sind unterwegs.")),
-    ul(
-      li(strong(say("Play this myself!", "Selbst spielen!")), say(" Copy a Winnie.", " Eine Winnie kopieren.")),
-      li(strong(say("Overlay settings.", "Overlay-Einstellungen.")), say(" Placement.", " Platzierung.")),
-      li(strong(say("\"Still running?\"", "„Läuft noch?“")), say(" A prompt.", " Eine Frage.")),
-    ),
-  ];
-}

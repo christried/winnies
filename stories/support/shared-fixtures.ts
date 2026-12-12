@@ -36,6 +36,7 @@ export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
   return {
     name: w.name,
     trackLosses: w.trackLosses,
+    briefing: w.briefing ?? null,
     totalAccumulatedSeconds: w.totalAccumulatedSeconds,
     totalRunningSince: w.totalRunningSince,
     givenUpAt: w.givenUpAt,

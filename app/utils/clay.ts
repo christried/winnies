@@ -8,12 +8,15 @@
 // The class names are written out whole: Tailwind finds them by scanning the source, so a name built from a variable is
 // never generated.
 
-/** The lip under the clay. A button's face also catches the light (`inset` highlight); the Win toggle's does not (`.w-win`). */
+/**
+ * The lip under the clay. A button's face also catches the light (`inset` highlight); the Win toggle's does not (`.w-win`).
+ * Each also says how far the lip hangs below the box, so the focus ring Halo takes it in (`focus-halo`, #697).
+ */
 export const CLAY_LIP = {
-  glossy: "[box-shadow:0_var(--btn-lip)_0_-1px_var(--lip),inset_0_4px_6px_var(--color-highlight)]",
-  matte: "[box-shadow:0_var(--btn-lip)_0_-1px_var(--lip)]",
+  glossy: "[box-shadow:0_var(--btn-lip)_0_-1px_var(--lip),inset_0_4px_6px_var(--color-highlight)] [--focus-lip:calc(var(--btn-lip)-1px)]",
+  matte: "[box-shadow:0_var(--btn-lip)_0_-1px_var(--lip)] [--focus-lip:calc(var(--btn-lip)-1px)]",
   /** A disabled control has no lift and a lip of 2px. */
-  disabled: "[box-shadow:0_2px_0_-1px_var(--lip)]",
+  disabled: "[box-shadow:0_2px_0_-1px_var(--lip)] [--focus-lip:1px]",
 } as const;
 
 /**

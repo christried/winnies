@@ -86,7 +86,7 @@ function onPointerDown(event: PointerEvent) {
       :aria-pressed="picked"
       :disabled="disabled"
       :data-held="held || undefined"
-      class="flex h-9 w-[22px] flex-none touch-none appearance-none items-center justify-center rounded-[8px] border-0 p-0 select-none [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
+      class="flex h-9 w-[22px] flex-none touch-none appearance-none items-center justify-center rounded-[8px] border-0 p-0 focus-halo-outline select-none"
       :class="[
         disabled || locked ? 'cursor-not-allowed' : held ? 'cursor-grabbing' : 'cursor-grab',
         picked ? 'bg-focus text-(--p-white) dark:text-(--p-cocoa-900)' : 'bg-transparent text-text-muted',

@@ -174,6 +174,12 @@ export const useWinnieStore = defineStore("winnies", () => {
   const firstCompletions = ref(0);
 
   /**
+   * How often this page saw the shown Winnie given up, by the Owner here or on another device (`elsewhere`, the latest
+   * one's): each one plays the give-up moment (C06, spec #763). A load of a Winnie that is Given up already is none.
+   */
+  const giveUps = ref({ count: 0, elsewhere: false });
+
+  /**
    * How often a change the server did not take was put back on the shown Winnie (spec #517). What returns with it is no
    * news: a row that is Won again is neither cheered nor announced, the toast says what happened.
    */
@@ -527,6 +533,31 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
+   * Saves the shown Winnie's Briefing (#766): it shows at once, in the summary and the list, and goes back if the server
+   * refuses it or cannot be reached, with `failed` in place of the toast, which the Briefing dialog's scrim would cover.
+   * @param briefing the Briefing as the server keeps it (`briefingSchema`'s output): trimmed, null for none
+   * @param failed says the failure in the dialog
+   * @returns whether the server took it
+   */
+  function saveBriefing(briefing: string | null, failed: (error: unknown) => void) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: (shown) => {
+        shown.briefing = briefing;
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
+        method: "PATCH",
+        body: { briefing },
+      }),
+      commit: replaceWinnie,
+      failed,
+    });
+  }
+
+  /**
    * Keeps the shown Winnie's Discord notifications in step with what the Winnie settings dialog saved (#623).
    * @param winnieId the Winnie they were saved for: a Winnie no longer shown is left alone
    * @param discord the summary the server answered, null once the webhook is removed
@@ -765,6 +796,10 @@ export const useWinnieStore = defineStore("winnies", () => {
   async function giveUp(): Promise<boolean> {
     const id = currentWinnie.value?.id;
 
+    // News in the same tick as the change it tells of: the moment takes over the Mood the page has just drawn. A refusal
+    // takes the Winnie back out of Glum, and that change of Mood stops the moment where it is (`useGlumHold`).
+    if (id)
+      giveUps.value = { count: giveUps.value.count + 1, elsewhere: false };
     return optimistic({
       apply: (winnie) => {
         const now = useServerClock().now();
@@ -1001,6 +1036,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     // Gauntlet's Run is celebrated once.
     if (change?.firstCompletion)
       firstCompletions.value += 1;
+    if (change?.givenUp)
+      giveUps.value = { count: giveUps.value.count + 1, elsewhere: true };
   }
 
   /**
@@ -1586,6 +1623,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     replaceWinnie,
     startRename,
     saveWinnieSettings,
+    saveBriefing,
     setDiscord,
     addPlayer,
     renamePlayer,
@@ -1617,6 +1655,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     runningCount,
     isComplete,
     firstCompletions,
+    giveUps,
     editingChallengeId,
     editingFocus,
     startEdit,

@@ -24,7 +24,7 @@ defineProps<{
     <button
       type="button"
       :aria-label="label"
-      class="inline-flex shrink-0 cursor-help items-center justify-center rounded-full align-middle text-text outline-none focus-visible:shadow-[0_0_0_var(--focus-width)_var(--color-focus)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-transparent focus-visible:outline-solid"
+      class="inline-flex shrink-0 cursor-help items-center justify-center rounded-full align-middle text-text focus-halo-outline outline-none"
       v-bind="trigger"
     >
       <UiIcon name="info" size="md" />

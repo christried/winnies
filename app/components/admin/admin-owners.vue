@@ -62,7 +62,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       role="group"
       tabindex="0"
       aria-labelledby="admin-owners-heading"
-      class="overflow-auto rounded-[22px] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="overflow-auto rounded-[22px] focus-halo-outline"
     >
       <table class="w-full min-w-[820px] border-collapse font-body">
         <thead>

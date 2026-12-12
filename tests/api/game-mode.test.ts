@@ -212,6 +212,8 @@ describe("the Owner's read", () => {
   // Of the Game Mode a Standard Winnie's read carries only the mode itself, as the Share Link's and the Overlay's do
   const STANDARD_KEYS = [
     "assignments",
+    // The Briefing (#740), of every Winnie
+    "briefing",
     "challenges",
     "createdAt",
     "discord",
