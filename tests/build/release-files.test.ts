@@ -47,7 +47,6 @@ afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 describe("a build of the Changelog's content", { timeout: 120_000 }, () => {
   it("fails when content/releases holds no release file", () => {
     const { status, output } = prepareWith({
-      "whats-next/en.md": "Plans.\n",
       "releases/en/notes.txt": "Not a release.\n",
       "releases/de/notes.txt": "Kein Release.\n",
     });
@@ -67,7 +66,7 @@ describe("a build of the Changelog's content", { timeout: 120_000 }, () => {
     expect(output).toMatch(/lacks 1\.0\.0 in de/);
   });
 
-  it("goes through with each Release in both languages and no What's next? file", () => {
+  it("goes through with each Release in both languages", () => {
     const { status, output } = prepareWith({ "releases/en/0.9.0.md": RELEASE, "releases/de/0.9.0.md": RELEASE_DE });
 
     expect(status, output).toBe(0);
@@ -165,7 +164,7 @@ describe("the release files in content/releases", () => {
     .filter(name => name.endsWith(".md"))
     .map(name => `${language}/${name}`));
 
-  it("include 1.7.0, named Pocket, 1.6.3, named Tidy up, 1.6.2, named Was ist neu, 1.6.1, named Feinschliff, 1.6.0, named Keep score, 1.5.0, named Make it yours, 1.4.0, named Notes, 1.3.0, named Hello, Twitch, 1.2.1, named Polish, 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0, named Go Live", () => {
+  it("include 1.7.1, named Briefing, 1.7.0, named Pocket, 1.6.3, named Tidy up, 1.6.2, named Was ist neu, 1.6.1, named Feinschliff, 1.6.0, named Keep score, 1.5.0, named Make it yours, 1.4.0, named Notes, 1.3.0, named Hello, Twitch, 1.2.1, named Polish, 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0, named Go Live", () => {
     expect(files).toEqual(expect.arrayContaining([
       "0.9.0.md",
       "1.0.0.md",
@@ -184,7 +183,10 @@ describe("the release files in content/releases", () => {
       "1.6.2.md",
       "1.6.3.md",
       "1.7.0.md",
+      "1.7.1.md",
     ]));
+    expect(readFileSync(join(en, "1.7.1.md"), "utf8")).toMatch(/^name: Briefing$/m);
+    expect(readFileSync(join(de, "1.7.1.md"), "utf8")).toMatch(/^name: Briefing$/m);
     expect(readFileSync(join(en, "1.7.0.md"), "utf8")).toMatch(/^name: Pocket$/m);
     expect(readFileSync(join(de, "1.7.0.md"), "utf8")).toMatch(/^name: Pocket$/m);
     expect(readFileSync(join(en, "1.6.3.md"), "utf8")).toMatch(/^name: Tidy up$/m);
@@ -206,12 +208,12 @@ describe("the release files in content/releases", () => {
     expect(readFileSync(join(en, "0.9.0.md"), "utf8")).toMatch(/^name: Go Live$/m);
   });
 
-  it("have 1.7.0 open the version package.json carries", () => {
+  it("have 1.7.1 open the version package.json carries", () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
-    expect(pkg.version).toBe("1.7.0");
+    expect(pkg.version).toBe("1.7.1");
     for (const language of LANGUAGE_FOLDERS)
-      expect(frontMatterField(readFileSync(join(RELEASES, language, "1.7.0.md"), "utf8"), "version")).toBe("1.7.0");
+      expect(frontMatterField(readFileSync(join(RELEASES, language, "1.7.1.md"), "utf8"), "version")).toBe("1.7.1");
   });
 
   it.each(files)("%s is written in German too, with the same version, date and name, and notes of its own", (name) => {
@@ -272,37 +274,5 @@ describe("the release files in content/releases", () => {
     expect(date.iso).toBe(field("date"));
     expect(releaseDateLabel(date, "en")).toMatch(/^\d{2}\/\d{2}\/\d{2}$/);
     expect(releaseDateLabel(date, "de")).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
-  });
-});
-
-// What's next? (#465, #560, #641): it promises what has not shipped, and its lead line counts the items it lists, in
-// English and in German.
-describe.each([
-  { language: "en", overlay: "Overlay settings", lead: /^Two things are on the way, without dates\./ },
-  { language: "de", overlay: "Overlay-Einstellungen", lead: /^Zwei Dinge sind unterwegs, ohne Termin\./ },
-])("content/whats-next/$language.md", ({ language, overlay, lead }) => {
-  const text = readFileSync(join(ROOT, `content/whats-next/${language}.md`), "utf8");
-  const items = text.split("\n").filter(line => line.startsWith("- "));
-
-  it("lists Overlay settings and the Game Modes, no longer Play this myself! or Still running?, which shipped", () => {
-    expect(items).toHaveLength(2);
-    expect(items[0]).toMatch(new RegExp(`^- \\*\\*${overlay}\\.\\*\\*`));
-    expect(items[1]).toMatch(/^- \*\*Game Modes\.\*\*/);
-    expect(text).not.toMatch(/Play this myself|Selbst spielen/);
-    expect(text).not.toMatch(/Still running|Läuft noch/);
-  });
-
-  it("names the four Game Modes as ideas", () => {
-    for (const mode of [
-      "Confirmation",
-      "Gauntlet",
-      "Timeboxed",
-      "Cursed",
-    ])
-      expect(items[1]).toContain(mode);
-  });
-
-  it("leads with a line that counts two items", () => {
-    expect(text).toMatch(lead);
   });
 });

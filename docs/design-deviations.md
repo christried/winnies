@@ -1196,3 +1196,10 @@ This is a component change, not a token block.
 **Why.** The ring is the same on every control (spec #763); the app's lips are deeper than the kit's specimen, and a fixed `--fl` would leave the gap uneven at the bottom, the bug the ticket fixes.
 
 **What the handoff needs to take it in.** In `03-components.md` Part 12, the lip depth as `--btn-lip` − 1px per control and the outline form for the parts without a lip; in `winnies-kit.css`, `--fl` read from the lip. Then this entry goes.
+## 2026-12-12 · #764 · The Changelog without What's next?
+
+**What changed.** The Changelog (`app/pages/changelog.vue`, `app/components/changelog/`) shows only the Releases. Frame CL-a and `ChangelogPage.dc.html` draw What's next? as a sunken section card above the releases, with the Sky disc, and as the rail's first entry, "What's next?" over "Coming up"; both are gone, with `content/whats-next/`, its component and its strings. The rail starts with the newest Release, which is marked current at the top of the page. This is a component change, not a token block.
+
+**Why.** Spec #763 (1.7.1 – Briefing), story 36: the section of plans is no longer wanted.
+
+**What the handoff needs to take it in.** CL-a and the Changelog's page without the What's next? card and its rail entry. Then this entry goes.
