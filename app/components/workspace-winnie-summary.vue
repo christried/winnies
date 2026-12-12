@@ -70,6 +70,12 @@ defineExpose({
    * @returns nothing
    */
   celebrate: () => summary.value?.celebrate(),
+  /**
+   * The summary's part of the give-up moment (C06, spec #763): `useGiveUpMoment` plays it.
+   * @param delay when the pill pops and Winniebert's breath starts, in ms from now
+   * @returns nothing
+   */
+  sigh: (delay: number) => summary.value?.sigh(delay),
 });
 </script>
 

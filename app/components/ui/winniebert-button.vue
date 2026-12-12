@@ -15,7 +15,7 @@ import { boop as boopRule, cheerClockKey } from "~/utils/winniebert";
 //
 // While its owner says a moment is playing (`moment`: a Won's Cheer, the Complete celebration) a press does nothing, so a
 // Boop never cuts one short (`boop` in utils/winniebert.ts), and a moment that starts ends a Boop under way. The owner
-// plays its moments on the Winniebert inside, through the same `cheer()` and `celebrate()` as `UiWinniebert`'s.
+// plays its moments on the Winniebert inside, through the same `cheer()`, `celebrate()` and `sigh()` as `UiWinniebert`'s.
 //
 // Its name shows in the app's own tooltip (#510), not the browser's `title`. The bubble repeats the name, so it describes
 // nothing. The name is the button's own hidden text, not an `aria-label`: in Snooze his face draws "z Z" as SVG text,
@@ -48,6 +48,8 @@ const winniebert = useTemplateRef<{
   cheer: () => Promise<void>;
   /** The Complete moment's double jump and burst. */
   celebrate: () => void;
+  /** The give-up moment's part of Winniebert. */
+  sigh: (delay: number) => Promise<void>;
 }>("winniebert");
 
 /** Below this size Winniebert bursts the Changelog's smaller boop. */
@@ -101,6 +103,12 @@ defineExpose({
    * @returns nothing
    */
   celebrate: () => winniebert.value?.celebrate(),
+  /**
+   * The give-up moment's part of Winniebert, as `UiWinniebert` plays it.
+   * @param delay when his breath starts, in ms from now
+   * @returns when he has settled
+   */
+  sigh: (delay: number) => winniebert.value?.sigh(delay),
 });
 </script>
 

@@ -259,3 +259,148 @@ describe("the other celebratory recipes", () => {
     expect(h.layer.children).toHaveLength(0);
   });
 });
+
+// The give-up moment (C06, C07; 04-motion-and-sound.md Part 14, spec #763): its parts, each Celebratory.
+describe("the give-up moment", () => {
+  it("winniebertSigh breathes in for 280 ms, sighs for 720 (deepest at 45 %) and settles for 500, at the Workspace's gain", () => {
+    const h = motionHarness();
+    const inner = h.el();
+    h.m.winniebertSigh(inner);
+    expect(h.log).toHaveLength(1);
+    expect(h.log[0]).toMatchObject({
+      target: inner,
+      keyframes: [
+        { transform: "translateY(0) scale(1,1)", easing: EASE.out },
+        { transform: "translateY(-8px) scale(0.96,1.06)", offset: 280 / 1500, easing: EASE["in-out"] },
+        { transform: "translateY(6px) scale(1.08,0.9)", offset: 604 / 1500, easing: EASE["in-out"] },
+        { transform: "translateY(4px) scale(1.06,0.92)", offset: 1000 / 1500, easing: EASE.soft },
+        { transform: "translateY(0) scale(1,1)" },
+      ],
+      options: { duration: 1500, easing: "linear" },
+    });
+  });
+
+  it("winniebertSigh breathes deeper at the Broadcast gain, and its cue names C07 there", async () => {
+    const h = motionHarness({
+      tokens: BROADCAST,
+      cfg: { dialect: "broadcast" },
+      cue: true,
+    });
+    h.m.winniebertSigh(h.el());
+    expect(h.log[0]?.keyframes[1]).toMatchObject({ transform: "translateY(-10px) scale(0.95,1.075)" });
+    await vi.advanceTimersByTimeAsync(280);
+    expect(h.cues).toEqual([
+      ["giveup.sigh", "C07"],
+    ]);
+  });
+
+  it("winniebertSigh's cue sounds as the sigh starts, 280 ms in, as C06 on the Workspace", async () => {
+    const h = motionHarness({ cue: true });
+    h.m.winniebertSigh(h.el());
+    await vi.advanceTimersByTimeAsync(279);
+    expect(h.cues).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(h.cues).toEqual([
+      ["giveup.sigh", "C06"],
+    ]);
+  });
+
+  it("sighPuffs sends three Mist puffs of 18, 13 and 9 px from the mouth, 90 ms apart after the delay", () => {
+    const h = motionHarness();
+    const winniebert = h.el({
+      rect: {
+        left: 100,
+        top: 200,
+        width: 180,
+        height: 155,
+      },
+    });
+    h.m.sighPuffs(winniebert, { delay: 40 });
+    const puffs = h.layer.children as unknown as FakeElement[];
+    expect(puffs).toHaveLength(3);
+    expect(puffs.map(p => p.style.width)).toEqual(["18px", "13px", "9px"]);
+    expect(puffs[0]?.style).toMatchObject({ left: "190px", top: `${200 + 155 * 0.78}px`, background: "var(--color-glum)" });
+    const calls = h.log.filter(c => puffs.includes(c.target as unknown as FakeElement));
+    expect(calls.map(c => c.options)).toEqual([0, 1, 2].map(i => ({
+      duration: 900,
+      delay: 40 + i * 90,
+      easing: EASE.out,
+      fill: "backwards",
+    })));
+    expect(calls[0]?.keyframes).toEqual([
+      { transform: "translate(-50%,-50%) translate(0px,0px) scale(.4)", opacity: 0.9 },
+      { transform: "translate(-50%,-50%) translate(28px,-22px) scale(1)", opacity: 0 },
+    ]);
+    expect(calls[2]?.keyframes[1]).toEqual({ transform: "translate(-50%,-50%) translate(44px,-36px) scale(1)", opacity: 0 });
+  });
+
+  it("sighPuffs are .55 as big on a phone", () => {
+    const h = motionHarness();
+    h.m.sighPuffs(h.el(), { k: 0.55 });
+    expect((h.layer.children as unknown as FakeElement[]).map(p => p.style.width)).toEqual([18, 13, 9].map(n => `${n * 0.55}px`));
+  });
+
+  it("tearIn wells the tear in over 540 ms, unseen until its delay is over", () => {
+    const h = motionHarness();
+    const tear = h.el();
+    h.m.tearIn(tear, 460);
+    expect(h.log[0]).toMatchObject({
+      target: tear,
+      keyframes: [
+        { transform: "scale(0) translateY(0)", opacity: 0 },
+        { transform: "scale(1.15) translateY(0)", opacity: 1, offset: 0.6 },
+        { transform: "scale(1) translateY(2px)", opacity: 1 },
+      ],
+      options: {
+        duration: 540,
+        delay: 460,
+        easing: EASE.out,
+        fill: "backwards",
+      },
+    });
+  });
+
+  it("faceDroop droops a Face once, as T07's droop, 570 ms after its delay", () => {
+    const h = motionHarness();
+    const face = h.el();
+    h.m.faceDroop(face, 440);
+    expect(h.log[0]).toMatchObject({
+      target: face,
+      keyframes: [
+        { transform: "translateY(0) scale(1,1)" },
+        { transform: "translateY(3px) scale(1.07,.88)", offset: 0.45 },
+        { transform: "translateY(0) scale(1,1)" },
+      ],
+      options: { duration: 570, delay: 440, easing: EASE["in-out"] },
+    });
+  });
+
+  it("discIn fades the Glum disc in over --dur-base", () => {
+    const h = motionHarness();
+    h.m.discIn(h.el());
+    expect(h.log[0]).toMatchObject({
+      keyframes: [
+        { opacity: 0 },
+        { opacity: 1 },
+      ],
+      options: { duration: 240, easing: EASE.out },
+    });
+  });
+
+  it("pillPop pops the Given up pill from .6 after its delay, held small until then", () => {
+    const h = motionHarness();
+    h.m.pillPop(h.el(), 160);
+    expect(h.log[0]).toMatchObject({
+      keyframes: [
+        { transform: "scale(.6)" },
+        { transform: "scale(1)" },
+      ],
+      options: {
+        duration: 380,
+        delay: 160,
+        easing: EASE.bouncy,
+        fill: "backwards",
+      },
+    });
+  });
+});

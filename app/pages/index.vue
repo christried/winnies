@@ -19,6 +19,9 @@ useCompletion({
   summary: () => summary.value,
   area: () => completeArea.value,
 });
+// The give-up moment (C06, spec #763): the summary and the Faces in view, when the Owner gives the Winnie up here or on
+// another device.
+useGiveUpMoment(() => summary.value);
 
 const user = useCurrentUser();
 // The live Workspace (#669, spec #165): it follows the Owner's other devices every 5 s, and catches up at once on a

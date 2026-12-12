@@ -102,6 +102,12 @@ export const useWinnieStore = defineStore("winnies", () => {
   const firstCompletions = ref(0);
 
   /**
+   * How often this page saw the shown Winnie given up, by the Owner here or on another device (`elsewhere`, the latest
+   * one's): each one plays the give-up moment (C06, spec #763). A load of a Winnie that is Given up already is none.
+   */
+  const giveUps = ref({ count: 0, elsewhere: false });
+
+  /**
    * How often a change the server did not take was put back on the shown Winnie (spec #517). What returns with it is no
    * news: a row that is Won again is neither cheered nor announced, the toast says what happened.
    */
@@ -548,6 +554,9 @@ export const useWinnieStore = defineStore("winnies", () => {
   async function giveUp(): Promise<boolean> {
     const id = currentWinnie.value?.id;
 
+    // News in the same tick as the change it tells of: the moment takes over the Mood the page has just drawn.
+    if (id)
+      giveUps.value = { count: giveUps.value.count + 1, elsewhere: false };
     return optimistic({
       apply: (winnie) => {
         const now = useServerClock().now();
@@ -725,6 +734,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     // The first Complete made elsewhere is celebrated here as one made on this device: first completed at is set once.
     if (change?.firstCompletion)
       firstCompletions.value += 1;
+    if (change?.givenUp)
+      giveUps.value = { count: giveUps.value.count + 1, elsewhere: true };
   }
 
   /**
@@ -1257,6 +1268,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     runningCount,
     isComplete,
     firstCompletions,
+    giveUps,
     editingChallengeId,
     editingFocus,
     startEdit,

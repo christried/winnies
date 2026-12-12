@@ -197,7 +197,7 @@ The small face on a Challenge's row that shows how that Challenge is going. It a
 _Avoid_: face-disc (the design handoff's name for it), emoji, avatar
 
 **Mood**:
-The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, or Party.
+The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete and Glum when it is Given up, Won and never-started ones included. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, Party, or Glum. A Winnie picked up again is Paused and shows Snooze.
 _Avoid_: emotion, state (the Winnie state), expression as a name
 
 **Fatigue**:
@@ -221,6 +221,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Complete                     | Fertig (never „komplett“)          |
 | Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert   |
 | Given up                     | Aufgegeben                         |
+| Glum (the Mood)              | Geknickt                           |
 | Total Timer                  | Gesamt-Timer                       |
 | Challenge Timer              | Challenge-Timer                    |
 | Counter                      | Zähler                             |

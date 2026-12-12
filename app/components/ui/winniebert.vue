@@ -13,12 +13,15 @@ import { winniebertLook } from "~/utils/winniebert";
 //
 // Motion, all of it the engine's and none of it under reduced motion (WinniesWorkspace.dc.html's `data-nini` wrapper
 // breathes and moves, its `data-nbeat` wrapper beats):
-// - A03 breathe on the outer wrapper, or the slower Snooze loop in Snooze.
+// - A03 breathe on the outer wrapper, or the slower Snooze loop in Snooze, or the Glum loop in Glum (spec #763).
 // - T07 the Fatigue beat on the inner wrapper at every beat of the surface clock while a Fatigue stage shows, unless
 //   `beat` is false.
 // - T08 the stage change on the inner wrapper when one Fatigue stage follows another.
 // - C01's Cheer: the hop, and the Cheer face for `--dur-cheer`, then the given Mood again (`cheer()`).
 // - C02's double jump and its 50-particle burst (`celebrate()`).
+// - C06's give-up moment (`sigh()`, 04-motion-and-sound.md Part 14): called in the render that turned him Glum, he shows
+//   the face he had, breathes in, turns Glum, sighs three Mist puffs, wells his tear and settles; then the Glum loop and
+//   the tear's welling start.
 // Any other change of Mood draws the new one with no motion of its own.
 const props = withDefaults(defineProps<{
   /** The Mood to draw, from `winniebertMood`; Cheer too, for a caller that holds it itself */
@@ -40,12 +43,40 @@ const inner = useTemplateRef<HTMLElement>("inner");
 const GRAIN = "radial-gradient(rgba(74,43,58,.045) 1px,rgba(0,0,0,0) 1.6px) 0 0/5px 5px,radial-gradient(rgba(255,255,255,.3) 1px,rgba(0,0,0,0) 1.6px) 2px 3px/7px 7px";
 
 const cheering = ref(false);
+// The give-up moment's hold: the face he had until the breath's top, and his loop and still tear until he has settled.
+const held = ref<WinniebertFace | null>(null);
+const sighing = ref<WinniebertFace | null>(null);
 // Party beats Cheer: the Won that completes the Winnie goes straight to Party.
-const face = computed<WinniebertFace>(() => cheering.value && props.mood !== "party"
-  ? "cheer"
-  : props.mood);
+const face = computed<WinniebertFace>(() => {
+  if (held.value)
+    return held.value;
+  return cheering.value && props.mood !== "party"
+    ? "cheer"
+    : props.mood;
+});
+/**
+ * The loop his outer wrapper breathes in.
+ * @param mood the face he shows
+ * @returns Snooze's or Glum's slower one, or A03's breathe
+ */
+function loopOf(mood: WinniebertFace) {
+  return mood === "snooze" || mood === "glum"
+    ? mood
+    : "breathe";
+}
+const loop = computed(() => loopOf(sighing.value ?? face.value));
 const look = computed(() => winniebertLook(face.value, { size: props.size, headband: props.headband }));
 const stage = computed(() => FATIGUE_STAGES.indexOf(face.value as typeof FATIGUE_STAGES[number]));
+
+// The face before the latest change of Mood, which the give-up moment shows again; a new Mood ends a moment's hold.
+let before: WinniebertFace | null = null;
+let sighs = 0;
+watch(() => props.mood, (_, prev) => {
+  before = prev;
+  sighs++;
+  held.value = null;
+  sighing.value = null;
+}, { flush: "sync" });
 
 watch(() => props.mood, (next, prev) => {
   const isStage = (mood: WinniebertFace) => (FATIGUE_STAGES as readonly string[]).includes(mood);
@@ -95,18 +126,62 @@ function celebrate() {
   });
 }
 
+/** When the moment's parts start, in ms from the breath's start (04-motion-and-sound.md Part 14, from 160 ms). */
+const TURN = 280;
+const PUFFS = 320;
+const TEAR = 740;
+const REST = 1500;
+
+/**
+ * Winniebert's part of the give-up moment (C06, C07): called in the render that turned him Glum, he shows the face he
+ * had, and `delay` ms later breathes in, turns Glum at the breath's top, sighs three Mist puffs (.55 as big on a phone),
+ * wells his tear and settles; then the Glum loop and the tear's welling start. Nothing under reduced motion or with the
+ * Celebratory tier off, or when he has not just turned Glum.
+ * @param delay when his breath starts, in ms from now
+ * @returns when he has settled
+ */
+async function sigh(delay: number) {
+  const from = before;
+  if (!m.on("cel") || props.mood !== "glum" || from === null || from === "glum")
+    return;
+  const id = ++sighs;
+  const still = () => mounted && id === sighs;
+  held.value = from;
+  sighing.value = from;
+  await m.wait(delay);
+  if (!still())
+    return;
+  m.winniebertSigh(inner.value);
+  m.sighPuffs(inner.value, {
+    k: isPhoneWidth()
+      ? 0.55
+      : 1,
+    delay: PUFFS,
+  });
+  await m.wait(TURN);
+  if (!still())
+    return;
+  held.value = null;
+  await nextTick();
+  m.tearIn(inner.value?.querySelector<HTMLElement>("[data-face-accent]"), TEAR - TURN);
+  await m.wait(REST - TURN);
+  if (still())
+    sighing.value = null;
+}
+
 defineExpose({
   /** The outer wrapper, the one that breathes, hops and jumps. */
   el: outer,
   cheer,
   celebrate,
+  sigh,
 });
 </script>
 
 <template>
   <div
     ref="outer"
-    v-loop="face === 'snooze' ? 'snooze' : 'breathe'"
+    v-loop="loop"
     aria-hidden="true"
     data-winniebert
     :data-mood="face"
@@ -140,7 +215,7 @@ defineExpose({
         class="absolute top-[-20%] left-[32%] h-[30%] w-[36%] -rotate-8 bg-(--p-winniebert-crown) [clip-path:polygon(0_100%,0_25%,25%_60%,50%_0,75%_60%,100%_25%,100%_100%)]"
       />
       <div class="absolute top-[30%] left-[19%] aspect-square w-[62%]">
-        <UiFaceArt :mood="face" />
+        <UiFaceArt :mood="face" :still-tear="sighing !== null" />
       </div>
     </div>
   </div>

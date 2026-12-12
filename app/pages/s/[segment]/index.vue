@@ -171,6 +171,9 @@ watch(shown, (after, before) => {
     announce(sentence);
   if (comparison.firstCompletion)
     view.value?.celebrate();
+  // A give up while the Viewer watches (C07, spec #763); a load of a Given up Winnie shows only Glum.
+  if (comparison.summary?.kind === "givenUp")
+    view.value?.sigh();
 }, { flush: "post" });
 
 // The freshness line (#437): from the age of the last good answer, held while the tab catches up.

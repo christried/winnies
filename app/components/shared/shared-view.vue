@@ -6,6 +6,7 @@ import type { SharedWinnie } from "~/utils/shared-view";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
+import { facesInView, GIVE_UP_LEAD, playGiveUpMoment } from "~/utils/give-up-moment";
 import { isPhoneWidth } from "~/utils/phone-width";
 import { sharedSummary } from "~/utils/shared-view";
 
@@ -100,6 +101,8 @@ const total = computed(() => ({
 }));
 
 const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
+// The rows' Faces, for the give-up moment.
+const faces = provideGiveUpFaces();
 const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
 
 /**
@@ -118,9 +121,24 @@ function celebrate() {
   summaryPart.value?.celebrate();
 }
 
+/**
+ * The give-up moment, as a snapshot showed it (C07, spec #763): the summary's ring and chip "Given up" come first, and
+ * 300 ms in, once the ring is full, the pill pops, Winniebert sighs and the Faces in view droop and turn Glum. Called
+ * after the render that shows the Winnie Given up. Under reduced motion it creates nothing: Glum is what shows.
+ */
+function sigh() {
+  playGiveUpMoment(m, {
+    lead: GIVE_UP_LEAD.elsewhere,
+    summary: summaryPart.value,
+    faces: facesInView(faces, window.innerHeight),
+  });
+}
+
 defineExpose({
   /** Plays the first Complete (C05). */
   celebrate,
+  /** Plays the give-up moment (C07). */
+  sigh,
 });
 </script>
 

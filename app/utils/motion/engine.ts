@@ -1302,5 +1302,92 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         { transform: "none" },
       ], { duration: tk().D.land * 1.5, easing: tk().E.out });
 
+  // ---------- celebratory · the give-up moment (C06, C07; 04-motion-and-sound.md Part 14, spec #763) ----------
+  // A Given up Winnie's beat: Winniebert breathes in, turns Glum, sighs out three Mist puffs and settles; the Faces droop
+  // and turn Glum; a tear wells. Its parts are timed by their caller (`playGiveUpMoment`); every one is Celebratory.
+  const GLUM = "var(--color-glum)";
+  const GLUM_LIP = "var(--color-glum-lip)";
+  /**
+   * Where the breath in has Winniebert, as a transform at gain `k`.
+   * @param k the surface's gain
+   * @returns the transform
+   */
+  const breathAt = (k: number) => `translateY(${-8 * k}px) scale(${1 - 0.04 * k},${1 + 0.06 * k})`;
+  m.winniebertSigh = (el) => {
+    const k = g();
+    // 280 ms breath in, 720 ms sigh (its deepest at 45 %), 500 ms settle: one animation of 1500 ms, eased per part. The
+    // cue sounds as the sigh starts: C07 on the Shared View, C06 on the Workspace.
+    const a = m.play("cel", el, [
+      { transform: "translateY(0) scale(1,1)", easing: tk().E.out },
+      {
+        transform: breathAt(k),
+        offset: 280 / 1500,
+        easing: tk().E["in-out"],
+      },
+      { transform: `translateY(${6 * k}px) scale(${1 + 0.08 * k},${1 - 0.1 * k})`, offset: (280 + 720 * 0.45) / 1500, easing: tk().E["in-out"] },
+      { transform: `translateY(${4 * k}px) scale(${1 + 0.06 * k},${1 - 0.08 * k})`, offset: 1000 / 1500, easing: tk().E.soft },
+      { transform: "translateY(0) scale(1,1)" },
+    ], { duration: 1500, easing: "linear" });
+    if (a) {
+      m.cue("giveup.sigh", dia() === "broadcast"
+        ? "C07"
+        : "C06", 280);
+    }
+    return a;
+  };
+  m.sighPuffs = (el, opt = {}) => {
+    if (!m.on("cel"))
+      return;
+    // From the mouth: the face sits 30 % down a body 0.86 as tall as wide, its mouth 71 % down a face 62 % wide.
+    const at = origin(el, 0.5, 0.78);
+    if (!at)
+      return;
+    const k = g();
+    const sizes = [18, 13, 9];
+    sizes.forEach((size, i) => {
+      const p = spawn(at.L, at.x, at.y, "circle", GLUM, size * (opt.k ?? 1));
+      p.style.boxShadow = `inset 0 2px 3px rgba(255,255,255,.55), 0 0 0 2px color-mix(in srgb, ${GLUM_LIP} 60%, transparent)`;
+      const dx = (28 + 8 * i) * k;
+      const dy = -(22 + 7 * i) * k;
+      settle(p.animate([
+        { transform: "translate(-50%,-50%) translate(0px,0px) scale(.4)", opacity: 0.9 },
+        { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(1)`, opacity: 0 },
+      ], {
+        duration: 900,
+        delay: (opt.delay ?? 0) + i * 90,
+        easing: tk().E.out,
+        fill: "backwards",
+      }), () => p.remove());
+    });
+  };
+  m.tearIn = (el, delay = 0) => m.play("cel", el, [
+    { transform: "scale(0) translateY(0)", opacity: 0 },
+    { transform: "scale(1.15) translateY(0)", opacity: 1, offset: 0.6 },
+    { transform: "scale(1) translateY(2px)", opacity: 1 },
+  ], {
+    duration: 540,
+    delay,
+    easing: tk().E.out,
+    fill: "backwards",
+  });
+  m.faceDroop = (el, delay = 0) => m.play("cel", el, [
+    { transform: "translateY(0) scale(1,1)" },
+    { transform: "translateY(3px) scale(1.07,.88)", offset: 0.45 },
+    { transform: "translateY(0) scale(1,1)" },
+  ], { duration: 570, delay, easing: tk().E["in-out"] });
+  m.discIn = el => m.play("cel", el, [
+    { opacity: 0 },
+    { opacity: 1 },
+  ], { duration: tk().D.base, easing: tk().E.out });
+  m.pillPop = (el, delay = 0) => m.play("cel", el, [
+    { transform: "scale(.6)" },
+    { transform: "scale(1)" },
+  ], {
+    duration: tk().D.flick,
+    delay,
+    easing: tk().E.bouncy,
+    fill: "backwards",
+  });
+
   return m;
 }

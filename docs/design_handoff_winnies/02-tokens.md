@@ -44,6 +44,9 @@ A skin = a new pair of layer-1 + layer-2 blocks, e.g. `[data-skin="arcade"][data
 - **Lips** (solid clay thickness, unblurred offset shadow): xs 3 · sm 4 · md 5 · lg 8 · xl 12 (Showcase 12/16). Press = move down by the lip height and collapse the lip.
 - **Borders**: hairline 1 · thin 2 · ring 3 · state 4 (running ring) · keyline 5 (Overlay). Focus: Halo, a 3px ring 3px outside the control with the gap filled (below).
 - **Z-index**: base 0 · raised 1 · sticky 10 · dropdown 20 · popover 30 · scrim 40 · modal 50 · toast 60 · tooltip 70 · confetti 80 (theme wipe 90).
+## Glum (1.7.1, #767 · frames 32a–32d)
+A Given up Winnie's Mood. `winnies-tokens.css` holds its disc, the same in light and dark as Snooze's: `--color-glum` Mist 300 (`--p-mist-300`, #DCCFD6) and `--color-glum-lip` Mist 600 (`--p-mist-600`, #8C7A84). The 32 pages' `<style id="glum-tokens">` blocks drew them before the build moved them here.
+
 ## Focus ring candidates (1.7.1, #696 · frames 28a–28c)
 **Chosen: C Halo, built in #697.** `winnies-tokens.css` holds its values: `--focus-ring` #4A2B3A (`--p-cocoa-900`), dark #FFEEF5 (`--p-night-ink`); `--focus-halo` #FFFFFF, dark #140A11 (`--p-night-1000`); `--focus-width` 3px; `--focus-offset` 3px, the gap the halo fills. `--color-focus` stays violet for the rings that aren't keyboard focus (the drop slot, the Bench while dropping, the copied link's field). The other candidates' rows below stay until 1.7.1's cleanup.
 

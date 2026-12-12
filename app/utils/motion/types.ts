@@ -147,7 +147,8 @@ export type FatigueStage = 0 | 1 | 2 | 3 | 4 | 5;
 /** The ambient and responsive loops, under the names `data-amb` and `data-loop` use. */
 export type LoopName
   = | "drift" | "blob1" | "blob2" | "breathe" | "snooze" | "shimmer" | "ring" | "sheen" | "stripes" | "float" | "hop"
-    | "bob" | "stick" | "wobble" | "glow" | "twinkle" | "spin" | "skel" | "drip" | "vein" | "steam" | "zzz" | "wordmark";
+    | "bob" | "stick" | "wobble" | "glow" | "twinkle" | "spin" | "skel" | "drip" | "vein" | "steam" | "zzz" | "wordmark"
+    | "well" | "glum";
 
 /** What a loop recipe needs: the reference closes over these, this module passes them in. */
 export interface LoopContext {
@@ -344,4 +345,21 @@ export interface WinniesMotion {
   unfurl: (el: MaybeEl) => Animation | null;
   flash: (el: MaybeEl) => Animation | null;
   bannerDrop: (el: MaybeEl) => Animation | null;
+
+  // celebratory · the give-up moment (C06, C07; spec #763)
+  /** Winniebert's inner wrapper breathes in, sighs and settles: 1500 ms from the breath's start, at the surface's gain. */
+  winniebertSigh: (el: MaybeEl) => Animation | null;
+  /**
+   * Three Mist puffs (18, 13 and 9 px, times `k`: .55 on a phone) leave Winniebert's mouth, 90 ms apart after `delay`,
+   * up and away in the surface's particle layer.
+   */
+  sighPuffs: (el: MaybeEl, opt?: { k?: number; delay?: number }) => void;
+  /** Glum's tear wells in after `delay`, unseen until then. */
+  tearIn: (el: MaybeEl, delay?: number) => Animation | null;
+  /** A Face droops once after `delay` (T07's droop); its art turns Glum at the droop's 45 %, its caller's part. */
+  faceDroop: (el: MaybeEl, delay?: number) => Animation | null;
+  /** A Face's Glum disc, a layer over the old one, fades in over --dur-base. */
+  discIn: (el: MaybeEl) => Animation | null;
+  /** The Given up pill pops in after `delay` (R25's icon pop), held small until then. */
+  pillPop: (el: MaybeEl, delay?: number) => Animation | null;
 }

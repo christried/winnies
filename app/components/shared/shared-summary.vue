@@ -57,6 +57,12 @@ const WINNIEBERT_SIZE = 120;
 const { t } = useI18n();
 const m = useWinniesMotion();
 const ring = useTemplateRef<HTMLElement>("ring");
+const root = useTemplateRef<HTMLElement>("root");
+/** Winniebert, in either of his forms (`UiWinniebertButton`, `UiWinniebert`): what the give-up moment plays on him. */
+const winniebert = useTemplateRef<{
+  /** The give-up moment's part of him. */
+  sigh: (delay: number) => Promise<void> | undefined;
+}>("winniebert");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
@@ -83,14 +89,26 @@ function celebrate() {
   m.jelly("cel", well, 0.6);
 }
 
+/**
+ * The summary's part of the give-up moment (C07, spec #763): the Given up pill pops and Winniebert sighs, `delay` ms from
+ * now. Called in the render that shows the Winnie Given up. Under reduced motion it creates nothing.
+ * @param delay when the pill pops and Winniebert's breath starts, in ms from now
+ */
+function sigh(delay: number) {
+  root.value?.querySelectorAll<HTMLElement>("[data-state='given-up']").forEach(pill => m.pillPop(pill, delay));
+  void winniebert.value?.sigh(delay);
+}
+
 defineExpose({
   /** Plays the summary's part of the first Complete (C05). */
   celebrate,
+  sigh,
 });
 </script>
 
 <template>
   <section
+    ref="root"
     data-hero
     :aria-label="$t('shared.summary.label')"
     class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
@@ -111,11 +129,13 @@ defineExpose({
       <div class="flex flex-none max-sm:[zoom:0.667]">
         <UiWinniebertButton
           v-if="boopable"
+          ref="winniebert"
           :mood="mood"
           :size="WINNIEBERT_SIZE"
         />
         <UiWinniebert
           v-else
+          ref="winniebert"
           :mood="mood"
           :size="WINNIEBERT_SIZE"
         />

@@ -1615,6 +1615,52 @@ describe("a poll of the live Workspace", () => {
 // THE CHANGE HIGHLIGHT IN THE WORKSPACE (#671, spec #165 stories 59–67): what a poll brings from another device is held
 // against what the Workspace shows, so this device's own changes, already shown, are no change.
 
+// The give-up moment (spec #763, C06): a give up of the shown Winnie that this page sees happen, the Owner's own or
+// another device's, is news its moment plays on; a load of a Winnie that is Given up already is none.
+describe("a give up's news", () => {
+  it("is the Owner's own give up, at once, before the server has answered", () => {
+    const store = storeShowing(winnie([
+      challenge("a", { runningSince: TEN_SECONDS_AGO }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    const answer = deferred<unknown>();
+    api.mockReturnValueOnce(answer.promise);
+
+    void store.giveUp();
+
+    expect(store.giveUps).toEqual({ count: 1, elsewhere: false });
+    expect(store.currentWinnie!.givenUpAt).toBe(NOW_ISO);
+  });
+
+  it("is a give up from another device, told as one from elsewhere", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    serverHolds(winnie([
+      challenge("a"),
+    ], { givenUpAt: NOW_ISO }));
+
+    await store.poll();
+
+    expect(store.giveUps).toEqual({ count: 1, elsewhere: true });
+  });
+
+  it("is none for a pick up from another device, nor for a poll that finds the Winnie Given up as it was", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { givenUpAt: MADE }));
+    serverHolds(winnie([
+      challenge("a"),
+    ], { givenUpAt: MADE }));
+    await store.poll();
+    serverHolds(winnie([
+      challenge("a"),
+    ]));
+    await store.poll();
+
+    expect(store.giveUps.count).toBe(0);
+  });
+});
+
 describe("a change from another device", () => {
   it("is told before the answer shows, so the Won row's moment starts where the row still is", async () => {
     const store = storeShowing(winnie([

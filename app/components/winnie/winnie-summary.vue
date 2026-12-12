@@ -77,8 +77,11 @@ interface SummaryWinniebert {
   cheer: () => Promise<void> | undefined;
   /** The Complete moment's double jump and burst. */
   celebrate: () => void;
+  /** The give-up moment's part of him. */
+  sigh: (delay: number) => Promise<void> | undefined;
 }
 const winniebert = useTemplateRef<SummaryWinniebert>("winniebert");
+const root = useTemplateRef<HTMLElement>("root");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
@@ -134,6 +137,17 @@ function celebrate() {
 }
 
 /**
+ * The summary's part of the give-up moment (C06, spec #763): the Given up pill pops and Winniebert sighs, `delay` ms from
+ * now; a Boop does nothing until he has settled. Called in the render that shows the Winnie Given up. Under reduced
+ * motion it creates nothing.
+ * @param delay when the pill pops and Winniebert's breath starts, in ms from now
+ */
+function sigh(delay: number) {
+  root.value?.querySelectorAll<HTMLElement>("[data-state='given-up']").forEach(pill => m.pillPop(pill, delay));
+  void during(winniebert.value?.sigh(delay));
+}
+
+/**
  * The summary's part of a change from another device (#671, B01 in the Workspace): the Total Timer's digits wave and the
  * progress flashes. The ring is the `highlight` slot's. Under reduced motion it creates nothing.
  */
@@ -150,6 +164,7 @@ defineExpose({
    */
   cheer,
   celebrate,
+  sigh,
   highlight,
   /**
    * Winniebert's element, for the Complete moment's burst.
@@ -161,6 +176,7 @@ defineExpose({
 
 <template>
   <section
+    ref="root"
     data-stag
     data-hero
     class="@container relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg max-sm:grid max-sm:grid-cols-[80px_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
