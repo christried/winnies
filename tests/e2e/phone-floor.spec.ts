@@ -7,6 +7,7 @@ import { setReleaseSeen } from "../support/release-seen";
 import { goneSharePath, shareApiPath, sharePath } from "../support/share-address";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
+import { entranceInView } from "./support/entrance";
 import { hold } from "./support/hold";
 import { ownerPhone, PHONE, swipe, PHONE_WIDTH as WIDTH } from "./support/phone";
 import { chooseLanguageInBrowser } from "./support/preference";
@@ -362,6 +363,8 @@ test("a row on a phone: who it is, then the play bar with its buttons on the rig
   await ownerRequest(phone.request, "PATCH", `/api/winnies/${winnie.id}`, { trackLosses: true });
   await ownerRequest(phone.request, "POST", `/api/challenges/${winnie.challengeIds[0]}/loss`);
   await visit(phone, "/");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   const row = phone.getByRole("listitem").filter({
     has: phone.locator("[data-name]", { hasText: "Cuphead" }),
   });
@@ -413,6 +416,8 @@ test("the summary on a phone: the Total Timer and its buttons at the card's widt
     ],
   });
   await visit(phone, "/");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   const card = await boxOf(phone.locator("[data-hero]"));
   const timer = await boxOf(phone.locator("[data-hero] [role=timer]"));
   const start = await boxOf(phone.getByRole("button", { name: "Start Winnie" }));
@@ -1381,6 +1386,8 @@ test("the Shared View while Loading: the skeleton fits", async ({ visitor, owner
 
 test("the Changelog: the rail is a plain list above the releases, every action by a tap", async ({ visitor }) => {
   await visit(visitor, "/changelog");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(visitor);
   await expectNoSidewaysScroll(visitor);
 
   const aside = visitor.getByRole("complementary", { name: "On this page" });
