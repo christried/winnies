@@ -3,8 +3,8 @@ import type { Language } from "~~/shared/constants";
 import type { ChangelogRelease, RailEntry } from "~/utils/changelog";
 import { listScrollFor, railEntries } from "~/utils/changelog";
 
-// The Changelog's rail (#466, frame CL-a's `<aside>`), in the page's language: "On this page", the nav "Releases" with a link to What's next?
-// and to each release, the one in view marked current (`aria-current="location"`, Bubblegum), then "Found a bug? Tell
+// The Changelog's rail (#466, frame CL-a's `<aside>`), in the page's language: "On this page", the nav "Releases" with a link
+// to each release, the one in view marked current (`aria-current="location"`, Bubblegum), then "Found a bug? Tell
 // me on GitHub", which opens GitHub's new-issue form in a new tab (#465, #571). From 1024px it sticks 24px under the top
 // while the page scrolls; below that it is no rail beside the cards but a plain list of links above them, not sticky
 // (the 390px floor, an own build: `docs/design-deviations.md`). Each release is three lines of one height each, version,
@@ -14,20 +14,17 @@ import { listScrollFor, railEntries } from "~/utils/changelog";
 const props = defineProps<{
   /** The releases in the page's order. */
   releases: readonly ChangelogRelease[];
-  /** The page has a What's next? card, the list's first entry. */
-  whatsNext: boolean;
   /** The anchor of the section in view. */
   current?: string | null;
 }>();
 
-const { t, locale } = useI18n();
-const entries = computed(() => railEntries(props.releases, props.whatsNext, t, locale.value as Language));
+const { locale } = useI18n();
+const entries = computed(() => railEntries(props.releases, locale.value as Language));
 
 /** The disc's colour and lip of an entry that is not current. */
 const DISCS: Record<RailEntry["kind"], string> = {
   latest: "bg-accent shadow-[0_3px_0_-1px_var(--color-accent-lip)]",
   release: "bg-pinned shadow-[0_3px_0_-1px_var(--color-pinned-lip)]",
-  next: "bg-ready shadow-[0_3px_0_-1px_var(--color-ready-lip)]",
 };
 
 // From 1024px the rail is never taller than the window below its sticky top (#607): only the list of releases scrolls,
@@ -103,7 +100,6 @@ onMounted(() => {
             :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
           >{{ entry.sub }}</span>
           <span
-            v-if="entry.date"
             :title="entry.date"
             class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
             :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"

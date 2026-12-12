@@ -82,11 +82,7 @@
     "rail": {
       "title": "Auf dieser Seite",
       "releases": "Versionen",
-      "comingUp": "Demnächst",
       "reportBug": "Fehler gefunden? Sag’s mir auf GitHub"
-    },
-    "whatsNext": {
-      "title": "Was kommt als Nächstes?"
     },
     "latest": "Neueste",
     "copyLink": {
