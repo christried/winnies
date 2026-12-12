@@ -59,3 +59,13 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **The folded line shows no preview** of the text, as the spec says (“Briefing” and the toggle). A first-line preview would tell a Viewer whether it is worth opening; not drawn.
 - **The panel on the Workspace sits inside the summary.** On a phone an open Briefing pushes the Challenges down while the Winnie is Not started; assumed fine, since nothing runs yet.
 - **A Briefing on the Profile's Winnie cards and the Winnie picker:** not shown anywhere but the Workspace and the Shared View.
+
+## The give-up moment and Glum (32a–32d, #767)
+- **The name Glum** is a proposal for the glossary (English). Others weighed: Sniffle (close to Snooze at a glance), Bummed (slang), Teary (too much crying for a state that stays). German, if the glossary wants a row: „Geknickt“.
+- **Won and never-started Faces turn Glum too**, because the Mood module makes every Face of a Given up Winnie Snooze today and the spec swaps Snooze for Glum. 23c drew Won and Ready Faces unchanged; if a Won Challenge should keep its Won Face in a Given up Winnie, that is one condition in `faceMood`.
+- **Proposed tokens** `--color-glum` (Mist 300) and `--color-glum-lip` (Mist 600) are not in the token file; the build adds them, and `02-tokens.md` lists them.
+- **The tear at rest** wells slowly (`well` loop). If a lasting tear on a Winnie that stays Given up for weeks feels too heavy, drop the loop and keep the tear still, or drop the tear from the rest face and keep it in the moment only.
+- **The Celebratory switch** covers the moment, as it covers Complete; it is not a celebration, but it is the same kind of one-off moment. A separate switch was not drawn.
+- **A give up from another device** plays after the Workspace's own change highlight (04c), 300 ms in. The spec says it plays “as the Complete celebration does”; Complete does not wait for the highlight, so the build may start both at 0 if that is simpler.
+- **Several Shared View tabs, or a Viewer who joins mid-moment:** a page that loads while the moment plays elsewhere shows Glum at rest; nothing is replayed.
+- **No new UI strings.** The chip “Given up” and the pill are 23d's.
