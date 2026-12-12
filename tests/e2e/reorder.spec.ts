@@ -2,6 +2,7 @@ import type { Browser, Locator, Page } from "@playwright/test";
 import type { SignedInOwner } from "../support/owner";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { entranceInView } from "./support/entrance";
 import { ownerPhone, swipe } from "./support/phone";
 
 // Reordering in the built app: a row dragged by its grip lands in the slot and the order is stored (#421), the keyboard
@@ -189,6 +190,8 @@ test("a row carried from its body or from its game lands in the slot, and a clic
   });
   await visit(ownerPage, "/");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(ownerPage);
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
 
   // The row's body, here its Challenge Timer, which is no control: the open hand, and a press that moves drags the row.
@@ -256,6 +259,8 @@ test("a press on a row's control drags nothing, and the control still works", as
   });
   await visit(ownerPage, "/");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(ownerPage);
   const slot = ownerPage.locator("[data-drop-slot]");
 
   // The play toggle, the Counter (its well, which is no button, included) and the menu's trigger, each carried as far

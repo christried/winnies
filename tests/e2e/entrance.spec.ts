@@ -3,6 +3,7 @@ import type { SignedInOwner } from "../support/owner";
 import { seedWinnie } from "../support/owner-api";
 import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { notAtRest } from "./support/entrance";
 import { navigateInBrowser } from "./support/navigate";
 
 // The entrance of the Changelog, the Profile, the Shared View and the Workspace (#729, spec #763 stories 27 to 33): the
@@ -55,19 +56,6 @@ async function recordEntrances(page: Page) {
  */
 function entrances(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __entrances: string[] }).__entrances);
-}
-
-/**
- * The parts that are not at rest: still waiting out of sight, moving, or not fully shown.
- * @param page the page
- * @returns a short description of each, empty when every part stands at rest
- */
-function notAtRest(page: Page): Promise<string[]> {
-  return page.evaluate(() => [
-    ...document.querySelectorAll<HTMLElement>("[data-entrance]"),
-  ].filter(el => el.hasAttribute("data-entrance-wait")
-    || el.getAnimations().some(a => a.playState === "running")
-    || getComputedStyle(el).opacity !== "1").map(el => `${el.tagName} ${el.textContent?.trim().slice(0, 30)}`));
 }
 
 /**

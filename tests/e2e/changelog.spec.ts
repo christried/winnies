@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { MOTION_COOKIE } from "../../shared/constants";
 import { haloOf } from "../support/halo";
 import { expect, test, visit } from "./fixtures";
+import { entranceInView } from "./support/entrance";
 import { holdProvider } from "./support/providers";
 import { pickLanguage } from "./support/settings-popover";
 
@@ -23,7 +24,8 @@ test("lists only the releases, newest first, with Latest on the first only", asy
   expect(versions).toEqual(versions.toSorted((a, b) => b.localeCompare(a, undefined, { numeric: true })));
   // The page's h2s are the release cards' versions and nothing else: no section of plans.
   await expect(sections).toHaveText(versions);
-  await expect(page.getByText(/What.s next/)).toHaveCount(0);
+  // Nor a heading of one elsewhere; 1.7.1's notes may name the section that went.
+  await expect(page.getByRole("heading", { name: /What.s next/ })).toHaveCount(0);
 
   const latest = main.getByText("Latest", { exact: true });
   await expect(latest).toHaveCount(1);
@@ -138,7 +140,7 @@ test("choosing Deutsch turns the Changelog German in place, its notes too, the n
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.0Go Live11.09.26");
   await expect(main.getByRole("region", { name: "1.6.0", exact: true }).getByText("Keep score", { exact: true })).toBeVisible();
-  await expect(page.getByText("Was kommt als Nächstes?")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Was kommt als Nächstes?" })).toHaveCount(0);
 
   // The copy link says "Kopiert!" and copies the same address.
   const origin = new URL(page.url()).origin;
@@ -304,6 +306,8 @@ async function liesInside(inner: Locator, outer: Locator) {
 test("in a 1280x720 window the rail stays whole at its sticky top and only its list of releases scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await visit(page, "/changelog");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(page);
   const aside = page.getByRole("complementary", { name: "On this page" });
   const title = aside.getByText("On this page", { exact: true });
   const bug = aside.getByRole("link", { name: /Found a bug\?/ });
