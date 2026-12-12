@@ -1,5 +1,5 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
-import type { InsertWinnie, SelectChallenge, SelectPlayer, SelectWinnie } from "../schema";
+import type { InsertWinnie, SelectChallenge, SelectPlayer, SelectWinnie, UpdateWinnie } from "../schema";
 import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq, sql } from "drizzle-orm";
@@ -93,10 +93,10 @@ const SHARE_CODE_DRAWS = 5;
  * Inserts a Winnie with a share code no other Winnie has (ADR 0009, #610). The database draws the code with the row;
  * a draw that meets a taken code inserts nothing, and the insert is made again with a new draw.
  * @param tx The transaction the Winnie is created in.
- * @param values The Winnie's name and Owner.
+ * @param values The Winnie's name and Owner, and for a Copy its Briefing.
  * @returns The created row, or undefined when it could not be inserted.
  */
-async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string }) {
+async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string; briefing?: string | null }) {
   for (let draw = 0; draw < SHARE_CODE_DRAWS; draw++) {
     const [created] = await tx.insert(winnie)
       .values(values)
@@ -143,11 +143,13 @@ export function createWinnie(
 }
 
 /**
- * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618), of its Challenges only
- * their definition.
+ * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618) and its Briefing
+ * (#740), of its Challenges only their definition.
  */
 export interface CopySource {
   trackLosses: boolean;
+  /** Its Briefing (#740): every Copy carries it. */
+  briefing: string | null;
   /** Its Game Mode, Lives, Per Challenge and In order (spec #698): every Copy carries them, at Run 1. */
   gameMode: SelectWinnie["gameMode"];
   lives: number;
@@ -162,9 +164,9 @@ export interface CopySource {
 }
 
 /**
- * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618), its Game
- * Mode with its Lives, Per Challenge and In order at Run 1 (spec #698), and each
- * of the source's Challenges' game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618), its
+ * Briefing (#740), its Game Mode with its Lives, Per Challenge and In order at Run 1 (spec #698), and each
+ * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched. Each copied Challenge points to its original's Game
  * (ADR 0011), and counts toward its name.
  *
@@ -200,6 +202,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const copy = await insertWinnie(tx, {
       ownerId,
       trackLosses: source.trackLosses,
+      briefing: source.briefing,
       gameMode: source.gameMode,
       lives: source.lives,
       livesPerChallenge: source.livesPerChallenge,
@@ -262,8 +265,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 }
 
 /**
- * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618), its Game Mode with its
- * Lives, Per Challenge and In order (spec #698), and its Challenges'
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618), its Briefing (#740), its
+ * Game Mode with its Lives, Per Challenge and In order (spec #698), and its Challenges'
  * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
  * Nor is the team (spec #481): a Viewer's Copy starts with Players off and nobody on it.
  * @param shareCode The share code taken from the Share Link.
@@ -275,6 +278,7 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
     where: eq(winnie.shareCode, shareCode),
     columns: {
       trackLosses: true,
+      briefing: true,
       gameMode: true,
       lives: true,
       livesPerChallenge: true,
@@ -303,17 +307,14 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
   };
 }
 
-/** What the Winnie's own update may change. */
-export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce" | "gameMode" | "lives" | "livesPerChallenge" | "inOrder">>;
-
 /**
  * Updates a Winnie in the DB: its name, its Track losses (#618), its Players switch (#682), its "several at once" (#684),
- * its Game Mode, Lives, Per Challenge and In order (spec #698), or any of them. Switching Players off or on changes nothing of the
- * team, and switching "several at once" off moves nobody (spec #481).
+ * its Game Mode, Lives, Per Challenge and In order (spec #698), its Briefing (#740), or any of them. Switching Players off
+ * or on changes nothing of the team, and switching "several at once" off moves nobody (spec #481).
  *
  * A switch of the Game Mode (`switchedGameMode`) starts Run 1 on the Winnie and on every Challenge; to Standard it puts
  * the Gauntlet's settings back to their defaults and deletes its Runs (#736). Wins, timers, Counters, total Losses,
- * Track losses, Players and Discord stay. Switching In order on unpins every Challenge in the same write (#739). A
+ * Track losses, Players, the Briefing and Discord stay. Switching In order on unpins every Challenge in the same write (#739). A
  * Standard Winnie takes no Lives or In order of its own, and a Gauntlet's Lives are refused below the floor of the Run under
  * way (`livesFloor`), so a change never causes a Reset. The Winnie's row is locked for the write as a run write locks it
  * (`writeToRun`), so a Loss and a change of the Lives never cross. Not a run write: a Given up Winnie changes too.
@@ -321,7 +322,7 @@ export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | 
  * @param changes The validated changes; a part left out stays as it is.
  * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export function updateWinnie(winnieId: string, changes: WinnieChanges) {
+export function updateWinnie(winnieId: string, changes: UpdateWinnie) {
   return db.transaction(async (tx) => {
     const [current] = await tx
       .select({
@@ -423,6 +424,8 @@ export async function findWinnieByShareCode(shareCode: string) {
       name: true,
       // Whether the Shared View and the Overlay show Losses (#618)
       trackLosses: true,
+      // Its Briefing (#740), for the Shared View; the Overlay never shows it
+      briefing: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       firstCompletedAt: true,

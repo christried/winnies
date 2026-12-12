@@ -1,6 +1,6 @@
 {
-  "id": "d92978f2-7639-442f-aca1-74ea6187085e",
-  "prevId": "73978e2f-7bff-4d10-98c0-4e6f810d32bb",
+  "id": "73978e2f-7bff-4d10-98c0-4e6f810d32bb",
+  "prevId": "d2450949-c0bf-43be-ae06-50f9e7131501",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1074,220 +1074,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.overlay_settings": {
-      "name": "overlay_settings",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "show_name": {
-          "name": "show_name",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_total": {
-          "name": "show_total",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_progress": {
-          "name": "show_progress",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_timers": {
-          "name": "show_timers",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_conditions": {
-          "name": "show_conditions",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "show_counters": {
-          "name": "show_counters",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_losses": {
-          "name": "show_losses",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_faces": {
-          "name": "show_faces",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_pinned": {
-          "name": "show_pinned",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "show_players": {
-          "name": "show_players",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "show_winniebert": {
-          "name": "show_winniebert",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "won": {
-          "name": "won",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'end'"
-        },
-        "placement": {
-          "name": "placement",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'bottom-right'"
-        },
-        "width": {
-          "name": "width",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'normal'"
-        },
-        "size": {
-          "name": "size",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'m'"
-        },
-        "font": {
-          "name": "font",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'mochiy'"
-        },
-        "per_page": {
-          "name": "per_page",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 5
-        },
-        "page_seconds": {
-          "name": "page_seconds",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 10
-        },
-        "background": {
-          "name": "background",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'light'"
-        },
-        "opacity": {
-          "name": "opacity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 100
-        },
-        "palette": {
-          "name": "palette",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'winnies'"
-        },
-        "accent": {
-          "name": "accent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motion": {
-          "name": "motion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'full'"
-        },
-        "confetti": {
-          "name": "confetti",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "overlay_settings_user_id_user_id_fk": {
-          "name": "overlay_settings_user_id_user_id_fk",
-          "tableFrom": "overlay_settings",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.player": {
       "name": "player",
       "schema": "",
@@ -1441,6 +1227,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",

@@ -422,3 +422,32 @@ Kit classes: `chip--gauntlet`, `chip--run`, `shields` / `shield` (`is-lost`, `is
 - **Overlay**: `ov-gline` under the header (chip, Run, `ov-lives` right-aligned; last Life in danger), all lengths × `--s`; Per Challenge rows get a Lives pill. `ov-reset`: a centred 760 px Cocoa card with a white ring and black keyline (fixed colours, either Background), title, the Challenge, the new Run's shields.
 - **Discord**: a fifth `setting-list` row “A Run is reset” (Cocoa disc, `restart_alt`, Gauntlet chip), only for a Gauntlet; the Celebration's line changes for a Gauntlet; `dc-post` preview of the Reset post in Discord's dark look, cherry embed bar.
 
+### Part 12 · Focus ring (frames 28a–28c)
+- **The ring** is one piece for every focusable control: drawn outside the flow (a pseudo-element or a box-shadow stack, never a border or margin), so focus never moves anything. For A, B, C and E it follows the control's whole shape with the lip: same gap at top, sides and bottom. Pills keep a pill ring; round icon buttons get a ring round the circle and its lip; menu items a ring at their 20 px radius + offset.
+- **What it needs from each control**: its lip depth (`--fl`), its radius, and for B its colour family (neutral, Bubblegum, Won). Controls with `overflow: hidden` (buttons, fields) have to let the ring out.
+- **D Lift** reuses the hover lift (`--lift-hover`) with the lip grown to match, plus a 3 px ring inset 3 px.
+- Candidates and values: `02-tokens.md`; contrast: `07-accessibility.md`.
+
+
+### Part 13 · The Briefing (frames 31a–31f)
+- **`briefing-card`** (new, Shared View): directly under the Winnie's head, above “Challenges”, as wide as the summary. It wears the Broadcast keyline (`--shadow-raised-shared`) like the summary, so it reads as part of the page's head, not as a row's Note.
+  - Head: a 44 px Sky badge (`--color-ready`, its lip `--color-ready-lip`, `assignment` filled), the title “Briefing” (22 px display; 20 px on a phone), and the toggle pill (40 px, control colours, display 15 px, chevron). The whole head is one `<button aria-expanded aria-controls>`; the pill is only its look.
+  - Body: 16 px (15.5 on a phone), weight 600, line height 1.6, `white-space: pre-wrap`, `overflow-wrap: anywhere`. Desktop indents it to the title (56 px) and stops at 72 characters a line; a phone runs it full width. Padding 16/16/22/20 (phone 12/12/18/14), radius 30.
+  - Links: `--color-link`, weight 800, a 2 px underline 3 px below, and `open_in_new` (16 px) after the address. `target="_blank" rel="noopener noreferrer"`; the accessible name adds “(opens in a new tab)” / „(öffnet in neuem Tab)“.
+  - Folded: the head alone, one line; the pill says Read.
+  - No Briefing: nothing renders.
+  - Distinct from the Note on purpose: the Note is Butter, `sticky_note_2`, a white bubble inside its row; the Briefing is Sky, `assignment`, a page-level card.
+- **`briefing-panel`** (new, Workspace): the same head and body inside the Winnie summary, across its full width (`grid-column: 1 / -1`) under the Total Timer and its buttons; on a phone under Start Winnie. `--color-surface-raised` with a 4 px `--color-border` lip, radius 30. Beside the head a 44 px ghost pencil, “Edit Briefing”, opens the dialog.
+- **The fold** (both): open while the Winnie is Not started, folded once started. A person's own open or fold wins until reload and is not stored.
+- **Winnie menu**: Add Briefing (`assignment_add`) or Edit Briefing (`assignment`) right after Rename, in every Winnie state.
+- **`briefing-dialog`** (new, on the kit's modal; a sheet on a phone): the 52 px Sky badge (44 on a phone), the title (Add Briefing / Edit Briefing), one muted line under it, ×; then the field: label “Briefing” and the count “n / 1000” always on one line above it; a textarea radius 22, at least 220 px, growing to 60 % of the viewport and then scrolling; one hint under it, and on Edit a second one about emptying. Cancel and Save (primary, `check`). Past 1000 the count turns `--color-danger-text`, Save is refused with the field's error. On a phone with the keyboard open the sheet grows to the top and Cancel and Save ride on the keyboard (06b-phone's rule); Return makes a new line.
+- **Copy dialogs**: “Comes with you” gains a last line when there is a Briefing: `assignment`, “Briefing”, “The Briefing comes along.”
+- **Change highlight**: B01 on the card (`.ring-gold`), with the chip in `.ring-chip` (gold, `sync`) on its top edge at the right. Kit: `.ring-chip` is new and fits any highlighted card.
+
+### Part 14 · The give-up moment and Glum (frames 32a–32d)
+- **Glum** (new Mood): what Winniebert and every Face of a Given up Winnie show, Won and never-started Challenges included, where Snooze is shown today (`faceMood`, `winniebertMood` in `shared/utils/mood.ts`). Picking up again makes the Winnie Paused, and Paused shows Snooze.
+- **`face-disc`, Glum**: Mist 300 disc, Mist 600 lip (proposed tokens `--color-glum: var(--p-mist-300)`, `--color-glum-lip: var(--p-mist-600)`, the same in light and dark). `faceDiscColours` gains `glum`. Kit: `.face--glum`.
+- **The face layer** `glum.svg`: worried brows (inner ends up), heavy lids looking down with a low glint, a small soft frown, the blush at .35, and one tear under the left eye. The tear is an accent with class `tear` (`face.ts`'s `ACCENT_LOOP` gains `tear` → the new `well` loop, 04).
+- **Winniebert, Glum**: the Snooze body cooled to a lilac grey (gradient #FFFFFF → #EFE8F5 → #CFC0DE, lip #DCC3DA, shadow rgba(120,90,130,.4)), the Glum face, no headband, no zzz. `winniebertLook` gains `glum` with that tint.
+- **The moment** belongs to Winniebert (`UiWinniebert` gains `sigh()`, beside `cheer()` and `celebrate()`) and to each visible Face; the sigh puffs are three Mist circles in the surface's particle layer. Timing in 04, Part 14.
+- **Not an error**: no Cherry, no shake, no `error` or `warning` icon anywhere in the moment or the Mood.

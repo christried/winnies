@@ -1,5 +1,5 @@
 {
-  "id": "2b0bfd2e-9c66-494a-8afa-bbf3115818ca",
+  "id": "775fefbd-a091-49df-9c55-18625f00c7a5",
   "prevId": "7d299dec-c0c0-4d04-bf3c-869d6b97e393",
   "version": "7",
   "dialect": "postgresql",
@@ -484,12 +484,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "game_id": {
-          "name": "game_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "spec": {
           "name": "spec",
           "type": "text",
@@ -595,21 +589,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "challenge_game_id_index": {
-          "name": "challenge_game_id_index",
-          "columns": [
-            {
-              "expression": "game_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -624,19 +603,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "challenge_game_id_game_id_fk": {
-          "name": "challenge_game_id_game_id_fk",
-          "tableFrom": "challenge",
-          "tableTo": "game",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -834,61 +800,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.game": {
-      "name": "game",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "game_key_index": {
-          "name": "game_key_index",
-          "columns": [
-            {
-              "expression": "key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.winnie": {
       "name": "winnie",
       "schema": "",
@@ -939,6 +850,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "briefing": {
+          "name": "briefing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",

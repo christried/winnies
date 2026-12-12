@@ -5,7 +5,7 @@ import { relations, sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { DEFAULT_LIVES, GAME_MODES } from "../../../shared/constants";
-import { livesSchema, winnieNameSchema } from "../../../shared/schemas/winnie";
+import { briefingSchema, livesSchema, winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
 import { challenge } from "./challenge";
@@ -37,6 +37,10 @@ export const winnie = pgTable("winnie", {
 
   // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
   trackLosses: boolean().notNull().default(false),
+
+  // Its Briefing (GLOSSARY.md, #740): the Owner's plain text for everyone who plays or watches it; no Briefing is null.
+  // Written like a rename, in every Winnie state. A Copy carries it.
+  briefing: text(),
 
   // The Game Mode (GLOSSARY.md, spec #698): Standard, as every Winnie before 2.0, or Gauntlet. A Standard Winnie holds the
   // Gauntlet's settings and Run at their defaults and reads none of them; switching to Standard puts them back. A Copy
@@ -159,6 +163,8 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   ownerId: true,
   shareCode: true,
   shareSlug: true,
+  // Written through the Winnie's update only (`updateWinnieSchema`), never with Create
+  briefing: true,
   totalAccumulatedSeconds: true,
   totalRunningSince: true,
   firstCompletedAt: true,
@@ -177,11 +183,12 @@ export const insertWinnieSchema = createInsertSchema(winnie,
 
 /**
  * The Winnie's own update (#618): a rename, Track losses, Players (#682), "several at once" (#684), the Game Mode, the
- * Lives, Per Challenge and In order (spec #698), or any of them together. Each part may come alone, as the Winnie settings dialog
- * saves each change on its own; a body with none is refused on the name, as a rename without one always was. Whether
- * Lives fit the Game Mode and the Run is the update's to check (`updateWinnie`).
+ * Lives, Per Challenge and In order (spec #698), its Briefing (#740), or any of them together. Each part may come alone,
+ * as the Winnie settings dialog saves each change on its own; a Briefing that is empty or null removes it. A body with
+ * none is refused on the name, as a rename without one always was. Whether Lives fit the Game Mode and the Run is the
+ * update's to check (`updateWinnie`).
  */
-export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
+export const updateWinnieSchema = insertWinnieSchema.extend({ briefing: briefingSchema }).partial().superRefine((body, context) => {
   const settings = [
     body.trackLosses,
     body.playersOn,
@@ -190,6 +197,7 @@ export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body
     body.lives,
     body.livesPerChallenge,
     body.inOrder,
+    body.briefing,
   ];
   if (body.name === undefined && settings.every(setting => setting === undefined)) {
     context.addIssue({
@@ -208,6 +216,10 @@ export const selectWinnieSchema = createSelectSchema(winnie);
  * Type used when creating a database-compatible Winnie.
  */
 export type InsertWinnie = z.infer<typeof insertWinnieSchema>;
+/**
+ * The validated parts of the Winnie's own update.
+ */
+export type UpdateWinnie = z.infer<typeof updateWinnieSchema>;
 /**
  * Type used for selecting a Winnie from the database.
  */

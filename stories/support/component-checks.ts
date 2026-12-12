@@ -1,8 +1,10 @@
 // Helpers for the play functions of the component stories (#307). Like the motion helpers, they take control of the
 // motion preference themselves, so a play function runs the same in every variant.
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { haloOf } from "../../tests/support/halo";
 import { animations, frames, withMotion } from "./motion-play";
 import { realPointer } from "./real-pointer";
+import { colourOf } from "./ui-kit";
 
 /**
  * Runs an interaction under reduced motion and expects the component to have started nothing: no animation in the
@@ -182,4 +184,50 @@ export async function overflowWhileOpening(open: () => Promise<void>): Promise<n
     sampling = false;
   }
   return most;
+}
+
+/**
+ * Expects a focused control to show Halo (#697): a 3 px ring of `--focus-ring` with its 3 px gap filled by `--focus-halo`,
+ * the same gap at the top and the sides, and at the bottom at least as much: there the ring takes the lip in.
+ *
+ * @param el the control, focused by the keyboard or wearing `is-focus`
+ */
+export function expectHalo(el: Element) {
+  const halo = haloOf(el);
+  expect(halo, "a focused control shows Halo").not.toBeNull();
+  expect(halo!.ring).toBe(colourOf("--focus-ring"));
+  expect(halo!.halo).toBe(colourOf("--focus-halo"));
+  expect(halo!.width).toBe(3);
+  expect(halo!.gap).toBe(3);
+  expect(halo!.reach.top).toBe(6);
+  expect(halo!.reach.left).toBe(6);
+  expect(halo!.reach.right).toBe(6);
+  expect(halo!.reach.bottom).toBeGreaterThanOrEqual(6);
+}
+
+/**
+ * Expects a focused control's Halo to be seen whole: no box round it that cuts its content off (`overflow: hidden` or
+ * `clip`) cuts into the ring, its lip side included. A scroll area brings a ring into view as it scrolls.
+ *
+ * @param el the focused control
+ */
+export function expectHaloUnclipped(el: Element) {
+  const halo = haloOf(el)!;
+  const box = el.getBoundingClientRect();
+  const ring = {
+    top: box.top - halo.reach.top,
+    right: box.right + halo.reach.right,
+    bottom: box.bottom + halo.reach.bottom,
+    left: box.left - halo.reach.left,
+  };
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    if (![style.overflowX, style.overflowY].some(overflow => overflow === "hidden" || overflow === "clip"))
+      continue;
+    const clip = parent.getBoundingClientRect();
+    expect(ring.top, "the ring's top is not clipped").toBeGreaterThanOrEqual(clip.top);
+    expect(ring.right, "the ring's right side is not clipped").toBeLessThanOrEqual(clip.right);
+    expect(ring.bottom, "the ring's bottom is not clipped").toBeLessThanOrEqual(clip.bottom);
+    expect(ring.left, "the ring's left side is not clipped").toBeGreaterThanOrEqual(clip.left);
+  }
 }

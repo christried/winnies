@@ -38,7 +38,7 @@ export function fatigueStage(seconds: number): FatigueStageName {
 export type WonMood = "too-easy" | "won" | "finally";
 
 /** The expression a Face shows on a Challenge's row. */
-export type FaceMood = "ready" | "snooze" | FatigueStageName | WonMood | "party";
+export type FaceMood = "ready" | "snooze" | FatigueStageName | WonMood | "party" | "glum";
 
 /** What the Mood of a Face reads of a Challenge: its status and its Challenge Timer. */
 export interface MoodChallenge extends TimerStatus {
@@ -61,15 +61,16 @@ const FINALLY_FROM = 10800;
  * @param winnie Where its Winnie stands.
  * @param winnie.state Where the Winnie stands, as `winnieState` reads it; only Complete and Given up count here.
  * @param winnie.now The time to read a running Challenge Timer at, in ms since the epoch (the surface clock's).
- * @returns Party while the Winnie is Complete; Snooze while it is Given up (spec #165); once Won, Too easy under 1 hour, Won from 1 hour, Finally from 3
- * hours; running, its Fatigue stage; Snooze with time and not running; Ready never started (or reset). Each by the
- * Challenge Timer's time in the current Run: a Gauntlet's Faces are Ready again after a Reset (spec #698).
+ * @returns Party while the Winnie is Complete; Glum while it is Given up, Won and never started included (spec #763,
+ * frame 32a); once Won, Too easy under 1 hour, Won from 1 hour, Finally from 3 hours; running, its Fatigue stage; Snooze
+ * with time and not running; Ready never started (or reset). Each by the Challenge Timer's time in the current Run: a
+ * Gauntlet's Faces are Ready again after a Reset (spec #698).
  */
 export function faceMood(challenge: MoodChallenge, winnie: { state: WinnieState; now: number }): FaceMood {
   if (winnie.state === "complete")
     return "party";
   if (winnie.state === "given-up")
-    return "snooze";
+    return "glum";
 
   const timer = runTimer(challenge, challenge.runStartSeconds ?? 0);
   const seconds = elapsedSeconds(timer, winnie.now);
@@ -93,22 +94,24 @@ export interface MoodWinnie extends StateWinnie {
 }
 
 /** The expression Winniebert shows for a Winnie. Cheer is not one: it is asked for from outside, after a Won. */
-export type WinniebertMood = "ready" | "snooze" | FatigueStageName | "party";
+export type WinniebertMood = "ready" | "snooze" | FatigueStageName | "party" | "glum";
 
 /**
  * Winniebert's Mood for a Winnie.
  * @param winnie The Winnie: its Total Timer and its Challenges.
  * @param now The time to read running Challenge Timers at, in ms since the epoch (the surface clock's).
  * @returns Ready when Not started; when Running, the Fatigue stage of the running Challenge with the most
- * accumulated time, or Fired up with none running; Snooze when Paused or Given up; Party when Complete.
+ * accumulated time, or Fired up with none running; Snooze when Paused; Glum when Given up (spec #763); Party when
+ * Complete.
  */
 export function winniebertMood(winnie: MoodWinnie, now: number): WinniebertMood {
   switch (winnieState(winnie)) {
     case "not-started":
       return "ready";
     case "paused":
-    case "given-up":
       return "snooze";
+    case "given-up":
+      return "glum";
     case "complete":
       return "party";
     case "running": {

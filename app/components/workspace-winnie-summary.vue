@@ -9,6 +9,10 @@ import { isWonNews } from "~/utils/won-news";
 // #523), Start or Pause Winnie and a Given up Winnie's Pick up again (spec #165) out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
 // pauses or becomes Complete, whatever caused it (the summary's button, a Challenge's play or Won, another device's
 // change).
+//
+// The Briefing (#766, frame 31c) shows as a panel across the summary under the fold rule (`useBriefingFold`): open while
+// the Winnie is Not started, folded once it has started, unless the Owner opened or folded it on this page; another
+// Winnie starts with the rule again. Its pencil and the Winnie menu's Add Briefing and Edit Briefing open the dialog.
 
 const winnieStore = useWinnieStore();
 const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack, changedElsewhere } = storeToRefs(winnieStore);
@@ -17,6 +21,7 @@ const { announce } = useLiveRegion();
 const { t } = useI18n();
 const summary = useTemplateRef<InstanceType<typeof WinnieSummary>>("summary");
 const openRuns = useOpenRuns();
+const briefingModal = useTemplateRef("briefingModal");
 
 const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
@@ -36,6 +41,9 @@ const total = computed(() => ({
 const run = computed(() => currentWinnie.value?.gameMode === "gauntlet"
   ? runTimer(total.value, currentWinnie.value.runStartSeconds)
   : undefined);
+
+const briefing = useBriefingFold(() => state.value);
+watch(() => currentWinnie.value?.id, () => briefing.forget());
 
 // Every Won of the shown Winnie Cheers (a switch of Winnie is not a Won, and neither is a row that is Won again because
 // a refused un-win was put back). Winniebert itself lets Party win over it.
@@ -81,6 +89,12 @@ defineExpose({
    * @returns nothing
    */
   celebrate: () => summary.value?.celebrate(),
+  /**
+   * The summary's part of the give-up moment (C06, spec #763): `useGiveUpMoment` plays it.
+   * @param delay when the pill pops and Winniebert's breath starts, in ms from now
+   * @returns nothing
+   */
+  sigh: (delay: number) => summary.value?.sigh(delay),
 });
 </script>
 
@@ -106,7 +120,31 @@ defineExpose({
     @runs="openRuns()"
   >
     <template #menu>
-      <WorkspaceWinnieMenu />
+      <WorkspaceWinnieMenu @briefing="briefingModal?.open()" />
+      <!-- Here, beside the menu's own dialogs, so the summary stays one root and takes the page's attributes. -->
+      <WorkspaceBriefingModal ref="briefingModal" />
+    </template>
+    <template v-if="currentWinnie.briefing" #briefing>
+      <!-- Keyed by the Winnie: another Winnie's panel is a new one, which shows its fold at once rather than easing to it. -->
+      <UiBriefing
+        :key="currentWinnie.id"
+        variant="panel"
+        class="w-full basis-full max-sm:col-span-2"
+        :text="currentWinnie.briefing"
+        :open="briefing.open.value"
+        @toggle="briefing.toggle()"
+      >
+        <template #edit>
+          <UiIconButton
+            class="size-11!"
+            icon="edit"
+            variant="ghost"
+            size="sm"
+            :label="t('briefing.edit')"
+            @click="briefingModal?.open()"
+          />
+        </template>
+      </UiBriefing>
     </template>
     <template v-if="ringed !== null" #highlight>
       <WorkspaceHighlight

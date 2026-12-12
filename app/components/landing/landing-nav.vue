@@ -76,7 +76,7 @@ function press(event: MouseEvent, anchor: string) {
       <NuxtLink
         :to="path"
         :aria-label="$t('nav.wordmarkHome')"
-        class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+        class="flex flex-none rounded-2xl pb-2 no-underline focus-halo-outline"
         @click="press($event, LANDING_TOP)"
       >
         <WordmarkLetters
@@ -93,7 +93,7 @@ function press(event: MouseEvent, anchor: string) {
           <a
             :href="sectionHref(section.anchor, path)"
             :aria-current="section.anchor === current ? 'location' : undefined"
-            class="flex h-12 items-center rounded-3xl px-[15px] text-base leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text no-underline transition-colors duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid aria-[current]:bg-surface-sunken aria-[current]:shadow-well max-lg:px-2.5 max-lg:text-[15px] hovering:bg-surface-sunken"
+            class="focus-halo relative flex h-12 items-center rounded-3xl px-[15px] text-base leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text no-underline transition-colors duration-(--dur-fast) ease-out aria-[current]:bg-surface-sunken aria-[current]:shadow-well max-lg:px-2.5 max-lg:text-[15px] hovering:bg-surface-sunken"
             @click="press($event, section.anchor)"
           >{{ $t(section.label) }}</a>
         </li>

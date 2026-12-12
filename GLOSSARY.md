@@ -50,6 +50,10 @@ _Avoid_: time review, verification
 A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
 _Avoid_: comment, description, memo
 
+**Briefing**:
+A Winnie's optional plain text for everyone who plays or watches it, up to 1000 characters, written by the Owner: what to know or do before playing, like downloads, accounts or a tutorial. It shows on the Workspace and prominently on the Shared View, open there while the Winnie is Not started; never on the Overlay. A Copy carries it.
+_Avoid_: Winnie Note, note (a Challenge's), description, info
+
 **Won**:
 A Challenge state the Owner sets explicitly, or that a Counter sets on reaching its Target. Un-winning reverses it and puts a Counter one below its Target, so a Counter at or over its Target always means Won.
 _Avoid_: done, finished, completed (reserved for the Winnie)
@@ -150,7 +154,7 @@ _Avoid_: limit (that's the cap on a field or on a Winnie's Challenges), daily ca
 ### People
 
 **Owner**:
-The signed-in user who created a Winnie. Only the Owner can change it.
+The signed-in user who created a Winnie. Only the Owner can change it. One person is one Owner, whether they sign in with Discord or with Twitch: the same email is the same Owner.
 
 **Display name**:
 The name Winnies shows for an Owner. It starts as the name their first sign-in brought and the Owner changes it on their Profile; a later sign-in never overwrites it. Only the Owner and Admins see it: no public surface names an Owner.
@@ -266,7 +270,7 @@ The small face on a Challenge's row that shows how that Challenge is going. It a
 _Avoid_: face-disc (the design handoff's name for it), emoji, avatar
 
 **Mood**:
-The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete. In a Gauntlet a Face reads its Challenge's time in the current Run, so a Reset makes every Face Ready again. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, or Party.
+The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete and Glum when it is Given up, Won and never-started ones included. In a Gauntlet a Face reads its Challenge's time in the current Run, so a Reset makes every Face Ready again. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, Party, or Glum. A Winnie picked up again is Paused and shows Snooze.
 _Avoid_: emotion, state (the Winnie state), expression as a name
 
 **Fatigue**:
@@ -290,6 +294,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Complete                       | Fertig (never „komplett“)                         |
 | Not started, Running, Paused   | Nicht gestartet, Läuft, Pausiert                  |
 | Given up                       | Aufgegeben                                        |
+| Glum (the Mood)                | Geknickt                                          |
 | Total Timer                    | Gesamt-Timer                                      |
 | Challenge Timer                | Challenge-Timer                                   |
 | Counter                        | Zähler                                            |
@@ -314,6 +319,8 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Time check                     | Zeitprüfung                                       |
 | Counts, Doesn't count          | Zählt, Zählt nicht                                |
 | Note                           | Notiz (die Notiz)                                 |
+| Briefing                       | Briefing (das Briefing)                           |
+| Last played                    | Zuletzt gespielt                                  |
 | Copy                           | Kopie                                             |
 | Shared View                    | Zuschauer-Ansicht                                 |
 | My Winnies (the Workspace)     | Meine Winnies                                     |
@@ -343,6 +350,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
 - An **Admin** is an **Owner** too, with Winnies and a **Quota** of their own.
 - An **Owner**'s **Quota** covers the **Winnies** and the **Challenges** they create, across all their Winnies, and their **Avatar** uploads.
+- A **Winnie** has at most one **Briefing**; each **Challenge** has at most one **Note**.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
 - A **Winnie** with Players switched on has at most 12 **Players**; a **Player** stands on the **Bench** or on **Challenges** of that Winnie.

@@ -62,6 +62,15 @@ export async function hold(button: Locator, how: HoldWith = "mouse") {
 
   // Playwright's touchscreen only taps; a press that stays down is the DevTools protocol's.
   const cdp = await page.context().newCDPSession(page);
+  // A confirm that leaves the page (Delete account loads the Landing afresh, #616) swaps the document while the finger
+  // lifts. Chromium answers a lift sent into that swap once the new document takes input, or, now and then on a busy
+  // runner, never: the old document's answer is lost with it. So once a new document has loaded, the lift is not waited
+  // for; a route change within the page loads none, and its lift is waited for.
+  let onLoaded: (() => void) | undefined;
+  const left = new Promise<void>((resolve) => {
+    onLoaded = resolve;
+    page.once("domcontentloaded", onLoaded);
+  });
   try {
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
@@ -70,9 +79,13 @@ export async function hold(button: Locator, how: HoldWith = "mouse") {
       ],
     });
     await confirmed();
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const lift = cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    // A lift let go of is cut off by the detach below: its rejection is no failure.
+    lift.catch(() => {});
+    await Promise.race([lift, left]);
   }
   finally {
+    page.off("domcontentloaded", onLoaded!);
     await cdp.detach();
   }
 }

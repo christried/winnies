@@ -3,7 +3,7 @@ import type { ThemePreference } from "../../shared/constants";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiThemeSwitch from "../../app/components/ui/theme-switch.vue";
-import { expectQuietAfter, repaint } from "../support/component-checks";
+import { expectHalo, expectQuietAfter, repaint } from "../support/component-checks";
 import { chip } from "../support/html";
 import { animations, frames, particleCount, revealCentre, revealMark, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -88,9 +88,7 @@ export const Focus: Story = {
     await userEvent.tab();
     expect(light).toHaveFocus();
     expect(light.matches(":focus-visible")).toBe(true);
-    const ring = getComputedStyle(light);
-    expect(ring.outlineStyle).toBe("solid");
-    expect(ring.outlineWidth).not.toBe("0px");
+    expectHalo(light);
     // R32: no state of a segment animates, the ring and the checked fill included.
     for (const name of NAMES)
       expect(getComputedStyle(await radio(canvasElement, name)).transitionDuration).toBe("0s");
