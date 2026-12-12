@@ -266,7 +266,7 @@ function counterText(challenge: AdminChallenge) {
       role="group"
       tabindex="0"
       aria-labelledby="admin-winnie-challenges"
-      class="overflow-auto rounded-[22px] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="overflow-auto rounded-[22px] focus-halo-outline"
     >
       <table class="w-full min-w-[860px] border-collapse font-body">
         <thead>

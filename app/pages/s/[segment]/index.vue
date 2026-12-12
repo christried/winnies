@@ -148,6 +148,10 @@ onMounted(() => {
 // so after Back live the catch-up speaks and celebrates once the banner has left, against the snapshot shown before
 // the outage (#441). After the render, so the Complete card is there to unfurl.
 const view = useTemplateRef<InstanceType<typeof SharedView>>("view");
+// The Shared View's entrance (#729): the Landing's, in the Broadcast Dialect as it is, with no variant of its own. Its
+// parts come in as they scroll into view, once per page load: from the mount, or once a first load that waited shows the
+// Winnie. The Overlay has none.
+usePageEntrance("shared", () => view.value?.$el as HTMLElement | undefined, () => ({ heroInView: false }));
 const { announce } = useLiveRegion();
 watch(shown, (after, before) => {
   if (!before || !after || before === after)
@@ -162,11 +166,16 @@ watch(shown, (after, before) => {
     wonGames: comparison.wons.map(id => games.get(id)!),
     won: after.challenges.filter(c => c.status === "won").length,
     total: after.challenges.length,
+    // A changed, new or removed Briefing (#766)
+    briefing: comparison.briefing !== null,
   });
   if (sentence)
     announce(sentence);
   if (comparison.firstCompletion)
     view.value?.celebrate();
+  // A give up while the Viewer watches (C07, spec #763); a load of a Given up Winnie shows only Glum.
+  if (comparison.summary?.kind === "givenUp")
+    view.value?.sigh();
 }, { flush: "post" });
 
 // The freshness line (#437): from the age of the last good answer, held while the tab catches up.
@@ -254,7 +263,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
 
       <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
       <template #footer>
-        <SharedFreshnessLine :look="freshness" />
+        <SharedFreshnessLine data-entrance="rise" :look="freshness" />
       </template>
     </SharedView>
 

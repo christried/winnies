@@ -10,7 +10,7 @@ import { block, onSwitches, page, readout, section, stage } from "../support/mot
 import { animations, clickReplay, frames, live, runningLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 
-// Every ambient loop and the two Responsive ones (A01 to A11, face accents, spin, skel), one cell each, on the real
+// Every ambient loop and the two Responsive ones (A01 to A11, face accents, Glum's two of C06, spin, skel), one cell each, on the real
 // `v-loop` directive. A loop that moves a layer sits in a clipped parent, as in the product. The two `breathe` probes
 // of the Phase section are the proof of #301's shared start: the second starts 700 ms after the first and must still
 // look in step with it.
@@ -132,6 +132,9 @@ const Loops = defineComponent({
         cell("snooze", "A03", [
           loopBlock("snooze", { tone: "muted" }),
         ]),
+        cell("glum", "C06", [
+          loopBlock("glum", { tone: "muted" }),
+        ]),
         cell("shimmer", "A05", [
           clipped(140, 56, [
             loopBlock("shimmer", {
@@ -217,6 +220,14 @@ const Loops = defineComponent({
         ]),
         cell("zzz", "A04", [
           loopBlock("zzz", { w: 20, h: 20, tone: "muted" }),
+        ]),
+        cell("well", "C06", [
+          loopBlock("well", {
+            w: 14,
+            h: 20,
+            tone: "muted",
+            style: "transform-origin:top",
+          }),
         ]),
         cell("wordmark", "#511", [
           row(Array.from({ length: 7 }, (_, i) => loopBlock("wordmark", { w: 20, h: 28 }, i * WAVE_STAGGER))),

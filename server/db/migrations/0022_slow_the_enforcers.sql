@@ -1,0 +1,1 @@
+ALTER TABLE "winnie" ADD COLUMN "briefing" text;

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiSwitch from "../../app/components/ui/switch.vue";
-import { expectQuietAfter } from "../support/component-checks";
+import { expectHalo, expectQuietAfter } from "../support/component-checks";
 import { animations, frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { page, panel } from "../support/ui-kit";
@@ -117,9 +117,7 @@ export const Focus: Story = {
     await userEvent.tab();
     expect(el).toHaveFocus();
     expect(el.matches(":focus-visible")).toBe(true);
-    const ring = getComputedStyle(el);
-    expect(ring.outlineStyle).toBe("solid");
-    expect(ring.outlineWidth).not.toBe("0px");
+    expectHalo(el);
   },
 };
 

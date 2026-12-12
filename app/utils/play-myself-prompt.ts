@@ -381,15 +381,20 @@ export interface CopyLine {
   sub: string;
 }
 
-/** What the prompt reads of the Shared View's snapshot: the Challenges' Pinned, Target and note, nothing of their play. */
+/**
+ * What the prompt reads of the Shared View's snapshot: the Winnie's Briefing and the Challenges' Pinned, Target and
+ * note, nothing of their play.
+ */
 export interface CopySourceFacts {
+  briefing: string | null;
   challenges: { pinned: boolean; target: number; note: string | null }[];
 }
 
 /**
  * The two lists of 04b, trimmed to what a Copy carries today (#486, #583): no Losses or Players, and no Owner's name.
  * "Comes with you" counts the snapshot's Challenges, Pins, Counter Targets and Notes, and leaves out a line whose count is 0.
- * The Notes' line is where the dialog says "Notes come along too."
+ * The Notes' line is where the dialog says "Notes come along too.", and a Briefing (#740) adds the last line, which
+ * says it comes along.
  * @param t the reader's translate function
  * @param source the snapshot the Shared View shows
  * @returns the lines of each list, in the prototype's order
@@ -430,6 +435,13 @@ export function copyContents(t: Translate, source: CopySourceFacts): { keeps: Co
       icon: "sticky_note_2",
       label: t("shared.copyDialog.keeps.notes", { count: notes }, notes),
       sub: t("shared.copyDialog.keeps.notesSub"),
+    });
+  }
+  if (source.briefing !== null) {
+    keeps.push({
+      icon: "assignment",
+      label: t("shared.copyDialog.keeps.briefing"),
+      sub: t("shared.copyDialog.keeps.briefingSub"),
     });
   }
   return {

@@ -3,13 +3,12 @@ import type { MaterialIconName } from "../../app/utils/material-icons";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
-import { expectQuietAfter, finish, freezeSpinners, settled } from "../support/component-checks";
-import { resolved } from "../support/html";
+import { expectHalo, expectQuietAfter, finish, freezeSpinners, settled } from "../support/component-checks";
 import { animations, frames, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
 import { expectHoverGuarded } from "../support/touch";
-import { colourOf, findButton, iconOf, labelled, page } from "../support/ui-kit";
+import { findButton, iconOf, labelled, page } from "../support/ui-kit";
 
 // The app's own UiIconButton (#310): the handoff's round icon button (03-components.md, `icon-button`; `.w-btn--icon` in the
 // reference CSS and the buttons card, where the prototypes win). It is `UiButton`'s icon-only form, so its hover, press,
@@ -253,34 +252,28 @@ export const Active: Story = {
 };
 
 /**
- * The ring of a focused button, read from the tokens: its colour, width and offset, and no transition of the outline.
- * The DOM is the check of the ring (#358).
+ * The ring of a focused button, Halo (#697), and no transition of the outline. The DOM is the check of the ring (#358).
  */
-function expectRing(el: HTMLElement, focusColour: string) {
-  const ring = getComputedStyle(el);
-  expect(ring.outlineStyle).toBe("solid");
-  expect(ring.outlineWidth).toBe(resolved("--focus-width"));
-  expect(ring.outlineOffset).toBe(resolved("--focus-offset"));
-  expect(ring.outlineColor).toBe(focusColour);
+function expectRing(el: HTMLElement) {
+  expectHalo(el);
   // R32: the ring is never animated, so neither `outline` nor `all` is a transitioned property.
-  expect(ring.transitionProperty).not.toMatch(/outline|\ball\b/);
+  expect(getComputedStyle(el).transitionProperty).not.toMatch(/outline|\ball\b/);
 }
 
 export const Focus: Story = {
   render: args => () => page("Icon button focus", ...buttons(spied(args), { class: "is-focus" }, false)),
   async play({ canvasElement }) {
-    const focusColour = colourOf("--color-focus", "backgroundColor");
     // The forced ring (`is-focus`) is the same as the real one: both are checked.
     const items = await findItems(canvasElement);
     for (const button of items)
-      expectRing(button, focusColour);
+      expectRing(button);
 
     const first = items[0]!;
     // Tab, so the focus is keyboard-driven and `:focus-visible` matches.
     await userEvent.tab();
     expect(first).toHaveFocus();
     expect(first.matches(":focus-visible")).toBe(true);
-    expectRing(first, focusColour);
+    expectRing(first);
     await finish(canvasElement);
   },
 };

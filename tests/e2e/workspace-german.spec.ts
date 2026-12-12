@@ -76,6 +76,7 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await ownerPage.getByRole("button", { name: "Weitere Winnie-Optionen" }).click();
   await expect(ownerPage.getByRole("menu").getByRole("menuitem")).toHaveText([
     "Umbenennen",
+    "Briefing hinzufügen",
     "Duplizieren",
     "Einstellungen",
     "Löschen",

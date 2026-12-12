@@ -384,6 +384,36 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.flash(e),
   ],
   [
+    "winniebertSigh",
+    "cel",
+    (h, e) => h.m.winniebertSigh(e),
+  ],
+  [
+    "sighPuffs",
+    "cel",
+    (h, e) => h.m.sighPuffs(e),
+  ],
+  [
+    "tearIn",
+    "cel",
+    (h, e) => h.m.tearIn(e, 100),
+  ],
+  [
+    "faceDroop",
+    "cel",
+    (h, e) => h.m.faceDroop(e, 100),
+  ],
+  [
+    "discIn",
+    "cel",
+    (h, e) => h.m.discIn(e),
+  ],
+  [
+    "pillPop",
+    "cel",
+    (h, e) => h.m.pillPop(e, 160),
+  ],
+  [
     "bannerDrop",
     "cel",
     (h, e) => h.m.bannerDrop(e),
@@ -583,6 +613,30 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
   [
     "flash",
     (h, e) => h.m.flash(e),
+  ],
+  [
+    "winniebertSigh",
+    (h, e) => h.m.winniebertSigh(e),
+  ],
+  [
+    "sighPuffs",
+    (h, e) => h.m.sighPuffs(e),
+  ],
+  [
+    "tearIn",
+    (h, e) => h.m.tearIn(e),
+  ],
+  [
+    "faceDroop",
+    (h, e) => h.m.faceDroop(e),
+  ],
+  [
+    "discIn",
+    (h, e) => h.m.discIn(e),
+  ],
+  [
+    "pillPop",
+    (h, e) => h.m.pillPop(e),
   ],
   [
     "bannerDrop",

@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { haloOf } from "../support/halo";
 import { expect, test, visit } from "./fixtures";
 import { holdProvider } from "./support/providers";
 import { servedHtml } from "./support/served-html";
@@ -280,18 +281,16 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   const howItWorks = page.getByRole("article", { name: "A Challenge" });
   const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
   /**
-   * Tabs to each control in turn and checks its visible focus ring: the 3px outline of `--focus-width`, the Counter's
-   * typeable count draws the card's 2px one.
+   * Tabs to each control in turn and checks its visible focus ring, Halo (#697): a 3px ring with its 3px halo, on every
+   * control alike.
    * @param controls the controls, in reading order
    */
   async function tabThrough(controls: Locator[]) {
     for (const control of controls) {
       await page.keyboard.press("Tab");
       await expect(control).toBeFocused();
-      const width = await control.evaluate(element => getComputedStyle(element).outlineWidth);
-      expect(width).toBe(await control.evaluate(element => element.tagName === "INPUT")
-        ? "2px"
-        : "3px");
+      const halo = await control.evaluate(haloOf);
+      expect(halo).toMatchObject({ width: 3, gap: 3 });
     }
   }
 

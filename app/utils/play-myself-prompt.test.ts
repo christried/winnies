@@ -108,6 +108,7 @@ describe("the Copy dialog in German", () => {
 
   it("counts what comes with the Copy in German, and what starts fresh", () => {
     const contents = copyContents(de, {
+      briefing: null,
       challenges: [
         { pinned: true, target: 120, note: null },
         { pinned: false, target: 0, note: null },
@@ -124,6 +125,7 @@ describe("the Copy dialog in German", () => {
 
   it("says the notes come along when a Challenge has one, and counts them, in both languages", () => {
     const source = {
+      briefing: null,
       challenges: [
         { pinned: false, target: 0, note: "Pantheon 5 counts." },
         { pinned: false, target: 0, note: null },
@@ -135,6 +137,7 @@ describe("the Copy dialog in German", () => {
     expect(noteLine(en)).toMatchObject({ label: "2 notes", sub: "Notes come along too." });
     expect(noteLine(de)).toMatchObject({ label: "2 Notizen", sub: "Notizen kommen auch mit." });
     expect(copyContents(en, {
+      briefing: null,
       challenges: [
         { pinned: false, target: 0, note: "Only one" },
       ],
@@ -143,11 +146,42 @@ describe("the Copy dialog in German", () => {
 
   it("leaves the notes line out when no Challenge has a note", () => {
     const contents = copyContents(en, {
+      briefing: null,
       challenges: [
         { pinned: true, target: 5, note: null },
       ],
     });
     expect(contents.keeps.map(line => line.icon)).not.toContain("sticky_note_2");
+  });
+
+  it("says the Briefing comes along when the Winnie has one, last in the list, in both languages", () => {
+    const source = {
+      briefing: "Download everything first.",
+      challenges: [
+        { pinned: true, target: 5, note: "No charms." },
+      ],
+    };
+
+    expect(copyContents(en, source).keeps.map(line => line.label)).toEqual([
+      "1 Challenge",
+      "Their order",
+      "1 Pin",
+      "1 counter target",
+      "1 note",
+      "Briefing",
+    ]);
+    expect(copyContents(en, source).keeps.at(-1)).toMatchObject({ label: "Briefing", sub: "The Briefing comes along." });
+    expect(copyContents(de, source).keeps.at(-1)).toMatchObject({ label: "Briefing", sub: "Das Briefing kommt mit." });
+  });
+
+  it("leaves the Briefing's line out when the Winnie has none", () => {
+    const contents = copyContents(en, {
+      briefing: null,
+      challenges: [
+        { pinned: false, target: 0, note: null },
+      ],
+    });
+    expect(contents.keeps.map(line => line.label)).toEqual(["1 Challenge", "Their order"]);
   });
 
   it("words the Winnie Quota's refusal in German, with the wait", async () => {

@@ -6,7 +6,8 @@ import { countRequests, hold, holdHint } from "./support/hold";
 
 // Giving up (spec #165, #722): the Owner gives up a Running Winnie by holding Give up's confirm, the Workspace stands
 // still, the server keeps it Given up for a Viewer too, and Pick up again leaves it Paused. Give up's confirm is held, as
-// Delete Winnie's (#507).
+// Delete Winnie's (#507). A Given up Winnie is Glum (spec #763): Winniebert and every Face, on the Workspace and on a
+// Viewer's Shared View; picked up again, Snooze.
 
 const NAME = "Kitty vs. the world";
 
@@ -38,6 +39,19 @@ function givenUpPill(scope: Locator | Page): Locator {
  */
 function summary(page: Page): Locator {
   return page.locator("[data-hero]");
+}
+
+/**
+ * Checks the Mood Winniebert and every Face show.
+ * @param page an Owner's or a Viewer's page
+ * @param mood the Mood they all show
+ */
+async function expectMood(page: Page, mood: string) {
+  await expect(summary(page).locator("[data-winniebert]")).toHaveAttribute("data-mood", mood);
+  const faces = page.getByRole("listitem").locator("[data-face]");
+  await expect(faces).toHaveCount(2);
+  for (const face of await faces.all())
+    await expect(face).toHaveAttribute("data-mood", mood);
 }
 
 test("give up by holding, the Workspace stands still, and pick it up again", async ({ ownerPage, page }) => {
@@ -84,6 +98,7 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
     await expect(row(ownerPage, "Super Mario 64").getByRole("button", { name: "Increase Super Mario 64" })).toBeDisabled();
     await expect(eldenRing.locator("[data-grip]")).toBeDisabled();
     await expect(ownerPage).toHaveTitle(`⚑ Given up · ${NAME}`);
+    await expectMood(ownerPage, "glum");
   };
   await expectStill();
   // The server keeps it.
@@ -93,6 +108,7 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
   // A Viewer sees it Given up too.
   await visit(page, sharePath(winnie));
   await expect(givenUpPill(page)).toBeVisible();
+  await expectMood(page, "glum");
 
   // Pick up again acts at once and leaves it Paused: nothing starts by itself.
   await summary(ownerPage).getByRole("button", { name: "Pick up again" }).click();
@@ -101,6 +117,10 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
   await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeVisible();
   await expect(eldenRing.getByRole("button", { name: "Start, Elden Ring" })).toBeEnabled();
   await expect(ownerPage).toHaveTitle(/^❚❚ /);
+  // Snooze again where the Challenge has time; one that never started is Ready.
+  await expect(summary(ownerPage).locator("[data-winniebert]")).toHaveAttribute("data-mood", "snooze");
+  await expect(eldenRing.locator("[data-face]")).toHaveAttribute("data-mood", "snooze");
+  await expect(row(ownerPage, "Super Mario 64").locator("[data-face]")).toHaveAttribute("data-mood", "ready");
   await ownerPage.reload();
   await expect(summary(ownerPage).getByRole("button", { name: "Start Winnie" })).toBeVisible();
   await expect(givenUpPill(summary(ownerPage))).toHaveCount(0);

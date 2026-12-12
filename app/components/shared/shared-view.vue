@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
 import type { Language, ThemePreference } from "~~/shared/constants";
 import type SharedComplete from "~/components/shared/shared-complete.vue";
 import type SharedSummary from "~/components/shared/shared-summary.vue";
@@ -6,6 +7,7 @@ import type { SharedWinnie } from "~/utils/shared-view";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
+import { GIVE_UP_LEAD } from "~/utils/give-up-moment";
 import { isPhoneWidth } from "~/utils/phone-width";
 import { sharedSummary } from "~/utils/shared-view";
 
@@ -26,6 +28,12 @@ import { sharedSummary } from "~/utils/shared-view";
 // shows (17c-phone), so the chip on a row's top edge never touches the row above. The page's parts keep their 24px, where
 // the frame has 16px: the header's and the summary's shadows end inside the gap below them (#498). The first Complete's rain is 28
 // particles there (C05 on a phone), Broadcast's particle count once, where a desktop rains it twice.
+//
+// The Briefing (#766, spec #763; frame 31d) is a card directly under the summary and above the Challenges, open while
+// the Winnie is Not started and folded once it has started, unless the Viewer opened or folded it (`useBriefingFold`).
+// Without a Briefing there is no card. A changed or new one gets the change highlight with "Briefing updated", and
+// `shared.update`'s cue. A removed one leaves with the list's exit (R14, `m.exitRow`) and the parts below it move up with
+// the reorder motion (FLIP, `m.flip`); under reduced motion it goes at once (04-motion-and-sound.md Part 13).
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -80,10 +88,12 @@ const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
-const { highlights, chipOf, faded, summary: summaryHighlight, summaryChip, summaryFaded } = useSharedChanges({
+const { highlights, chipOf, faded, summary: summaryHighlight, summaryChip, summaryFaded, briefing: briefingHighlight, briefingFaded } = useSharedChanges({
   winnie: () => props.winnie,
   root: () => root.value,
 });
+
+const briefing = useBriefingFold(() => summary.value.state);
 
 // B02 desaturates the summary and the list while Reconnecting, B03 gives them their colour back (#441).
 const m = useWinniesMotion();
@@ -94,12 +104,50 @@ onMounted(() => {
 });
 watch(() => props.muted, muted => m.mute(content.value, muted), { flush: "post" });
 
+// The Briefing the card shows: a removed one's text stays while the card leaves.
+const briefingText = ref(props.winnie.briefing);
+const briefingCard = useTemplateRef<ComponentPublicInstance>("briefingCard");
+let leaves = 0;
+let leaving = false;
+watch(() => props.winnie.briefing, async (text) => {
+  const id = ++leaves;
+  const card = briefingCard.value?.$el as HTMLElement | undefined;
+  if (text || !briefingText.value) {
+    // A Briefing back while its card leaves: the card stays, its exit undone.
+    if (leaving)
+      card?.getAnimations().forEach(a => a.cancel());
+    leaving = false;
+    briefingText.value = text;
+    return;
+  }
+  leaving = true;
+  await m.exitRow(card);
+  if (id !== leaves)
+    return;
+  leaving = false;
+  // The parts below the card: what moves up into its place.
+  const below = (): [string, HTMLElement][] => [
+    ...content.value?.children ?? [],
+  ]
+    .filter(el => el instanceof HTMLElement && !el.hasAttribute("data-briefing"))
+    .map((el, i) => [
+      String(i),
+      el as HTMLElement,
+    ]);
+  const before = m.capture(below());
+  briefingText.value = null;
+  await nextTick();
+  m.flip(before, below());
+});
+
 const total = computed(() => ({
   accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
   runningSince: props.winnie.totalRunningSince,
 }));
 
 const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
+// The rows' Faces, for the give-up moment.
+const faces = provideGiveUpFaces();
 const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
 
 /**
@@ -118,9 +166,20 @@ function celebrate() {
   summaryPart.value?.celebrate();
 }
 
+/**
+ * The give-up moment, as a snapshot showed it (C07, spec #763): the summary's ring and chip "Given up" come first, and
+ * 300 ms in, once the ring is full, the pill pops, Winniebert sighs and the Faces in view droop and turn Glum. Called
+ * after the render that shows the Winnie Given up. Under reduced motion it creates nothing: Glum is what shows.
+ */
+function sigh() {
+  playGiveUpInView(m, faces, GIVE_UP_LEAD.elsewhere, summaryPart.value);
+}
+
 defineExpose({
   /** Plays the first Complete (C05). */
   celebrate,
+  /** Plays the give-up moment (C07). */
+  sigh,
 });
 </script>
 
@@ -146,6 +205,7 @@ defineExpose({
     <main ref="content" class="relative flex flex-col gap-6 pb-3 max-sm:pb-0">
       <SharedSummary
         ref="summaryPart"
+        data-entrance="rise"
         :name="winnie.name"
         :state="summary.state"
         :total="total"
@@ -165,22 +225,44 @@ defineExpose({
         </template>
       </SharedSummary>
 
+      <UiBriefing
+        v-if="briefingText"
+        ref="briefingCard"
+        data-entrance="rise"
+        :text="briefingText"
+        :open="briefing.open.value"
+        @toggle="briefing.toggle()"
+      >
+        <template #highlight>
+          <SharedHighlight
+            v-if="briefingHighlight !== null"
+            :key="briefingHighlight"
+            place="card"
+            icon="sync"
+            sound
+            :chip="$t('shared.highlight.briefing')"
+            @done="briefingFaded(briefingHighlight)"
+          />
+        </template>
+      </UiBriefing>
+
       <SharedComplete
         v-if="summary.state === 'complete'"
         ref="completePart"
+        data-entrance="rise"
         :won="summary.won"
         :total="total"
       />
 
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
-      <div class="relative z-2 px-4 pt-1 max-sm:px-1">
+      <div data-entrance="drop" class="relative z-2 px-4 pt-1 max-sm:px-1">
         <h2 class="m-0 font-display text-[23px]/[1.45] max-sm:text-[22px]/[1.3]">
           {{ $t("shared.list.heading") }}
         </h2>
       </div>
 
       <slot v-if="!challenges.length" name="empty">
-        <SharedEmpty />
+        <SharedEmpty data-entrance="rise" />
       </slot>
 
       <ul
@@ -194,7 +276,9 @@ defineExpose({
           :key="challenge.id"
           :data-row="challenge.id"
         >
+          <!-- The row inside its list item, which is what travels, comes in (#729, the page's entrance). -->
           <SharedChallengeRow
+            data-entrance="rise"
             :challenge="challenge"
             :winnie-state="summary.state"
             :track-losses="winnie.trackLosses"
