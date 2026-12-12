@@ -1,5 +1,4 @@
 import type { Language } from "../../shared/constants";
-import type { Translate } from "./translate";
 import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 import { compareVersions } from "../../shared/utils/release-seen";
 
@@ -79,46 +78,37 @@ export function changelogReleases<F extends ReleaseFile>(files: readonly F[]): C
 
 /** One entry of the Changelog's rail (#466, frame CL-a's `<aside>`): a release on three lines, version, name and date (#571). */
 export interface RailEntry {
-  /** The id of the section it leads to: the version, or `whats-next`. */
+  /** The id of the section it leads to: the version. */
   anchor: string;
-  /** The version, or What's next?'s title, in the page's language. */
+  /** The version. */
   label: string;
-  /** The second line: the release's name, null for one without, or "Coming up", in the page's language. */
+  /** The second line: the release's name, null for one without. */
   sub: string | null;
-  /** The third line: the release's date in the page's language, or null on What's next?. */
-  date: string | null;
-  /** The disc's icon: `new_releases` on Latest, `sell` on an older release, `explore` on What's next?. */
-  icon: "explore" | "new_releases" | "sell";
+  /** The third line: the release's date in the page's language. */
+  date: string;
+  /** The disc's icon: `new_releases` on Latest, `sell` on an older release. */
+  icon: "new_releases" | "sell";
   /** What the entry is, for its disc's colour. */
-  kind: "next" | "latest" | "release";
+  kind: "latest" | "release";
 }
 
-/** The anchor of What's next?'s card. */
-export const WHATS_NEXT_ANCHOR = "whats-next";
-
 /**
- * The anchors of the page's sections in its order: What's next? first when the page has it, then the releases.
+ * The anchors of the page's sections in its order: the releases, newest first.
  * @param releases the releases, from `changelogReleases`
- * @param whatsNext the page has a What's next? card
  * @returns one anchor per section
  */
-export function railAnchors(releases: readonly ChangelogRelease[], whatsNext: boolean): string[] {
-  const anchors = releases.map(release => release.version);
-  return whatsNext
-    ? [WHATS_NEXT_ANCHOR, ...anchors]
-    : anchors;
+export function railAnchors(releases: readonly ChangelogRelease[]): string[] {
+  return releases.map(release => release.version);
 }
 
 /**
- * The rail's entries in the page's order: What's next? first when the page has it, then the releases.
+ * The rail's entries in the page's order: the releases, newest first.
  * @param releases the releases, from `changelogReleases`
- * @param whatsNext the page has a What's next? card
- * @param t the page's translate function
  * @param language the page's language, for the dates
  * @returns one entry per section
  */
-export function railEntries(releases: readonly ChangelogRelease[], whatsNext: boolean, t: Translate, language: Language): RailEntry[] {
-  const entries: RailEntry[] = releases.map(release => ({
+export function railEntries(releases: readonly ChangelogRelease[], language: Language): RailEntry[] {
+  return releases.map(release => ({
     anchor: release.version,
     label: release.version,
     sub: release.name,
@@ -130,19 +120,6 @@ export function railEntries(releases: readonly ChangelogRelease[], whatsNext: bo
       ? "latest"
       : "release",
   }));
-  return whatsNext
-    ? [
-        {
-          anchor: WHATS_NEXT_ANCHOR,
-          label: t("changelog.whatsNext.title"),
-          sub: t("changelog.rail.comingUp"),
-          date: null,
-          icon: "explore",
-          kind: "next",
-        },
-        ...entries,
-      ]
-    : entries;
 }
 
 /**

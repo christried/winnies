@@ -1199,3 +1199,18 @@ The Overlay has none. Under Reduce motion every part is there at once. This is a
 **Why.** Ticket #729 of spec #763 (1.7.1, stories 27 to 33): only the Landing had an entrance, and the other pages felt flat next to it.
 
 **What the handoff needs to take it in.** The Landing's entrance in `04-motion-and-sound.md` (#650's entry), with which part of each of these pages comes in which way, and the Workspace's rule of the first screen. Then this entry goes.
+## 2026-12-12 · #740 · The Copy dialog says the Briefing comes along in its "Comes with you" list
+
+**What changed.** The Copy dialog (`app/components/shared/play-myself-prompt.vue`, for Play this myself! and for Duplicate alike) gets a last line in "Comes with you" when the source Winnie has a Briefing: the icon `campaign`, "Briefing" (in German too) and under it "The Briefing comes along." ("Das Briefing kommt mit."), after the Notes' line. A source without a Briefing has no such line. This is a component change, not a token block.
+
+**Why.** Spec #763, story 17: the Copy dialog names the Briefing when there is one, as it names the Notes (#583 entry). The hand-off draws no such line, and the Briefing's own design (frame series 31) was not there yet, so the line follows the Notes' and takes an icon the app already ships.
+
+**What the handoff needs to take it in.** In the Copy dialog's "Comes with you", a line for the Briefing with its icon and words, or other words the code then follows. Then this entry goes.
+
+## 2026-12-12 · #764 · The Changelog without What's next?
+
+**What changed.** The Changelog (`app/pages/changelog.vue`, `app/components/changelog/`) shows only the Releases. Frame CL-a and `ChangelogPage.dc.html` draw What's next? as a sunken section card above the releases, with the Sky disc, and as the rail's first entry, "What's next?" over "Coming up"; both are gone, with `content/whats-next/`, its component and its strings. The rail starts with the newest Release, which is marked current at the top of the page. This is a component change, not a token block.
+
+**Why.** Spec #763 (1.7.1 – Briefing), story 36: the section of plans is no longer wanted.
+
+**What the handoff needs to take it in.** CL-a and the Changelog's page without the What's next? card and its rail entry. Then this entry goes.

@@ -28,6 +28,8 @@ export interface FixtureWinnie {
   playersOn: boolean;
   /** Track losses, a Winnie setting (#618). */
   trackLosses: boolean;
+  /** Its Briefing (#740); left out, as null, for none. */
+  briefing?: string | null;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
   lastPlayedAt: string | null;

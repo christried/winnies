@@ -15,6 +15,6 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw apiError("not-your-winnie");
 
-  // A rename, Track losses (the Winnie settings dialog, #618), or both
+  // A rename, Track losses (the Winnie settings dialog, #618), the Briefing (#740), or any of them together
   return updateWinnie(winnieId, requestBody.data);
 });

@@ -3,30 +3,23 @@ import { unseenReleases } from "#shared/utils/release-seen";
 import { changelogTextTags } from "#shared/utils/text-tags";
 import { queryReleases } from "~/utils/release-query";
 
-// The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them. It
-// shares the Landing's Showcase layout (#458), which leaves the footer to the page. The Releases and What's next? speak
-// the reader's language (#641), `content/releases/<language>/` and `content/whats-next/<language>.md`, as the legal
-// pages do, and a choice in the cog fetches the other language's in place.
+// The Changelog (#465, frame CL-a, #190): one content file per release, newest first. It
+// shares the Landing's Showcase layout (#458), which leaves the footer to the page. The Releases speak the reader's
+// language (#641), `content/releases/<language>/`, as the legal pages do, and a choice in the cog fetches the other
+// language's in place.
 definePageMeta({ layout: "showcase" });
 
 const { t } = useI18n();
 const { language } = usePreference();
 
 // Keyed by the language, so a choice in the cog fetches the other language's files.
-const { data: changelog, status, refresh } = await useAsyncData(() => `changelog-${language.value}`, async () => {
-  const [releases, whatsNext] = await Promise.all([
-    queryReleases(language.value),
-    queryCollection("whatsNext").path(`/whats-next/${language.value}`).first(),
-  ]);
-  return {
-    releases,
-    whatsNext,
-  };
-});
+const { data: changelog, status, refresh } = await useAsyncData(() => `changelog-${language.value}`, async () => ({
+  releases: await queryReleases(language.value),
+}));
 
 // The Changelog's own failure state (#467, frame CL-b), not the 404 page: a build has at least one release file
 // (`content.config.ts`), so an error or no release means the content did not load at run time, as on a client-side
-// navigation while offline. Try again loads both collections again; each Try again that fails counts. Nuxt Content's
+// navigation while offline. Try again loads the releases again; each Try again that fails counts. Nuxt Content's
 // browser database kept a failed load's promise, so every later query failed too:
 // `patches/@nuxt__content@3.16.2.patch` drops it, and a Try again fetches afresh.
 const loaded = computed(() => Boolean(changelog.value?.releases.length));
@@ -82,9 +75,6 @@ usePreviewCard(() => "landing", {
     <ChangelogHeader />
 
     <ChangelogView v-if="changelog && loaded" :releases="changelog.releases">
-      <template v-if="changelog.whatsNext" #whats-next>
-        <ContentRenderer :value="changelog.whatsNext" class="contents" />
-      </template>
       <template #notes="{ release }">
         <ContentRenderer :value="release.file" class="contents" />
       </template>
