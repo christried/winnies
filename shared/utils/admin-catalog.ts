@@ -73,6 +73,15 @@ export interface AdminNameFix {
   nameFixed: boolean;
 }
 
+/**
+ * What an Admin's merge of a Game or a Win Condition into another answers (#707): the one kept, with the name it keeps.
+ * The one merged into it is gone.
+ */
+export interface AdminMerged {
+  id: string;
+  name: string;
+}
+
 /** What an Admin's Expected time of a Win Condition answers, and its removal (#706): what the Expected time is made of now. */
 export type AdminExpectedTime = Pick<AdminWinCondition, "id" | "medianSeconds" | "adminExpectedSeconds" | "expectedSeconds">;
 

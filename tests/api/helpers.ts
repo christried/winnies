@@ -1,3 +1,5 @@
+import type { Review, TimeCheckResult } from "../../shared/constants";
+import type { AdminGameDetail, AdminPart, AdminTimeCheck, AdminTimeCheckGiven } from "../../shared/utils/admin-catalog";
 import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
@@ -771,4 +773,105 @@ export async function totalRunningAt(db: ReturnType<typeof createTestDb>["db"], 
     totalAccumulatedSeconds: accumulatedSeconds,
     totalRunningSince: sql`now() - make_interval(secs => 60)`,
   }).where(eq(winnieTable.id, winnieId));
+}
+
+// The admin panel's Catalog (spec #654), as an Admin reads and reviews it.
+
+/**
+ * A Game as its page in the admin panel reads it (#703).
+ * @param admin the Admin who reads it
+ * @param gameId the Game
+ * @returns the Game, its spellings and its Win Conditions
+ */
+export async function readAdminGame(admin: SignedInOwner, gameId: string): Promise<AdminGameDetail> {
+  const response = await api(`/api/admin/catalog/games/${gameId}`, { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Gives a Game or a Win Condition a Review, as an Admin (#702, #703).
+ * @param admin the Admin
+ * @param what the Game's or the Win Condition's address in the admin API, with its id
+ * @param review the Review
+ */
+export async function giveReview(admin: SignedInOwner, what: string, review: Review) {
+  expect((await api(`/api/admin/catalog/${what}`, {
+    as: admin,
+    method: "PATCH",
+    json: { review },
+  })).status).toBe(200);
+}
+
+// The Time checks (spec #654, #705), as an Owner and an Admin come to them: the Time checks' and the merges' tests (#707).
+
+/**
+ * Wins a Challenge with a time, as its Owner: the time banked on its Challenge Timer, then Won.
+ * @param db the test database
+ * @param owner its Owner
+ * @param challengeId the Challenge
+ * @param seconds its time
+ */
+export async function winWith(db: ReturnType<typeof createTestDb>["db"], owner: SignedInOwner, challengeId: string, seconds: number) {
+  await timerAt(db, challengeId, seconds, null);
+  expect((await patchChallenge(owner, challengeId, { status: "won" })).status).toBe(200);
+}
+
+/**
+ * Every open Time check, read a part at a time, in the list's order.
+ * @param admin the Admin who reads them
+ * @returns the rows of every part
+ */
+export async function allTimeChecks(admin: SignedInOwner): Promise<AdminTimeCheck[]> {
+  const rows: AdminTimeCheck[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const response = await api(`/api/admin/catalog/time-checks?${new URLSearchParams(after
+      ? { after }
+      : {})}`, { as: admin });
+    expect(response.status).toBe(200);
+    const part: AdminPart<AdminTimeCheck> = await response.json();
+    rows.push(...part.rows);
+    if (!part.more)
+      return rows;
+    after = part.rows.at(-1)!.id;
+  }
+}
+
+/**
+ * The open Time checks of a test's own Games, those whose game has its word, in the list's order.
+ * @param admin the Admin who reads them
+ * @param word the test's word
+ * @returns its rows
+ */
+export async function timeChecksOf(admin: SignedInOwner, word: string): Promise<AdminTimeCheck[]> {
+  return (await allTimeChecks(admin)).filter(row => row.game.includes(word));
+}
+
+/**
+ * Gives a Time check, for the time and Win Condition the Admin saw.
+ * @param admin the Admin
+ * @param seen the Time check as the list showed it
+ * @param result Counts or Doesn't count
+ * @returns the answer
+ */
+export function checkTime(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: unknown): Promise<Response> {
+  return api(`/api/admin/catalog/time-checks/${seen.id}`, {
+    as: admin,
+    method: "PATCH",
+    json: { result, seconds: seen.seconds, winConditionId: seen.winConditionId },
+  });
+}
+
+/**
+ * Gives a Time check and checks it is given.
+ * @param admin the Admin
+ * @param seen the Time check as the list showed it
+ * @param result Counts or Doesn't count
+ * @returns the answer
+ */
+export async function giveTimeCheck(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: TimeCheckResult): Promise<AdminTimeCheckGiven> {
+  const response = await checkTime(admin, seen, result);
+  expect(response.status).toBe(200);
+  return response.json();
 }

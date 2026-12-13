@@ -5,6 +5,7 @@ import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { REVIEWS } from "#shared/constants";
 import { formatChallengeDuration } from "#shared/utils/timer";
+import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
 
 // A Game's page in the admin panel (spec #654 stories 15 to 17 and 28 to 33, #703): its name, its Review, which the
 // Admin changes, back to Unreviewed too, the spellings its Challenges use with how often, and its Win Conditions, "no
@@ -15,7 +16,9 @@ import { formatChallengeDuration } from "#shared/utils/timer";
 //
 // Fixing and clearing the Game's name sit under the heading, a Win Condition's in its row's actions, "no Win Condition"
 // having none (#704). A Win Condition's Expected time is the Admin's own when they set it (#706), with the median of its
-// counted times beside it, set and removed by the buttons in its row's actions. A later ticket adds here: "Merge into…" (#707).
+// counted times beside it, set and removed by the buttons in its row's actions. "Merge into…" (#707) sits beside Fix name
+// for the Game, and in a Win Condition's row actions where the Game has another with a name: "no Win Condition" neither
+// merges nor takes another.
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
@@ -36,6 +39,8 @@ const emit = defineEmits<{
   setExpectedTime: [target: ExpectedTimeTarget];
   /** Remove Expected time was pressed (#706), which brings the median back. It shows once the page has written it. */
   removeExpectedTime: [target: ExpectedTimeTarget];
+  /** Merge into… was pressed, on the Game or a Win Condition (#707): the page asks for the one to merge it into. */
+  merge: [target: CatalogNameTarget];
 }>();
 
 const { t } = useI18n();
@@ -157,6 +162,15 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
           @click="emit('clearName', gameTarget)"
         >
           {{ $t("admin.catalog.game.clearName") }}
+        </UiButton>
+        <UiButton
+          size="sm"
+          variant="secondary"
+          icon="arrow_forward"
+          :disabled="pending?.includes(game.id)"
+          @click="emit('merge', gameTarget)"
+        >
+          {{ $t("admin.catalog.game.merge") }}
         </UiButton>
       </div>
       <div :data-review="game.review">
@@ -344,6 +358,15 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
                     @click="emit('clearName', winConditionTarget(winCondition))"
                   />
                 </template>
+                <UiIconButton
+                  v-if="mergeableWinCondition(game.winConditions, winCondition)"
+                  size="sm"
+                  variant="ghost"
+                  icon="arrow_forward"
+                  :label="$t('admin.catalog.game.mergeWinConditionLabel', { game: game.name, winCondition: winCondition.name })"
+                  :disabled="pending?.includes(winCondition.id)"
+                  @click="emit('merge', winConditionTarget(winCondition))"
+                />
                 <UiButton
                   size="sm"
                   variant="secondary"

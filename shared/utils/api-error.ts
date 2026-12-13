@@ -29,6 +29,15 @@ export const API_ERROR_STATUS = {
   "win-condition-name-taken": 409,
   /** An Admin's fix of the name of "no Win Condition" (#704): every Challenge without a Win Condition text is its. */
   "no-win-condition-name": 409,
+  /** An Admin's merge of a Game or a Win Condition into itself (#707). */
+  "merge-into-itself": 409,
+  /** An Admin's merge of a Win Condition into one of another Game (#707): only two Games merge across them. */
+  "merge-across-games": 409,
+  /**
+   * An Admin's merge of "no Win Condition" into another Win Condition, or of another into it (#707): every Challenge
+   * without a Win Condition text is its, and none with one.
+   */
+  "no-win-condition-merge": 409,
   /**
    * A Time check (spec #654, #705) for a Challenge that no longer waits with the time and the Win Condition the Admin
    * saw: changed since, checked already, or gone. The list is read again.

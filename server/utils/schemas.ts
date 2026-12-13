@@ -119,6 +119,11 @@ export const catalogNameBodySchema = z.object({
   name: z.string().trim().min(1, NAME_REQUIRED).max(MAX_CHALLENGE_TEXT_LENGTH, NAME_TOO_LONG).nullable(),
 });
 
+// An Admin's merge of a Game or a Win Condition (#707): the one it is merged into, which is kept.
+export const catalogMergeBodySchema = z.object({
+  into: z.uuid(INVALID_ID),
+});
+
 // An Admin's Expected time of a Win Condition (#706): whole minutes from 1 minute to 999 hours, in seconds; null removes
 // it, which brings the median of the counted times back.
 export const expectedTimeBodySchema = z.object({

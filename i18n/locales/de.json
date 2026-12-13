@@ -145,6 +145,9 @@
     "gameNameTaken": "Dieser Name führt schon zum Spiel {name}. Führe die beiden stattdessen zusammen.",
     "winConditionNameTaken": "Dieser Name führt schon zur Siegbedingung {name} dieses Spiels. Führe die beiden stattdessen zusammen.",
     "noWinConditionName": "„Keine Siegbedingung“ hat keinen Namen, den du korrigieren könntest.",
+    "mergeIntoItself": "Ein Spiel oder eine Siegbedingung lässt sich nicht mit sich selbst zusammenführen.",
+    "mergeAcrossGames": "Eine Siegbedingung lässt sich nur mit einer anderen Siegbedingung ihres eigenen Spiels zusammenführen.",
+    "noWinConditionMerge": "„Keine Siegbedingung“ lässt sich mit keiner anderen Siegbedingung zusammenführen.",
     "timeCheckChanged": "Diese Challenge hat sich geändert, während du sie angesehen hast, also wurde nichts geprüft. Die Liste ist jetzt aktuell.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
@@ -1275,7 +1278,9 @@
         "adminTime": "Von einem Admin gesetzt, Median {median}",
         "adminTimeNoMedian": "Von einem Admin gesetzt, kein Median",
         "setExpectedTimeLabel": "Erwartungszeit setzen, {game}, {winCondition}",
-        "removeExpectedTimeLabel": "Erwartungszeit entfernen, {game}, {winCondition}"
+        "removeExpectedTimeLabel": "Erwartungszeit entfernen, {game}, {winCondition}",
+        "merge": "Zusammenführen mit…",
+        "mergeWinConditionLabel": "Zusammenführen mit…, {game}, {winCondition}"
       },
       "fixName": {
         "title": "Namen von {name} korrigieren",
@@ -1291,6 +1296,23 @@
         "hint": "Ganze Minuten, von 1 Minute bis 999 Stunden. Sie ist die Erwartungszeit, egal was später gezählt wird; der Median der gezählten Zeiten steht daneben.",
         "action": "Zeit speichern",
         "busy": "Speichert…"
+      },
+      "merge": {
+        "gameTitle": "{name} mit einem anderen Spiel zusammenführen",
+        "winConditionTitle": "{name} mit einer anderen Siegbedingung zusammenführen",
+        "gameLabel": "Spiel, das bleibt",
+        "winConditionLabel": "Siegbedingung, die bleibt",
+        "gameList": "Spiele zum Zusammenführen",
+        "winConditionList": "Siegbedingungen zum Zusammenführen",
+        "gameHint": "Such das Spiel, das dasselbe ist, und wähl es aus der Liste.",
+        "winConditionHint": "Wähl die Siegbedingung dieses Spiels, die dieselbe ist.",
+        "gameMissing": "Wähl zuerst das Spiel, das bleibt, aus der Liste.",
+        "winConditionMissing": "Wähl zuerst die Siegbedingung, die bleibt, aus der Liste.",
+        "gameBody": "{name} verschwindet. Seine Challenges, Siegbedingungen, Zeitprüfungen und gezählten Zeiten wandern zu {into}, seine Siegbedingungen gehen in denen auf, die gleich lauten, und wer später {name} schreibt, landet auch dort. {into} behält seinen Namen, ab jetzt als korrigiert, seine Prüfung und seine Erwartungszeiten. Keine Challenge ändert ihren Text. Das lässt sich nicht rückgängig machen.",
+        "winConditionBody": "{name} verschwindet. Ihre Challenges, Zeitprüfungen und gezählten Zeiten wandern zu {into}, und wer später {name} schreibt, landet auch dort. {into} behält ihren Namen, ab jetzt als korrigiert, ihre Prüfung und ihre Erwartungszeit. Keine Challenge ändert ihren Text. Das lässt sich nicht rückgängig machen.",
+        "action": "Zusammenführen",
+        "busy": "Wird zusammengeführt…",
+        "merged": "{name} mit {into} zusammengeführt."
       },
       "timeCheckList": {
         "heading": "Zeitprüfungen",

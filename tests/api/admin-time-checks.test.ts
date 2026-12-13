@@ -1,12 +1,11 @@
-import type { Review, TimeCheckResult } from "../../shared/constants";
-import type { AdminCatalogCounts, AdminGameDetail, AdminPart, AdminTimeCheck, AdminTimeCheckGiven, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminGameDetail, AdminPart, AdminTimeCheck, AdminWinCondition } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { confirmReset, countMove, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, lose, patchChallenge, timerAt, uniqueWord, winnieWith } from "./helpers";
+import { checkTime, confirmReset, countMove, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
 // count towards its Win Condition's Expected time or not. The Catalog is one for the whole run, so every test plays
@@ -14,17 +13,6 @@ import { confirmReset, countMove, createChallenge, createGauntlet, deleteChallen
 
 const { db, pool } = createTestDb();
 afterAll(() => pool.end());
-
-/**
- * Wins a Challenge with a time, as its Owner: the time banked on its Challenge Timer, then Won.
- * @param owner its Owner
- * @param challengeId the Challenge
- * @param seconds its time
- */
-async function winWith(owner: SignedInOwner, challengeId: string, seconds: number) {
-  await timerAt(db, challengeId, seconds, null);
-  expect((await patchChallenge(owner, challengeId, { status: "won" })).status).toBe(200);
-}
 
 /**
  * Un-wins a Challenge, as its Owner.
@@ -35,71 +23,12 @@ async function unwin(owner: SignedInOwner, challengeId: string) {
   expect((await patchChallenge(owner, challengeId, { status: "active" })).status).toBe(200);
 }
 
-/**
- * Gives a Game or a Win Condition a Review, as an Admin.
- * @param admin the Admin
- * @param what the Game's or the Win Condition's address in the admin API, with its id
- * @param review the Review
- */
-async function review(admin: SignedInOwner, what: string, review: Review) {
-  expect((await api(`/api/admin/catalog/${what}`, {
-    as: admin,
-    method: "PATCH",
-    json: { review },
-  })).status).toBe(200);
-}
-
 /** The number of open Time checks on the nav. */
 async function openTimeChecks(admin: SignedInOwner): Promise<number> {
   const response = await api("/api/admin/catalog/counts", { as: admin });
   expect(response.status).toBe(200);
   const counts: AdminCatalogCounts = await response.json();
   return counts.openTimeChecks;
-}
-
-/** Every open Time check, read a part at a time, in the list's order. */
-async function allTimeChecks(admin: SignedInOwner): Promise<AdminTimeCheck[]> {
-  const rows: AdminTimeCheck[] = [];
-  let after: string | undefined;
-  for (;;) {
-    const response = await api(`/api/admin/catalog/time-checks?${new URLSearchParams(after
-      ? { after }
-      : {})}`, { as: admin });
-    expect(response.status).toBe(200);
-    const part: AdminPart<AdminTimeCheck> = await response.json();
-    rows.push(...part.rows);
-    if (!part.more)
-      return rows;
-    after = part.rows.at(-1)!.id;
-  }
-}
-
-/**
- * Gives a Time check, for the time and Win Condition the Admin saw.
- * @param admin the Admin
- * @param seen the Time check as the list showed it
- * @param result Counts or Doesn't count
- * @returns the answer
- */
-function check(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: unknown): Promise<Response> {
-  return api(`/api/admin/catalog/time-checks/${seen.id}`, {
-    as: admin,
-    method: "PATCH",
-    json: { result, seconds: seen.seconds, winConditionId: seen.winConditionId },
-  });
-}
-
-/**
- * Gives a Time check and checks it is given.
- * @param admin the Admin
- * @param seen the Time check as the list showed it
- * @param result Counts or Doesn't count
- * @returns the answer
- */
-async function give(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: TimeCheckResult): Promise<AdminTimeCheckGiven> {
-  const response = await check(admin, seen, result);
-  expect(response.status).toBe(200);
-  return response.json();
 }
 
 /**
@@ -130,11 +59,6 @@ async function expectedOf(admin: SignedInOwner, seen: { gameId: string; winCondi
   return { countedTimeCount, expectedSeconds };
 }
 
-/** The open Time checks of a test's own Games, those whose game has its word, in the list's order. */
-async function timeChecksOf(admin: SignedInOwner, word: string): Promise<AdminTimeCheck[]> {
-  return (await allTimeChecks(admin)).filter(row => row.game.includes(word));
-}
-
 describe("the open Time checks", () => {
   it("list a Won Challenge with a time, with its texts, the Catalog's names, its time, Counter and Winnie", async () => {
     const word = uniqueWord();
@@ -144,7 +68,7 @@ describe("the open Time checks", () => {
       { game: `Elden Ring ${word}`, spec: "Hitless", target: 3 },
       { game: `elden ring ${word} `, spec: " hitless" },
     ]);
-    await winWith(owner, hitless.id, 5400);
+    await winWith(db, owner, hitless.id, 5400);
 
     expect(await timeChecksOf(admin, word)).toEqual([
       {
@@ -171,7 +95,7 @@ describe("the open Time checks", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `elden ring ${word}`, spec: "hitless" },
     ]);
-    await winWith(owner, hitless.id, 5400);
+    await winWith(db, owner, hitless.id, 5400);
     const fix = async (what: string, name: string) => expect((await api(`/api/admin/catalog/${what}/name`, {
       as: admin,
       method: "PUT",
@@ -201,16 +125,16 @@ describe("the open Time checks", () => {
     ]);
     expect((await patchChallenge(owner, noTime.id, { status: "won" })).status).toBe(200);
     await timerAt(db, open.id, 300, null);
-    await winWith(owner, rejectedGame.id, 60);
-    await winWith(owner, rejectedWinCondition.id, 120);
+    await winWith(db, owner, rejectedGame.id, 60);
+    await winWith(db, owner, rejectedWinCondition.id, 120);
     expect((await timeChecksOf(admin, word)).map(row => row.id)).toEqual([rejectedWinCondition.id, rejectedGame.id]);
 
-    await review(admin, `games/${rejectedGame.gameId}`, "rejected");
-    await review(admin, `win-conditions/${rejectedWinCondition.winConditionId}`, "rejected");
+    await giveReview(admin, `games/${rejectedGame.gameId}`, "rejected");
+    await giveReview(admin, `win-conditions/${rejectedWinCondition.winConditionId}`, "rejected");
     expect(await timeChecksOf(admin, word)).toEqual([]);
 
-    await review(admin, `games/${rejectedGame.gameId}`, "approved");
-    await review(admin, `win-conditions/${rejectedWinCondition.winConditionId}`, "approved");
+    await giveReview(admin, `games/${rejectedGame.gameId}`, "approved");
+    await giveReview(admin, `win-conditions/${rejectedWinCondition.winConditionId}`, "approved");
     expect((await timeChecksOf(admin, word)).map(row => row.id)).toEqual([rejectedWinCondition.id, rejectedGame.id]);
   });
 
@@ -227,10 +151,10 @@ describe("the open Time checks", () => {
       { game: `Beta ${word}` },
     ]);
     // Beta has two Owners, Alpha one; within each, the order they were Won in
-    await winWith(first, alphaHitless.id, 60);
-    await winWith(second, betaSecond.id, 60);
-    await winWith(first, alphaNone.id, 60);
-    await winWith(first, betaFirst.id, 60);
+    await winWith(db, first, alphaHitless.id, 60);
+    await winWith(db, second, betaSecond.id, 60);
+    await winWith(db, first, alphaNone.id, 60);
+    await winWith(db, first, betaFirst.id, 60);
 
     expect((await timeChecksOf(admin, word)).map(row => row.id)).toEqual([
       betaSecond.id,
@@ -250,7 +174,7 @@ describe("the open Time checks", () => {
       { game: `Elden Ring ${word}` },
     ]);
     for (const challenge of challenges)
-      await winWith(owner, challenge.id, 60);
+      await winWith(db, owner, challenge.id, 60);
     const [first, second, third] = await timeChecksOf(admin, word);
     const after = async (row: AdminTimeCheck) => {
       const response = await api(`/api/admin/catalog/time-checks?${new URLSearchParams({ after: row.id })}`, { as: admin });
@@ -260,7 +184,7 @@ describe("the open Time checks", () => {
     };
 
     expect(await after(first!)).toEqual([second!.id, third!.id]);
-    await give(admin, first!, "doesnt-count");
+    await giveTimeCheck(admin, first!, "doesnt-count");
     expect(await after(first!)).toEqual([second!.id, third!.id]);
   });
 
@@ -272,7 +196,7 @@ describe("the open Time checks", () => {
     ]);
 
     expect(await countMove(() => openTimeChecks(admin), {
-      change: () => winWith(owner, won.id, 60),
+      change: () => winWith(db, owner, won.id, 60),
       undo: () => unwin(owner, won.id),
     })).toBe(1);
   });
@@ -286,10 +210,10 @@ describe("a Time check", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 5400);
+    await winWith(db, owner, hitless.id, 5400);
     const [seen] = await timeChecksOf(admin, word);
 
-    expect(await give(admin, seen!, "counts")).toEqual({
+    expect(await giveTimeCheck(admin, seen!, "counts")).toEqual({
       id: hitless.id,
       result: "counts",
       winCondition: { id: hitless.winConditionId, countedTimeCount: 1, expectedSeconds: 5400 },
@@ -305,10 +229,10 @@ describe("a Time check", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 3);
+    await winWith(db, owner, hitless.id, 3);
     const [seen] = await timeChecksOf(admin, word);
 
-    expect(await give(admin, seen!, "doesnt-count")).toEqual({
+    expect(await giveTimeCheck(admin, seen!, "doesnt-count")).toEqual({
       id: hitless.id,
       result: "doesnt-count",
       winCondition: { id: hitless.winConditionId, countedTimeCount: 0, expectedSeconds: null },
@@ -324,26 +248,26 @@ describe("a Time check", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 600);
+    await winWith(db, owner, hitless.id, 600);
     const [seen] = await timeChecksOf(admin, word);
 
     // Another time
     await unwin(owner, hitless.id);
-    await winWith(owner, hitless.id, 700);
-    await expectError(await check(admin, seen!, "counts"), 409, "time-check-changed");
+    await winWith(db, owner, hitless.id, 700);
+    await expectError(await checkTime(admin, seen!, "counts"), 409, "time-check-changed");
     // Another Win Condition
-    await expectError(await check(admin, {
+    await expectError(await checkTime(admin, {
       ...seen!,
       seconds: 700,
       winConditionId: crypto.randomUUID(),
     }, "counts"), 409, "time-check-changed");
     // Checked already
-    await give(admin, { ...seen!, seconds: 700 }, "doesnt-count");
-    await expectError(await check(admin, { ...seen!, seconds: 700 }, "counts"), 409, "time-check-changed");
+    await giveTimeCheck(admin, { ...seen!, seconds: 700 }, "doesnt-count");
+    await expectError(await checkTime(admin, { ...seen!, seconds: 700 }, "counts"), 409, "time-check-changed");
     // Open, or gone
     await unwin(owner, hitless.id);
-    await expectError(await check(admin, { ...seen!, seconds: 700 }, "counts"), 409, "time-check-changed");
-    await expectError(await check(admin, {
+    await expectError(await checkTime(admin, { ...seen!, seconds: 700 }, "counts"), 409, "time-check-changed");
+    await expectError(await checkTime(admin, {
       ...seen!,
       id: crypto.randomUUID(),
     }, "counts"), 409, "time-check-changed");
@@ -358,9 +282,9 @@ describe("a Time check", () => {
       winConditionId: crypto.randomUUID(),
     };
 
-    await expectValidationError(await check(admin, seen, "maybe"), "result", "invalid");
-    await expectValidationError(await check(admin, { ...seen, seconds: 1.5 }, "counts"), "seconds", "invalid");
-    await expectValidationError(await check(admin, { ...seen, winConditionId: "nope" }, "counts"), "winConditionId", "invalid-id");
+    await expectValidationError(await checkTime(admin, seen, "maybe"), "result", "invalid");
+    await expectValidationError(await checkTime(admin, { ...seen, seconds: 1.5 }, "counts"), "seconds", "invalid");
+    await expectValidationError(await checkTime(admin, { ...seen, winConditionId: "nope" }, "counts"), "winConditionId", "invalid-id");
   });
 
   it("is due again for a Challenge Won again with another time, whose new check replaces its counted time", async () => {
@@ -370,17 +294,17 @@ describe("a Time check", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 600);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, hitless.id, 600);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
 
     await unwin(owner, hitless.id);
-    await winWith(owner, hitless.id, 900);
+    await winWith(db, owner, hitless.id, 900);
 
     const [again] = await timeChecksOf(admin, word);
     expect(again).toMatchObject({ id: hitless.id, seconds: 900 });
     // The time counted is no longer its time
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
-    await give(admin, again!, "counts");
+    await giveTimeCheck(admin, again!, "counts");
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 1, expectedSeconds: 900 });
   });
 
@@ -391,14 +315,14 @@ describe("a Time check", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 600);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, hitless.id, 600);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
 
     expect((await patchChallenge(owner, hitless.id, { spec: "All bosses" })).status).toBe(200);
     const [edited] = await timeChecksOf(admin, word);
     expect(edited).toMatchObject({ id: hitless.id, seconds: 600, winConditionName: "All bosses" });
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
-    await give(admin, edited!, "counts");
+    await giveTimeCheck(admin, edited!, "counts");
 
     expect((await api(`/api/admin/challenges/${hitless.id}`, {
       as: admin,
@@ -438,8 +362,8 @@ describe("a Time check", () => {
     const gauntlet = await createGauntlet(owner, { lives: 2 });
     const hitless = await createChallenge(owner, gauntlet.id, { game: `Elden Ring ${word}`, spec: "Hitless" });
     const other = await createChallenge(owner, gauntlet.id, { game: `Celeste ${word}` });
-    await winWith(owner, hitless.id, 600);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, hitless.id, 600);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
 
     // The Reset opens it again: its time no longer counts
     await lose(owner, other.id);
@@ -447,7 +371,7 @@ describe("a Time check", () => {
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
 
     // 600 seconds in Run 1, 300 in Run 2
-    await winWith(owner, hitless.id, 900);
+    await winWith(db, owner, hitless.id, 900);
     expect(await timeChecksOf(admin, word)).toMatchObject([
       { id: hitless.id, seconds: 300 },
     ]);
@@ -462,8 +386,8 @@ describe("a counted time", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 600);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, hitless.id, 600);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
 
     await unwin(owner, hitless.id);
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
@@ -480,8 +404,8 @@ describe("a counted time", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 600);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, hitless.id, 600);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
 
     expect((await api(`/api/challenges/${hitless.id}/timer`, {
       as: owner,
@@ -504,11 +428,11 @@ describe("a counted time", () => {
     const { winnie: other, challenges: [third] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, first.id, 100);
-    await winWith(owner, second.id, 200);
-    await winWith(owner, third.id, 300);
+    await winWith(db, owner, first.id, 100);
+    await winWith(db, owner, second.id, 200);
+    await winWith(db, owner, third.id, 300);
     for (const seen of await timeChecksOf(admin, word))
-      await give(admin, seen, "counts");
+      await giveTimeCheck(admin, seen, "counts");
 
     expect((await deleteChallenge(owner, first.id)).status).toBe(200);
     expect((await api(`/api/winnies/${other.id}`, { as: owner, method: "DELETE" })).status).toBe(200);
@@ -529,15 +453,15 @@ describe("the Expected time", () => {
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
     const [a, b, c, d] = challenges;
-    await winWith(owner, a.id, 301);
-    await winWith(owner, b.id, 100);
-    await winWith(owner, c.id, 200);
+    await winWith(db, owner, a.id, 301);
+    await winWith(db, owner, b.id, 100);
+    await winWith(db, owner, c.id, 200);
     for (const seen of await timeChecksOf(admin, word))
-      await give(admin, seen, "counts");
+      await giveTimeCheck(admin, seen, "counts");
     expect(await expectedOf(admin, a)).toEqual({ countedTimeCount: 3, expectedSeconds: 200 });
 
-    await winWith(owner, d.id, 9000);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, d.id, 9000);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
     expect(await expectedOf(admin, a)).toEqual({ countedTimeCount: 4, expectedSeconds: 251 });
   });
 });
@@ -550,8 +474,8 @@ describe("an Owner's and a Viewer's answers", () => {
     const { winnie, challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winWith(owner, hitless.id, 5400);
-    await give(admin, (await timeChecksOf(admin, word))[0]!, "counts");
+    await winWith(db, owner, hitless.id, 5400);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts");
 
     const answers = [
       await api(`/api/winnies/${winnie.id}`, { as: owner }),

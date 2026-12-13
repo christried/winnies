@@ -1,12 +1,14 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
-import { and, eq, exists, ne, sql } from "drizzle-orm";
+import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { Tx } from "./completion";
+import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, game, gameKey, winCondition, winConditionKey, winnie } from "../schema";
-import { gameName, matching, TRIMMED, winConditionName } from "./catalog";
+import { challenge, countedTime, game, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
+import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
@@ -303,5 +305,146 @@ export async function setExpectedTime(winConditionId: string, seconds: number | 
       .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
       .where(eq(winCondition.id, winConditionId));
     return times;
+  });
+}
+
+// Merging (spec #654, #707): B, the Game or the Win Condition merged away, into A, the one kept. A keeps its name, Review
+// and Admin's Expected time; B's keys, Challenges, Time checks and counted times move to A, so what is typed later as B
+// leads to A and no Time check given in B waits again; then B is deleted. No Challenge's text changes, and there is no
+// undo: a slip is repaired by hand in the database, from the admin log's line.
+//
+// The merge locks B's Challenges first and the records after, the Games before the Win Conditions, each in one order, as
+// an Owner's write takes a Challenge before it points it (`pointersFor`) and names records (`nameCatalog`): neither waits
+// on the other while the other waits on it. A write that read B's key before the merge and points a Challenge to B after
+// it fails on B's absence rather than pointing anywhere, and the Owner tries again.
+
+/**
+ * Keeps the name A shows now (#707): its Admin's, else its majority's becomes its Admin's, so that B's Challenges, more
+ * than A's maybe, never rename it. "No Win Condition" keeps none (#704), and every Challenge it has reads empty.
+ * @param tx the merge's transaction
+ * @param records the Games or the Win Conditions
+ * @param shown the name the record shows (`gameName`, `winConditionName`)
+ * @param id A's id
+ */
+async function keepName(tx: Tx, records: typeof game | typeof winCondition, shown: SQL<string>, id: string) {
+  await tx.update(records)
+    .set({ adminName: shown })
+    .where(and(eq(records.id, id), ne(records.name, "")));
+}
+
+/**
+ * Merges Win Condition B into Win Condition A of a Game, B maybe of another Game merged into A's (`mergeGames`): B's
+ * Challenges, Time checks and counted times move to A, its keys lead to A within A's Game, and B goes. A key A's Game
+ * has already leads to A there, and B's own goes with B's Game. A keeps its name.
+ * @param tx the merge's transaction, holding both locked
+ * @param fromId B's id
+ * @param intoId A's id
+ * @param gameId A's Game
+ */
+async function joinWinCondition(tx: Tx, fromId: string, intoId: string, gameId: string) {
+  await tx.update(challenge).set({ winConditionId: intoId }).where(eq(challenge.winConditionId, fromId));
+  await tx.update(timeCheck).set({ winConditionId: intoId }).where(eq(timeCheck.winConditionId, fromId));
+  await tx.update(countedTime).set({ winConditionId: intoId }).where(eq(countedTime.winConditionId, fromId));
+
+  const kept = alias(winConditionKey, "kept_key");
+  await tx.delete(winConditionKey).where(and(
+    eq(winConditionKey.winConditionId, fromId),
+    exists(tx.select({ key: kept.key })
+      .from(kept)
+      .where(and(eq(kept.gameId, gameId), eq(kept.key, winConditionKey.key), ne(kept.gameId, winConditionKey.gameId)))),
+  ));
+  await tx.update(winConditionKey).set({ gameId, winConditionId: intoId }).where(eq(winConditionKey.winConditionId, fromId));
+
+  await tx.delete(winCondition).where(eq(winCondition.id, fromId));
+  await keepName(tx, winCondition, winConditionName, intoId);
+}
+
+/**
+ * Merges Game B into Game A (#707). B's Win Conditions that read as one of A's, by a key both have, are merged into
+ * that one, A's kept (`joinWinCondition`); the others become A's as they are, with their names, Reviews and Expected
+ * times. Then every Challenge of B is A's, B's keys lead to A, and B is gone from every list and suggestion.
+ * @param gameId B, the Game merged away
+ * @param intoId A, the Game kept
+ * @returns A's id and the name it keeps; `itself` for a Game merged into itself; none when either Game is not there
+ */
+export async function mergeGames(gameId: string, intoId: string): Promise<AdminMerged | "itself" | undefined> {
+  return db.transaction(async (tx) => {
+    await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.gameId, gameId)).orderBy(challenge.id).for("no key update");
+    const found = await tx.select({ id: game.id }).from(game).where(inArray(game.id, [gameId, intoId])).orderBy(game.id).for("update");
+    if (!found.some(one => one.id === gameId) || !found.some(one => one.id === intoId))
+      return undefined;
+    if (gameId === intoId)
+      return "itself";
+    await tx.select({ id: winCondition.id }).from(winCondition).where(inArray(winCondition.gameId, [gameId, intoId])).orderBy(winCondition.id).for("update");
+
+    // A Win Condition of B with keys of two of A's (each fixed to the other's spelling) joins the one of its first key
+    const theirs = alias(winConditionKey, "merged_key");
+    const joins = await tx.selectDistinctOn([theirs.winConditionId], { fromId: theirs.winConditionId, intoId: winConditionKey.winConditionId })
+      .from(theirs)
+      .innerJoin(winConditionKey, and(eq(winConditionKey.gameId, intoId), eq(winConditionKey.key, theirs.key)))
+      .where(eq(theirs.gameId, gameId))
+      .orderBy(theirs.winConditionId, sql`${theirs.key} collate "C"`);
+    for (const join of joins)
+      await joinWinCondition(tx, join.fromId, join.intoId, intoId);
+
+    await tx.update(challenge).set({ gameId: intoId }).where(eq(challenge.gameId, gameId));
+    await tx.update(winCondition).set({ gameId: intoId }).where(eq(winCondition.gameId, gameId));
+    await tx.update(winConditionKey).set({ gameId: intoId }).where(eq(winConditionKey.gameId, gameId));
+    await tx.update(gameKey).set({ gameId: intoId }).where(eq(gameKey.gameId, gameId));
+    await tx.delete(game).where(eq(game.id, gameId));
+    await keepName(tx, game, gameName, intoId);
+
+    // The majority's names count B's Challenges from now on, behind the names A keeps
+    await nameCatalog(tx, await tx.selectDistinct({ gameId: challenge.gameId, winConditionId: challenge.winConditionId })
+      .from(challenge)
+      .where(eq(challenge.gameId, intoId)));
+    const [kept] = await tx.select({ id: game.id, name: gameName }).from(game).where(eq(game.id, intoId));
+    return kept;
+  });
+}
+
+/**
+ * Merges Win Condition B into Win Condition A of the same Game (#707), as `joinWinCondition` does. "No Win Condition"
+ * neither merges nor takes another: every Challenge without a Win Condition text is its, and none with one.
+ * @param winConditionId B, the Win Condition merged away
+ * @param intoId A, the Win Condition kept
+ * @returns A's id and the name it keeps; why the merge is refused: into itself, into another Game's, or with "no Win
+ *   Condition"; none when either Win Condition is not there
+ */
+export async function mergeWinConditions(winConditionId: string, intoId: string): Promise<AdminMerged | "itself" | "other-game" | "no-win-condition" | undefined> {
+  return db.transaction(async (tx) => {
+    await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.winConditionId, winConditionId)).orderBy(challenge.id).for("no key update");
+    const records = () => tx.select({
+      id: winCondition.id,
+      gameId: winCondition.gameId,
+      none: sql<boolean>`${exists(tx.select({ key: winConditionKey.key })
+        .from(winConditionKey)
+        .where(and(eq(winConditionKey.winConditionId, winCondition.id), eq(winConditionKey.key, ""))))}`,
+    })
+      .from(winCondition)
+      .where(inArray(winCondition.id, [winConditionId, intoId]))
+      .orderBy(winCondition.id);
+    // Their Game before them, as `nameCatalog` locks them
+    const gameIds = (await records()).map(one => one.gameId);
+    if (gameIds.length > 0)
+      await tx.select({ id: game.id }).from(game).where(inArray(game.id, gameIds)).orderBy(game.id).for("no key update");
+    const found = await records().for("update");
+    const from = found.find(one => one.id === winConditionId);
+    const into = found.find(one => one.id === intoId);
+    if (!from || !into)
+      return undefined;
+    if (from.id === into.id)
+      return "itself";
+    if (from.gameId !== into.gameId)
+      return "other-game";
+    if (from.none || into.none)
+      return "no-win-condition";
+
+    await joinWinCondition(tx, from.id, into.id, into.gameId);
+    await nameCatalog(tx, [
+      { gameId: into.gameId, winConditionId: into.id },
+    ]);
+    const [kept] = await tx.select({ id: winCondition.id, name: winConditionName }).from(winCondition).where(eq(winCondition.id, into.id));
+    return kept;
   });
 }

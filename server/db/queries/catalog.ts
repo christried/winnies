@@ -75,7 +75,8 @@ async function gameFor(tx: Tx, text: string): Promise<string> {
     return keyed.id;
 
   await tx.delete(game).where(eq(game.id, made!.id));
-  // Committed by the other write, and this read sees it: a key is never deleted, so there is nothing to fail with
+  // Committed by the other write, and this read sees it: a key is never deleted but with its Game, which only a merge
+  // takes away (#707), after this write is done with it, so there is nothing to fail with
   const [found] = await leading();
   return found!.id;
 }

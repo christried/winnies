@@ -1,20 +1,14 @@
 import type { Review } from "../../shared/constants";
-import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminPart } from "../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminGame, AdminPart } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { countMove, expectError, expectValidationError, patchChallenge, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { countMove, expectError, expectValidationError, patchChallenge, readAdminGame, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, its Win Conditions with their
 // Review, and the Review an Admin gives a Win Condition, with what it does to the Game, the suggestions and the counts.
 // The Catalog is one for the whole run, so every test plays Games of its own; counts are deltas.
-
-async function readGame(admin: SignedInOwner, gameId: string): Promise<AdminGameDetail> {
-  const response = await api(`/api/admin/catalog/games/${gameId}`, { as: admin });
-  expect(response.status).toBe(200);
-  return response.json();
-}
 
 function reviewWinCondition(admin: SignedInOwner, winConditionId: string, review: unknown): Promise<Response> {
   return api(`/api/admin/catalog/win-conditions/${winConditionId}`, {
@@ -69,7 +63,7 @@ describe("a Game's page", () => {
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
 
-    expect(await readGame(admin, hitless.gameId)).toEqual({
+    expect(await readAdminGame(admin, hitless.gameId)).toEqual({
       id: hitless.gameId,
       name: `Elden Ring ${word}`,
       nameFixed: false,
@@ -128,7 +122,7 @@ describe("a Game's page", () => {
     ]);
     await patchChallenge(owner, moved.id, { spec: "Strawberries" });
 
-    expect((await readGame(admin, moved.gameId)).winConditions.map(({ name, ownerCount, challengeCount }) => ({ name, ownerCount, challengeCount }))).toEqual([
+    expect((await readAdminGame(admin, moved.gameId)).winConditions.map(({ name, ownerCount, challengeCount }) => ({ name, ownerCount, challengeCount }))).toEqual([
       { name: "Strawberries", ownerCount: 1, challengeCount: 1 },
       { name: "Golden", ownerCount: 0, challengeCount: 0 },
     ]);
@@ -156,7 +150,7 @@ describe("a Win Condition's Review", () => {
         review,
         game: { id: hitless.gameId, review: "approved" },
       });
-      expect((await readGame(admin, hitless.gameId)).winConditions[0]!.review).toBe(review);
+      expect((await readAdminGame(admin, hitless.gameId)).winConditions[0]!.review).toBe(review);
     }
   });
 
@@ -169,15 +163,15 @@ describe("a Win Condition's Review", () => {
     ]);
 
     await setWinConditionReview(admin, hitless.winConditionId, "rejected");
-    expect((await readGame(admin, hitless.gameId)).review).toBe("unreviewed");
+    expect((await readAdminGame(admin, hitless.gameId)).review).toBe("unreviewed");
     expect(await setWinConditionReview(admin, hitless.winConditionId, "approved")).toMatchObject({
       game: { id: hitless.gameId, review: "approved" },
     });
-    expect((await readGame(admin, hitless.gameId)).review).toBe("approved");
+    expect((await readAdminGame(admin, hitless.gameId)).review).toBe("approved");
 
     await setGameReview(admin, joke.gameId, "rejected");
     await setWinConditionReview(admin, joke.winConditionId, "approved");
-    expect((await readGame(admin, joke.gameId)).review).toBe("approved");
+    expect((await readAdminGame(admin, joke.gameId)).review).toBe("approved");
   });
 
   it("refuses a Review there is none of", async () => {
@@ -229,7 +223,7 @@ describe("suggestions and a Win Condition's Review", () => {
 
     await setGameReview(admin, hitless.gameId, "rejected");
     expect(await suggestWinConditions(owner, `Elden Ring ${word}`)).toEqual([]);
-    expect(Object.fromEntries((await readGame(admin, hitless.gameId)).winConditions.map(wc => [wc.id, wc.review]))).toEqual({
+    expect(Object.fromEntries((await readAdminGame(admin, hitless.gameId)).winConditions.map(wc => [wc.id, wc.review]))).toEqual({
       [hitless.winConditionId]: "approved",
       [joke.winConditionId]: "rejected",
       [bosses.winConditionId]: "unreviewed",

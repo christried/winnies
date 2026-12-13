@@ -145,6 +145,9 @@
     "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
     "winConditionNameTaken": "That name already leads to the Win Condition {name} of this Game. Merge the two instead.",
     "noWinConditionName": "“No Win Condition” has no name to fix.",
+    "mergeIntoItself": "A Game or a Win Condition can’t be merged into itself.",
+    "mergeAcrossGames": "A Win Condition merges only into another Win Condition of its own Game.",
+    "noWinConditionMerge": "“No Win Condition” can’t be merged with another Win Condition.",
     "timeCheckChanged": "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
@@ -1275,7 +1278,9 @@
         "adminTime": "Set by an Admin, median {median}",
         "adminTimeNoMedian": "Set by an Admin, no median",
         "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
-        "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}"
+        "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}",
+        "merge": "Merge into…",
+        "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}"
       },
       "fixName": {
         "title": "Fix the name of {name}",
@@ -1291,6 +1296,23 @@
         "hint": "Whole minutes, from 1 minute to 999 hours. It is the Expected time whatever is counted later; the median of the counted times shows beside it.",
         "action": "Save time",
         "busy": "Saving…"
+      },
+      "merge": {
+        "gameTitle": "Merge {name} into another Game",
+        "winConditionTitle": "Merge {name} into another Win Condition",
+        "gameLabel": "Game to keep",
+        "winConditionLabel": "Win Condition to keep",
+        "gameList": "Games to merge into",
+        "winConditionList": "Win Conditions to merge into",
+        "gameHint": "Search for the Game this one is the same as, and pick it from the list.",
+        "winConditionHint": "Pick the Win Condition of this Game it is the same as.",
+        "gameMissing": "Pick the Game to keep from the list first.",
+        "winConditionMissing": "Pick the Win Condition to keep from the list first.",
+        "gameBody": "{name} goes. Its Challenges, Win Conditions, Time checks and counted times move to {into}, its Win Conditions joining those that read the same, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected times. No Challenge’s text changes. This cannot be undone.",
+        "winConditionBody": "{name} goes. Its Challenges, Time checks and counted times move to {into}, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected time. No Challenge’s text changes. This cannot be undone.",
+        "action": "Merge",
+        "busy": "Merging…",
+        "merged": "Merged {name} into {into}."
       },
       "timeCheckList": {
         "heading": "Time checks",

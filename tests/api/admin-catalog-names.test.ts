@@ -1,19 +1,12 @@
-import type { AdminGameDetail } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, expectError, expectValidationError, readChallenges, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { createChallenge, expectError, expectValidationError, readAdminGame, readChallenges, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // An Admin fixes a Game's or a Win Condition's name (spec #654 stories 18 to 22, 34 and 40, #704): the name holds
 // against the majority, is what the Catalog answers, leads what is typed later to its record, and can be cleared. No
 // Challenge's text changes. The Catalog is one for the whole run, so every test plays Games of its own.
-
-async function readGame(admin: SignedInOwner, gameId: string): Promise<AdminGameDetail> {
-  const response = await api(`/api/admin/catalog/games/${gameId}`, { as: admin });
-  expect(response.status).toBe(200);
-  return response.json();
-}
 
 function nameGame(admin: SignedInOwner, gameId: string, name: unknown): Promise<Response> {
   return api(`/api/admin/catalog/games/${gameId}/name`, {
@@ -49,7 +42,7 @@ describe("fixing a Game's name", () => {
       { game: `Elden Rign ${word}` },
       { game: `elden rign ${word}` },
     ]);
-    expect(await readGame(admin, typo.gameId)).toMatchObject({ name: `Elden Ring ${word}`, nameFixed: true });
+    expect(await readAdminGame(admin, typo.gameId)).toMatchObject({ name: `Elden Ring ${word}`, nameFixed: true });
     expect(await suggestGames(owner, `rign ${word}`)).toEqual([`Elden Ring ${word}`]);
 
     const cleared = await nameGame(admin, typo.gameId, null);
@@ -78,7 +71,7 @@ describe("a fixed Game's spelling", () => {
 
     const taken = await expectError(await nameGame(admin, other.gameId, `elden  ring ${word}`), 409, "game-name-taken");
     expect(taken.data).toMatchObject({ name: `ELDEN-RIGN ${word}` });
-    expect(await readGame(admin, other.gameId)).toMatchObject({ name: `Dark Souls ${word}`, nameFixed: false });
+    expect(await readAdminGame(admin, other.gameId)).toMatchObject({ name: `Dark Souls ${word}`, nameFixed: false });
   });
 });
 
@@ -100,7 +93,7 @@ describe("fixing a Win Condition's name", () => {
       { game, spec: "Hitlss" },
       { game, spec: "hitlss" },
     ]);
-    const { winConditions } = await readGame(admin, typo.gameId);
+    const { winConditions } = await readAdminGame(admin, typo.gameId);
     expect(winConditions).toContainEqual(expect.objectContaining({ id: typo.winConditionId, name: "Hitless", nameFixed: true }));
     expect(await suggestWinConditions(owner, game)).toEqual(["Hitless"]);
 

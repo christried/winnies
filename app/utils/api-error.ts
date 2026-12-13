@@ -25,6 +25,9 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "game-name-taken": "errors.gameNameTaken",
   "win-condition-name-taken": "errors.winConditionNameTaken",
   "no-win-condition-name": "errors.noWinConditionName",
+  "merge-into-itself": "errors.mergeIntoItself",
+  "merge-across-games": "errors.mergeAcrossGames",
+  "no-win-condition-merge": "errors.noWinConditionMerge",
   "time-check-changed": "errors.timeCheckChanged",
   // Only an address asks for a picture, never a form
   "avatar-not-found": null,

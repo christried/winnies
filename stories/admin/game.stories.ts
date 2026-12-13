@@ -15,7 +15,8 @@ import { t } from "../support/words";
 // A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs and their
 // counted times and Expected time (#705), "no Win Condition" among them, and the spellings its Challenges use. A small
 // harness plays the page: it takes a Review at once, with approving a Win Condition approving the Game, as the server
-// does, and clears a fixed name at once (#704). The hand-off has no admin panel: it is
+// does, and clears a fixed name at once (#704); what Merge into… asks the page for (#707) is kept for the play to look at.
+// The hand-off has no admin panel: it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
 
 const meta = {
@@ -151,6 +152,8 @@ const TIMED: AdminGameDetail = {
 
 /** What Set Expected time was pressed on, for the stories to look at. */
 const emitted: ExpectedTimeTarget[] = [];
+/** What Merge into… was pressed on (#707). */
+const mergeAsked: CatalogNameTarget[] = [];
 
 const Harness = defineComponent({
   name: "AdminGameHarness",
@@ -198,6 +201,7 @@ const Harness = defineComponent({
       onClearName: clearName,
       onRemoveExpectedTime: removeExpectedTime,
       onSetExpectedTime: (target: ExpectedTimeTarget) => emitted.push(target),
+      onMerge: (target: CatalogNameTarget) => mergeAsked.push(target),
       onReviewGame: (review: Review) => game.value = { ...game.value, review },
       onReviewWinCondition: reviewWinCondition,
     });
@@ -348,6 +352,34 @@ export const NameFixed: Story = {
   },
 };
 
+// Merge into… (#707): on the Game, and on a Win Condition with a name while the Game has another with one; "no Win
+// Condition" neither merges nor takes another. Each asks the page for the one to merge into.
+export const Merge: Story = {
+  render: () => () => adminPage(h(Harness, { game: GAME })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    mergeAsked.length = 0;
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.merge"),
+    }));
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.mergeWinConditionLabel", { game: "Elden Ring", winCondition: "All bosses" }),
+    }));
+    expect(mergeAsked).toEqual([
+      { kind: "game", id: GAME.id, name: "Elden Ring" },
+      { kind: "win-condition", id: "00000000-0000-4000-8000-0000000000d3", name: "All bosses" },
+    ]);
+    const rows = rowsOf(tableOf(canvasElement, t("admin.catalog.game.winConditions")));
+    expect(rows.map(row => within(row).queryAllByRole("button", {
+      name: new RegExp(`^${t("admin.catalog.game.merge")}`),
+    }).length)).toEqual([1, 0, 1, 1]);
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 // The Admin's Expected time (#706): it is the Expected time, with the median beside it, none when nothing is counted;
 // a Win Condition without one says nothing of it. Removing it brings the median back, setting it asks the page.
 export const AdminTime: Story = {
@@ -411,6 +443,10 @@ export const Rejected: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.game.rejectedNote"))).toBeVisible();
+    // Its one Win Condition is "no Win Condition", which takes no merge (#707)
+    expect(within(tableOf(canvasElement, t("admin.catalog.game.winConditions"))).queryByRole("button", {
+      name: new RegExp(`^${t("admin.catalog.game.merge")}`),
+    })).toBeNull();
     expect(rowsOf(tableOf(canvasElement, t("admin.catalog.game.winConditions"))).map(texts)).toEqual([
       [
         t("admin.catalog.game.noWinCondition"),

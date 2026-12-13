@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { Review } from "#shared/constants";
-import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { AdminGame, AdminGameDetail, AdminMerged, AdminPart, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { CatalogChoice } from "~/utils/admin-catalog-merge";
 import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
+import { MAX_SUGGESTIONS } from "#shared/constants";
 
 // A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its Win
 // Conditions' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
 // Admin, the API's own guard, and a refused read, or a Game that is not there, is the 404 page. Every write goes to the
 // admin API and then reads the Game and the counts again, so the page shows what the server stored, with approving a
 // Win Condition approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704), and so is a Win Condition's Expected time (#706).
+// A merge (#707) is held in a dialog that keeps a refusal in its error box; a Game merged away opens the page of the one
+// kept.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
@@ -217,6 +221,84 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
     pending.value = pending.value.filter(one => one !== target.id);
   }
 }
+
+const mergeModal = useTemplateRef("mergeModal");
+/** What the merge dialog merges away: the Game or a Win Condition (#707). */
+const merging = ref<CatalogNameTarget | null>(null);
+/** The merge being written. */
+const mergePending = ref(false);
+/** The last merge's refusal or failure, worded, in the dialog's error box. */
+const mergeError = ref<string>();
+
+/**
+ * Opens the dialog that merges the Game or a Win Condition into another.
+ * @param target the one merged away
+ */
+async function merge(target: CatalogNameTarget) {
+  merging.value = target;
+  mergeError.value = undefined;
+  await nextTick();
+  mergeModal.value?.open();
+}
+
+/**
+ * What the one merged away can be merged into, for what the Admin typed: the other Games the Catalog's search finds,
+ * the most played first, or the Game's other Win Conditions with a name.
+ * @param text what is typed in the dialog's field
+ * @param signal aborts a search no longer wanted
+ * @returns at most `MAX_SUGGESTIONS` choices
+ */
+async function mergeChoices(text: string, signal: AbortSignal): Promise<CatalogChoice[]> {
+  const target = merging.value;
+  if (!target || !game.value)
+    return [];
+  if (target.kind === "win-condition")
+    return winConditionChoices(game.value.winConditions, target.id, text);
+
+  const part = await $fetch<AdminPart<AdminGame>>("/api/admin/catalog/games", {
+    query: { review: "all", text },
+    signal,
+  });
+  return part.rows
+    .filter(row => row.id !== target.id)
+    .slice(0, MAX_SUGGESTIONS)
+    .map(({ id, name }) => ({ id, name }));
+}
+
+/**
+ * Merges the dialog's Game or Win Condition into the one held for, then closes it: a Game merged away opens the kept
+ * one's page, a Win Condition reads the Game again. A refusal stays in the dialog.
+ * @param into the one kept
+ */
+async function confirmMerge(into: CatalogChoice) {
+  const target = merging.value;
+  if (!target || mergePending.value)
+    return;
+  mergePending.value = true;
+  mergeError.value = undefined;
+  let merged: AdminMerged;
+  try {
+    merged = await $fetch<AdminMerged>(catalogMergeAddress(target), {
+      method: "POST",
+      body: { into: into.id },
+    });
+  }
+  catch (failure) {
+    mergeError.value = apiErrorMessage(failure, t);
+    return;
+  }
+  finally {
+    mergePending.value = false;
+  }
+  mergeModal.value?.close();
+  useToast().success(t("admin.catalog.merge.merged", { name: target.name, into: merged.name }));
+  await Promise.all([
+    target.kind === "game"
+      ? navigateTo(`/admin/catalog/games/${merged.id}`)
+      : refresh(),
+    refreshAdminCatalogCounts(),
+  ]);
+}
 </script>
 
 <template>
@@ -236,6 +318,7 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
       @clear-name="clearName"
       @set-expected-time="setExpectedTime"
       @remove-expected-time="removeExpectedTime"
+      @merge="merge"
     />
     <AdminFixNameModal
       v-if="naming"
@@ -255,6 +338,17 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
       :error="timeError"
       @save="saveExpectedTime"
       @closed="timing = null"
+    />
+    <AdminMergeModal
+      v-if="merging"
+      ref="mergeModal"
+      :kind="merging.kind"
+      :name="merging.name"
+      :choices="mergeChoices"
+      :pending="mergePending"
+      :error="mergeError"
+      @confirm="confirmMerge"
+      @closed="merging = null"
     />
   </div>
 </template>

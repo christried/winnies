@@ -63,6 +63,18 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "“No Win Condition” has no name to fix.",
     de: "„Keine Siegbedingung“ hat keinen Namen, den du korrigieren könntest.",
   },
+  "merge-into-itself": {
+    en: "A Game or a Win Condition can’t be merged into itself.",
+    de: "Ein Spiel oder eine Siegbedingung lässt sich nicht mit sich selbst zusammenführen.",
+  },
+  "merge-across-games": {
+    en: "A Win Condition merges only into another Win Condition of its own Game.",
+    de: "Eine Siegbedingung lässt sich nur mit einer anderen Siegbedingung ihres eigenen Spiels zusammenführen.",
+  },
+  "no-win-condition-merge": {
+    en: "“No Win Condition” can’t be merged with another Win Condition.",
+    de: "„Keine Siegbedingung“ lässt sich mit keiner anderen Siegbedingung zusammenführen.",
+  },
   "time-check-changed": {
     en: "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
     de: "Diese Challenge hat sich geändert, während du sie angesehen hast, also wurde nichts geprüft. Die Liste ist jetzt aktuell.",

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { setRole, signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, patchChallenge, timerAt, winnieWith } from "./helpers";
+import { afterResponse, patchChallenge, timerAt, uniqueWord, winnieWith } from "./helpers";
 
 // The admin API's guard (#584, spec #566): every route under /api/admin answers an Admin and nobody else. Everyone
 // else, signed in or out, gets the 404 of an address that has no route, so nothing says a panel exists.
@@ -12,12 +12,13 @@ afterAll(() => pool.end());
 
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here.
 // A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Win Condition of the Catalog,
-// or on a Won Challenge that waits for its Time check, gets it from `target`, made fresh for each request; a body that
-// names more of the target is made from what `targetOf` answers.
-type Target = "owner" | "winnie" | "challenge" | "game" | "win-condition" | "time-check";
+// or on a Won Challenge that waits for its Time check, or merges a Game or a Win Condition into another, gets it from
+// `target`, made fresh for each request; a body that names more of the target is made from what `targetOf` answers.
+type Target = "owner" | "winnie" | "challenge" | "game" | "win-condition" | "time-check" | "game-merge" | "win-condition-merge";
 interface Made {
   id: string;
   winConditionId?: string;
+  intoId?: string;
 }
 const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown | ((made: Made) => unknown) }[] = [
   { method: "GET", path: "/api/admin/winnies" },
@@ -85,18 +86,46 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     target: "time-check",
     json: ({ winConditionId }: Made) => ({ result: "counts", seconds: 60, winConditionId }),
   },
+  {
+    method: "POST",
+    path: "/api/admin/catalog/games/:id/merge",
+    target: "game-merge",
+    json: ({ intoId }: Made) => ({ into: intoId }),
+  },
+  {
+    method: "POST",
+    path: "/api/admin/catalog/win-conditions/:id/merge",
+    target: "win-condition-merge",
+    json: ({ intoId }: Made) => ({ into: intoId }),
+  },
 ];
 
 /**
  * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Win
- * Condition; for a Time check, its Challenge Won with a minute's time, and its Win Condition.
+ * Condition; for a Time check, its Challenge Won with a minute's time, and its Win Condition; for a merge, a Game or a
+ * Win Condition of its own and the one to merge it into: no other test's.
  * @param target what the route acts on
- * @returns its id, and its Win Condition's
+ * @returns its id, and its Win Condition's or the one's it merges into
  */
 async function targetOf(target: Target): Promise<Made> {
   const owner = await signInAsOwner("Target");
   if (target === "owner")
     return { id: owner.user.id };
+  if (target === "game-merge" || target === "win-condition-merge") {
+    const word = uniqueWord();
+    const { challenges: [merged, kept] } = await winnieWith(owner, [
+      { game: `CS2 ${word}`, spec: "No hit" },
+      {
+        game: target === "game-merge"
+          ? `Counter-Strike 2 ${word}`
+          : `CS2 ${word}`,
+        spec: "Hitless",
+      },
+    ]);
+    return target === "game-merge"
+      ? { id: merged.gameId, intoId: kept.gameId }
+      : { id: merged.winConditionId, intoId: kept.winConditionId };
+  }
   const { winnie, challenges: [challenge] } = await winnieWith(owner, [
     { game: "Celeste" },
   ]);
