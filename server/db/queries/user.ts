@@ -1,4 +1,4 @@
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import { and, eq, ne } from "drizzle-orm";
 import { releaseSeenAfter } from "~~/shared/utils/release-seen";
 import { db } from "..";
@@ -63,6 +63,26 @@ export async function updateUserLanguage(userId: string, language: Language) {
     throw apiError("account-not-found");
 
   return updatedLanguagePreference;
+}
+
+/**
+ * Stores a user's Look (#715).
+ * @param userId The signed in user.
+ * @param look The Look the user chose.
+ * @returns The successfully stored preference.
+ */
+export async function updateUserLook(userId: string, look: Look) {
+  const [updatedLookPreference] = await db
+    .update(user)
+    .set({ look })
+    .where(eq(user.id, userId))
+    .returning({ look: user.look });
+
+  // The account was deleted while its session was still alive
+  if (!updatedLookPreference)
+    throw apiError("account-not-found");
+
+  return updatedLookPreference;
 }
 
 /**

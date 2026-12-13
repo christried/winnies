@@ -1,10 +1,12 @@
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { Preference } from "~~/shared/utils/preference";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import type { Translate } from "~/utils/translate";
 import {
   LANGUAGE_COOKIE,
   LANGUAGE_COOKIE_MAX_AGE,
+  LOOK_COOKIE,
+  LOOK_COOKIE_MAX_AGE,
   MOTION_COOKIE,
   MOTION_COOKIE_MAX_AGE,
   THEME_COOKIE,
@@ -12,9 +14,9 @@ import {
 } from "~~/shared/constants";
 import { browserEnv } from "~/utils/motion/env";
 
-// The Preference (GLOSSARY), theme, Reduce motion and language in one place: who decides it, its cookies, its
+// The Preference (GLOSSARY), theme, Reduce motion, language and Look in one place: who decides it, its cookies, its
 // attributes on <html> and its save. A plugin, so it runs for every page, layout and the Overlay. Read it through
-// `usePreference()`.
+// `usePreference()`; a component reads the Look in force through `useLook()`, which a layout or page can override.
 //
 // The language (spec #483, ADRs 0008 and 0010): the i18n module's own detection and cookie are off, so this plugin tells the
 // module which language the page speaks, on the server before it renders and in the browser before it hydrates. It
@@ -27,6 +29,8 @@ export default defineNuxtPlugin({
     // plugin's type depend on itself.
     const { $i18n } = nuxtApp as unknown as { $i18n: PreferenceI18n };
     const preference = createPreference($i18n);
+    // The Look in force on every page that sets none of its own (`provideLook`, `useLook`)
+    nuxtApp.vueApp.provide(LOOK_IN_FORCE, preference.look);
     // Last, and awaited: the module loads a language's messages on demand, and the page must not render before it has
     // them. Nothing after it reads the Nuxt app, which a plugin has lost by then on the server.
     await nuxtApp.runWithContext(() => $i18n.setLocale(preference.language.value));
@@ -63,13 +67,21 @@ function createPreference(i18n: PreferenceI18n) {
     sameSite: "lax",
   });
 
+  const lookCookie = useCookie<unknown>(LOOK_COOKIE, {
+    decode: decodeCookieValue,
+    maxAge: LOOK_COOKIE_MAX_AGE,
+    sameSite: "lax",
+  });
+
   const decided = decidePreference(user.value, {
     theme: themeCookie.value,
     reduceMotion: motionCookie.value,
     language: languageCookie.value,
+    look: lookCookie.value,
   });
   const theme = ref(decided.theme);
   const reduceMotion = ref(decided.reduceMotion);
+  const look = ref(decided.look);
 
   // The language the page speaks: the one chosen, English when nobody chose (ADR 0010), whatever the browser lists. The
   // server resolves it and hands it to the browser in the payload, so the browser renders what the server rendered.
@@ -81,6 +93,7 @@ function createPreference(i18n: PreferenceI18n) {
   if (user.value) {
     themeCookie.value = decided.theme;
     motionCookie.value = decided.reduceMotion;
+    lookCookie.value = decided.look;
     // An Owner who never chose has no language to mirror: the cookie stays as the browser sent it.
     if (decided.language)
       languageCookie.value = decided.language;
@@ -103,8 +116,9 @@ function createPreference(i18n: PreferenceI18n) {
     env.onMediaChange(readMotion);
   }
 
-  // The server writes the attributes, so the first paint already has the theme, is already still and declares its
-  // language. The device's own request is not written here: CSS and the motion engine read the media query themselves.
+  // The server writes the attributes, so the first paint already has the theme and the Look, is already still and
+  // declares its language. The device's own request is not written here: CSS and the motion engine read the media query
+  // themselves. A layout or page with a Look of its own replaces `data-look` (`provideLook`).
   useHead({
     htmlAttrs: {
       "lang": language,
@@ -114,6 +128,7 @@ function createPreference(i18n: PreferenceI18n) {
           : undefined),
       ),
       "data-motion": computed(() => motionAttribute(reduceMotion.value)),
+      "data-look": computed(() => lookAttribute(look.value)),
     },
   });
 
@@ -181,6 +196,17 @@ function createPreference(i18n: PreferenceI18n) {
     }, () => i18n.t("settings.saveFailed.reduceMotion"));
   }
 
+  function setLook(next: Look) {
+    return choose(look, lookCookie, next, async () => {
+      const saved = await $fetch("/api/user/look", {
+        method: "PUT",
+        body: { look: next },
+      });
+      if (user.value)
+        user.value.look = saved.look;
+    }, () => i18n.t("settings.saveFailed.look"));
+  }
+
   /**
    * Chooses the language: the page changes in place, at once and without a reload (spec #483).
    * @param next The language chosen.
@@ -204,6 +230,8 @@ function createPreference(i18n: PreferenceI18n) {
     reduceMotion: readonly(reduceMotion),
     /** The language the page speaks: the one chosen, or English while nobody chose. */
     language: readonly(language),
+    /** The Look chosen: Kawaii or Minimal. A component reads the Look in force through `useLook()` instead. */
+    look: readonly(look),
     /** What the OS prefers, for System. Always "light" on the server. */
     systemTheme: readonly(systemTheme),
     /** Whether the device asks for reduced motion. Always false on the server. */
@@ -213,5 +241,6 @@ function createPreference(i18n: PreferenceI18n) {
     setTheme,
     setReduceMotion,
     setLanguage,
+    setLook,
   };
 }

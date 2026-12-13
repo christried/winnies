@@ -81,7 +81,8 @@
     "saveFailed": {
       "theme": "Das Design ließ sich nicht speichern.",
       "reduceMotion": "„Weniger Bewegung“ ließ sich nicht speichern.",
-      "language": "Die Sprache ließ sich nicht speichern."
+      "language": "Die Sprache ließ sich nicht speichern.",
+      "look": "Der Look ließ sich nicht speichern."
     }
   },
   "footer": {

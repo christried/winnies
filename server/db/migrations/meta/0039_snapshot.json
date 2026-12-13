@@ -1,5 +1,5 @@
 {
-  "id": "ff6aebec-f78f-4be3-b237-e6aa99aea4a0",
+  "id": "1275545a-f2fa-4203-a8be-e457b65dd78f",
   "prevId": "2a057e28-ccb8-4b48-81f6-776d2ed4d4cd",
   "version": "7",
   "dialect": "postgresql",
@@ -475,6 +475,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "look": {
+          "name": "look",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'kawaii'"
         },
         "role": {
           "name": "role",
@@ -1105,20 +1112,6 @@
           "notNull": true,
           "default": "'unreviewed'"
         },
-        "genres_set_by": {
-          "name": "genres_set_by",
-          "type": "genres_set_by",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'none'"
-        },
-        "fits_no_genre_fingerprint": {
-          "name": "fits_no_genre_fingerprint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1130,53 +1123,6 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.game_genre": {
-      "name": "game_genre",
-      "schema": "",
-      "columns": {
-        "game_id": {
-          "name": "game_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "genre": {
-          "name": "genre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "game_genre_game_id_game_id_fk": {
-          "name": "game_genre_game_id_game_id_fk",
-          "tableFrom": "game_genre",
-          "tableTo": "game",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "game_genre_game_id_genre_pk": {
-          "name": "game_genre_game_id_genre_pk",
-          "columns": [
-            "game_id",
-            "genre"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -2374,15 +2320,6 @@
         "winnie",
         "challenge",
         "avatar"
-      ]
-    },
-    "public.genres_set_by": {
-      "name": "genres_set_by",
-      "schema": "public",
-      "values": [
-        "none",
-        "winnies",
-        "admin"
       ]
     },
     "public.review": {

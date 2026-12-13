@@ -1,10 +1,12 @@
 import type { FieldErrorCode } from "../utils/api-error";
 import z from "zod";
-import { AVATAR_CHOICES, LANGUAGES, MAX_DISPLAY_NAME_LENGTH, THEME_PREFERENCE } from "../constants";
+import { AVATAR_CHOICES, LANGUAGES, LOOKS, MAX_DISPLAY_NAME_LENGTH, THEME_PREFERENCE } from "../constants";
 
 export const themePreferenceSchema = z.enum(THEME_PREFERENCE);
 
 export const languageSchema = z.enum(LANGUAGES);
+
+export const lookSchema = z.enum(LOOKS);
 
 const NAME_REQUIRED: FieldErrorCode = "name-required";
 const NAME_TOO_LONG: FieldErrorCode = "name-too-long";
