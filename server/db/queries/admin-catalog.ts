@@ -152,24 +152,29 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
 /**
  * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702), the
  * Unreviewed Win Conditions of Games that are not Rejected (#703), each only while a Challenge points to it, and the open
- * Time checks (#705).
+ * Time checks (#705). Of the whole Catalog, or of one Game alone, counted the same way.
+ * @param gameId the Game whose share is counted; none counts the whole Catalog
  * @returns each count by its name
  */
-export async function countCatalogWaiting(): Promise<AdminCatalogCounts> {
+export async function countCatalogWaiting(gameId?: string): Promise<AdminCatalogCounts> {
+  const ofGame = gameId === undefined
+    ? undefined
+    : eq(game.id, gameId);
   const [games] = await db.select({ count: sql<number>`count(*)::int` })
     .from(game)
     .where(and(
+      ofGame,
       eq(game.review, "unreviewed"),
       exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.gameId, game.id))),
     ));
   const [winConditions] = await db.select({ count: sql<number>`count(*)::int` })
     .from(winCondition)
     .innerJoin(game, eq(game.id, winCondition.gameId))
-    .where(and(eq(winCondition.review, "unreviewed"), ne(game.review, "rejected"), winConditionPlayed));
+    .where(and(ofGame, eq(winCondition.review, "unreviewed"), ne(game.review, "rejected"), winConditionPlayed));
   return {
     unreviewedGames: games!.count,
     unreviewedWinConditions: winConditions!.count,
-    openTimeChecks: await countOpenTimeChecks(),
+    openTimeChecks: await countOpenTimeChecks(gameId),
   };
 }
 

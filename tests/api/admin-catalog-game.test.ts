@@ -3,11 +3,11 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { askReview, catalogCounts, countMove, createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { askReview, catalogCounts, createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, its Win Conditions with their
 // Review, and the Review an Admin gives a Win Condition, with what it does to the Game, the suggestions and the counts.
-// The Catalog is one for the whole run, so every test plays Games of its own; counts are deltas.
+// The Catalog is one for the whole run, so every test plays Games of its own and reads their counts.
 
 async function listedGame(admin: SignedInOwner, text: string): Promise<AdminGame> {
   const part = await listGames(admin, { text, review: "all" });
@@ -251,35 +251,35 @@ describe("the Unreviewed Win Conditions", () => {
       { game: `Elden Ring ${word}`, spec: "Hitless" },
       { game: `Elden Ring ${word}`, spec: "All bosses" },
     ]);
-    let last = hitless.id;
+    const unreviewed = async () => (await catalogCounts(admin, hitless.gameId)).unreviewedWinConditions;
+    expect(await unreviewed()).toBe(2);
 
-    expect(await countMove(async () => (await catalogCounts(admin)).unreviewedWinConditions, {
-      change: async () => {
-        expect((await deleteChallenge(owner, last)).status).toBe(200);
-      },
-      undo: async () => {
-        last = (await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}`, spec: "Hitless" })).id;
-      },
-    })).toBe(-1);
+    expect((await deleteChallenge(owner, hitless.id)).status).toBe(200);
+    expect(await unreviewed()).toBe(1);
+
+    await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}`, spec: "Hitless" });
+    expect(await unreviewed()).toBe(2);
   });
 
   it("are counted for the nav, those of a Rejected Game not", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
+    const word = uniqueWord();
     const { challenges: [hitless, , joke] } = await winnieWith(owner, [
-      { game: `Elden Ring ${uniqueWord()}`, spec: "Hitless" },
-      { game: `Elden Ring ${uniqueWord()}`, spec: "All bosses" },
-      { game: `Washing ${uniqueWord()}`, spec: "Load the machine" },
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+      { game: `Elden Ring ${word}`, spec: "All bosses" },
+      { game: `Washing ${word}`, spec: "Load the machine" },
     ]);
-    const unreviewed = async () => (await catalogCounts(admin)).unreviewedWinConditions;
+    const unreviewed = async () => [(await catalogCounts(admin, hitless.gameId)).unreviewedWinConditions, (await catalogCounts(admin, joke.gameId)).unreviewedWinConditions];
+    expect(await unreviewed()).toEqual([2, 1]);
 
-    expect(await countMove(unreviewed, {
-      change: () => giveReview(admin, `win-conditions/${hitless.winConditionId}`, "approved"),
-      undo: () => giveReview(admin, `win-conditions/${hitless.winConditionId}`, "unreviewed"),
-    })).toBe(-1);
-    expect(await countMove(unreviewed, {
-      change: () => giveReview(admin, `games/${joke.gameId}`, "rejected"),
-      undo: () => giveReview(admin, `games/${joke.gameId}`, "unreviewed"),
-    })).toBe(-1);
+    await giveReview(admin, `win-conditions/${hitless.winConditionId}`, "approved");
+    expect(await unreviewed()).toEqual([1, 1]);
+
+    await giveReview(admin, `games/${joke.gameId}`, "rejected");
+    expect(await unreviewed()).toEqual([1, 0]);
+
+    await giveReview(admin, `games/${joke.gameId}`, "unreviewed");
+    expect(await unreviewed()).toEqual([1, 1]);
   });
 });

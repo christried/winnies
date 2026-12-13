@@ -2,11 +2,11 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { askReview, catalogCounts, countMove, createChallenge, createWinnie, deleteChallenge, expectError, expectValidationError, giveReview, listGames, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { askCatalogCounts, askReview, catalogCounts, createChallenge, createWinnie, deleteChallenge, expectError, expectValidationError, giveReview, listGames, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // The admin panel's Catalog (spec #654, #702): the Games with their Review, listed filtered, searched and by relevance in
 // parts of 50, the Review an Admin gives them, and the count of Unreviewed Games for the nav. The Catalog is one for the
-// whole run, so every test searches a word of its own; the count is a delta, taken while nothing else changes it.
+// whole run, so every test searches a word of its own and reads the counts of its own Games.
 
 /** The names a part lists, in its order. */
 async function namesOf(admin: SignedInOwner, query: { review?: string; text?: string; after?: string }): Promise<string[]> {
@@ -144,6 +144,40 @@ describe("the admin panel's list of Games", () => {
   });
 });
 
+describe("the counts of what waits in the Catalog", () => {
+  it("of one Game count only what of that Game waits, and the whole Catalog's hold it", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const word = uniqueWord();
+    const { challenges: [elden, , celeste] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+      { game: `Elden Ring ${word}`, spec: "All bosses" },
+      { game: `Celeste ${word}`, spec: "Any%" },
+    ]);
+
+    expect(await catalogCounts(admin, elden.gameId)).toEqual({ unreviewedGames: 1, unreviewedWinConditions: 2, openTimeChecks: 0 });
+    expect(await catalogCounts(admin, celeste.gameId)).toEqual({ unreviewedGames: 1, unreviewedWinConditions: 1, openTimeChecks: 0 });
+    const response = await askCatalogCounts(admin);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      unreviewedGames: expect.toSatisfy((count: number) => count >= 2),
+      unreviewedWinConditions: expect.toSatisfy((count: number) => count >= 3),
+      openTimeChecks: expect.any(Number),
+    });
+  });
+
+  it("refuses a Game that is no id", async () => {
+    const admin = await signInAsAdmin();
+
+    const body = await expectError(await askCatalogCounts(admin, { game: "nope" }), 400, "invalid");
+    expect(body.data).toMatchObject({
+      fieldErrors: {
+        game: ["invalid-id"],
+      },
+    });
+  });
+});
+
 describe("a Game's Review", () => {
   it("is set by an Admin, back to Unreviewed too", async () => {
     const word = uniqueWord();
@@ -184,17 +218,15 @@ describe("a Game's Review", () => {
       { game: `One ${uniqueWord()}` },
       { game: `Two ${uniqueWord()}` },
     ]);
+    const unreviewed = async () => [(await catalogCounts(admin, one.gameId)).unreviewedGames, (await catalogCounts(admin, two.gameId)).unreviewedGames];
+    expect(await unreviewed()).toEqual([1, 1]);
 
-    expect(await countMove(async () => (await catalogCounts(admin)).unreviewedGames, {
-      change: async () => {
-        await giveReview(admin, `games/${one.gameId}`, "approved");
-        await giveReview(admin, `games/${two.gameId}`, "rejected");
-      },
-      undo: async () => {
-        await giveReview(admin, `games/${one.gameId}`, "unreviewed");
-        await giveReview(admin, `games/${two.gameId}`, "unreviewed");
-      },
-    })).toBe(-2);
+    await giveReview(admin, `games/${one.gameId}`, "approved");
+    await giveReview(admin, `games/${two.gameId}`, "rejected");
+    expect(await unreviewed()).toEqual([0, 0]);
+
+    await giveReview(admin, `games/${one.gameId}`, "unreviewed");
+    expect(await unreviewed()).toEqual([1, 0]);
   });
 });
 
@@ -287,15 +319,13 @@ describe("a Game no Challenge points to", () => {
     const { winnie, challenges: [elden] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}` },
     ]);
-    let last = elden.id;
+    const unreviewed = async () => (await catalogCounts(admin, elden.gameId)).unreviewedGames;
+    expect(await unreviewed()).toBe(1);
 
-    expect(await countMove(async () => (await catalogCounts(admin)).unreviewedGames, {
-      change: async () => {
-        expect((await deleteChallenge(owner, last)).status).toBe(200);
-      },
-      undo: async () => {
-        last = (await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}` })).id;
-      },
-    })).toBe(-1);
+    expect((await deleteChallenge(owner, elden.id)).status).toBe(200);
+    expect(await unreviewed()).toBe(0);
+
+    await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}` });
+    expect(await unreviewed()).toBe(1);
   });
 });

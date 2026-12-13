@@ -5,11 +5,11 @@ import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { catalogCounts, checkTime, confirmReset, countMove, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
+import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
 // count towards its Win Condition's Expected time or not. The Catalog is one for the whole run, so every test plays
-// Games of its own and reads the rows of its own word out of the whole list; counts are deltas.
+// Games of its own and reads the rows of its own word out of the whole list, and the counts of its own Games.
 
 const { db, pool } = createTestDb();
 afterAll(() => pool.end());
@@ -172,10 +172,14 @@ describe("the open Time checks", () => {
       { game: `Celeste ${uniqueWord()}` },
     ]);
 
-    expect(await countMove(async () => (await catalogCounts(admin)).openTimeChecks, {
-      change: () => winWith(db, owner, won.id, 60),
-      undo: () => unwin(owner, won.id),
-    })).toBe(1);
+    const open = async () => (await catalogCounts(admin, won.gameId)).openTimeChecks;
+    expect(await open()).toBe(0);
+
+    await winWith(db, owner, won.id, 60);
+    expect(await open()).toBe(1);
+
+    await unwin(owner, won.id);
+    expect(await open()).toBe(0);
   });
 });
 

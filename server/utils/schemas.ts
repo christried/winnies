@@ -95,6 +95,11 @@ export const adminGamesQuerySchema = z.object({
   after: z.uuid(INVALID_ID).optional(),
 });
 
+// What waits in the Catalog (spec #654): of the Game with this id alone, of the whole Catalog without one.
+export const adminCatalogCountsQuerySchema = z.object({
+  game: z.uuid(INVALID_ID).optional(),
+});
+
 // The Catalog's list of Time checks (#705): the part after the Challenge with this id, the first without one.
 export const adminTimeChecksQuerySchema = z.object({
   after: z.uuid(INVALID_ID).optional(),

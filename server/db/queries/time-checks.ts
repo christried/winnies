@@ -113,14 +113,20 @@ export function expectedTimePartsOf(counting: Counting) {
 
 /**
  * How many Time checks wait (#705), for the count on the admin panel's nav.
+ * @param gameId only those of this Game's Challenges; none counts all
  * @returns the number of Challenges that wait
  */
-export async function countOpenTimeChecks(): Promise<number> {
+export async function countOpenTimeChecks(gameId?: string): Promise<number> {
   const [open] = await db.select({ count: sql<number>`count(*)::int` })
     .from(challenge)
     .innerJoin(game, eq(game.id, challenge.gameId))
     .innerJoin(winCondition, eq(winCondition.id, challenge.winConditionId))
-    .where(waits);
+    .where(and(
+      waits,
+      gameId === undefined
+        ? undefined
+        : eq(challenge.gameId, gameId),
+    ));
   return open!.count;
 }
 

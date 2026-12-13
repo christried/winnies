@@ -513,50 +513,6 @@ export async function suggestWinConditions(owner: SignedInOwner, game: string, t
   return response.json();
 }
 
-/**
- * How a write moves a count of the whole Catalog (spec #654), such as one the admin panel's nav shows. Other test files
- * change such a count all the while, either way: they make Games and Win Conditions, give and take back Reviews, and
- * delete the last Challenge of a Game or a Win Condition, which takes it out of the counts. A reading taken while nobody
- * else wrote reads the same count back after the undo; the move is the one two such readings agree on. When others add
- * within every reading, none is clean: each reading then bounds the move from above (the change's reading, less what
- * others added) and from below (the undo's, less what others added), and the move is where the bounds meet. Bounds that
- * cross start again.
- * @param read reads the count
- * @param write the change, and its undo for a reading to take again
- * @param write.change the change whose move is measured
- * @param write.undo what puts the count back as it was before the change
- * @returns the move, or NaN when neither way found it
- */
-export async function countMove(read: () => Promise<number>, { change, undo }: { change: () => Promise<unknown>; undo: () => Promise<unknown> }): Promise<number> {
-  const clean = new Map<number, number>();
-  let upper = Number.POSITIVE_INFINITY;
-  let lower = Number.NEGATIVE_INFINITY;
-  let met = Number.NaN;
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const before = await read();
-    await change();
-    const after = await read();
-    await undo();
-    const back = await read();
-    if (before === back) {
-      const seen = (clean.get(after - before) ?? 0) + 1;
-      if (seen === 2)
-        return after - before;
-      clean.set(after - before, seen);
-    }
-    upper = Math.min(upper, after - before);
-    lower = Math.max(lower, after - back);
-    met = upper === lower
-      ? upper
-      : Number.NaN;
-    if (upper < lower) {
-      upper = Number.POSITIVE_INFINITY;
-      lower = Number.NEGATIVE_INFINITY;
-    }
-  }
-  return met;
-}
-
 // Players (spec #481): the Bench's add, rename and remove, under the Winnie. Each answers the Winnie's Players in the order
 // they were added.
 
@@ -828,12 +784,25 @@ export async function listGames(admin: SignedInOwner, query: { review?: string; 
 }
 
 /**
- * What waits in the Catalog, as the admin panel's nav counts it (#702, #703, #705).
+ * Asks what waits in the Catalog, as the admin panel's nav counts it (#702, #703, #705), or of one Game.
+ * @param admin the Admin who asks
+ * @param query what to send, as is (`{ game }`)
+ * @returns the raw response
+ */
+export function askCatalogCounts(admin: SignedInOwner, query: Record<string, string> = {}): Promise<Response> {
+  return api(`/api/admin/catalog/counts?${new URLSearchParams(query)}`, { as: admin });
+}
+
+/**
+ * What of one Game waits in the Catalog, counted as the admin panel's nav counts the whole Catalog (#702, #703, #705).
+ * Every test file writes to the one Catalog at the same time, so a test reads the counts of a Game of its own: the whole
+ * Catalog's move under a write can't be told from the others'.
  * @param admin the Admin who reads it
+ * @param gameId the Game
  * @returns each count by its name
  */
-export async function catalogCounts(admin: SignedInOwner): Promise<AdminCatalogCounts> {
-  const response = await api("/api/admin/catalog/counts", { as: admin });
+export async function catalogCounts(admin: SignedInOwner, gameId: string): Promise<AdminCatalogCounts> {
+  const response = await askCatalogCounts(admin, { game: gameId });
   expect(response.status).toBe(200);
   return response.json();
 }

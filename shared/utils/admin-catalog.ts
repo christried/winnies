@@ -150,8 +150,8 @@ export type GameFilter = typeof GAME_FILTERS[number];
 
 /**
  * What waits for an Admin in the Catalog (spec #654), each count by its name: the Unreviewed Games (#702), the
- * Unreviewed Win Conditions of Games that are not Rejected (#703) and the open Time checks (#705). The nav shows their
- * sum (`waitingInCatalog`).
+ * Unreviewed Win Conditions of Games that are not Rejected (#703) and the open Time checks (#705), of the whole Catalog
+ * or of one Game. The nav shows the whole Catalog's sum (`waitingInCatalog`).
  */
 export interface AdminCatalogCounts {
   unreviewedGames: number;
