@@ -1,6 +1,6 @@
 import type { AdminWinCondition } from "../../shared/utils/admin-catalog";
 import { describe, expect, it } from "vitest";
-import { catalogMergeAddress, mergeableWinCondition, winConditionChoices } from "./admin-catalog-merge";
+import { mergeableWinCondition, winConditionChoices } from "./admin-catalog-merge";
 
 /**
  * A Win Condition as the Game's page has it, with only what a merge's choice reads.
@@ -22,13 +22,6 @@ function row(id: string, name: string): AdminWinCondition {
     expectedSeconds: null,
   };
 }
-
-describe("catalogMergeAddress", () => {
-  it("is the merge of the Game or of the Win Condition", () => {
-    expect(catalogMergeAddress({ kind: "game", id: "g1", name: "CS2" })).toBe("/api/admin/catalog/games/g1/merge");
-    expect(catalogMergeAddress({ kind: "win-condition", id: "w1", name: "No hit" })).toBe("/api/admin/catalog/win-conditions/w1/merge");
-  });
-});
 
 describe("winConditionChoices", () => {
   const ROWS = [

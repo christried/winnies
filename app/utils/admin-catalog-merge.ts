@@ -1,5 +1,4 @@
 import type { AdminWinCondition } from "../../shared/utils/admin-catalog";
-import type { CatalogNameTarget } from "./admin-catalog-name";
 import { MAX_SUGGESTIONS } from "../../shared/constants";
 import { catalogKey } from "../../shared/utils/catalog-key";
 
@@ -10,17 +9,6 @@ import { catalogKey } from "../../shared/utils/catalog-key";
 export interface CatalogChoice {
   id: string;
   name: string;
-}
-
-/**
- * The admin API's address that merges a Game or a Win Condition into another.
- * @param target the one merged away
- * @returns the address to `POST` `{ into }` to
- */
-export function catalogMergeAddress(target: CatalogNameTarget): string {
-  return target.kind === "game"
-    ? `/api/admin/catalog/games/${target.id}/merge`
-    : `/api/admin/catalog/win-conditions/${target.id}/merge`;
 }
 
 /**

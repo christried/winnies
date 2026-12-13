@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { CatalogNameTarget } from "../../app/utils/admin-catalog-name";
+import type { CatalogTarget } from "../../app/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "../../app/utils/admin-expected-time";
 import type { Review } from "../../shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "../../shared/utils/admin-catalog";
@@ -153,7 +153,7 @@ const TIMED: AdminGameDetail = {
 /** What Set Expected time was pressed on, for the stories to look at. */
 const emitted: ExpectedTimeTarget[] = [];
 /** What Merge into… was pressed on (#707). */
-const mergeAsked: CatalogNameTarget[] = [];
+const mergeAsked: CatalogTarget[] = [];
 
 const Harness = defineComponent({
   name: "AdminGameHarness",
@@ -175,7 +175,7 @@ const Harness = defineComponent({
       };
     }
 
-    function clearName(target: CatalogNameTarget) {
+    function clearName(target: CatalogTarget) {
       game.value = target.kind === "game"
         ? { ...game.value, nameFixed: false }
         : {
@@ -201,7 +201,7 @@ const Harness = defineComponent({
       onClearName: clearName,
       onRemoveExpectedTime: removeExpectedTime,
       onSetExpectedTime: (target: ExpectedTimeTarget) => emitted.push(target),
-      onMerge: (target: CatalogNameTarget) => mergeAsked.push(target),
+      onMerge: (target: CatalogTarget) => mergeAsked.push(target),
       onReviewGame: (review: Review) => game.value = { ...game.value, review },
       onReviewWinCondition: reviewWinCondition,
     });

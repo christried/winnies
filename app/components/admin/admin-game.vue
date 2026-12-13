@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
-import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
+import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { REVIEWS } from "#shared/constants";
 import { formatChallengeDuration } from "#shared/utils/timer";
@@ -32,15 +32,15 @@ const emit = defineEmits<{
   /** Approve or Reject was pressed on a Win Condition. The row changes only once the page has written it. */
   reviewWinCondition: [winCondition: AdminWinCondition, review: Review];
   /** Fix name was pressed, on the Game or a Win Condition (#704): the page asks for the name. */
-  fixName: [target: CatalogNameTarget];
+  fixName: [target: CatalogTarget];
   /** Clear fixed name was pressed (#704). It shows once the page has written it. */
-  clearName: [target: CatalogNameTarget];
+  clearName: [target: CatalogTarget];
   /** Set Expected time was pressed on a Win Condition (#706): the page asks for the time. */
   setExpectedTime: [target: ExpectedTimeTarget];
   /** Remove Expected time was pressed (#706), which brings the median back. It shows once the page has written it. */
   removeExpectedTime: [target: ExpectedTimeTarget];
   /** Merge into… was pressed, on the Game or a Win Condition (#707): the page asks for the one to merge it into. */
-  merge: [target: CatalogNameTarget];
+  merge: [target: CatalogTarget];
 }>();
 
 const { t } = useI18n();
@@ -59,14 +59,14 @@ function nameOf(winCondition: AdminWinCondition): string {
 }
 
 /** The Game as a name's target (#704). */
-const gameTarget = computed<CatalogNameTarget>(() => ({ kind: "game", id: props.game.id, name: props.game.name }));
+const gameTarget = computed<CatalogTarget>(() => ({ kind: "game", id: props.game.id, name: props.game.name }));
 
 /**
  * A Win Condition as a name's target (#704).
  * @param winCondition the row's Win Condition
  * @returns what Fix name and Clear fixed name of its row act on
  */
-function winConditionTarget(winCondition: AdminWinCondition): CatalogNameTarget {
+function winConditionTarget(winCondition: AdminWinCondition): CatalogTarget {
   return { kind: "win-condition", id: winCondition.id, name: winCondition.name };
 }
 

@@ -2,7 +2,7 @@
 import type { Review } from "#shared/constants";
 import type { AdminGame, AdminGameDetail, AdminMerged, AdminPart, AdminWinCondition } from "#shared/utils/admin-catalog";
 import type { CatalogChoice } from "~/utils/admin-catalog-merge";
-import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
+import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { MAX_SUGGESTIONS } from "#shared/constants";
 
@@ -80,7 +80,7 @@ function reviewWinCondition(winCondition: AdminWinCondition, review: Review) {
 const { t } = useI18n();
 const nameModal = useTemplateRef("nameModal");
 /** What the name dialog fixes: the Game or a Win Condition (#704). */
-const naming = ref<CatalogNameTarget | null>(null);
+const naming = ref<CatalogTarget | null>(null);
 /** The name being written. */
 const namePending = ref(false);
 /** The last refusal of the name, worded, under the dialog's field. */
@@ -90,7 +90,7 @@ const nameError = ref<string>();
  * Opens the dialog that fixes a name.
  * @param target the Game or the Win Condition
  */
-async function fixName(target: CatalogNameTarget) {
+async function fixName(target: CatalogTarget) {
   naming.value = target;
   nameError.value = undefined;
   await nextTick();
@@ -102,8 +102,8 @@ async function fixName(target: CatalogNameTarget) {
  * @param target the Game or the Win Condition
  * @param name the name, or null
  */
-async function writeName(target: CatalogNameTarget, name: string | null) {
-  await $fetch(catalogNameAddress(target), {
+async function writeName(target: CatalogTarget, name: string | null) {
+  await $fetch(catalogAddress(target, "name"), {
     method: "PUT",
     body: { name },
   });
@@ -135,7 +135,7 @@ async function saveName(name: string) {
  * Clears a fixed name, giving back the majority's. A refusal is a toast.
  * @param target the Game or the Win Condition
  */
-async function clearName(target: CatalogNameTarget) {
+async function clearName(target: CatalogTarget) {
   if (pending.value.includes(target.id))
     return;
   pending.value = [...pending.value, target.id];
@@ -224,7 +224,7 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
 
 const mergeModal = useTemplateRef("mergeModal");
 /** What the merge dialog merges away: the Game or a Win Condition (#707). */
-const merging = ref<CatalogNameTarget | null>(null);
+const merging = ref<CatalogTarget | null>(null);
 /** The merge being written. */
 const mergePending = ref(false);
 /** The last merge's refusal or failure, worded, in the dialog's error box. */
@@ -234,7 +234,7 @@ const mergeError = ref<string>();
  * Opens the dialog that merges the Game or a Win Condition into another.
  * @param target the one merged away
  */
-async function merge(target: CatalogNameTarget) {
+async function merge(target: CatalogTarget) {
   merging.value = target;
   mergeError.value = undefined;
   await nextTick();
@@ -278,7 +278,7 @@ async function confirmMerge(into: CatalogChoice) {
   mergeError.value = undefined;
   let merged: AdminMerged;
   try {
-    merged = await $fetch<AdminMerged>(catalogMergeAddress(target), {
+    merged = await $fetch<AdminMerged>(catalogAddress(target, "merge"), {
       method: "POST",
       body: { into: into.id },
     });
