@@ -34,7 +34,7 @@ const unreviewedWinConditionCount = sql<number>`(
 )`;
 
 // A Game's Genres (spec #655, #711), as stored; `inGenreOrder` puts them in the list's order
-const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
+export const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
 
 /**
  * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the

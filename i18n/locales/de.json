@@ -386,7 +386,10 @@
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
       "advanced": "Erweiterte Einstellungen",
-      "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern."
+      "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern.",
+      "surprise": {
+        "defaultName": "Überraschung · {hours} Std."
+      }
     },
     "bench": {
       "title": "Bank",
