@@ -9,7 +9,28 @@
     "aboutField": "About {name}",
     "tabTitleComplete": "✿ Complete · {name}",
     "tabTitleGivenUp": "⚑ Given up · {name}",
-    "givenUp": "Given up"
+    "givenUp": "Given up",
+    "genres": {
+      "action": "Action",
+      "adventure": "Adventure",
+      "platformer": "Platformer",
+      "metroidvania": "Metroidvania",
+      "shooter": "Shooter",
+      "fighting": "Fighting",
+      "racing": "Racing",
+      "sports": "Sports",
+      "puzzle": "Puzzle",
+      "strategy": "Strategy",
+      "rpg": "RPG",
+      "roguelike": "Roguelike",
+      "soulslike": "Soulslike",
+      "horror": "Horror",
+      "survival": "Survival",
+      "simulation": "Simulation",
+      "sandbox": "Sandbox",
+      "rhythm": "Rhythm",
+      "party": "Party"
+    }
   },
   "clipboard": {
     "blocked": "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.",
@@ -201,7 +222,8 @@
       "livesOutOfRange": "From {min} to {max}.",
       "livesBelowFloor": "At least {min}: this Run has lost {lost}.",
       "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run.",
-      "expectedTimeOutOfRange": "Use a time from 1 minute to 999 hours."
+      "expectedTimeOutOfRange": "Use a time from 1 minute to 999 hours.",
+      "genresOutOfRange": "Pick one to three Genres."
     }
   },
   "workspace": {
@@ -1235,12 +1257,14 @@
           "owners": "Owners",
           "challenges": "Challenges",
           "unreviewedWinConditions": "Win Conditions to review",
+          "genres": "Genres",
           "actions": "Actions"
         },
         "approve": "Approve",
         "approveLabel": "Approve, {name}",
         "reject": "Reject",
-        "rejectLabel": "Reject, {name}"
+        "rejectLabel": "Reject, {name}",
+        "noGenres": "None"
       },
       "game": {
         "back": "All Games",
@@ -1280,7 +1304,13 @@
         "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
         "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}",
         "merge": "Merge into…",
-        "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}"
+        "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}",
+        "genres": "Genres",
+        "noGenres": "No Genres yet. Winnies sorts it into Genres when an Admin asks.",
+        "genresByWinnies": "Set by Winnies.",
+        "genresByAdmin": "Set by an Admin: no sorting changes them.",
+        "setGenres": "Set Genres",
+        "handBack": "Hand back to Winnies"
       },
       "fixName": {
         "title": "Fix the name of {name}",
@@ -1337,6 +1367,13 @@
         "countsLabel": "Counts, {game}, {winCondition}",
         "doesntCount": "Doesn’t count",
         "doesntCountLabel": "Doesn’t count, {game}, {winCondition}"
+      },
+      "genres": {
+        "title": "Genres of {name}",
+        "group": "Genres",
+        "hint": "Pick one to three from Winnies’ list. They are an Admin’s from then on, and no sorting changes them.",
+        "action": "Save Genres",
+        "busy": "Saving…"
       }
     },
     "deleteOwner": {

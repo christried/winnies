@@ -79,6 +79,14 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     target: "win-condition",
     json: { seconds: 3600 },
   },
+  {
+    method: "PUT",
+    path: "/api/admin/catalog/games/:id/genres",
+    target: "game",
+    json: {
+      genres: ["action"],
+    },
+  },
   { method: "GET", path: "/api/admin/catalog/time-checks" },
   {
     method: "PATCH",

@@ -1,4 +1,5 @@
 import type { Review, TimeCheckResult } from "../constants";
+import type { Genre, GenresSetBy } from "./genres";
 import { REVIEWS } from "../constants";
 
 // The admin panel's Catalog (spec #654): what its lists and its nav's count read from the admin API.
@@ -18,6 +19,8 @@ export interface AdminGame {
   challengeCount: number;
   /** Its Unreviewed Win Conditions, also while the Game is Rejected (only the nav's count leaves those out). */
   unreviewedWinConditionCount: number;
+  /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
+  genres: Genre[];
 }
 
 /** A spelling the Challenges of a Game use for it, trimmed, and how many use it (#703). */
@@ -62,6 +65,10 @@ export interface AdminGameDetail {
   /** Whether the name is an Admin's fix (#704), which clearing gives back to the majority's. */
   nameFixed: boolean;
   review: Review;
+  /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
+  genres: Genre[];
+  /** Who set its Genres: nobody, Winnies' sorting, or an Admin. */
+  genresSetBy: GenresSetBy;
   spellings: AdminSpelling[];
   winConditions: AdminWinCondition[];
 }
@@ -81,6 +88,9 @@ export interface AdminMerged {
   id: string;
   name: string;
 }
+
+/** What an Admin's Genres of a Game answer, and handing it back to Winnies (#711): its Genres and who set them now. */
+export type AdminGenres = Pick<AdminGameDetail, "id" | "genres" | "genresSetBy">;
 
 /** What an Admin's Expected time of a Win Condition answers, and its removal (#706): what the Expected time is made of now. */
 export type AdminExpectedTime = Pick<AdminWinCondition, "id" | "medianSeconds" | "adminExpectedSeconds" | "expectedSeconds">;

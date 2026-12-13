@@ -1,5 +1,6 @@
 import type { Review } from "#shared/constants";
 import type { AdminCatalogCounts, GameFilter } from "#shared/utils/admin-catalog";
+import type { Genre, GenresSetBy } from "#shared/utils/genres";
 import type { MessageKey } from "./translate";
 
 // The admin panel's Catalog page (spec #654, #702): its two lists and the words of a Review.
@@ -20,6 +21,36 @@ export const REVIEW_WORDS: Record<GameFilter, MessageKey> = {
   rejected: "admin.catalog.review.rejected",
   all: "admin.catalog.review.all",
 } satisfies Record<Review | "all", MessageKey>;
+
+/** The name of each Genre (spec #655, #711), in both message files. */
+export const GENRE_WORDS = {
+  action: "common.genres.action",
+  adventure: "common.genres.adventure",
+  platformer: "common.genres.platformer",
+  metroidvania: "common.genres.metroidvania",
+  shooter: "common.genres.shooter",
+  fighting: "common.genres.fighting",
+  racing: "common.genres.racing",
+  sports: "common.genres.sports",
+  puzzle: "common.genres.puzzle",
+  strategy: "common.genres.strategy",
+  rpg: "common.genres.rpg",
+  roguelike: "common.genres.roguelike",
+  soulslike: "common.genres.soulslike",
+  horror: "common.genres.horror",
+  survival: "common.genres.survival",
+  simulation: "common.genres.simulation",
+  sandbox: "common.genres.sandbox",
+  rhythm: "common.genres.rhythm",
+  party: "common.genres.party",
+} as const satisfies Record<Genre, MessageKey>;
+
+/** What a Game's page says of its Genres, by who set them (#711). */
+export const GENRES_SET_BY_WORDS = {
+  none: "admin.catalog.game.noGenres",
+  winnies: "admin.catalog.game.genresByWinnies",
+  admin: "admin.catalog.game.genresByAdmin",
+} as const satisfies Record<GenresSetBy, MessageKey>;
 
 /**
  * What waits in each of the Catalog's lists, for its switch: in the Games, the Unreviewed Games and the Unreviewed Win

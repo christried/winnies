@@ -5,9 +5,9 @@ import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): a Review filter, a search, and each Game with its name,
-// which opens its page (#703), Review, Owners, Challenges and Unreviewed Win Conditions, the most played first, with
-// Approve and Reject, one click each. A drawing only: the
-// page fetches, searches, writes and loads the next part. The same card and table as the list of Owners
+// which opens its page (#703), Review, Owners, Challenges, Unreviewed Win Conditions and Genres (spec #655, #711), the
+// most played first, with Approve and Reject, one click each. A drawing only: the page fetches, searches, writes and
+// loads the next part. The same card and table as the list of Owners
 // (`admin-owners.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 defineProps<{
   /** The Games of the parts loaded so far, in the order to show. */
@@ -98,7 +98,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-games-heading"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[960px] border-collapse font-body">
+      <table class="w-full min-w-[1140px] border-collapse font-body">
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -127,6 +127,9 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               :class="[HEAD]"
             >
               {{ $t("admin.catalog.gameList.columns.unreviewedWinConditions") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.catalog.gameList.columns.genres") }}
             </th>
             <th scope="col" :class="HEAD">
               <span class="sr-only">{{ $t("admin.catalog.gameList.columns.actions") }}</span>
@@ -168,6 +171,12 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ game.unreviewedWinConditionCount }}
+            </td>
+            <td
+              class="min-w-[180px]"
+              :class="[CELL]"
+            >
+              <AdminGenreList :genres="game.genres" :none="$t('admin.catalog.gameList.noGenres')" />
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">

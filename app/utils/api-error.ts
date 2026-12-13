@@ -94,6 +94,7 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   // Shared's wording; the Lives field words Per Challenge's floor itself (`livesFieldMessage`)
   "lives-below-floor": "errors.fields.livesBelowFloor",
   "expected-time-out-of-range": "errors.fields.expectedTimeOutOfRange",
+  "genres-out-of-range": "errors.fields.genresOutOfRange",
 };
 
 /** The values a field's sentence names of its own: the bounds it accepts. */

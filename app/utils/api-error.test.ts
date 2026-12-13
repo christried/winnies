@@ -282,6 +282,7 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
       en: "Use a time from 1 minute to 999 hours.",
       de: "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
     },
+    "genres-out-of-range": { en: "Pick one to three Genres.", de: "Wähl ein bis drei Genres." },
   };
 })();
 

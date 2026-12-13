@@ -9,6 +9,7 @@ import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
+import { GENRES, MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
 import { insertChallengeSchema } from "../db/schema";
@@ -24,6 +25,7 @@ const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
 const NAME_REQUIRED: FieldErrorCode = "name-required";
 const NAME_TOO_LONG: FieldErrorCode = "name-too-long";
 const EXPECTED_TIME_OUT_OF_RANGE: FieldErrorCode = "expected-time-out-of-range";
+const GENRES_OUT_OF_RANGE: FieldErrorCode = "genres-out-of-range";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -137,6 +139,16 @@ export const expectedTimeBodySchema = z.object({
     .min(MIN_EXPECTED_SECONDS, EXPECTED_TIME_OUT_OF_RANGE)
     .max(MAX_EXPECTED_SECONDS, EXPECTED_TIME_OUT_OF_RANGE)
     .refine(seconds => seconds % 60 === 0, EXPECTED_TIME_OUT_OF_RANGE)
+    .nullable(),
+});
+
+// An Admin's Genres of a Game (spec #655, #711): one to three keys of the list, each once; null hands the Game back to
+// Winnies.
+export const genresBodySchema = z.object({
+  genres: z.array(z.enum(GENRES))
+    .min(MIN_GENRES, GENRES_OUT_OF_RANGE)
+    .max(MAX_GENRES, GENRES_OUT_OF_RANGE)
+    .refine(genres => new Set(genres).size === genres.length, LISTED_TWICE)
     .nullable(),
 });
 

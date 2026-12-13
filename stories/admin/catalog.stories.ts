@@ -36,6 +36,7 @@ const GAMES: AdminGame[] = [
     ownerCount: 41,
     challengeCount: 118,
     unreviewedWinConditionCount: 4,
+    genres: ["action", "rpg", "soulslike"],
   },
   {
     id: "00000000-0000-4000-8000-0000000000c2",
@@ -44,6 +45,7 @@ const GAMES: AdminGame[] = [
     ownerCount: 12,
     challengeCount: 30,
     unreviewedWinConditionCount: 0,
+    genres: ["shooter"],
   },
   {
     id: "00000000-0000-4000-8000-0000000000c3",
@@ -52,6 +54,7 @@ const GAMES: AdminGame[] = [
     ownerCount: 1,
     challengeCount: 2,
     unreviewedWinConditionCount: 0,
+    genres: [],
   },
   {
     id: "00000000-0000-4000-8000-0000000000c4",
@@ -60,6 +63,7 @@ const GAMES: AdminGame[] = [
     ownerCount: 1,
     challengeCount: 1,
     unreviewedWinConditionCount: 1,
+    genres: [],
   },
 ];
 
@@ -301,6 +305,19 @@ export const Default: Story = {
       "30",
       "0",
     ]);
+    // Each Game's Genres by name, in the list's order (#711), and the words for none.
+    const genresOf = (row: HTMLElement) => [
+      ...row.querySelectorAll("[data-admin-genres] li"),
+    ].map(one => one.textContent?.trim());
+    expect(genresOf(rows[0]!)).toEqual([
+      t("common.genres.action"),
+      t("common.genres.rpg"),
+      t("common.genres.soulslike"),
+    ]);
+    expect(genresOf(rows[1]!)).toEqual([
+      t("common.genres.shooter"),
+    ]);
+    expect(rows[2]!.querySelector("[data-admin-genres][data-none]")).toHaveTextContent(t("admin.catalog.gameList.noGenres"));
     // A Game's name opens its page (#703).
     expect(within(rows[0]!).getByRole("link", { name: "Elden Ring" })).toHaveAttribute("href", `/admin/catalog/games/${GAMES[0]!.id}`);
 

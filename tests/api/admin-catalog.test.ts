@@ -35,6 +35,7 @@ describe("the admin panel's list of Games", () => {
         ownerCount: 2,
         challengeCount: 3,
         unreviewedWinConditionCount: 2,
+        genres: [],
       },
     ]);
     expect(await namesOf(admin, { text: `${word} STRI cOuNt` })).toEqual([`Counter-Strike ${word}`]);

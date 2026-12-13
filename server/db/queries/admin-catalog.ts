@@ -1,14 +1,16 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
+import type { Genre } from "../../../shared/utils/genres";
 import type { Tx } from "./completion";
 import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, countedTime, game, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
+import { inGenreOrder } from "../../../shared/utils/genres";
+import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
 import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
@@ -31,6 +33,9 @@ const unreviewedWinConditionCount = sql<number>`(
   where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed' and ${winConditionPlayed}
 )`;
 
+// A Game's Genres (spec #655, #711), as stored; `inGenreOrder` puts them in the list's order
+const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
+
 /**
  * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
@@ -46,6 +51,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     ownerCount,
     challengeCount,
     unreviewedWinConditionCount,
+    genres: genreKeys,
   })
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
@@ -88,7 +94,10 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
   ).limit(ADMIN_PART_SIZE + 1);
 
   return {
-    rows: rows.slice(0, ADMIN_PART_SIZE),
+    rows: rows.slice(0, ADMIN_PART_SIZE).map(row => ({
+      ...row,
+      genres: inGenreOrder(row.genres),
+    })),
     more: rows.length > ADMIN_PART_SIZE,
   };
 }
@@ -106,6 +115,8 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     name: gameName,
     nameFixed: sql<boolean>`${game.adminName} is not null`,
     review: game.review,
+    genres: genreKeys,
+    genresSetBy: game.genresSetBy,
   })
     .from(game)
     .where(eq(game.id, gameId));
@@ -146,7 +157,12 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winConditionName} collate "und-x-icu"`, winCondition.id);
 
-  return { ...found, spellings, winConditions };
+  return {
+    ...found,
+    genres: inGenreOrder(found.genres),
+    spellings,
+    winConditions,
+  };
 }
 
 /**
@@ -190,6 +206,39 @@ export async function setGameReview(gameId: string, review: Review): Promise<{ i
     .where(eq(game.id, gameId))
     .returning({ id: game.id, review: game.review });
   return updated;
+}
+
+/**
+ * Sets a Game's Genres as an Admin's (spec #655, #711), in place of any it had, or hands the Game back to Winnies with
+ * null: no Genres, nobody set them, and the next sorting (#712) takes it. Either way it is no longer marked "fits no
+ * Genre". The Game's row is written first, which holds it against a sorting writing at the same time.
+ * @param gameId the Game whose Genres they are
+ * @param genres one to three Genres of the list, each once, or null
+ * @returns the Game's Genres and who set them now, or undefined when there is no such Game
+ */
+export async function setGameGenres(gameId: string, genres: Genre[] | null): Promise<AdminGenres | undefined> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx.update(game)
+      .set({
+        genresSetBy: genres === null
+          ? "none"
+          : "admin",
+        fitsNoGenreFingerprint: null,
+      })
+      .where(eq(game.id, gameId))
+      .returning({ id: game.id, genresSetBy: game.genresSetBy });
+    if (!updated)
+      return undefined;
+
+    await tx.delete(gameGenre).where(eq(gameGenre.gameId, gameId));
+    if (genres !== null)
+      await tx.insert(gameGenre).values(genres.map(genre => ({ gameId, genre })));
+    return {
+      id: updated.id,
+      genres: inGenreOrder(genres ?? []),
+      genresSetBy: updated.genresSetBy,
+    };
+  });
 }
 
 /**

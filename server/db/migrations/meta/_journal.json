@@ -274,6 +274,13 @@
       "when": 1797188436318,
       "tag": "0038_glorious_post",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797201533412,
+      "tag": "0039_legal_korvac",
+      "breakpoints": true
     }
   ]
 }
