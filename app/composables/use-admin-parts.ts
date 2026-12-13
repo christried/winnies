@@ -4,15 +4,15 @@ import type { AdminPart } from "#shared/utils/admin-catalog";
 /**
  * One of the admin panel's long lists, loaded a part at a time (spec #654, #702): the first part with the page, again
  * whenever the query changes, and each next one on "Show more", asked for after the last row shown (`AdminPart`) and
- * added below. The Games list uses it, and the Time checks will.
+ * added below. The lists of Games and of Time checks (#705) use it.
  * @param path the admin API's list
  * @param query what the list is asked for: its filter and search, without the part
- * @returns the rows loaded so far, whether more follow, the first read's error, and the means to load more and to show
- *   a row's change
+ * @returns the rows loaded so far, whether more follow, the first read's error, and the means to load more, to show a
+ *   row's change and to read the list again from its first part
  */
 export async function useAdminParts<Row extends { id: string }>(path: string, query: MaybeRefOrGetter<Record<string, string>>) {
   const asked = computed(() => toValue(query));
-  const { data, error } = await useFetch<AdminPart<Row>>(path, { query: asked });
+  const { data, error, refresh } = await useFetch<AdminPart<Row>>(path, { query: asked });
 
   const rows = ref([]) as Ref<Row[]>;
   const more = ref(false);
@@ -73,5 +73,6 @@ export async function useAdminParts<Row extends { id: string }>(path: string, qu
     error,
     showMore,
     update,
+    refresh,
   };
 }

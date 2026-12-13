@@ -9,5 +9,6 @@ export * from "./overlay-settings";
 export * from "./player";
 export * from "./review";
 export * from "./run";
+export * from "./time-check";
 export * from "./win-condition";
 export * from "./winnie";

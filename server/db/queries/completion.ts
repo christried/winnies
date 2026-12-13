@@ -3,6 +3,7 @@ import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { isGauntlet } from "../../../shared/utils/gauntlet";
 import { challenge, winnie } from "../schema";
 import { forgetWinners, recordWinners } from "./players";
+import { noteWon } from "./time-checks";
 import { followAloneSince } from "./timer";
 
 /**
@@ -72,6 +73,10 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
 
   if (!wonChallenge)
     return undefined;
+
+  // Its Time check's place: a Won from Open waits from now (spec #654, #705)
+  if (!wasWon)
+    await noteWon(tx, challengeId);
 
   const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId, !wasWon);
   // The Won stopped its Challenge Timer, and a Winnie it completed has no timer left running (#622)

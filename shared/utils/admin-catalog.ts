@@ -1,4 +1,4 @@
-import type { Review } from "../constants";
+import type { Review, TimeCheckResult } from "../constants";
 import { REVIEWS } from "../constants";
 
 // The admin panel's Catalog (spec #654): what its lists and its nav's count read from the admin API.
@@ -27,9 +27,9 @@ export interface AdminSpelling {
 }
 
 /**
- * A Win Condition as a Game's page shows it (#703): its name, its Review and how much it is played. The empty one is
- * "no Win Condition", its name empty. Later tickets add their fields here: the Admin's name (#704), the counted times
- * and the Expected time (#705).
+ * A Win Condition as a Game's page shows it (#703): its name, its Review, how much it is played, and what its counted
+ * times make (#705). The empty one is "no Win Condition", its name empty. Later tickets add their fields here: the
+ * Admin's name (#704), the Admin's Expected time and the median beside it (#706).
  */
 export interface AdminWinCondition {
   id: string;
@@ -40,6 +40,10 @@ export interface AdminWinCondition {
   ownerCount: number;
   /** Its Challenges, across all Owners. */
   challengeCount: number;
+  /** Its counted times that count. */
+  countedTimeCount: number;
+  /** Its Expected time in seconds, none without a counted time. */
+  expectedSeconds: number | null;
 }
 
 /**
@@ -64,6 +68,45 @@ export interface AdminWinConditionReview {
 }
 
 /**
+ * A Won Challenge that waits for its Time check, as the Catalog's list of Time checks shows it (#705): what its Owner
+ * typed, what the Catalog calls it, its time and Counter, its Winnie for the link, and what its Win Condition's counted
+ * times make so far. The Admin judges the time; nobody changes it.
+ */
+export interface AdminTimeCheck {
+  /** The Challenge's id. */
+  id: string;
+  /** Its game as its Owner typed it. */
+  game: string;
+  /** Its Win Condition as its Owner typed it; empty for none. */
+  spec: string;
+  /** The name the Catalog suggests its Game by. */
+  gameName: string;
+  /** The name the Catalog suggests its Win Condition by; empty for no Win Condition. */
+  winConditionName: string;
+  /** Its Win Condition, which a check is given in. */
+  winConditionId: string;
+  /** Its time in seconds, which a check is given for: in a Gauntlet, its time in the Run it was Won in. */
+  seconds: number;
+  /** Its Counter: its count and its Target, which is 0 without a Counter. */
+  count: number;
+  target: number;
+  /** Its Winnie, which the panel opens from the row. */
+  winnieId: string;
+  /** Its Win Condition's counted times that count. */
+  countedTimeCount: number;
+  /** Its Win Condition's Expected time in seconds, none without a counted time. */
+  expectedSeconds: number | null;
+}
+
+/** What giving a Time check answers (#705): the check, and what its Win Condition's counted times make now. */
+export interface AdminTimeCheckGiven {
+  /** The Challenge's id. */
+  id: string;
+  result: TimeCheckResult;
+  winCondition: Pick<AdminTimeCheck, "countedTimeCount" | "expectedSeconds"> & { id: string };
+}
+
+/**
  * A part of one of the panel's long lists (spec #654): at most `ADMIN_PART_SIZE` rows, and whether more follow. The next
  * part is asked for after the id of the last row shown (`after`), so a row a write took out of the list meanwhile moves
  * no other row past the part's edge.
@@ -81,13 +124,14 @@ export const GAME_FILTERS = [...REVIEWS, "all"] as const;
 export type GameFilter = typeof GAME_FILTERS[number];
 
 /**
- * What waits for an Admin in the Catalog (spec #654), each count by its name: the Unreviewed Games (#702) and the
- * Unreviewed Win Conditions of Games that are not Rejected (#703). Later tickets add their own counts here; the nav
- * shows their sum (`waitingInCatalog`).
+ * What waits for an Admin in the Catalog (spec #654), each count by its name: the Unreviewed Games (#702), the
+ * Unreviewed Win Conditions of Games that are not Rejected (#703) and the open Time checks (#705). The nav shows their
+ * sum (`waitingInCatalog`).
  */
 export interface AdminCatalogCounts {
   unreviewedGames: number;
   unreviewedWinConditions: number;
+  openTimeChecks: number;
 }
 
 /**

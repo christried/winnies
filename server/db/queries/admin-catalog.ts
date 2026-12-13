@@ -7,6 +7,7 @@ import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { challenge, game, gameKey, winCondition, winnie } from "../schema";
 import { matching, TRIMMED } from "./catalog";
+import { countingTimes, countOpenTimeChecks, expectedTimeOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
 // it is a `defineAdminEventHandler`.
@@ -87,7 +88,7 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
 /**
  * A Game as its page in the admin panel shows it (#703): its name and Review; the spellings its Challenges use, trimmed,
  * the most used first; and its Win Conditions, none included and those no Challenge points to anymore too, in the
- * Catalog's relevance order, as the Games.
+ * Catalog's relevance order, as the Games, each with its counted times and Expected time (#705).
  * @param gameId the id of the Game to show
  * @returns the Game, or undefined when there is no such Game
  */
@@ -109,28 +110,31 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     .from(used)
     .orderBy(sql`${used.challengeCount} desc`, sql`${used.spelling} collate "und-x-icu"`, sql`${used.spelling} collate "C"`);
 
-  // Later tickets add a Win Condition's fields here, beside its Review: its Admin's name (#704), its counted times and
-  // Expected time (#705)
+  // Later tickets add a Win Condition's fields here, beside its Review: its Admin's name (#704). Its counted times and
+  // Expected time (#705) are one row per Win Condition, joined and grouped with it.
+  const counting = countingTimes();
   const winConditions: AdminWinCondition[] = await db.select({
     id: winCondition.id,
     name: winCondition.name,
     review: winCondition.review,
     ownerCount,
     challengeCount,
+    ...expectedTimeOf(counting),
   })
     .from(winCondition)
     .leftJoin(challenge, eq(challenge.winConditionId, winCondition.id))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
+    .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
     .where(eq(winCondition.gameId, gameId))
-    .groupBy(winCondition.id)
+    .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winCondition.name} collate "und-x-icu"`, winCondition.id);
 
   return { ...found, spellings, winConditions };
 }
 
 /**
- * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702), and the
- * Unreviewed Win Conditions of Games that are not Rejected (#703).
+ * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702), the
+ * Unreviewed Win Conditions of Games that are not Rejected (#703), and the open Time checks (#705).
  * @returns each count by its name
  */
 export async function countCatalogWaiting(): Promise<AdminCatalogCounts> {
@@ -139,7 +143,11 @@ export async function countCatalogWaiting(): Promise<AdminCatalogCounts> {
     .from(winCondition)
     .innerJoin(game, eq(game.id, winCondition.gameId))
     .where(and(eq(winCondition.review, "unreviewed"), ne(game.review, "rejected")));
-  return { unreviewedGames: games!.count, unreviewedWinConditions: winConditions!.count };
+  return {
+    unreviewedGames: games!.count,
+    unreviewedWinConditions: winConditions!.count,
+    openTimeChecks: await countOpenTimeChecks(),
+  };
 }
 
 /**

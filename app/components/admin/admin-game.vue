@@ -2,15 +2,17 @@
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
 import { REVIEWS } from "#shared/constants";
+import { formatChallengeDuration } from "#shared/utils/timer";
 
 // A Game's page in the admin panel (spec #654 stories 15 to 17 and 28 to 33, #703): its name, its Review, which the
 // Admin changes, back to Unreviewed too, the spellings its Challenges use with how often, and its Win Conditions, "no
-// Win Condition" among them, each with its name, Review, Owners and Challenges, with Approve and Reject, one click each.
+// Win Condition" among them, each with its name, Review, Owners, Challenges, counted times and Expected time (#705), with
+// Approve and Reject, one click each.
 // A drawing only: the page fetches and writes. The same card and tables as the list of Games (`admin-games.vue`); the
 // hand-off has no admin panel (`docs/design-deviations.md`).
 //
 // Later tickets add here: fixing and clearing the Game's and a Win Condition's name (#704) beside the heading and in the
-// Win Condition's row, its counted times and Expected time (#705) as columns after Challenges, and "Merge into…" (#707).
+// Win Condition's row, the Admin's own Expected time (#706) in the Expected time's column, and "Merge into…" (#707).
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
@@ -122,7 +124,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       aria-labelledby="admin-game-win-conditions"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[820px] border-collapse font-body">
+      <table class="w-full min-w-[1000px] border-collapse font-body">
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -145,7 +147,20 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
             >
               {{ $t("admin.catalog.game.winConditionColumns.challenges") }}
             </th>
-            <!-- #705 adds its columns here: the counted times and the Expected time -->
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.game.winConditionColumns.countedTimes") }}
+            </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.game.winConditionColumns.expectedTime") }}
+            </th>
             <th scope="col" :class="HEAD">
               <span class="sr-only">{{ $t("admin.catalog.game.winConditionColumns.actions") }}</span>
             </th>
@@ -179,6 +194,17 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ winCondition.challengeCount }}
+            </td>
+            <td class="text-right tabular-nums" :class="[CELL]">
+              {{ winCondition.countedTimeCount }}
+            </td>
+            <td
+              class="text-right whitespace-nowrap tabular-nums"
+              :class="[CELL, winCondition.expectedSeconds === null ? 'text-text-muted' : '']"
+            >
+              {{ winCondition.expectedSeconds === null
+                ? $t("admin.catalog.game.noExpectedTime")
+                : formatChallengeDuration(winCondition.expectedSeconds, true) }}
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">

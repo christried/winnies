@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { setRole, signInAsOwner } from "../support/owner";
-import { seedWinnie } from "../support/owner-api";
+import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
 import { shareApiPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
@@ -11,7 +11,7 @@ import { servedHtml } from "./support/served-html";
 // page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
 // every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
 // each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games and
-// their Win Conditions (#703) they review.
+// their Win Conditions (#703) they review and whose Won Challenges' times they check (#705).
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
 // The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
@@ -213,17 +213,21 @@ test("an Admin opens another Owner's Winnie, renames it and deletes it after con
   await otherContext.close();
 });
 
-test("an Admin opens the Catalog from the nav, finds a Game by searching and approves it", async ({ owner, ownerPage }) => {
+test("an Admin opens the Catalog from the nav, finds a Game by searching, approves it and counts a time", async ({ owner, ownerPage }) => {
   await setRole(owner, "admin");
   // The id's start keeps the Game this test's own: the Catalog holds every test's Games.
   const word = owner.user.id.slice(0, 8);
-  await seedWinnie(ownerPage.request, {
+  const { challengeIds: [eldenRing] } = await seedWinnie(ownerPage.request, {
     name: "Backlog",
     challenges: [
       { game: `Elden Ring ${word}` },
       { game: `Hollow Knight ${word}` },
     ],
   });
+  // Elden Ring is Won with a time, at least a second: its Time check waits (#705).
+  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${eldenRing}/timer`, { action: "start" });
+  await ownerPage.waitForTimeout(1500);
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${eldenRing}`, { status: "won" });
 
   await visit(ownerPage, "/admin");
   // The nav says how much waits in the Catalog.
@@ -258,9 +262,23 @@ test("an Admin opens the Catalog from the nav, finds a Game by searching and app
   await expect(review.getByRole("radio", { name: "Approved" })).toHaveAttribute("aria-checked", "true");
   await expect(ownerPage.getByRole("row").filter({ hasText: "No Win Condition" }).getByRole("cell").first()).toHaveText("Approved");
 
-  await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: "Time checks" }).click();
+  // The Time checks (#705): the Won Challenge's time, its Win Condition with no Expected time yet; Counts makes it one.
+  await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: /^Time checks, \d+ waiting$/ }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);
-  await expect(ownerPage.getByText("No Time checks yet.")).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Time checks" })).toBeVisible();
+  const check = ownerPage.getByRole("row").filter({ hasText: `Elden Ring ${word}` });
+  await expect(check).toHaveCount(1);
+  const cells = check.getByRole("cell");
+  // In the Catalog, Time, Counter, Expected time, Counted times
+  await expect(cells.nth(3)).toHaveText("None");
+  await expect(cells.nth(4)).toHaveText("0");
+  const time = (await cells.nth(1).textContent())!.trim();
+  expect(time).toMatch(/^0:00:0[1-9]$/);
+
+  await check.getByRole("button", { name: `Counts, Elden Ring ${word}, No Win Condition` }).click();
+  await expect(check.getByRole("status")).toHaveText("Counts");
+  await expect(cells.nth(3)).toHaveText(time);
+  await expect(cells.nth(4)).toHaveText("1");
 });
 
 test("an Admin whose role is taken away gets the 404 page at once", async ({ owner, ownerPage }) => {

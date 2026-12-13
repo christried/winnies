@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Review } from "../../shared/constants";
-import type { AdminGame, GameFilter } from "../../shared/utils/admin-catalog";
+import type { Review, TimeCheckResult } from "../../shared/constants";
+import type { AdminGame, AdminTimeCheck, GameFilter } from "../../shared/utils/admin-catalog";
 import { expect, userEvent, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import AdminCatalogTabs from "../../app/components/admin/admin-catalog-tabs.vue";
@@ -13,10 +13,11 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// The admin panel's Catalog (spec #654, #702, #703): the nav with the count of what waits, the switch between the Catalog's
-// lists, and the list of Games as the page hands it what the admin API answered. A small harness plays the page: it
-// takes a Review at once, and filters the Games it was given by the Review and the search. The hand-off has no admin
-// panel: it is built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
+// The admin panel's Catalog (spec #654, #702, #703, #705): the nav with the count of what waits, the switch between the
+// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered. Small
+// harnesses play the page: they take a Review or a Time check at once, and filter the Games they were given by the
+// Review and the search. The hand-off has no admin panel: it is built from the kit in the Workspace's look
+// (`docs/design-deviations.md`). Every name here is made up.
 
 const meta = {
   title: "Admin/Catalog",
@@ -111,6 +112,108 @@ const Harness = defineComponent({
   },
 });
 
+const TIME_CHECKS: AdminTimeCheck[] = [
+  {
+    id: "00000000-0000-4000-8000-0000000000e1",
+    game: "Elden Ring",
+    spec: "hitless",
+    gameName: "Elden Ring",
+    winConditionName: "Hitless",
+    winConditionId: "00000000-0000-4000-8000-0000000000d1",
+    seconds: 5400,
+    count: 0,
+    target: 0,
+    winnieId: "00000000-0000-4000-8000-0000000000f1",
+    countedTimeCount: 2,
+    expectedSeconds: 4980,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000e2",
+    game: "elden ring",
+    spec: "Hitless",
+    gameName: "Elden Ring",
+    winConditionName: "Hitless",
+    winConditionId: "00000000-0000-4000-8000-0000000000d1",
+    seconds: 3,
+    count: 0,
+    target: 0,
+    winnieId: "00000000-0000-4000-8000-0000000000f2",
+    countedTimeCount: 2,
+    expectedSeconds: 4980,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000e3",
+    game: "Elden Rign",
+    spec: "",
+    gameName: "Elden Ring",
+    winConditionName: "",
+    winConditionId: "00000000-0000-4000-8000-0000000000d2",
+    seconds: 172_800,
+    count: 12,
+    target: 10,
+    winnieId: "00000000-0000-4000-8000-0000000000f3",
+    countedTimeCount: 0,
+    expectedSeconds: null,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000e4",
+    game: "Celeste",
+    spec: "Golden strawberry",
+    gameName: "Celeste",
+    winConditionName: "Golden Strawberry",
+    winConditionId: "00000000-0000-4000-8000-0000000000d3",
+    seconds: 2700,
+    count: 1,
+    target: 1,
+    winnieId: "00000000-0000-4000-8000-0000000000f4",
+    countedTimeCount: 0,
+    expectedSeconds: null,
+  },
+];
+
+const LONG_TIME_CHECKS: AdminTimeCheck[] = [
+  {
+    ...TIME_CHECKS[0]!,
+    game: "A game with a name so long that somebody must have typed the whole subtitle and the edition too",
+    spec: "y".repeat(80),
+    gameName: "x".repeat(80),
+    winConditionName: "z".repeat(80),
+  },
+];
+
+const TimeChecksHarness = defineComponent({
+  name: "AdminTimeChecksHarness",
+  props: {
+    timeChecks: { type: Array as () => AdminTimeCheck[], required: true },
+    more: { type: Boolean, default: false },
+  },
+  setup(props) {
+    const timeChecks = ref(props.timeChecks.map(timeCheck => ({ ...timeCheck })));
+    const given = ref<Record<string, TimeCheckResult>>({});
+    const moreAsked = ref(0);
+
+    // As the server: Counts adds the time to its Win Condition's counted times, the first one its Expected time
+    function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {
+      given.value = { ...given.value, [timeCheck.id]: result };
+      if (result === "counts") {
+        timeCheck = timeChecks.value.find(one => one.id === timeCheck.id)!;
+        timeChecks.value = timeChecks.value.map(one => one.winConditionId === timeCheck.winConditionId
+          ? { ...one, countedTimeCount: one.countedTimeCount + 1, expectedSeconds: one.expectedSeconds ?? timeCheck.seconds }
+          : one);
+      }
+    }
+
+    return () => h(AdminTimeChecks, {
+      "timeChecks": timeChecks.value,
+      "given": given.value,
+      "more": props.more,
+      "onCheck": check,
+      "onMore": () => moreAsked.value++,
+      "data-more-asked": moreAsked.value,
+    });
+  },
+});
+
 /**
  * The Catalog page as the admin layout shows it: the panel's nav over the Catalog's switch and its list, at a width.
  *
@@ -122,14 +225,14 @@ function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH) {
   return h("div", { style: `box-sizing:border-box;width:100%;max-width:${width};padding:16px;display:flex;flex-direction:column;gap:8px` }, [
     h(AdminNav, {
       current: "catalog",
-      counts: { catalog: 23 },
+      counts: { catalog: 27 },
     }),
     h("main", { style: "display:flex;flex-direction:column;gap:16px" }, [
       h(AdminCatalogTabs, {
-        current: list.type === AdminTimeChecks
+        current: list.type === TimeChecksHarness
           ? "time-checks"
           : "games",
-        counts: { "games": 23, "time-checks": 0 },
+        counts: { "games": 23, "time-checks": 4 },
       }),
       list,
     ]),
@@ -155,7 +258,7 @@ export const Default: Story = {
     const catalog = within(nav).getByRole("link", {
       name: t("admin.nav.waiting", {
         label: t("admin.nav.catalog"),
-        count: 23,
+        count: 27,
       }),
     });
     expect(catalog).toHaveAttribute("href", "/admin/catalog");
@@ -172,7 +275,10 @@ export const Default: Story = {
       }),
     })).toHaveAttribute("aria-current", "page");
     expect(within(lists).getByRole("link", {
-      name: t("admin.catalog.timeChecks"),
+      name: t("admin.nav.waiting", {
+        label: t("admin.catalog.timeChecks"),
+        count: 4,
+      }),
     })).toHaveAttribute("href", "/admin/catalog/time-checks");
 
     // Each Game with its Review, Owners and Challenges, in the order given.
@@ -296,9 +402,21 @@ export const Empty: Story = {
   },
 };
 
-// The Time checks' place, empty until its own ticket (#705).
+/**
+ * A Time check's cells as the list shows them, each line of a cell after the other.
+ * @param row the Time check's row
+ * @returns the texts of its first six cells
+ */
+function lines(row: HTMLElement) {
+  return [
+    ...row.querySelectorAll("th, td"),
+  ].slice(0, 6).map(cell => [...cell.childNodes].map(node => node.textContent?.trim()).filter(Boolean).join(" · "));
+}
+
+// The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Win Condition's
+// Expected time and counted times, a link to the Winnie, and Counts and Doesn't count.
 export const TimeChecks: Story = {
-  render: () => () => page(h(AdminTimeChecks)),
+  render: () => () => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS, more: true })),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -308,9 +426,112 @@ export const TimeChecks: Story = {
     expect(within(canvas.getByRole("navigation", {
       name: t("admin.catalog.lists"),
     })).getByRole("link", {
-      name: t("admin.catalog.timeChecks"),
+      name: t("admin.nav.waiting", {
+        label: t("admin.catalog.timeChecks"),
+        count: 4,
+      }),
     })).toHaveAttribute("aria-current", "page");
+
+    const rows = rowsOf(canvasElement);
+    expect(rows.map(lines)).toEqual([
+      [
+        "Elden Ring · hitless",
+        "Elden Ring · Hitless",
+        "1:30:00",
+        t("admin.catalog.timeCheckList.noCounter"),
+        "1:23:00",
+        "2",
+      ],
+      [
+        "elden ring · Hitless",
+        "Elden Ring · Hitless",
+        "0:00:03",
+        t("admin.catalog.timeCheckList.noCounter"),
+        "1:23:00",
+        "2",
+      ],
+      [
+        `Elden Rign · ${t("admin.catalog.timeCheckList.noWinCondition")}`,
+        `Elden Ring · ${t("admin.catalog.timeCheckList.noWinCondition")}`,
+        "48:00:00",
+        t("admin.catalog.timeCheckList.counter", { count: 12, target: 10 }),
+        t("admin.catalog.timeCheckList.noExpectedTime"),
+        "0",
+      ],
+      [
+        "Celeste · Golden strawberry",
+        "Celeste · Golden Strawberry",
+        "0:45:00",
+        t("admin.catalog.timeCheckList.counter", { count: 1, target: 1 }),
+        t("admin.catalog.timeCheckList.noExpectedTime"),
+        "0",
+      ],
+    ]);
+
+    // Each row opens its Winnie in the panel, and its buttons are named with what its Owner typed.
+    const named = {
+      game: "Elden Rign",
+      winCondition: t("admin.catalog.timeCheckList.noWinCondition"),
+    };
+    expect(canvas.getByRole("link", {
+      name: t("admin.catalog.timeCheckList.openWinnieLabel", named),
+    })).toHaveAttribute("href", `/admin/winnies/${TIME_CHECKS[2]!.winnieId}`);
+
+    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Win Condition.
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", named),
+    }));
+    expect(within(rows[2]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
+    expect(within(rows[2]!).queryAllByRole("button")).toEqual([]);
+    expect(lines(rowsOf(canvasElement)[2]!).slice(4)).toEqual(["48:00:00", "1"]);
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.doesntCountLabel", { game: "elden ring", winCondition: "Hitless" }),
+    }));
+    expect(within(rows[1]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.doesntCount"));
+
+    // More follow: Show more asks the page for them.
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.showMore"),
+    }));
+    expect(canvasElement.querySelector("[data-more-asked]")).toHaveAttribute("data-more-asked", "1");
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const TimeChecksLongNames: Story = {
+  render: () => () => page(h(TimeChecksHarness, { timeChecks: LONG_TIME_CHECKS })),
+  async play({ canvasElement }) {
+    expect(rowsOf(canvasElement)).toHaveLength(1);
+    expect(within(canvasElement).getByText("x".repeat(80))).toBeVisible();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Below 1280px (spec #654) the table scrolls inside its card.
+export const TimeChecksLongNamesNarrow: Story = {
+  render: () => () => page(h(TimeChecksHarness, { timeChecks: LONG_TIME_CHECKS }), "640px"),
+  async play({ canvasElement }) {
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const TimeChecksEmpty: Story = {
+  render: () => () => page(h(TimeChecksHarness, { timeChecks: [], more: true })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.timeCheckList.empty"))).toBeVisible();
+    expect(canvas.queryByRole("table")).toBeNull();
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.showMore"),
+    })).toBeNull();
 
     await parkPointer();
     await finish(canvasElement);

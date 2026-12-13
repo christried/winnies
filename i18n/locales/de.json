@@ -142,6 +142,7 @@
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
     "winConditionNotFound": "Diese Siegbedingung gibt es im Katalog nicht mehr.",
+    "timeCheckChanged": "Diese Challenge hat sich geändert, während du sie angesehen hast, also wurde nichts geprüft. Die Liste ist jetzt aktuell.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
@@ -1253,16 +1254,38 @@
           "review": "Prüfung",
           "owners": "Owner",
           "challenges": "Challenges",
+          "countedTimes": "Gezählte Zeiten",
+          "expectedTime": "Erwartungszeit",
           "actions": "Aktionen"
         },
         "noWinCondition": "Keine Siegbedingung",
+        "noExpectedTime": "Keine",
         "approveLabel": "Freigeben, {game}, {winCondition}",
         "rejectLabel": "Ablehnen, {game}, {winCondition}"
       },
       "timeCheckList": {
         "heading": "Zeitprüfungen",
-        "summary": "Jede gewonnene Challenge mit einer Zeit wartet hier, bis ein Admin sagt, ob ihre Zeit zählt.",
-        "empty": "Noch keine Zeitprüfungen."
+        "summary": "Jede gewonnene Challenge mit einer Zeit wartet hier, bis ein Admin sagt, ob ihre Zeit für die Erwartungszeit ihrer Siegbedingung zählt, die der meistgespielten Spiele zuerst. Die Zeit bleibt, wie der Timer ihres Owners sie hat.",
+        "empty": "Nichts wartet auf eine Zeitprüfung.",
+        "columns": {
+          "challenge": "Challenge",
+          "catalog": "Im Katalog",
+          "time": "Zeit",
+          "counter": "Zähler",
+          "expectedTime": "Erwartungszeit",
+          "countedTimes": "Gezählte Zeiten",
+          "actions": "Aktionen"
+        },
+        "noWinCondition": "Keine Siegbedingung",
+        "counter": "{count} / {target}",
+        "noCounter": "Kein Zähler",
+        "noExpectedTime": "Keine",
+        "openWinnie": "Winnie öffnen",
+        "openWinnieLabel": "Winnie öffnen, {game}, {winCondition}",
+        "counts": "Zählt",
+        "countsLabel": "Zählt, {game}, {winCondition}",
+        "doesntCount": "Zählt nicht",
+        "doesntCountLabel": "Zählt nicht, {game}, {winCondition}"
       }
     },
     "deleteOwner": {

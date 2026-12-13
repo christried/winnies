@@ -10,8 +10,8 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs, "no Win
-// Condition" among them, and the spellings its Challenges use. A small harness plays the page: it takes a Review at
+// A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs and their
+// counted times and Expected time (#705), "no Win Condition" among them, and the spellings its Challenges use. A small harness plays the page: it takes a Review at
 // once, with approving a Win Condition approving the Game, as the server does. The hand-off has no admin panel: it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
 
@@ -40,6 +40,8 @@ const GAME: AdminGameDetail = {
       review: "unreviewed",
       ownerCount: 23,
       challengeCount: 51,
+      countedTimeCount: 7,
+      expectedSeconds: 5400,
     },
     {
       id: "00000000-0000-4000-8000-0000000000d2",
@@ -47,6 +49,8 @@ const GAME: AdminGameDetail = {
       review: "approved",
       ownerCount: 18,
       challengeCount: 40,
+      countedTimeCount: 12,
+      expectedSeconds: 2700,
     },
     {
       id: "00000000-0000-4000-8000-0000000000d3",
@@ -54,6 +58,8 @@ const GAME: AdminGameDetail = {
       review: "unreviewed",
       ownerCount: 9,
       challengeCount: 24,
+      countedTimeCount: 0,
+      expectedSeconds: null,
     },
     {
       id: "00000000-0000-4000-8000-0000000000d4",
@@ -61,6 +67,8 @@ const GAME: AdminGameDetail = {
       review: "rejected",
       ownerCount: 1,
       challengeCount: 3,
+      countedTimeCount: 1,
+      expectedSeconds: null,
     },
   ],
 };
@@ -79,6 +87,8 @@ const REJECTED: AdminGameDetail = {
       review: "unreviewed",
       ownerCount: 1,
       challengeCount: 2,
+      countedTimeCount: 0,
+      expectedSeconds: null,
     },
   ],
 };
@@ -132,7 +142,7 @@ const rowsOf = (table: HTMLElement) => within(table).queryAllByRole("row").slice
 function texts(row: HTMLElement) {
   return [
     ...row.querySelectorAll("th, td"),
-  ].slice(0, 4).map(cell => cell.textContent?.trim());
+  ].slice(0, 6).map(cell => cell.textContent?.trim());
 }
 
 /** The table of a part of the page, by the heading that names it. */
@@ -149,7 +159,8 @@ export const Default: Story = {
       name: t("admin.catalog.game.back"),
     })).toHaveAttribute("href", "/admin/catalog");
 
-    // The Win Conditions, "no Win Condition" among them, each with its Review, Owners and Challenges.
+    // The Win Conditions, "no Win Condition" among them, each with its Review, Owners, Challenges, counted times and
+    // Expected time (#705), none without a counted time that counts.
     const winConditions = tableOf(canvasElement, t("admin.catalog.game.winConditions"));
     const rows = rowsOf(winConditions);
     expect(rows.map(texts)).toEqual([
@@ -158,24 +169,32 @@ export const Default: Story = {
         t("admin.catalog.review.unreviewed"),
         "23",
         "51",
+        "7",
+        "1:30:00",
       ],
       [
         t("admin.catalog.game.noWinCondition"),
         t("admin.catalog.review.approved"),
         "18",
         "40",
+        "12",
+        "0:45:00",
       ],
       [
         "All bosses",
         t("admin.catalog.review.unreviewed"),
         "9",
         "24",
+        "0",
+        t("admin.catalog.game.noExpectedTime"),
       ],
       [
         "load the washing machine",
         t("admin.catalog.review.rejected"),
         "1",
         "3",
+        "1",
+        t("admin.catalog.game.noExpectedTime"),
       ],
     ]);
 
@@ -235,6 +254,8 @@ export const Rejected: Story = {
         t("admin.catalog.review.unreviewed"),
         "1",
         "2",
+        "0",
+        t("admin.catalog.game.noExpectedTime"),
       ],
     ]);
 

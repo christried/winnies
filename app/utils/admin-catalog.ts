@@ -23,12 +23,15 @@ export const REVIEW_WORDS: Record<GameFilter, MessageKey> = {
 
 /**
  * What waits in each of the Catalog's lists, for its switch: in the Games, the Unreviewed Games and the Unreviewed Win
- * Conditions of those not Rejected (#703). #705 adds the Time checks.
+ * Conditions of those not Rejected (#703); in the Time checks, the open ones (#705).
  * @param counts the counts the admin API answered, none before it has
  * @returns each list's count; none for a list whose count is not known
  */
 export function catalogListCounts(counts: AdminCatalogCounts | null | undefined): Partial<Record<CatalogList, number>> {
   return counts
-    ? { games: counts.unreviewedGames + counts.unreviewedWinConditions }
+    ? {
+        "games": counts.unreviewedGames + counts.unreviewedWinConditions,
+        "time-checks": counts.openTimeChecks,
+      }
     : {};
 }

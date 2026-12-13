@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, REVIEWS, ROLES } from "#shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
@@ -90,6 +90,19 @@ export const adminGamesQuerySchema = z.object({
   review: z.enum(GAME_FILTERS).default("unreviewed"),
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),
   after: z.uuid(INVALID_ID).optional(),
+});
+
+// The Catalog's list of Time checks (#705): the part after the Challenge with this id, the first without one.
+export const adminTimeChecksQuerySchema = z.object({
+  after: z.uuid(INVALID_ID).optional(),
+});
+
+// An Admin's Time check (#705): Counts or Doesn't count, for the time (whole seconds, more than 0, as a database integer)
+// and the Win Condition the Admin saw.
+export const timeCheckBodySchema = z.object({
+  result: z.enum(TIME_CHECK_RESULTS),
+  seconds: z.number().int().min(1).max(2_147_483_647),
+  winConditionId: z.uuid(INVALID_ID),
 });
 
 // An Admin's Review of a Game (#702) or of a Win Condition (#703): any of them, back to Unreviewed too.

@@ -85,6 +85,8 @@ describe("a Game's page", () => {
           review: "unreviewed",
           ownerCount: 2,
           challengeCount: 3,
+          countedTimeCount: 0,
+          expectedSeconds: null,
         },
         {
           id: none.winConditionId,
@@ -92,6 +94,8 @@ describe("a Game's page", () => {
           review: "unreviewed",
           ownerCount: 2,
           challengeCount: 2,
+          countedTimeCount: 0,
+          expectedSeconds: null,
         },
         {
           id: expect.any(String),
@@ -99,6 +103,8 @@ describe("a Game's page", () => {
           review: "unreviewed",
           ownerCount: 1,
           challengeCount: 1,
+          countedTimeCount: 0,
+          expectedSeconds: null,
         },
       ],
     });

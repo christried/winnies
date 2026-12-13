@@ -94,6 +94,15 @@ export const REVIEWS = ["unreviewed", "approved", "rejected"] as const;
  */
 export type Review = typeof REVIEWS[number];
 
+// A Time check's result (GLOSSARY.md, spec #654, #705): an Admin's verdict on the time of one Won Challenge, which
+// Counts towards its Win Condition's Expected time or Doesn't count
+export const TIME_CHECK_RESULTS = ["counts", "doesnt-count"] as const;
+
+/**
+ * The result of a Time check.
+ */
+export type TimeCheckResult = typeof TIME_CHECK_RESULTS[number];
+
 // The admin panel's long lists (spec #654): they load this many rows at a time, and "Show more" the next as many
 export const ADMIN_PART_SIZE = 50;
 

@@ -1,16 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { createTestDb } from "../support/db";
 import { setRole, signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, winnieWith } from "./helpers";
+import { afterResponse, patchChallenge, timerAt, winnieWith } from "./helpers";
 
 // The admin API's guard (#584, spec #566): every route under /api/admin answers an Admin and nobody else. Everyone
 // else, signed in or out, gets the 404 of an address that has no route, so nothing says a panel exists.
 
+const { db, pool } = createTestDb();
+afterAll(() => pool.end());
+
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here.
 // A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Win Condition of the Catalog,
-// gets it from `target`, made fresh for each request.
-type Target = "owner" | "winnie" | "challenge" | "game" | "win-condition";
-const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown }[] = [
+// or on a Won Challenge that waits for its Time check, gets it from `target`, made fresh for each request; a body that
+// names more of the target is made from what `targetOf` answers.
+type Target = "owner" | "winnie" | "challenge" | "game" | "win-condition" | "time-check";
+interface Made {
+  id: string;
+  winConditionId?: string;
+}
+const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown | ((made: Made) => unknown) }[] = [
   { method: "GET", path: "/api/admin/winnies" },
   { method: "GET", path: "/api/admin/owners" },
   {
@@ -50,35 +59,57 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     target: "win-condition",
     json: { review: "approved" },
   },
+  { method: "GET", path: "/api/admin/catalog/time-checks" },
+  {
+    method: "PATCH",
+    path: "/api/admin/catalog/time-checks/:id",
+    target: "time-check",
+    json: ({ winConditionId }: Made) => ({ result: "counts", seconds: 60, winConditionId }),
+  },
 ];
 
 /**
  * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Win
- * Condition.
+ * Condition; for a Time check, its Challenge Won with a minute's time, and its Win Condition.
  * @param target what the route acts on
- * @returns its id
+ * @returns its id, and its Win Condition's
  */
-async function targetId(target: Target): Promise<string> {
+async function targetOf(target: Target): Promise<Made> {
   const owner = await signInAsOwner("Target");
   if (target === "owner")
-    return owner.user.id;
+    return { id: owner.user.id };
   const { winnie, challenges: [challenge] } = await winnieWith(owner, [
     { game: "Celeste" },
   ]);
   if (target === "game")
-    return challenge.gameId;
+    return { id: challenge.gameId };
   if (target === "win-condition")
-    return challenge.winConditionId;
-  return target === "winnie"
-    ? winnie.id
-    : challenge.id;
+    return { id: challenge.winConditionId };
+  if (target === "time-check") {
+    await timerAt(db, challenge.id, 60, null);
+    expect((await patchChallenge(owner, challenge.id, { status: "won" })).status).toBe(200);
+    return { id: challenge.id, winConditionId: challenge.winConditionId };
+  }
+  return {
+    id: target === "winnie"
+      ? winnie.id
+      : challenge.id,
+  };
 }
 
-/** The route's address, with a fresh target's id where it needs one. */
-async function addressOf(route: { path: string; target?: Target }): Promise<string> {
-  return route.target
-    ? route.path.replace(":id", await targetId(route.target))
-    : route.path;
+/** The route's address and body, with a fresh target's id where it needs one. */
+async function requestOf(route: { path: string; target?: Target; json?: unknown | ((made: Made) => unknown) }): Promise<{ path: string; json: unknown }> {
+  const made = route.target
+    ? await targetOf(route.target)
+    : undefined;
+  return {
+    path: made
+      ? route.path.replace(":id", made.id)
+      : route.path,
+    json: typeof route.json === "function"
+      ? route.json(made!)
+      : route.json,
+  };
 }
 
 // An address under /api/admin that no route serves.
@@ -97,10 +128,10 @@ async function told(response: Response, path: string) {
 
 describe("the admin API's guard", () => {
   describe.each(ADMIN_ROUTES)("$method $path", (route) => {
-    const { method, json } = route;
+    const { method } = route;
 
     it("answers a signed-out visitor as an address without a route does", async () => {
-      const path = await addressOf(route);
+      const { path, json } = await requestOf(route);
 
       const refused = await told(await api(path, { method, json }), path);
 
@@ -110,7 +141,7 @@ describe("the admin API's guard", () => {
 
     it("answers an Owner who is not an Admin as an address without a route does", async () => {
       const owner = await signInAsOwner();
-      const path = await addressOf(route);
+      const { path, json } = await requestOf(route);
 
       const refused = await told(await api(path, { as: owner, method, json }), path);
 
@@ -120,8 +151,9 @@ describe("the admin API's guard", () => {
 
     it("answers an Admin", async () => {
       const admin = await signInAsAdmin();
+      const { path, json } = await requestOf(route);
 
-      expect((await api(await addressOf(route), { as: admin, method, json })).ok).toBe(true);
+      expect((await api(path, { as: admin, method, json })).ok).toBe(true);
     });
   });
 

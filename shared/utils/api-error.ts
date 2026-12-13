@@ -20,6 +20,11 @@ export const API_ERROR_STATUS = {
   "avatar-not-found": 404,
   /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
   "not-a-gauntlet": 404,
+  /**
+   * A Time check (spec #654, #705) for a Challenge that no longer waits with the time and the Win Condition the Admin
+   * saw: changed since, checked already, or gone. The list is read again.
+   */
+  "time-check-changed": 409,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
