@@ -1,19 +1,25 @@
 import type { Decorator, Preview } from "@storybook/vue3-vite";
+import type { Look } from "../shared/constants";
 import type { Variant } from "./story-variants";
 import { setup } from "@storybook/vue3-vite";
+import { ref } from "vue";
+import { LOOK_IN_FORCE } from "../app/utils/look-in-force";
 import { attributesApplied } from "../stories/support/html";
 import { i18n } from "./i18n";
 import { NuxtLinkStub } from "./nuxt/nuxt-link";
 import "./preview.css";
 
+/** The toolbar's Look, which every story reads through `useLook()`, as a page's components do in the app. */
+const look = ref<Look>("kawaii");
+
 /**
- * Sets the attributes the app sets, on the same elements: `data-theme`, `data-motion` and `lang` on <html>,
- * `data-dialect` on <body>, and tells vue-i18n the language, as the Preference tells the i18n module in the app. Workspace carries no dialect attribute and full motion carries no motion attribute,
- * so those two are removed, not set to a value. The real attribute is used, not `prefers-reduced-motion` emulation
+ * Sets the attributes the app sets, on the same elements: `data-theme`, `data-motion`, `data-look` and `lang` on <html>,
+ * `data-dialect` on <body>, and tells vue-i18n the language, as the Preference tells the i18n module in the app. Workspace carries no dialect attribute, full motion no motion attribute
+ * and Kawaii no Look attribute, so those three are removed, not set to a value. The real attribute is used, not `prefers-reduced-motion` emulation
  * (one variant emulates the preference: browser-prefers-reduced).
  */
 const withWinniesAttributes: Decorator = (story, context) => {
-  const { theme, dialect, motion, locale } = context.globals as Record<string, string>
+  const { theme, dialect, motion, locale, look: chosenLook } = context.globals as Record<string, string>
     & Pick<Variant["globals"], "locale">;
   const root = document.documentElement;
 
@@ -28,6 +34,15 @@ const withWinniesAttributes: Decorator = (story, context) => {
     root.dataset.motion = "reduce";
   else
     delete root.dataset.motion;
+
+  // A variant that names no Look is Kawaii, the default
+  look.value = chosenLook === "minimal"
+    ? "minimal"
+    : "kawaii";
+  if (look.value === "minimal")
+    root.dataset.look = "minimal";
+  else
+    delete root.dataset.look;
 
   if (dialect === "broadcast" || dialect === "showcase")
     document.body.dataset.dialect = dialect;
@@ -51,6 +66,8 @@ setup((app) => {
   app.component("NuxtLink", NuxtLinkStub);
   // `$t` and `useI18n` over the app's message files: a component words itself in a story as it does in the app.
   app.use(i18n);
+  // The Look in force, as the Preference plugin provides it in the app
+  app.provide(LOOK_IN_FORCE, look);
   app.config.warnHandler = (message, _instance, trace) => {
     if (UNRESOLVED.test(message))
       throw new Error(`${message}\nA story renders without the Nuxt app: a component in it can use only what .storybook/nuxt/ resolves. Add a stub there, or take a prop instead of the Nuxt component.`);
@@ -97,6 +114,18 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    look: {
+      description: "The Look: data-look on <html>, and what useLook() reads",
+      toolbar: {
+        title: "Look",
+        icon: "mirror",
+        items: [
+          { value: "kawaii", title: "Kawaii" },
+          { value: "minimal", title: "Minimal" },
+        ],
+        dynamicTitle: true,
+      },
+    },
     locale: {
       description: "The language: vue-i18n's locale and lang on <html>",
       toolbar: {
@@ -114,6 +143,7 @@ const preview: Preview = {
     theme: "light",
     dialect: "workspace",
     motion: "full",
+    look: "kawaii",
     locale: "en",
   },
   decorators: [withWinniesAttributes],

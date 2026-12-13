@@ -4,7 +4,7 @@ import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
 import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
-import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
+import { avatarChoiceSchema, displayNameSchema, languageSchema, lookSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
@@ -202,6 +202,10 @@ export const motionBodySchema = z.object({
 
 export const languageBodySchema = z.object({
   language: languageSchema,
+});
+
+export const lookBodySchema = z.object({
+  look: lookSchema,
 });
 
 // What's new (#631): the version of the newest Release the dialog showed, or the Changelog's newest.

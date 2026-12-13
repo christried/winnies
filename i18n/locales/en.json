@@ -60,7 +60,8 @@
     "saveFailed": {
       "theme": "Couldn’t save theme.",
       "reduceMotion": "Couldn’t save Reduce motion.",
-      "language": "Couldn’t save language."
+      "language": "Couldn’t save language.",
+      "look": "Couldn’t save the Look."
     }
   },
   "footer": {
