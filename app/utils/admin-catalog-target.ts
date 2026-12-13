@@ -12,7 +12,7 @@ export interface CatalogTarget {
  * The admin API's address of a write on a Game or a Win Condition.
  * @param target the Game or the Win Condition
  * @param write `name`, to `PUT` `{ name }` to, null clearing it; `merge`, to `POST` `{ into }` to
- * @returns the address
+ * @returns where the write goes
  */
 export function catalogAddress(target: CatalogTarget, write: "name" | "merge"): string {
   return target.kind === "game"
