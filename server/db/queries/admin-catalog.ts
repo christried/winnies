@@ -34,7 +34,7 @@ const unreviewedWinConditionCount = sql<number>`(
 )`;
 
 // A Game's Genres (spec #655, #711), as stored; `inGenreOrder` puts them in the list's order
-const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
+export const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
 
 /**
  * Whether Winnies found no Genre of today's list for the query's Game (#712). One marked against another list is not:

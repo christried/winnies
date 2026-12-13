@@ -387,7 +387,10 @@
       "gotIt": "Got it",
       "created": "{name} is ready. Add your first Challenge.",
       "advanced": "Advanced settings",
-      "advancedSummary": "Losses off, no Discord, no Players. You can change all of them later in Winnie settings."
+      "advancedSummary": "Losses off, no Discord, no Players. You can change all of them later in Winnie settings.",
+      "surprise": {
+        "defaultName": "Surprise · {hours} h"
+      }
     },
     "bench": {
       "title": "Bench",

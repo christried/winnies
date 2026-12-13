@@ -12,6 +12,7 @@ import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/di
 import { GENRES, MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
+import { MAX_SURPRISE_CHALLENGES, MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surprise";
 import { insertChallengeSchema } from "../db/schema";
 
 const INVALID_ID: FieldErrorCode = "invalid-id";
@@ -151,6 +152,41 @@ export const genresBodySchema = z.object({
     .max(MAX_GENRES, GENRES_OUT_OF_RANGE)
     .refine(genres => new Set(genres).size === genres.length, LISTED_TWICE)
     .nullable(),
+});
+
+// The Surprise (spec #655, #713). The hours it is drawn for: whole ones from 1 to 24. The modal's stepper sends no
+// other, so a refusal is `invalid`.
+const surpriseHoursSchema = z.number().int().min(MIN_SURPRISE_HOURS).max(MAX_SURPRISE_HOURS);
+
+// The Genres chosen for a Surprise: keys of the list, each once; none for a mix of all.
+const surpriseGenresSchema = z.array(z.enum(GENRES))
+  .refine(genres => new Set(genres).size === genres.length, LISTED_TWICE)
+  .default([]);
+
+// Win Conditions of a Surprise's list: 1 to 50, each once.
+const surpriseListSchema = z.array(z.uuid(INVALID_ID))
+  .min(1)
+  .max(MAX_SURPRISE_CHALLENGES)
+  .refine(ids => new Set(ids).size === ids.length, LISTED_TWICE);
+
+// Drawing a Surprise: the hours and the chosen Genres.
+export const surpriseDrawBodySchema = z.object({
+  hours: surpriseHoursSchema,
+  genres: surpriseGenresSchema,
+});
+
+// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Win Conditions and the one to replace.
+export const surpriseRerollBodySchema = z.object({
+  hours: surpriseHoursSchema,
+  genres: surpriseGenresSchema,
+  listed: surpriseListSchema,
+  replace: z.uuid(INVALID_ID),
+});
+
+// Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, and its list in order.
+export const surpriseCreateSchema = z.object({
+  hours: surpriseHoursSchema,
+  winConditionIds: surpriseListSchema,
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation
