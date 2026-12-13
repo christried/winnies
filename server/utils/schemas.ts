@@ -92,7 +92,7 @@ export const adminGamesQuerySchema = z.object({
   after: z.uuid(INVALID_ID).optional(),
 });
 
-// An Admin's Review of a Game (#702), and of a Win Condition later on: any of them, back to Unreviewed too.
+// An Admin's Review of a Game (#702) or of a Win Condition (#703): any of them, back to Unreviewed too.
 export const reviewBodySchema = z.object({
   review: z.enum(REVIEWS),
 });

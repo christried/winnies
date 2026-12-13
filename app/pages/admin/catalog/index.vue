@@ -64,7 +64,7 @@ async function setReview(game: AdminGame, review: Review) {
   <div class="flex flex-col gap-4">
     <AdminCatalogTabs
       current="games"
-      :counts="{ games: counts?.unreviewedGames }"
+      :counts="catalogListCounts(counts)"
       class="px-1"
     />
     <AdminGames

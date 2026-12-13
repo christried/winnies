@@ -7,9 +7,9 @@ import { afterResponse, winnieWith } from "./helpers";
 // else, signed in or out, gets the 404 of an address that has no route, so nothing says a panel exists.
 
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here.
-// A route that acts on another Owner, or on their Winnie or Challenge, or on a Game of the Catalog, gets it from
-// `target`, made fresh for each request.
-type Target = "owner" | "winnie" | "challenge" | "game";
+// A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Win Condition of the Catalog,
+// gets it from `target`, made fresh for each request.
+type Target = "owner" | "winnie" | "challenge" | "game" | "win-condition";
 const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown }[] = [
   { method: "GET", path: "/api/admin/winnies" },
   { method: "GET", path: "/api/admin/owners" },
@@ -43,10 +43,18 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     target: "game",
     json: { review: "approved" },
   },
+  { method: "GET", path: "/api/admin/catalog/games/:id", target: "game" },
+  {
+    method: "PATCH",
+    path: "/api/admin/catalog/win-conditions/:id",
+    target: "win-condition",
+    json: { review: "approved" },
+  },
 ];
 
 /**
- * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game.
+ * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Win
+ * Condition.
  * @param target what the route acts on
  * @returns its id
  */
@@ -59,6 +67,8 @@ async function targetId(target: Target): Promise<string> {
   ]);
   if (target === "game")
     return challenge.gameId;
+  if (target === "win-condition")
+    return challenge.winConditionId;
   return target === "winnie"
     ? winnie.id
     : challenge.id;

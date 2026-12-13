@@ -10,7 +10,8 @@ import { servedHtml } from "./support/served-html";
 // The admin panel's door (#584, spec #566): for everyone but an Admin, `/admin` and everything under it is the 404
 // page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
 // every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
-// each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games they review.
+// each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games and
+// their Win Conditions (#703) they review.
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
 // The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
@@ -246,6 +247,16 @@ test("an Admin opens the Catalog from the nav, finds a Game by searching and app
   await ownerPage.getByRole("radio", { name: "Unreviewed" }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows.getByRole("rowheader")).toHaveText(`Hollow Knight ${word}`);
+
+  // The Game's page opens from its name (#703): approving its one Win Condition, none, approves the Game.
+  await rows.getByRole("link", { name: `Hollow Knight ${word}` }).click();
+  await expect(ownerPage).toHaveURL(/\/admin\/catalog\/games\/[\da-f-]+$/);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: `Hollow Knight ${word}` })).toBeVisible();
+  const review = ownerPage.getByRole("radiogroup", { name: "Review" });
+  await expect(review.getByRole("radio", { name: "Unreviewed" })).toHaveAttribute("aria-checked", "true");
+  await ownerPage.getByRole("button", { name: `Approve, Hollow Knight ${word}, No Win Condition` }).click();
+  await expect(review.getByRole("radio", { name: "Approved" })).toHaveAttribute("aria-checked", "true");
+  await expect(ownerPage.getByRole("row").filter({ hasText: "No Win Condition" }).getByRole("cell").first()).toHaveText("Approved");
 
   await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: "Time checks" }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);

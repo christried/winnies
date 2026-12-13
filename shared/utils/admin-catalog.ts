@@ -3,7 +3,10 @@ import { REVIEWS } from "../constants";
 
 // The admin panel's Catalog (spec #654): what its lists and its nav's count read from the admin API.
 
-/** A Game as the admin panel's list of Games shows it (#702): its name, its Review and how much it is played. */
+/**
+ * A Game as the admin panel's list of Games shows it (#702): its name, its Review, how much it is played and how many
+ * of its Win Conditions wait for their Review (#703).
+ */
 export interface AdminGame {
   id: string;
   /** The name the Catalog suggests it by. */
@@ -13,6 +16,51 @@ export interface AdminGame {
   ownerCount: number;
   /** Its Challenges, across all Owners. */
   challengeCount: number;
+  /** Its Unreviewed Win Conditions; none while the Game is Rejected, which takes them out with it. */
+  unreviewedWinConditionCount: number;
+}
+
+/** A spelling the Challenges of a Game use for it, trimmed, and how many use it (#703). */
+export interface AdminSpelling {
+  spelling: string;
+  challengeCount: number;
+}
+
+/**
+ * A Win Condition as a Game's page shows it (#703): its name, its Review and how much it is played. The empty one is
+ * "no Win Condition", its name empty. Later tickets add their fields here: the Admin's name (#704), the counted times
+ * and the Expected time (#705).
+ */
+export interface AdminWinCondition {
+  id: string;
+  /** The name the Catalog suggests it by; empty for no Win Condition. */
+  name: string;
+  review: Review;
+  /** The distinct Owners with a Challenge on it. */
+  ownerCount: number;
+  /** Its Challenges, across all Owners. */
+  challengeCount: number;
+}
+
+/**
+ * A Game as its page in the admin panel shows it (#703): its name, its Review, the spellings its Challenges use, the
+ * most used first, and its Win Conditions, the most played first. Later tickets add their fields here: whether an Admin
+ * set the name (#704).
+ */
+export interface AdminGameDetail {
+  id: string;
+  /** The name the Catalog suggests it by. */
+  name: string;
+  review: Review;
+  spellings: AdminSpelling[];
+  winConditions: AdminWinCondition[];
+}
+
+/** What an Admin's Review of a Win Condition answers (#703): its Review, and its Game's, which approving it approves. */
+export interface AdminWinConditionReview {
+  id: string;
+  review: Review;
+  game: { id: string; review: Review };
 }
 
 /**
@@ -33,11 +81,13 @@ export const GAME_FILTERS = [...REVIEWS, "all"] as const;
 export type GameFilter = typeof GAME_FILTERS[number];
 
 /**
- * What waits for an Admin in the Catalog (spec #654), each count by its name: for now the Unreviewed Games (#702).
- * Later tickets add their own counts here; the nav shows their sum (`waitingInCatalog`).
+ * What waits for an Admin in the Catalog (spec #654), each count by its name: the Unreviewed Games (#702) and the
+ * Unreviewed Win Conditions of Games that are not Rejected (#703). Later tickets add their own counts here; the nav
+ * shows their sum (`waitingInCatalog`).
  */
 export interface AdminCatalogCounts {
   unreviewedGames: number;
+  unreviewedWinConditions: number;
 }
 
 /**

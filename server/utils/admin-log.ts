@@ -2,11 +2,12 @@ import type { Review } from "../../shared/constants";
 
 /**
  * What an Admin did: deleted an Owner, or gave them the role `admin` or `user` (#586); renamed or deleted a Winnie,
- * edited or deleted a Challenge (#585); gave a Game of the Catalog its Review (spec #654, #702).
+ * edited or deleted a Challenge (#585); gave a Game of the Catalog its Review (spec #654, #702), or a Win Condition
+ * (#703).
  */
 export type AdminAction = "owner.delete" | "owner.role.admin" | "owner.role.user"
   | "winnie.rename" | "winnie.delete" | "challenge.edit" | "challenge.delete"
-  | `game.review.${Review}`;
+  | `game.review.${Review}` | `winCondition.review.${Review}`;
 
 /**
  * Where the line goes: the server's log, which the host keeps for a while. A warning, the one level the server logs at

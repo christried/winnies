@@ -16,7 +16,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // What JavaScript's `trim()` takes off: its white space and line terminators. A Game's or a Win Condition's name is its
 // Challenges' text trimmed this way, as the client trims what it sends (the migrations' data steps trim the same).
-const TRIMMED = " \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF";
+export const TRIMMED = " \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF";
 
 /** What a Challenge points to in the Catalog: its Game, and the Win Condition of that Game its Win Condition text has. */
 export interface CatalogPointers {
@@ -254,7 +254,8 @@ export async function suggestGames(text: string): Promise<string[]> {
  * #701): the Win Conditions of the Game the game text's key leads to, none for an unknown game, a key of which matches
  * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the Win
  * Condition, then by those Challenges, then by name, as the Games. The empty Win Condition, and one no Challenge points
- * to, is never suggested, nor any of a Rejected Game (#702). Names only, never who played them.
+ * to, is never suggested, nor a Rejected one (#703), nor any of a Rejected Game (#702), whatever its own Review. Names
+ * only, never who played them.
  * @param gameText the game in the Challenge's game field
  * @param text what the Owner has typed in the Win Condition field; a text without a key's word filters nothing
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
@@ -274,6 +275,7 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
     .where(and(
       eq(gameKey.key, typedGame),
       ne(game.review, "rejected"),
+      ne(winCondition.review, "rejected"),
       exists(db.select({ key: winConditionKey.key })
         .from(winConditionKey)
         .where(and(eq(winConditionKey.winConditionId, winCondition.id), ne(winConditionKey.key, ""), matching(winConditionKey.key, words)))),

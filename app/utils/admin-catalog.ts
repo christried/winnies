@@ -1,5 +1,5 @@
 import type { Review } from "#shared/constants";
-import type { GameFilter } from "#shared/utils/admin-catalog";
+import type { AdminCatalogCounts, GameFilter } from "#shared/utils/admin-catalog";
 import type { MessageKey } from "./translate";
 
 // The admin panel's Catalog page (spec #654, #702): its two lists and the words of a Review.
@@ -20,3 +20,15 @@ export const REVIEW_WORDS: Record<GameFilter, MessageKey> = {
   rejected: "admin.catalog.review.rejected",
   all: "admin.catalog.review.all",
 } satisfies Record<Review | "all", MessageKey>;
+
+/**
+ * What waits in each of the Catalog's lists, for its switch: in the Games, the Unreviewed Games and the Unreviewed Win
+ * Conditions of those not Rejected (#703). #705 adds the Time checks.
+ * @param counts the counts the admin API answered, none before it has
+ * @returns each list's count; none for a list whose count is not known
+ */
+export function catalogListCounts(counts: AdminCatalogCounts | null | undefined): Partial<Record<CatalogList, number>> {
+  return counts
+    ? { games: counts.unreviewedGames + counts.unreviewedWinConditions }
+    : {};
+}

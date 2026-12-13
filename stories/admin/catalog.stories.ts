@@ -13,7 +13,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// The admin panel's Catalog (spec #654, #702): the nav with the count of what waits, the switch between the Catalog's
+// The admin panel's Catalog (spec #654, #702, #703): the nav with the count of what waits, the switch between the Catalog's
 // lists, and the list of Games as the page hands it what the admin API answered. A small harness plays the page: it
 // takes a Review at once, and filters the Games it was given by the Review and the search. The hand-off has no admin
 // panel: it is built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
@@ -34,6 +34,7 @@ const GAMES: AdminGame[] = [
     review: "unreviewed",
     ownerCount: 41,
     challengeCount: 118,
+    unreviewedWinConditionCount: 4,
   },
   {
     id: "00000000-0000-4000-8000-0000000000c2",
@@ -41,6 +42,7 @@ const GAMES: AdminGame[] = [
     review: "approved",
     ownerCount: 12,
     challengeCount: 30,
+    unreviewedWinConditionCount: 0,
   },
   {
     id: "00000000-0000-4000-8000-0000000000c3",
@@ -48,6 +50,7 @@ const GAMES: AdminGame[] = [
     review: "rejected",
     ownerCount: 1,
     challengeCount: 2,
+    unreviewedWinConditionCount: 0,
   },
   {
     id: "00000000-0000-4000-8000-0000000000c4",
@@ -55,6 +58,7 @@ const GAMES: AdminGame[] = [
     review: "unreviewed",
     ownerCount: 1,
     challengeCount: 1,
+    unreviewedWinConditionCount: 1,
   },
 ];
 
@@ -176,19 +180,23 @@ export const Default: Story = {
     expect(rows).toHaveLength(4);
     const texts = (row: HTMLElement) => [
       ...row.querySelectorAll("th, td"),
-    ].slice(0, 4).map(cell => cell.textContent?.trim());
+    ].slice(0, 5).map(cell => cell.textContent?.trim());
     expect(texts(rows[0]!)).toEqual([
       "Elden Ring",
       t("admin.catalog.review.unreviewed"),
       "41",
       "118",
+      "4",
     ]);
     expect(texts(rows[1]!)).toEqual([
       "Counter-Strike 2",
       t("admin.catalog.review.approved"),
       "12",
       "30",
+      "0",
     ]);
+    // A Game's name opens its page (#703).
+    expect(within(rows[0]!).getByRole("link", { name: "Elden Ring" })).toHaveAttribute("href", `/admin/catalog/games/${GAMES[0]!.id}`);
 
     // Approve and Reject are named with the Game; the one the Game has already waits.
     expect(canvas.getByRole("button", {

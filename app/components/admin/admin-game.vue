@@ -1,0 +1,274 @@
+<script lang="ts" setup>
+import type { Review } from "#shared/constants";
+import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
+import { REVIEWS } from "#shared/constants";
+
+// A Game's page in the admin panel (spec #654 stories 15 to 17 and 28 to 33, #703): its name, its Review, which the
+// Admin changes, back to Unreviewed too, the spellings its Challenges use with how often, and its Win Conditions, "no
+// Win Condition" among them, each with its name, Review, Owners and Challenges, with Approve and Reject, one click each.
+// A drawing only: the page fetches and writes. The same card and tables as the list of Games (`admin-games.vue`); the
+// hand-off has no admin panel (`docs/design-deviations.md`).
+//
+// Later tickets add here: fixing and clearing the Game's and a Win Condition's name (#704) beside the heading and in the
+// Win Condition's row, its counted times and Expected time (#705) as columns after Challenges, and "Merge into…" (#707).
+const props = defineProps<{
+  /** The Game as the admin API answered it. */
+  game: AdminGameDetail;
+  /** The Game's id or Win Conditions' ids whose Review is being written: their controls wait. */
+  pending?: readonly string[];
+}>();
+
+const emit = defineEmits<{
+  /** Another Review was chosen for the Game. It shows once the page has written it. */
+  reviewGame: [review: Review];
+  /** Approve or Reject was pressed on a Win Condition. The row changes only once the page has written it. */
+  reviewWinCondition: [winCondition: AdminWinCondition, review: Review];
+}>();
+
+const { t } = useI18n();
+const reviews = computed(() => REVIEWS.map(value => ({
+  value,
+  label: t(REVIEW_WORDS[value]),
+})));
+
+/**
+ * A Win Condition's name as the page shows it and names its buttons with: the empty one is "No Win Condition".
+ * @param winCondition the row's Win Condition
+ * @returns its name, or the words for none
+ */
+function nameOf(winCondition: AdminWinCondition): string {
+  return winCondition.name || t("admin.catalog.game.noWinCondition");
+}
+
+/**
+ * Asks for the Game's Review, unless the last one asked is still being written.
+ * @param review the Review chosen
+ */
+function reviewGame(review: Review) {
+  if (!props.pending?.includes(props.game.id))
+    emit("reviewGame", review);
+}
+
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
+const SUBHEADING = "m-0 text-lg [font-weight:var(--font-weight-heavy)] text-text";
+const SUMMARY = "m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted";
+const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-sm [font-weight:var(--font-weight-strong)] text-text-muted";
+</script>
+
+<template>
+  <section
+    aria-labelledby="admin-game-heading"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+  >
+    <div class="flex flex-col gap-3 px-4">
+      <div>
+        <UiButton
+          href="/admin/catalog"
+          variant="ghost"
+          size="sm"
+          icon="arrow_back"
+        >
+          {{ $t("admin.catalog.game.back") }}
+        </UiButton>
+      </div>
+      <!-- A Game's name is what Owners typed: never translated -->
+      <h1
+        id="admin-game-heading"
+        class="m-0 [font-family:var(--font-display)] text-[34px] leading-(--leading-label) [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] text-text"
+      >
+        {{ game.name }}
+      </h1>
+      <div :data-review="game.review">
+        <UiSegmented
+          :model-value="game.review"
+          :options="reviews"
+          :label="$t('admin.catalog.game.review')"
+          @update:model-value="reviewGame"
+        />
+      </div>
+      <p
+        v-if="game.review === 'rejected'"
+        data-admin-rejected
+        :class="SUMMARY"
+      >
+        {{ $t("admin.catalog.game.rejectedNote") }}
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-1.5 px-4">
+      <h2 id="admin-game-win-conditions" :class="SUBHEADING">
+        {{ $t("admin.catalog.game.winConditions") }}
+      </h2>
+      <p :class="SUMMARY">
+        {{ $t("admin.catalog.game.winConditionsSummary") }}
+      </p>
+    </div>
+
+    <p
+      v-if="game.winConditions.length === 0"
+      data-admin-empty
+      :class="EMPTY"
+    >
+      {{ $t("admin.catalog.game.noWinConditions") }}
+    </p>
+
+    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card. -->
+    <div
+      v-else
+      data-admin-scroll
+      role="group"
+      tabindex="0"
+      aria-labelledby="admin-game-win-conditions"
+      class="overflow-auto rounded-[22px] focus-halo-outline"
+    >
+      <table class="w-full min-w-[820px] border-collapse font-body">
+        <thead>
+          <tr class="border-0 border-b-2 border-solid border-surface-sunken">
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.catalog.game.winConditionColumns.name") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.catalog.game.winConditionColumns.review") }}
+            </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.game.winConditionColumns.owners") }}
+            </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.game.winConditionColumns.challenges") }}
+            </th>
+            <!-- #705 adds its columns here: the counted times and the Expected time -->
+            <th scope="col" :class="HEAD">
+              <span class="sr-only">{{ $t("admin.catalog.game.winConditionColumns.actions") }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="winCondition in game.winConditions"
+            :key="winCondition.id"
+            data-admin-win-condition
+            class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
+          >
+            <!-- A Win Condition's name is what Owners typed: never translated; none has the words for it -->
+            <th
+              scope="row"
+              class="max-w-[360px] text-left [overflow-wrap:anywhere]"
+              :class="[CELL, winCondition.name ? '' : 'text-text-muted italic']"
+              :data-none="winCondition.name ? undefined : true"
+            >
+              {{ nameOf(winCondition) }}
+            </th>
+            <td
+              class="whitespace-nowrap"
+              :class="[CELL]"
+              :data-review="winCondition.review"
+            >
+              {{ $t(REVIEW_WORDS[winCondition.review]) }}
+            </td>
+            <td class="text-right tabular-nums" :class="[CELL]">
+              {{ winCondition.ownerCount }}
+            </td>
+            <td class="text-right tabular-nums" :class="[CELL]">
+              {{ winCondition.challengeCount }}
+            </td>
+            <td :class="[CELL]">
+              <div class="flex justify-end gap-2">
+                <UiButton
+                  size="sm"
+                  variant="secondary"
+                  icon="check"
+                  :aria-label="$t('admin.catalog.game.approveLabel', { game: game.name, winCondition: nameOf(winCondition) })"
+                  :disabled="winCondition.review === 'approved' || pending?.includes(winCondition.id)"
+                  @click="emit('reviewWinCondition', winCondition, 'approved')"
+                >
+                  {{ $t("admin.catalog.gameList.approve") }}
+                </UiButton>
+                <UiButton
+                  size="sm"
+                  variant="ghost"
+                  icon="close"
+                  :aria-label="$t('admin.catalog.game.rejectLabel', { game: game.name, winCondition: nameOf(winCondition) })"
+                  :disabled="winCondition.review === 'rejected' || pending?.includes(winCondition.id)"
+                  @click="emit('reviewWinCondition', winCondition, 'rejected')"
+                >
+                  {{ $t("admin.catalog.gameList.reject") }}
+                </UiButton>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-col gap-1.5 px-4">
+      <h2 id="admin-game-spellings" :class="SUBHEADING">
+        {{ $t("admin.catalog.game.spellings") }}
+      </h2>
+      <p :class="SUMMARY">
+        {{ $t("admin.catalog.game.spellingsSummary") }}
+      </p>
+    </div>
+
+    <p
+      v-if="game.spellings.length === 0"
+      data-admin-empty
+      :class="EMPTY"
+    >
+      {{ $t("admin.catalog.game.noSpellings") }}
+    </p>
+
+    <div
+      v-else
+      data-admin-scroll
+      role="group"
+      tabindex="0"
+      aria-labelledby="admin-game-spellings"
+      class="overflow-auto rounded-[22px] focus-halo-outline"
+    >
+      <table class="w-full border-collapse font-body">
+        <thead>
+          <tr class="border-0 border-b-2 border-solid border-surface-sunken">
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.catalog.game.spellingColumns.spelling") }}
+            </th>
+            <th
+              scope="col"
+              class="w-0 text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.game.spellingColumns.challenges") }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="spelling in game.spellings"
+            :key="spelling.spelling"
+            data-admin-spelling
+            class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
+          >
+            <th
+              scope="row"
+              class="text-left [overflow-wrap:anywhere] whitespace-pre-wrap"
+              :class="[CELL]"
+            >
+              {{ spelling.spelling }}
+            </th>
+            <td class="text-right tabular-nums" :class="[CELL]">
+              {{ spelling.challengeCount }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>

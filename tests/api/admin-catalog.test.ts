@@ -4,7 +4,7 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, expectError, expectValidationError, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { countMove, createChallenge, createWinnie, expectError, expectValidationError, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // The admin panel's Catalog (spec #654, #702): the Games with their Review, listed filtered, searched and by relevance in
 // parts of 50, the Review an Admin gives them, and the count of Unreviewed Games for the nav. The Catalog is one for the
@@ -43,31 +43,6 @@ async function unreviewedGames(admin: SignedInOwner): Promise<number> {
   return counts.unreviewedGames;
 }
 
-/**
- * How a write moves the count of Unreviewed Games. Other test files make Games all the while, which only ever adds
- * to the count; a reading another file's Game slipped into is taken again.
- * @param admin who reads the count
- * @param write the change, and its undo for a reading to take again
- * @param write.change the change whose move is measured
- * @param write.undo what puts the count back as it was before the change
- * @returns the move
- */
-async function countMove(admin: SignedInOwner, { change, undo }: { change: () => Promise<void>; undo: () => Promise<void> }): Promise<number> {
-  let move = Number.NaN;
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const before = await unreviewedGames(admin);
-    await change();
-    const after = await unreviewedGames(admin);
-    await undo();
-    const back = await unreviewedGames(admin);
-    move = after - before;
-    // Nothing else moved it while this one measured: the undo moved it back exactly
-    if (back === before)
-      return move;
-  }
-  return move;
-}
-
 describe("the admin panel's list of Games", () => {
   it("lists the Games a word of which starts with the searched words, each with its name, Review, Owners and Challenges", async () => {
     const word = uniqueWord();
@@ -89,6 +64,7 @@ describe("the admin panel's list of Games", () => {
         review: "unreviewed",
         ownerCount: 2,
         challengeCount: 3,
+        unreviewedWinConditionCount: 2,
       },
     ]);
     expect(await namesOf(admin, { text: `${word} STRI cOuNt` })).toEqual([`Counter-Strike ${word}`]);
@@ -239,7 +215,7 @@ describe("a Game's Review", () => {
       { game: `Two ${uniqueWord()}` },
     ]);
 
-    expect(await countMove(admin, {
+    expect(await countMove(() => unreviewedGames(admin), {
       change: async () => {
         await setReview(admin, one.gameId, "approved");
         await setReview(admin, two.gameId, "rejected");

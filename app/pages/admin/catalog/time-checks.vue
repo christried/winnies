@@ -13,7 +13,7 @@ const { data: counts } = useAdminCatalogCounts();
   <div class="flex flex-col gap-4">
     <AdminCatalogTabs
       current="time-checks"
-      :counts="{ games: counts?.unreviewedGames }"
+      :counts="catalogListCounts(counts)"
       class="px-1"
     />
     <AdminTimeChecks />

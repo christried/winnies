@@ -1,12 +1,9 @@
 import { relations } from "drizzle-orm";
-import { index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { REVIEWS } from "../../../shared/constants";
+import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { challenge } from "./challenge";
+import { review } from "./review";
 import { winCondition } from "./win-condition";
-
-// An Admin's Review of a Game (spec #654, #702), and of a Win Condition later on.
-export const review = pgEnum("review", REVIEWS);
 
 // A Game (GLOSSARY.md, ADR 0011, spec #213): the one record every Challenge whose game reads the same points to,
 // across all Owners. A Game no Challenge points to anymore keeps its last name.

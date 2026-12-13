@@ -1,12 +1,12 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminGame, AdminPart, GameFilter } from "../../../shared/utils/admin-catalog";
-import { and, eq, exists, sql } from "drizzle-orm";
+import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import { and, eq, exists, ne, sql } from "drizzle-orm";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, game, gameKey, winnie } from "../schema";
-import { matching } from "./catalog";
+import { challenge, game, gameKey, winCondition, winnie } from "../schema";
+import { matching, TRIMMED } from "./catalog";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
 // it is a `defineAdminEventHandler`.
@@ -15,6 +15,12 @@ import { matching } from "./catalog";
 // Challenge points to anymore is listed too, with none.
 const ownerCount = sql<number>`count(distinct ${winnie.ownerId})::int`;
 const challengeCount = sql<number>`count(${challenge.id})::int`;
+
+// A Game's Unreviewed Win Conditions (#703), none while the Game is Rejected: it takes them out with it
+const unreviewedWinConditionCount = sql<number>`(
+  select count(*)::int from ${winCondition}
+  where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed' and ${game.review} <> 'rejected'
+)`;
 
 /**
  * Games with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
@@ -30,6 +36,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     review: game.review,
     ownerCount,
     challengeCount,
+    unreviewedWinConditionCount,
   })
     .from(game)
     .leftJoin(challenge, eq(challenge.gameId, game.id))
@@ -78,12 +85,61 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
 }
 
 /**
- * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702).
+ * A Game as its page in the admin panel shows it (#703): its name and Review; the spellings its Challenges use, trimmed,
+ * the most used first; and its Win Conditions, none included and those no Challenge points to anymore too, in the
+ * Catalog's relevance order, as the Games.
+ * @param gameId the id of the Game to show
+ * @returns the Game, or undefined when there is no such Game
+ */
+export async function findAdminGame(gameId: string): Promise<AdminGameDetail | undefined> {
+  const [found] = await db.select({ id: game.id, name: game.name, review: game.review }).from(game).where(eq(game.id, gameId));
+  if (!found)
+    return undefined;
+
+  // Grouped by position: the trim's characters are a parameter, as in `nameCatalog`
+  const used = db.select({
+    spelling: sql<string>`btrim(${challenge.game}, ${TRIMMED})`.as("spelling"),
+    challengeCount: sql<number>`count(*)::int`.as("challenge_count"),
+  })
+    .from(challenge)
+    .where(eq(challenge.gameId, gameId))
+    .groupBy(sql`1`)
+    .as("used");
+  const spellings: AdminSpelling[] = await db.select({ spelling: used.spelling, challengeCount: used.challengeCount })
+    .from(used)
+    .orderBy(sql`${used.challengeCount} desc`, sql`${used.spelling} collate "und-x-icu"`, sql`${used.spelling} collate "C"`);
+
+  // Later tickets add a Win Condition's fields here, beside its Review: its Admin's name (#704), its counted times and
+  // Expected time (#705)
+  const winConditions: AdminWinCondition[] = await db.select({
+    id: winCondition.id,
+    name: winCondition.name,
+    review: winCondition.review,
+    ownerCount,
+    challengeCount,
+  })
+    .from(winCondition)
+    .leftJoin(challenge, eq(challenge.winConditionId, winCondition.id))
+    .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
+    .where(eq(winCondition.gameId, gameId))
+    .groupBy(winCondition.id)
+    .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winCondition.name} collate "und-x-icu"`, winCondition.id);
+
+  return { ...found, spellings, winConditions };
+}
+
+/**
+ * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702), and the
+ * Unreviewed Win Conditions of Games that are not Rejected (#703).
  * @returns each count by its name
  */
 export async function countCatalogWaiting(): Promise<AdminCatalogCounts> {
   const [games] = await db.select({ count: sql<number>`count(*)::int` }).from(game).where(eq(game.review, "unreviewed"));
-  return { unreviewedGames: games!.count };
+  const [winConditions] = await db.select({ count: sql<number>`count(*)::int` })
+    .from(winCondition)
+    .innerJoin(game, eq(game.id, winCondition.gameId))
+    .where(and(eq(winCondition.review, "unreviewed"), ne(game.review, "rejected")));
+  return { unreviewedGames: games!.count, unreviewedWinConditions: winConditions!.count };
 }
 
 /**
@@ -98,4 +154,27 @@ export async function setGameReview(gameId: string, review: Review): Promise<{ i
     .where(eq(game.id, gameId))
     .returning({ id: game.id, review: game.review });
   return updated;
+}
+
+/**
+ * Gives a Win Condition an Admin's Review (#703), any of them, back to Unreviewed too. Approving it approves its Game,
+ * also a Rejected one; any other Review leaves the Game as it is. Its Challenges stay as they are.
+ * @param winConditionId the Win Condition to review
+ * @param review its Review from now on
+ * @returns the Win Condition's id and Review and its Game's, or undefined when there is no such Win Condition
+ */
+export async function setWinConditionReview(winConditionId: string, review: Review): Promise<AdminWinConditionReview | undefined> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx.update(winCondition)
+      .set({ review })
+      .where(eq(winCondition.id, winConditionId))
+      .returning({ id: winCondition.id, review: winCondition.review, gameId: winCondition.gameId });
+    if (!updated)
+      return undefined;
+
+    const [reviewed] = review === "approved"
+      ? await tx.update(game).set({ review }).where(eq(game.id, updated.gameId)).returning({ id: game.id, review: game.review })
+      : await tx.select({ id: game.id, review: game.review }).from(game).where(eq(game.id, updated.gameId));
+    return { id: updated.id, review: updated.review, game: reviewed! };
+  });
 }

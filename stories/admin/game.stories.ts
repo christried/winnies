@@ -1,0 +1,296 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { Review } from "../../shared/constants";
+import type { AdminGameDetail, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import { expect, userEvent, within } from "storybook/test";
+import { defineComponent, h, ref } from "vue";
+import AdminGame from "../../app/components/admin/admin-game.vue";
+import { adminPage } from "../support/admin-page";
+import { expectInsideTheLayout } from "../support/admin-table";
+import { finish, parkPointer } from "../support/component-checks";
+import { withMotionSurface } from "../support/motion-surface";
+import { t } from "../support/words";
+
+// A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs, "no Win
+// Condition" among them, and the spellings its Challenges use. A small harness plays the page: it takes a Review at
+// once, with approving a Win Condition approving the Game, as the server does. The hand-off has no admin panel: it is
+// built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
+
+const meta = {
+  title: "Admin/Game",
+  tags: ["frame:workspace"],
+  decorators: [withMotionSurface],
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const GAME: AdminGameDetail = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  name: "Elden Ring",
+  review: "unreviewed",
+  spellings: [
+    { spelling: "Elden Ring", challengeCount: 96 },
+    { spelling: "elden ring", challengeCount: 19 },
+    { spelling: "Elden Rign", challengeCount: 3 },
+  ],
+  winConditions: [
+    {
+      id: "00000000-0000-4000-8000-0000000000d1",
+      name: "Hitless",
+      review: "unreviewed",
+      ownerCount: 23,
+      challengeCount: 51,
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000d2",
+      name: "",
+      review: "approved",
+      ownerCount: 18,
+      challengeCount: 40,
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000d3",
+      name: "All bosses",
+      review: "unreviewed",
+      ownerCount: 9,
+      challengeCount: 24,
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000d4",
+      name: "load the washing machine",
+      review: "rejected",
+      ownerCount: 1,
+      challengeCount: 3,
+    },
+  ],
+};
+
+const REJECTED: AdminGameDetail = {
+  id: "00000000-0000-4000-8000-0000000000c3",
+  name: "load the washing machine",
+  review: "rejected",
+  spellings: [
+    { spelling: "load the washing machine", challengeCount: 2 },
+  ],
+  winConditions: [
+    {
+      id: "00000000-0000-4000-8000-0000000000d5",
+      name: "",
+      review: "unreviewed",
+      ownerCount: 1,
+      challengeCount: 2,
+    },
+  ],
+};
+
+const LONG: AdminGameDetail = {
+  ...GAME,
+  name: "A game with a name so long that somebody must have typed the whole subtitle and the edition too",
+  spellings: [
+    {
+      spelling: "x".repeat(80),
+      challengeCount: 1,
+    },
+  ],
+  winConditions: [
+    {
+      ...GAME.winConditions[0]!,
+      name: "y".repeat(80),
+    },
+  ],
+};
+
+const Harness = defineComponent({
+  name: "AdminGameHarness",
+  props: {
+    game: { type: Object as () => AdminGameDetail, required: true },
+  },
+  setup(props) {
+    const game = ref<AdminGameDetail>(structuredClone(props.game));
+
+    function reviewWinCondition(winCondition: AdminWinCondition, review: Review) {
+      game.value = {
+        ...game.value,
+        review: review === "approved"
+          ? "approved"
+          : game.value.review,
+        winConditions: game.value.winConditions.map(one => one.id === winCondition.id
+          ? { ...one, review }
+          : one),
+      };
+    }
+
+    return () => h(AdminGame, {
+      game: game.value,
+      onReviewGame: (review: Review) => game.value = { ...game.value, review },
+      onReviewWinCondition: reviewWinCondition,
+    });
+  },
+});
+
+const rowsOf = (table: HTMLElement) => within(table).queryAllByRole("row").slice(1);
+function texts(row: HTMLElement) {
+  return [
+    ...row.querySelectorAll("th, td"),
+  ].slice(0, 4).map(cell => cell.textContent?.trim());
+}
+
+/** The table of a part of the page, by the heading that names it. */
+function tableOf(canvasElement: HTMLElement, heading: string): HTMLElement {
+  return within(within(canvasElement).getByRole("group", { name: heading })).getByRole("table");
+}
+
+export const Default: Story = {
+  render: () => () => adminPage(h(Harness, { game: GAME })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole("heading", { level: 1, name: "Elden Ring" })).toBeVisible();
+    expect(canvas.getByRole("link", {
+      name: t("admin.catalog.game.back"),
+    })).toHaveAttribute("href", "/admin/catalog");
+
+    // The Win Conditions, "no Win Condition" among them, each with its Review, Owners and Challenges.
+    const winConditions = tableOf(canvasElement, t("admin.catalog.game.winConditions"));
+    const rows = rowsOf(winConditions);
+    expect(rows.map(texts)).toEqual([
+      [
+        "Hitless",
+        t("admin.catalog.review.unreviewed"),
+        "23",
+        "51",
+      ],
+      [
+        t("admin.catalog.game.noWinCondition"),
+        t("admin.catalog.review.approved"),
+        "18",
+        "40",
+      ],
+      [
+        "All bosses",
+        t("admin.catalog.review.unreviewed"),
+        "9",
+        "24",
+      ],
+      [
+        "load the washing machine",
+        t("admin.catalog.review.rejected"),
+        "1",
+        "3",
+      ],
+    ]);
+
+    // The spellings, with how often.
+    expect(rowsOf(tableOf(canvasElement, t("admin.catalog.game.spellings"))).map(row => texts(row).slice(0, 2))).toEqual([
+      ["Elden Ring", "96"],
+      ["elden ring", "19"],
+      ["Elden Rign", "3"],
+    ]);
+
+    // Approve and Reject are named with the Game and the Win Condition; the one it has already waits.
+    expect(canvas.getByRole("button", {
+      name: t("admin.catalog.game.approveLabel", {
+        game: "Elden Ring",
+        winCondition: t("admin.catalog.game.noWinCondition"),
+      }),
+    })).toBeDisabled();
+    const review = canvas.getByRole("radiogroup", {
+      name: t("admin.catalog.game.review"),
+    });
+    expect(within(review).getByRole("radio", {
+      name: t("admin.catalog.review.unreviewed"),
+    })).toHaveAttribute("aria-checked", "true");
+
+    // Approving a Win Condition approves the Game.
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.approveLabel", { game: "Elden Ring", winCondition: "Hitless" }),
+    }));
+    expect(texts(rowsOf(winConditions)[0]!)[1]).toBe(t("admin.catalog.review.approved"));
+    expect(within(review).getByRole("radio", {
+      name: t("admin.catalog.review.approved"),
+    })).toHaveAttribute("aria-checked", "true");
+
+    // The Game's Review goes back to Unreviewed too.
+    await userEvent.click(within(review).getByRole("radio", {
+      name: t("admin.catalog.review.unreviewed"),
+    }));
+    expect(within(review).getByRole("radio", {
+      name: t("admin.catalog.review.unreviewed"),
+    })).toHaveAttribute("aria-checked", "true");
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A Rejected Game: it says that none of it is suggested, and its Win Conditions keep their own Reviews.
+export const Rejected: Story = {
+  render: () => () => adminPage(h(Harness, { game: REJECTED })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByText(t("admin.catalog.game.rejectedNote"))).toBeVisible();
+    expect(rowsOf(tableOf(canvasElement, t("admin.catalog.game.winConditions"))).map(texts)).toEqual([
+      [
+        t("admin.catalog.game.noWinCondition"),
+        t("admin.catalog.review.unreviewed"),
+        "1",
+        "2",
+      ],
+    ]);
+
+    // Approving the Game takes the note away.
+    await userEvent.click(within(canvas.getByRole("radiogroup", {
+      name: t("admin.catalog.game.review"),
+    })).getByRole("radio", {
+      name: t("admin.catalog.review.approved"),
+    }));
+    expect(canvas.queryByText(t("admin.catalog.game.rejectedNote"))).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const LongNames: Story = {
+  render: () => () => adminPage(h(Harness, { game: LONG })),
+  async play({ canvasElement }) {
+    expect(within(canvasElement).getByText("y".repeat(80))).toBeVisible();
+    expect(within(canvasElement).getByText("x".repeat(80))).toBeVisible();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Below 1280px (spec #654) the tables scroll inside the card.
+export const LongNamesNarrow: Story = {
+  render: () => () => adminPage(h(Harness, { game: LONG }), "640px"),
+  async play({ canvasElement }) {
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A Game no Challenge points to anymore: no spellings.
+export const Empty: Story = {
+  render: () => () => adminPage(h(Harness, {
+    game: {
+      ...REJECTED,
+      review: "unreviewed",
+      spellings: [],
+      winConditions: [],
+    },
+  })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByText(t("admin.catalog.game.noSpellings"))).toBeVisible();
+    expect(canvas.getByText(t("admin.catalog.game.noWinConditions"))).toBeVisible();
+    expect(canvas.queryByRole("table")).toBeNull();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

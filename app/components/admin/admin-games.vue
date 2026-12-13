@@ -5,7 +5,8 @@ import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): a Review filter, a search, and each Game with its name,
-// Review, Owners and Challenges, the most played first, with Approve and Reject, one click each. A drawing only: the
+// which opens its page (#703), Review, Owners, Challenges and Unreviewed Win Conditions, the most played first, with
+// Approve and Reject, one click each. A drawing only: the
 // page fetches, searches, writes and loads the next part. The same card and table as the list of Owners
 // (`admin-owners.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 defineProps<{
@@ -97,7 +98,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-games-heading"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[820px] border-collapse font-body">
+      <table class="w-full min-w-[960px] border-collapse font-body">
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -120,6 +121,13 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             >
               {{ $t("admin.catalog.gameList.columns.challenges") }}
             </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.gameList.columns.unreviewedWinConditions") }}
+            </th>
             <th scope="col" :class="HEAD">
               <span class="sr-only">{{ $t("admin.catalog.gameList.columns.actions") }}</span>
             </th>
@@ -138,7 +146,12 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               class="max-w-[360px] text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
-              {{ game.name }}
+              <NuxtLink
+                :to="`/admin/catalog/games/${game.id}`"
+                class="rounded-sm text-text underline decoration-2 underline-offset-4 focus-halo-outline"
+              >
+                {{ game.name }}
+              </NuxtLink>
             </th>
             <td
               class="whitespace-nowrap"
@@ -152,6 +165,9 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ game.challengeCount }}
+            </td>
+            <td class="text-right tabular-nums" :class="[CELL]">
+              {{ game.unreviewedWinConditionCount }}
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">

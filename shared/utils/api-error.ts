@@ -14,6 +14,8 @@ export const API_ERROR_STATUS = {
   "account-not-found": 404,
   /** A Game of the Catalog that is not there (spec #654, #702): an admin write on a Game a merge took away, or none. */
   "game-not-found": 404,
+  /** A Win Condition of the Catalog that is not there (#703): an admin write on one a merge took away, or none. */
+  "win-condition-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
   /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */

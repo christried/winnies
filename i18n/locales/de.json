@@ -141,6 +141,7 @@
     "challengeWon": "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
+    "winConditionNotFound": "Diese Siegbedingung gibt es im Katalog nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
@@ -1225,12 +1226,38 @@
           "review": "Prüfung",
           "owners": "Owner",
           "challenges": "Challenges",
+          "unreviewedWinConditions": "Ungeprüfte Siegbedingungen",
           "actions": "Aktionen"
         },
         "approve": "Freigeben",
         "approveLabel": "Freigeben, {name}",
         "reject": "Ablehnen",
         "rejectLabel": "Ablehnen, {name}"
+      },
+      "game": {
+        "back": "Alle Spiele",
+        "review": "Prüfung",
+        "rejectedNote": "Abgelehnt: Weder dieses Spiel noch eine seiner Siegbedingungen wird vorgeschlagen. Seine Siegbedingungen behalten ihre Prüfung, falls es wieder freigegeben wird.",
+        "spellings": "Schreibweisen",
+        "spellingsSummary": "Wie seine Challenges es schreiben, die häufigste zuerst.",
+        "noSpellings": "Keine Challenge zeigt mehr auf dieses Spiel.",
+        "spellingColumns": {
+          "spelling": "Schreibweise",
+          "challenges": "Challenges"
+        },
+        "winConditions": "Siegbedingungen",
+        "winConditionsSummary": "Die meistgespielten zuerst. Eine Siegbedingung freizugeben, gibt auch ihr Spiel frei; eine abgelehnte wird nicht mehr vorgeschlagen.",
+        "noWinConditions": "Keine Siegbedingungen.",
+        "winConditionColumns": {
+          "name": "Siegbedingung",
+          "review": "Prüfung",
+          "owners": "Owner",
+          "challenges": "Challenges",
+          "actions": "Aktionen"
+        },
+        "noWinCondition": "Keine Siegbedingung",
+        "approveLabel": "Freigeben, {game}, {winCondition}",
+        "rejectLabel": "Ablehnen, {game}, {winCondition}"
       },
       "timeCheckList": {
         "heading": "Zeitprüfungen",

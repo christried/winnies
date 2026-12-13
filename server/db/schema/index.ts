@@ -7,6 +7,7 @@ export * from "./discord";
 export * from "./game";
 export * from "./overlay-settings";
 export * from "./player";
+export * from "./review";
 export * from "./run";
 export * from "./win-condition";
 export * from "./winnie";

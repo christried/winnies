@@ -3,6 +3,7 @@ import { index, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/p
 
 import { challenge } from "./challenge";
 import { game } from "./game";
+import { review } from "./review";
 
 // A Win Condition of a Game as the Catalog knows it (GLOSSARY.md, ADR 0012, spec #654, #701): the one record every
 // Challenge of the Game whose Win Condition reads the same points to, across all Owners, none included. The Challenge
@@ -14,6 +15,10 @@ export const winCondition = pgTable("win_condition", {
   // The exact trimmed spelling most of its Challenges use, a tie going to the oldest Challenge's (`nameCatalog`); the
   // empty Win Condition's is empty
   name: text().notNull(),
+
+  // An Admin's verdict (#703): a Rejected Win Condition is never suggested, nor any of a Rejected Game, which keeps its
+  // own; approving one approves its Game
+  review: review().notNull().default("unreviewed"),
 
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 },

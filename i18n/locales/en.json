@@ -141,6 +141,7 @@
     "challengeWon": "That Challenge is Won: only Open Challenges take Players.",
     "accountNotFound": "That account no longer exists.",
     "gameNotFound": "That Game is no longer in the Catalog.",
+    "winConditionNotFound": "That Win Condition is no longer in the Catalog.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
     "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
@@ -1225,12 +1226,38 @@
           "review": "Review",
           "owners": "Owners",
           "challenges": "Challenges",
+          "unreviewedWinConditions": "Win Conditions to review",
           "actions": "Actions"
         },
         "approve": "Approve",
         "approveLabel": "Approve, {name}",
         "reject": "Reject",
         "rejectLabel": "Reject, {name}"
+      },
+      "game": {
+        "back": "All Games",
+        "review": "Review",
+        "rejectedNote": "Rejected: neither this Game nor any of its Win Conditions is suggested. Its Win Conditions keep their Reviews for when it is approved again.",
+        "spellings": "Spellings",
+        "spellingsSummary": "How its Challenges spell it, the most used first.",
+        "noSpellings": "No Challenge points to this Game anymore.",
+        "spellingColumns": {
+          "spelling": "Spelling",
+          "challenges": "Challenges"
+        },
+        "winConditions": "Win Conditions",
+        "winConditionsSummary": "The most played first. Approving a Win Condition approves its Game too; a Rejected one is no longer suggested.",
+        "noWinConditions": "No Win Conditions.",
+        "winConditionColumns": {
+          "name": "Win Condition",
+          "review": "Review",
+          "owners": "Owners",
+          "challenges": "Challenges",
+          "actions": "Actions"
+        },
+        "noWinCondition": "No Win Condition",
+        "approveLabel": "Approve, {game}, {winCondition}",
+        "rejectLabel": "Reject, {game}, {winCondition}"
       },
       "timeCheckList": {
         "heading": "Time checks",
