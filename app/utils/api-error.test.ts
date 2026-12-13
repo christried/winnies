@@ -31,6 +31,8 @@ const VALUES: Partial<Record<ApiErrorCode, object>> = {
   "winnie-full": { limit: 50 },
   "team-full": { limit: 12 },
   "losses-at-most": { limit: 9999 },
+  "game-name-taken": { name: "Elden Ring" },
+  "win-condition-name-taken": { name: "Hitless" },
 };
 
 const GENERAL = {
@@ -49,6 +51,18 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
   "game-not-found": { en: "That Game is no longer in the Catalog.", de: "Dieses Spiel gibt es im Katalog nicht mehr." },
   "win-condition-not-found": { en: "That Win Condition is no longer in the Catalog.", de: "Diese Siegbedingung gibt es im Katalog nicht mehr." },
+  "game-name-taken": {
+    en: "That name already leads to the Game Elden Ring. Merge the two instead.",
+    de: "Dieser Name führt schon zum Spiel Elden Ring. Führe die beiden stattdessen zusammen.",
+  },
+  "win-condition-name-taken": {
+    en: "That name already leads to the Win Condition Hitless of this Game. Merge the two instead.",
+    de: "Dieser Name führt schon zur Siegbedingung Hitless dieses Spiels. Führe die beiden stattdessen zusammen.",
+  },
+  "no-win-condition-name": {
+    en: "“No Win Condition” has no name to fix.",
+    de: "„Keine Siegbedingung“ hat keinen Namen, den du korrigieren könntest.",
+  },
   "avatar-not-found": GENERAL,
   "not-a-gauntlet": { en: "This Winnie plays Standard now, so it has no Runs.", de: "Diese Winnie spielt jetzt Standard und hat deshalb keine Runs." },
   "own-account": {

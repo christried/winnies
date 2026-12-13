@@ -72,6 +72,7 @@ describe("a Game's page", () => {
     expect(await readGame(admin, hitless.gameId)).toEqual({
       id: hitless.gameId,
       name: `Elden Ring ${word}`,
+      nameFixed: false,
       review: "unreviewed",
       spellings: [
         { spelling: `Elden Ring ${word}`, challengeCount: 4 },
@@ -82,6 +83,7 @@ describe("a Game's page", () => {
         {
           id: hitless.winConditionId,
           name: "Hitless",
+          nameFixed: false,
           review: "unreviewed",
           ownerCount: 2,
           challengeCount: 3,
@@ -89,6 +91,7 @@ describe("a Game's page", () => {
         {
           id: none.winConditionId,
           name: "",
+          nameFixed: false,
           review: "unreviewed",
           ownerCount: 2,
           challengeCount: 2,
@@ -96,6 +99,7 @@ describe("a Game's page", () => {
         {
           id: expect.any(String),
           name: "All bosses",
+          nameFixed: false,
           review: "unreviewed",
           ownerCount: 1,
           challengeCount: 1,

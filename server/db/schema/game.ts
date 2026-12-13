@@ -13,6 +13,9 @@ export const game = pgTable("game", {
   // The exact trimmed spelling most of its Challenges use, a tie going to the oldest Challenge's (`nameCatalog`)
   name: text().notNull(),
 
+  // An Admin's fix of the name (#704), none at first: shown in place of the majority's (`gameName`), which `name` keeps
+  adminName: text(),
+
   // An Admin's verdict (#702): a Rejected Game and its Win Conditions are never suggested; its Challenges stay as typed
   review: review().notNull().default("unreviewed"),
 

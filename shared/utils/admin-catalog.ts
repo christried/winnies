@@ -27,14 +27,16 @@ export interface AdminSpelling {
 }
 
 /**
- * A Win Condition as a Game's page shows it (#703): its name, its Review and how much it is played. The empty one is
- * "no Win Condition", its name empty. Later tickets add their fields here: the Admin's name (#704), the counted times
- * and the Expected time (#705).
+ * A Win Condition as a Game's page shows it (#703): its name, whether an Admin fixed it (#704), its Review and how much
+ * it is played. The empty one is "no Win Condition", its name empty. Later tickets add their fields here: the counted
+ * times and the Expected time (#705).
  */
 export interface AdminWinCondition {
   id: string;
-  /** The name the Catalog suggests it by; empty for no Win Condition. */
+  /** The name the Catalog suggests it by: an Admin's fix, else the majority's; empty for no Win Condition. */
   name: string;
+  /** Whether the name is an Admin's fix (#704), which clearing gives back to the majority's. */
+  nameFixed: boolean;
   review: Review;
   /** The distinct Owners with a Challenge on it. */
   ownerCount: number;
@@ -43,17 +45,25 @@ export interface AdminWinCondition {
 }
 
 /**
- * A Game as its page in the admin panel shows it (#703): its name, its Review, the spellings its Challenges use, the
- * most used first, and its Win Conditions, the most played first. Later tickets add their fields here: whether an Admin
- * set the name (#704).
+ * A Game as its page in the admin panel shows it (#703): its name and whether an Admin fixed it (#704), its Review, the
+ * spellings its Challenges use, the most used first, and its Win Conditions, the most played first.
  */
 export interface AdminGameDetail {
   id: string;
-  /** The name the Catalog suggests it by. */
+  /** The name the Catalog suggests it by: an Admin's fix, else the majority's. */
   name: string;
+  /** Whether the name is an Admin's fix (#704), which clearing gives back to the majority's. */
+  nameFixed: boolean;
   review: Review;
   spellings: AdminSpelling[];
   winConditions: AdminWinCondition[];
+}
+
+/** What an Admin's fix of a Game's or a Win Condition's name answers, and its clearing (#704): the name shown now. */
+export interface AdminNameFix {
+  id: string;
+  name: string;
+  nameFixed: boolean;
 }
 
 /** What an Admin's Review of a Win Condition answers (#703): its Review, and its Game's, which approving it approves. */

@@ -18,6 +18,14 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 // Challenges' text trimmed this way, as the client trims what it sends (the migrations' data steps trim the same).
 export const TRIMMED = " \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF";
 
+/**
+ * The name the Catalog shows a Game by, everywhere it names one (#704): an Admin's fix, else its majority's (`name`).
+ */
+export const gameName = sql<string>`coalesce(${game.adminName}, ${game.name})`;
+
+/** The name the Catalog shows a Win Condition by, as a Game's (`gameName`): an Admin's fix, else its majority's. */
+export const winConditionName = sql<string>`coalesce(${winCondition.adminName}, ${winCondition.name})`;
+
 /** What a Challenge points to in the Catalog: its Game, and the Win Condition of that Game its Win Condition text has. */
 export interface CatalogPointers {
   gameId: string;
@@ -225,7 +233,7 @@ export function matching(key: typeof gameKey.key | typeof winConditionKey.key, w
  * Game suggestions for what an Owner has typed (spec #213): the Games a key of which matches the typed text's key
  * (`matching`). The most played first: by the Owners with a Challenge on the Game, then by those Challenges, then by
  * name. A Game no Challenge points to is left out, and so is a Rejected one (#702): Approved and Unreviewed alike are
- * suggested, in the one order. Names only, never who played them.
+ * suggested, in the one order. Names only, an Admin's fix where there is one (#704), never who played them.
  * @param text What the Owner has typed in a game field so far.
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
  */
@@ -234,7 +242,7 @@ export async function suggestGames(text: string): Promise<string[]> {
   if (words.length === 0)
     return [];
 
-  const rows = await db.select({ name: game.name })
+  const rows = await db.select({ name: gameName })
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
@@ -243,7 +251,7 @@ export async function suggestGames(text: string): Promise<string[]> {
       exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
     ))
     .groupBy(game.id)
-    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${game.name} collate "und-x-icu"`)
+    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${gameName} collate "und-x-icu"`)
     .limit(MAX_SUGGESTIONS);
 
   return rows.map(row => row.name);
@@ -255,7 +263,7 @@ export async function suggestGames(text: string): Promise<string[]> {
  * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the Win
  * Condition, then by those Challenges, then by name, as the Games. The empty Win Condition, and one no Challenge points
  * to, is never suggested, nor a Rejected one (#703), nor any of a Rejected Game (#702), whatever its own Review. Names
- * only, never who played them.
+ * only, an Admin's fix where there is one (#704), never who played them.
  * @param gameText the game in the Challenge's game field
  * @param text what the Owner has typed in the Win Condition field; a text without a key's word filters nothing
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
@@ -266,7 +274,7 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
     return [];
   const words = catalogKey(text).split(" ").filter(Boolean);
 
-  const rows = await db.select({ name: winCondition.name })
+  const rows = await db.select({ name: winConditionName })
     .from(winCondition)
     .innerJoin(gameKey, eq(gameKey.gameId, winCondition.gameId))
     .innerJoin(game, eq(game.id, winCondition.gameId))
@@ -281,7 +289,7 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
         .where(and(eq(winConditionKey.winConditionId, winCondition.id), ne(winConditionKey.key, ""), matching(winConditionKey.key, words)))),
     ))
     .groupBy(winCondition.id)
-    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${winCondition.name} collate "und-x-icu"`)
+    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${winConditionName} collate "und-x-icu"`)
     .limit(MAX_SUGGESTIONS);
 
   return rows.map(row => row.name);

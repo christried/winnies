@@ -513,28 +513,35 @@ export async function suggestWinConditions(owner: SignedInOwner, game: string, t
 
 /**
  * How a write moves a count of the whole Catalog (spec #654), such as one the admin panel's nav shows. Other test files
- * make Games and Win Conditions all the while, which only ever adds to such a count; a reading another file's write
- * slipped into is taken again.
+ * make Games and Win Conditions all the while, which only ever adds to such a count, often within every reading: each
+ * reading bounds the move from above (the change's reading, less what others added) and from below (the undo's, less
+ * what others added), and the move is where the bounds meet. Others giving and taking back a Review, which moves it
+ * either way, make the bounds cross; they start again then.
  * @param read reads the count
  * @param write the change, and its undo for a reading to take again
  * @param write.change the change whose move is measured
  * @param write.undo what puts the count back as it was before the change
- * @returns the move
+ * @returns the move, or NaN when the bounds never met
  */
 export async function countMove(read: () => Promise<number>, { change, undo }: { change: () => Promise<void>; undo: () => Promise<void> }): Promise<number> {
-  let move = Number.NaN;
-  for (let attempt = 0; attempt < 10; attempt++) {
+  let upper = Number.POSITIVE_INFINITY;
+  let lower = Number.NEGATIVE_INFINITY;
+  for (let attempt = 0; attempt < 20; attempt++) {
     const before = await read();
     await change();
     const after = await read();
     await undo();
     const back = await read();
-    move = after - before;
-    // Nothing else moved it while this one measured: the undo moved it back exactly
-    if (back === before)
-      return move;
+    upper = Math.min(upper, after - before);
+    lower = Math.max(lower, after - back);
+    if (upper === lower)
+      return upper;
+    if (upper < lower) {
+      upper = Number.POSITIVE_INFINITY;
+      lower = Number.NEGATIVE_INFINITY;
+    }
   }
-  return move;
+  return Number.NaN;
 }
 
 // Players (spec #481): the Bench's add, rename and remove, under the Winnie. Each answers the Winnie's Players in the order

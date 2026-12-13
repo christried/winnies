@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { CatalogNameTarget } from "../../app/utils/admin-catalog-name";
 import type { Review } from "../../shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "../../shared/utils/admin-catalog";
 import { expect, userEvent, within } from "storybook/test";
@@ -12,7 +13,7 @@ import { t } from "../support/words";
 
 // A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs, "no Win
 // Condition" among them, and the spellings its Challenges use. A small harness plays the page: it takes a Review at
-// once, with approving a Win Condition approving the Game, as the server does. The hand-off has no admin panel: it is
+// once, with approving a Win Condition approving the Game, as the server does, and clears a fixed name at once (#704). The hand-off has no admin panel: it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
 
 const meta = {
@@ -27,6 +28,7 @@ type Story = StoryObj<typeof meta>;
 const GAME: AdminGameDetail = {
   id: "00000000-0000-4000-8000-0000000000c1",
   name: "Elden Ring",
+  nameFixed: false,
   review: "unreviewed",
   spellings: [
     { spelling: "Elden Ring", challengeCount: 96 },
@@ -37,6 +39,7 @@ const GAME: AdminGameDetail = {
     {
       id: "00000000-0000-4000-8000-0000000000d1",
       name: "Hitless",
+      nameFixed: false,
       review: "unreviewed",
       ownerCount: 23,
       challengeCount: 51,
@@ -44,6 +47,7 @@ const GAME: AdminGameDetail = {
     {
       id: "00000000-0000-4000-8000-0000000000d2",
       name: "",
+      nameFixed: false,
       review: "approved",
       ownerCount: 18,
       challengeCount: 40,
@@ -51,6 +55,7 @@ const GAME: AdminGameDetail = {
     {
       id: "00000000-0000-4000-8000-0000000000d3",
       name: "All bosses",
+      nameFixed: false,
       review: "unreviewed",
       ownerCount: 9,
       challengeCount: 24,
@@ -58,6 +63,7 @@ const GAME: AdminGameDetail = {
     {
       id: "00000000-0000-4000-8000-0000000000d4",
       name: "load the washing machine",
+      nameFixed: false,
       review: "rejected",
       ownerCount: 1,
       challengeCount: 3,
@@ -68,6 +74,7 @@ const GAME: AdminGameDetail = {
 const REJECTED: AdminGameDetail = {
   id: "00000000-0000-4000-8000-0000000000c3",
   name: "load the washing machine",
+  nameFixed: false,
   review: "rejected",
   spellings: [
     { spelling: "load the washing machine", challengeCount: 2 },
@@ -76,6 +83,7 @@ const REJECTED: AdminGameDetail = {
     {
       id: "00000000-0000-4000-8000-0000000000d5",
       name: "",
+      nameFixed: false,
       review: "unreviewed",
       ownerCount: 1,
       challengeCount: 2,
@@ -100,6 +108,15 @@ const LONG: AdminGameDetail = {
   ],
 };
 
+// A Game whose name and one of whose Win Conditions' an Admin fixed (#704).
+const FIXED: AdminGameDetail = {
+  ...GAME,
+  nameFixed: true,
+  winConditions: GAME.winConditions.map(one => one.name === "Hitless"
+    ? { ...one, nameFixed: true }
+    : one),
+};
+
 const Harness = defineComponent({
   name: "AdminGameHarness",
   props: {
@@ -120,8 +137,20 @@ const Harness = defineComponent({
       };
     }
 
+    function clearName(target: CatalogNameTarget) {
+      game.value = target.kind === "game"
+        ? { ...game.value, nameFixed: false }
+        : {
+            ...game.value,
+            winConditions: game.value.winConditions.map(one => one.id === target.id
+              ? { ...one, nameFixed: false }
+              : one),
+          };
+    }
+
     return () => h(AdminGame, {
       game: game.value,
+      onClearName: clearName,
       onReviewGame: (review: Review) => game.value = { ...game.value, review },
       onReviewWinCondition: reviewWinCondition,
     });
@@ -216,6 +245,46 @@ export const Default: Story = {
     expect(within(review).getByRole("radio", {
       name: t("admin.catalog.review.unreviewed"),
     })).toHaveAttribute("aria-checked", "true");
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Fixed names (#704): the Game's says it holds, a Win Condition's is marked, and each can be cleared; "no Win
+// Condition" has no name to fix.
+export const NameFixed: Story = {
+  render: () => () => adminPage(h(Harness, { game: FIXED })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByText(t("admin.catalog.game.nameFixedNote"))).toBeVisible();
+    expect(canvas.getByRole("button", {
+      name: t("admin.catalog.game.fixName"),
+    })).toBeEnabled();
+    const rows = rowsOf(tableOf(canvasElement, t("admin.catalog.game.winConditions")));
+    expect(texts(rows[0]!)[0]?.replace(/\s+/g, " ")).toBe(`Hitless (${t("admin.catalog.game.fixedMark")})`);
+    expect(canvas.getByRole("button", {
+      name: t("admin.catalog.game.fixWinConditionLabel", { game: "Elden Ring", winCondition: "All bosses" }),
+    })).toBeEnabled();
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.fixWinConditionLabel", {
+        game: "Elden Ring",
+        winCondition: t("admin.catalog.game.noWinCondition"),
+      }),
+    })).toBeNull();
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.clearWinConditionLabel", { game: "Elden Ring", winCondition: "All bosses" }),
+    })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.clearWinConditionLabel", { game: "Elden Ring", winCondition: "Hitless" }),
+    }));
+    expect(texts(rows[0]!)[0]).toBe("Hitless");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.clearName"),
+    }));
+    expect(canvas.queryByText(t("admin.catalog.game.nameFixedNote"))).toBeNull();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();

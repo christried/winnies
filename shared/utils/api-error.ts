@@ -20,6 +20,15 @@ export const API_ERROR_STATUS = {
   "avatar-not-found": 404,
   /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
   "not-a-gauntlet": 404,
+  /**
+   * An Admin's fix of a Game's name whose key leads to another Game already (#704): the two read the same, and are merged
+   * instead. Its value is the other Game's `name`.
+   */
+  "game-name-taken": 409,
+  /** As `game-name-taken`, for a Win Condition's name and another Win Condition of its Game (#704). */
+  "win-condition-name-taken": 409,
+  /** An Admin's fix of the name of "no Win Condition" (#704): every Challenge without a Win Condition text is its. */
+  "no-win-condition-name": 409,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
