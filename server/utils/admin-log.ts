@@ -4,7 +4,7 @@ import type { Review, TimeCheckResult } from "../../shared/constants";
  * What an Admin did: deleted an Owner, or gave them the role `admin` or `user` (#586); renamed or deleted a Winnie,
  * edited or deleted a Challenge (#585); gave a Game of the Catalog its Review (spec #654, #702), or a Win Condition
  * (#703); fixed or cleared the name of either (#704); set a Game's Genres or handed it back to Winnies (spec #655, #711); gave a Won Challenge its Time check (#705); set or removed a Win Condition's Expected time (#706); merged
- * a Game or a Win Condition into another (#707).
+ * a Game or a Win Condition into another (#707); pressed Sort into Genres (#712).
  */
 export type AdminAction = "owner.delete" | "owner.role.admin" | "owner.role.user"
   | "winnie.rename" | "winnie.delete" | "challenge.edit" | "challenge.delete"
@@ -13,7 +13,8 @@ export type AdminAction = "owner.delete" | "owner.role.admin" | "owner.role.user
   | `timeCheck.${TimeCheckResult}`
   | "winCondition.expectedTime.set" | "winCondition.expectedTime.remove"
   | "game.merge" | "winCondition.merge"
-  | "game.genres.set" | "game.genres.handBack";
+  | "game.genres.set" | "game.genres.handBack"
+  | "catalog.genres.sort";
 
 /**
  * Where the line goes: the server's log, which the host keeps for a while. A warning, the one level the server logs at
@@ -23,20 +24,25 @@ type Log = (line: string) => void;
 
 /**
  * Writes one line to the server's log for a write in the admin panel (spec #566 story 50): the acting Admin's id, the
- * action and the target's id. Ids only, no name or email: the log is no place for an Owner's data.
+ * action and the target's id, if it has one. Ids only, no name or email: the log is no place for an Owner's data.
  * @param write who did what to whom
  * @param write.adminId the acting Admin
  * @param write.action what they did
- * @param write.targetId the Owner, Winnie or Challenge it touched; for a merge, the Game or Win Condition merged away
+ * @param write.targetId the Owner, Winnie or Challenge it touched; for a merge, the Game or Win Condition merged away;
+ *   none for a write across the Catalog (Sort into Genres)
  * @param write.intoId for a merge (#707), the Game or Win Condition kept: there is no undo, and the line is what a repair
  *   by hand in the database starts from
  * @param log where the line goes, the server's log unless a test hands its own
  */
 export function logAdminWrite(
-  { adminId, action, targetId, intoId }: { adminId: string; action: AdminAction; targetId: string; intoId?: string },
+  { adminId, action, targetId, intoId }: { adminId: string; action: AdminAction; targetId?: string; intoId?: string },
   log: Log = console.warn,
 ): void {
-  log(intoId === undefined
-    ? `[admin] ${adminId} ${action} ${targetId}`
-    : `[admin] ${adminId} ${action} ${targetId} into ${intoId}`);
+  log([
+    `[admin] ${adminId} ${action}`,
+    targetId,
+    intoId === undefined
+      ? undefined
+      : `into ${intoId}`,
+  ].filter(Boolean).join(" "));
 }

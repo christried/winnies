@@ -169,6 +169,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     de: "Die Challenge konnte nicht dupliziert werden.",
   },
   "server-time-unreadable": GENERAL,
+  "no-claude-key": {
+    en: "Sorting into Genres is off: the server has no key for Claude (ANTHROPIC_API_KEY).",
+    de: "Das Sortieren in Genres ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY).",
+  },
 };
 
 describe("apiErrorMessage", () => {

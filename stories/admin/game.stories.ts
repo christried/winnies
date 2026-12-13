@@ -36,6 +36,7 @@ const GAME: AdminGameDetail = {
   review: "unreviewed",
   genres: [],
   genresSetBy: "none",
+  fitsNoGenre: false,
   spellings: [
     { spelling: "Elden Ring", challengeCount: 96 },
     { spelling: "elden ring", challengeCount: 19 },
@@ -100,6 +101,7 @@ const REJECTED: AdminGameDetail = {
   review: "rejected",
   genres: [],
   genresSetBy: "none",
+  fitsNoGenre: false,
   spellings: [
     { spelling: "load the washing machine", challengeCount: 2 },
   ],
@@ -549,6 +551,24 @@ export const GenresByAdmin: Story = {
     expect(canvas.queryByRole("button", {
       name: t("admin.catalog.game.handBack"),
     })).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A Game Winnies found no Genre of today's list for (#712): it says so, and that a changed list sorts it again, in place
+// of waiting for its first sorting.
+export const FitsNoGenre: Story = {
+  render: () => () => adminPage(h(Harness, {
+    game: { ...GAME, review: "approved", fitsNoGenre: true },
+  })),
+  async play({ canvasElement }) {
+    const { part, names } = genresPart(canvasElement);
+    expect(names).toEqual([]);
+    expect(part).toHaveTextContent(t("admin.catalog.game.fitsNoGenre"));
+    expect(part).not.toHaveTextContent(t("admin.catalog.game.noGenres"));
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();

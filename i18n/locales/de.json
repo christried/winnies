@@ -201,6 +201,7 @@
     "challengeNotCreated": "Die Challenge konnte nicht erstellt werden.",
     "challengeNotUpdated": "Die Challenge konnte nicht geändert werden.",
     "challengeNotDuplicated": "Die Challenge konnte nicht dupliziert werden.",
+    "noClaudeKey": "Das Sortieren in Genres ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY).",
     "retry": {
       "minutes": "Versuch es in {minutes} Min. nochmal.",
       "hours": "Versuch es in {hours} Std. nochmal.",
@@ -1249,7 +1250,7 @@
       "gameList": {
         "heading": "Spiele",
         "summary": "Alle Spiele, die Owner eingegeben haben, die meistgespielten zuerst. Ein abgelehntes Spiel wird nicht mehr vorgeschlagen; seine Challenges bleiben, wie ihre Owner sie geschrieben haben.",
-        "filter": "Prüfung",
+        "filter": "Anzeigen",
         "search": "Spiele suchen",
         "empty": "Hier gibt es keine Spiele.",
         "columns": {
@@ -1265,7 +1266,8 @@
         "approveLabel": "Freigeben, {name}",
         "reject": "Ablehnen",
         "rejectLabel": "Ablehnen, {name}",
-        "noGenres": "Keine"
+        "noGenres": "Keine",
+        "fitsNoGenre": "Passt in kein Genre"
       },
       "game": {
         "back": "Alle Spiele",
@@ -1310,6 +1312,7 @@
         "noGenres": "Noch keine Genres. Winnies sortiert das Spiel ein, wenn ein Admin darum bittet.",
         "genresByWinnies": "Von Winnies gesetzt.",
         "genresByAdmin": "Von einem Admin gesetzt: Kein Sortieren ändert sie.",
+        "fitsNoGenre": "Passt in kein Genre: Winnies hat keins auf der Liste dafür gefunden und sortiert es neu ein, sobald sich die Liste ändert.",
         "setGenres": "Genres setzen",
         "handBack": "An Winnies zurückgeben"
       },
@@ -1375,6 +1378,15 @@
         "hint": "Wähl ein bis drei aus Winnies’ Liste. Ab dann sind es die eines Admins, und kein Sortieren ändert sie.",
         "action": "Genres speichern",
         "busy": "Speichert…"
+      },
+      "genreSorting": {
+        "heading": "Genres",
+        "summary": "Claude sortiert pro Klick bis zu {max} freigegebene Spiele in Genres der Liste von Winnies ein.",
+        "gamesToSort": "Kein freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebene Spiele warten aufs Sortieren.",
+        "sort": "In Genres sortieren",
+        "sorting": "Sortiere…",
+        "result": "Fertig: {sorted} sortiert, {fitNoGenre} passen in kein Genre, {failed} fehlgeschlagen, {left} übrig.",
+        "off": "Das Sortieren ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY)."
       }
     },
     "deleteOwner": {

@@ -89,8 +89,9 @@ export const roleBodySchema = z.object({
   role: z.enum(ROLES),
 });
 
-// The admin panel's list of Games (spec #654, #702): a Review or all, Unreviewed when none is asked for; a search with
-// the suggestions' matching, as long as a game may be; and the part after the Game with this id, the first without one.
+// The admin panel's list of Games (spec #654, #702): a Review or all, or the Games that fit no Genre (#712), Unreviewed
+// when none is asked for; a search with the suggestions' matching, as long as a game may be; and the part after the Game
+// with this id, the first without one.
 export const adminGamesQuerySchema = z.object({
   review: z.enum(GAME_FILTERS).default("unreviewed"),
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),

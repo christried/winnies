@@ -193,10 +193,12 @@ export default defineNuxtConfig({
   // The cards' absolute addresses. Built from the variable the app already has: no variable of its own.
   site: { url: env.NUXT_PUBLIC_APP_URL },
   nitro: {
-    // The Discord module posts to Discord's own hosts only (#623): no shipped build has a stand-in for Discord. The test
-    // build alone replaces this with its stand-in's origin (`tests/support/test-build.ts`).
+    // The Discord module posts to Discord's own hosts only (#623), and the Claude client asks Anthropic's API only (#712):
+    // no shipped build has a stand-in for either. The test build alone replaces these with its stand-ins' origins
+    // (`tests/support/test-build.ts`).
     replace: {
       "import.meta.discordStandIn": "undefined",
+      "import.meta.claudeStandIn": "undefined",
     },
     // The Landing's card in each language (#641), and only the cards: "/" is the Landing or the Workspace by session, so
     // the page is not prerendered. The files are served as they are, with nuxt-og-image's year-long immutable cache.
