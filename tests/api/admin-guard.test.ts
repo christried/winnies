@@ -59,6 +59,19 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     target: "win-condition",
     json: { review: "approved" },
   },
+  {
+    method: "PUT",
+    path: "/api/admin/catalog/games/:id/name",
+    target: "game",
+    json: { name: "Fixed" },
+  },
+  {
+    method: "PUT",
+    path: "/api/admin/catalog/win-conditions/:id/name",
+    target: "win-condition",
+    // The target is "no Win Condition", which keeps no name: clearing is what it takes
+    json: { name: null },
+  },
   { method: "GET", path: "/api/admin/catalog/time-checks" },
   {
     method: "PATCH",

@@ -21,6 +21,15 @@ export const API_ERROR_STATUS = {
   /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
   "not-a-gauntlet": 404,
   /**
+   * An Admin's fix of a Game's name whose key leads to another Game already (#704): the two read the same, and are merged
+   * instead. Its value is the other Game's `name`.
+   */
+  "game-name-taken": 409,
+  /** As `game-name-taken`, for a Win Condition's name and another Win Condition of its Game (#704). */
+  "win-condition-name-taken": 409,
+  /** An Admin's fix of the name of "no Win Condition" (#704): every Challenge without a Win Condition text is its. */
+  "no-win-condition-name": 409,
+  /**
    * A Time check (spec #654, #705) for a Challenge that no longer waits with the time and the Win Condition the Admin
    * saw: changed since, checked already, or gone. The list is read again.
    */

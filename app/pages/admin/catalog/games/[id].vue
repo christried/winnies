@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
 
 // A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its Win
 // Conditions' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
 // Admin, the API's own guard, and a refused read, or a Game that is not there, is the 404 page. Every write goes to the
 // admin API and then reads the Game and the counts again, so the page shows what the server stored, with approving a
-// Win Condition approving its Game.
+// Win Condition approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704).
 definePageMeta({
   layout: "admin",
   middleware: "admin",
@@ -70,6 +71,79 @@ function reviewGame(review: Review) {
 function reviewWinCondition(winCondition: AdminWinCondition, review: Review) {
   return write(winCondition.id, `/api/admin/catalog/win-conditions/${winCondition.id}`, review);
 }
+
+const { t } = useI18n();
+const nameModal = useTemplateRef("nameModal");
+/** What the name dialog fixes: the Game or a Win Condition (#704). */
+const naming = ref<CatalogNameTarget | null>(null);
+/** The name being written. */
+const namePending = ref(false);
+/** The last refusal of the name, worded, under the dialog's field. */
+const nameError = ref<string>();
+
+/**
+ * Opens the dialog that fixes a name.
+ * @param target the Game or the Win Condition
+ */
+async function fixName(target: CatalogNameTarget) {
+  naming.value = target;
+  nameError.value = undefined;
+  await nextTick();
+  nameModal.value?.open();
+}
+
+/**
+ * Writes a fixed name, or clears it with null, then reads the Game again.
+ * @param target the Game or the Win Condition
+ * @param name the name, or null
+ */
+async function writeName(target: CatalogNameTarget, name: string | null) {
+  await $fetch(catalogNameAddress(target), {
+    method: "PUT",
+    body: { name },
+  });
+  await refresh();
+}
+
+/**
+ * Saves the dialog's name and closes it. A refusal, such as a name another Game already reads, stays in the dialog.
+ * @param name the name typed, trimmed
+ */
+async function saveName(name: string) {
+  if (!naming.value || namePending.value)
+    return;
+  namePending.value = true;
+  nameError.value = undefined;
+  try {
+    await writeName(naming.value, name);
+    nameModal.value?.close();
+  }
+  catch (failure) {
+    nameError.value = serverFieldError(failure, "name", t) ?? apiErrorMessage(failure, t);
+  }
+  finally {
+    namePending.value = false;
+  }
+}
+
+/**
+ * Clears a fixed name, giving back the majority's. A refusal is a toast.
+ * @param target the Game or the Win Condition
+ */
+async function clearName(target: CatalogNameTarget) {
+  if (pending.value.includes(target.id))
+    return;
+  pending.value = [...pending.value, target.id];
+  try {
+    await writeName(target, null);
+  }
+  catch (failure) {
+    toastApiError(failure);
+  }
+  finally {
+    pending.value = pending.value.filter(one => one !== target.id);
+  }
+}
 </script>
 
 <template>
@@ -85,6 +159,17 @@ function reviewWinCondition(winCondition: AdminWinCondition, review: Review) {
       :pending
       @review-game="reviewGame"
       @review-win-condition="reviewWinCondition"
+      @fix-name="fixName"
+      @clear-name="clearName"
+    />
+    <AdminFixNameModal
+      v-if="naming"
+      ref="nameModal"
+      :name="naming.name"
+      :pending="namePending"
+      :error="nameError"
+      @save="saveName"
+      @closed="naming = null"
     />
   </div>
 </template>

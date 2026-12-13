@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
 import { REVIEWS } from "#shared/constants";
 import { formatChallengeDuration } from "#shared/utils/timer";
 
@@ -11,12 +12,13 @@ import { formatChallengeDuration } from "#shared/utils/timer";
 // A drawing only: the page fetches and writes. The same card and tables as the list of Games (`admin-games.vue`); the
 // hand-off has no admin panel (`docs/design-deviations.md`).
 //
-// Later tickets add here: fixing and clearing the Game's and a Win Condition's name (#704) beside the heading and in the
-// Win Condition's row, the Admin's own Expected time (#706) in the Expected time's column, and "Merge into…" (#707).
+// Fixing and clearing the Game's name sit under the heading, a Win Condition's in its row's actions, "no Win Condition"
+// having none (#704). Later tickets add here: the Admin's own Expected time (#706) in the Expected time's column, and
+// "Merge into…" (#707).
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
-  /** The Game's id or Win Conditions' ids whose Review is being written: their controls wait. */
+  /** The Game's id or Win Conditions' ids whose Review or name is being written: their controls wait. */
   pending?: readonly string[];
 }>();
 
@@ -25,6 +27,10 @@ const emit = defineEmits<{
   reviewGame: [review: Review];
   /** Approve or Reject was pressed on a Win Condition. The row changes only once the page has written it. */
   reviewWinCondition: [winCondition: AdminWinCondition, review: Review];
+  /** Fix name was pressed, on the Game or a Win Condition (#704): the page asks for the name. */
+  fixName: [target: CatalogNameTarget];
+  /** Clear fixed name was pressed (#704). It shows once the page has written it. */
+  clearName: [target: CatalogNameTarget];
 }>();
 
 const { t } = useI18n();
@@ -40,6 +46,18 @@ const reviews = computed(() => REVIEWS.map(value => ({
  */
 function nameOf(winCondition: AdminWinCondition): string {
   return winCondition.name || t("admin.catalog.game.noWinCondition");
+}
+
+/** The Game as a name's target (#704). */
+const gameTarget = computed<CatalogNameTarget>(() => ({ kind: "game", id: props.game.id, name: props.game.name }));
+
+/**
+ * A Win Condition as a name's target (#704).
+ * @param winCondition the row's Win Condition
+ * @returns what Fix name and Clear fixed name of its row act on
+ */
+function winConditionTarget(winCondition: AdminWinCondition): CatalogNameTarget {
+  return { kind: "win-condition", id: winCondition.id, name: winCondition.name };
 }
 
 /**
@@ -81,6 +99,35 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       >
         {{ game.name }}
       </h1>
+      <!-- Fixing the name (#704): the note says a fix holds, and only a fixed name can be cleared -->
+      <p
+        v-if="game.nameFixed"
+        data-admin-name-fixed
+        :class="SUMMARY"
+      >
+        {{ $t("admin.catalog.game.nameFixedNote") }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <UiButton
+          size="sm"
+          variant="secondary"
+          icon="edit"
+          :disabled="pending?.includes(game.id)"
+          @click="emit('fixName', gameTarget)"
+        >
+          {{ $t("admin.catalog.game.fixName") }}
+        </UiButton>
+        <UiButton
+          v-if="game.nameFixed"
+          size="sm"
+          variant="ghost"
+          icon="undo"
+          :disabled="pending?.includes(game.id)"
+          @click="emit('clearName', gameTarget)"
+        >
+          {{ $t("admin.catalog.game.clearName") }}
+        </UiButton>
+      </div>
       <div :data-review="game.review">
         <UiSegmented
           :model-value="game.review"
@@ -181,6 +228,13 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
               :data-none="winCondition.name ? undefined : true"
             >
               {{ nameOf(winCondition) }}
+              <span
+                v-if="winCondition.nameFixed"
+                data-admin-name-fixed
+                class="text-xs text-text-muted"
+              >
+                ({{ $t("admin.catalog.game.fixedMark") }})
+              </span>
             </th>
             <td
               class="whitespace-nowrap"
@@ -208,6 +262,26 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">
+                <!-- "No Win Condition" keeps no name: every Challenge without a Win Condition text is its (#704) -->
+                <template v-if="winCondition.name">
+                  <UiIconButton
+                    size="sm"
+                    variant="ghost"
+                    icon="edit"
+                    :label="$t('admin.catalog.game.fixWinConditionLabel', { game: game.name, winCondition: winCondition.name })"
+                    :disabled="pending?.includes(winCondition.id)"
+                    @click="emit('fixName', winConditionTarget(winCondition))"
+                  />
+                  <UiIconButton
+                    v-if="winCondition.nameFixed"
+                    size="sm"
+                    variant="ghost"
+                    icon="undo"
+                    :label="$t('admin.catalog.game.clearWinConditionLabel', { game: game.name, winCondition: winCondition.name })"
+                    :disabled="pending?.includes(winCondition.id)"
+                    @click="emit('clearName', winConditionTarget(winCondition))"
+                  />
+                </template>
                 <UiButton
                   size="sm"
                   variant="secondary"

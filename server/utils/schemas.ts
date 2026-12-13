@@ -21,6 +21,8 @@ const LISTED_TWICE: FieldErrorCode = "listed-twice";
 const COUNT_NEGATIVE: FieldErrorCode = "count-negative";
 const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
 const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
+const NAME_REQUIRED: FieldErrorCode = "name-required";
+const NAME_TOO_LONG: FieldErrorCode = "name-too-long";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -108,6 +110,12 @@ export const timeCheckBodySchema = z.object({
 // An Admin's Review of a Game (#702) or of a Win Condition (#703): any of them, back to Unreviewed too.
 export const reviewBodySchema = z.object({
   review: z.enum(REVIEWS),
+});
+
+// An Admin's fix of a Game's or a Win Condition's name (#704): trimmed, 1 to 80 characters like a Challenge's text; null
+// clears it.
+export const catalogNameBodySchema = z.object({
+  name: z.string().trim().min(1, NAME_REQUIRED).max(MAX_CHALLENGE_TEXT_LENGTH, NAME_TOO_LONG).nullable(),
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation

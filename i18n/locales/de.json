@@ -142,6 +142,9 @@
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
     "winConditionNotFound": "Diese Siegbedingung gibt es im Katalog nicht mehr.",
+    "gameNameTaken": "Dieser Name führt schon zum Spiel {name}. Führe die beiden stattdessen zusammen.",
+    "winConditionNameTaken": "Dieser Name führt schon zur Siegbedingung {name} dieses Spiels. Führe die beiden stattdessen zusammen.",
+    "noWinConditionName": "„Keine Siegbedingung“ hat keinen Namen, den du korrigieren könntest.",
     "timeCheckChanged": "Diese Challenge hat sich geändert, während du sie angesehen hast, also wurde nichts geprüft. Die Liste ist jetzt aktuell.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
@@ -1261,7 +1264,20 @@
         "noWinCondition": "Keine Siegbedingung",
         "noExpectedTime": "Keine",
         "approveLabel": "Freigeben, {game}, {winCondition}",
-        "rejectLabel": "Ablehnen, {game}, {winCondition}"
+        "rejectLabel": "Ablehnen, {game}, {winCondition}",
+        "fixName": "Namen korrigieren",
+        "clearName": "Korrektur entfernen",
+        "nameFixedNote": "Von einem Admin korrigiert: Dieser Name bleibt, egal wie die meisten Challenges schreiben. Entfernst du die Korrektur, gilt wieder ihre Schreibweise.",
+        "fixedMark": "korrigiert",
+        "fixWinConditionLabel": "Namen korrigieren, {game}, {winCondition}",
+        "clearWinConditionLabel": "Korrektur entfernen, {game}, {winCondition}"
+      },
+      "fixName": {
+        "title": "Namen von {name} korrigieren",
+        "label": "Name",
+        "hint": "Wer ihn später so schreibt, landet auch hier. Keine Challenge ändert ihren Text.",
+        "action": "Namen speichern",
+        "busy": "Speichert…"
       },
       "timeCheckList": {
         "heading": "Zeitprüfungen",

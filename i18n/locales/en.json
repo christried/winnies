@@ -142,6 +142,9 @@
     "accountNotFound": "That account no longer exists.",
     "gameNotFound": "That Game is no longer in the Catalog.",
     "winConditionNotFound": "That Win Condition is no longer in the Catalog.",
+    "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
+    "winConditionNameTaken": "That name already leads to the Win Condition {name} of this Game. Merge the two instead.",
+    "noWinConditionName": "“No Win Condition” has no name to fix.",
     "timeCheckChanged": "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
@@ -1261,7 +1264,20 @@
         "noWinCondition": "No Win Condition",
         "noExpectedTime": "None",
         "approveLabel": "Approve, {game}, {winCondition}",
-        "rejectLabel": "Reject, {game}, {winCondition}"
+        "rejectLabel": "Reject, {game}, {winCondition}",
+        "fixName": "Fix name",
+        "clearName": "Clear fixed name",
+        "nameFixedNote": "Fixed by an Admin: this name holds whatever most Challenges spell. Clearing it brings back their spelling.",
+        "fixedMark": "fixed",
+        "fixWinConditionLabel": "Fix name, {game}, {winCondition}",
+        "clearWinConditionLabel": "Clear fixed name, {game}, {winCondition}"
+      },
+      "fixName": {
+        "title": "Fix the name of {name}",
+        "label": "Name",
+        "hint": "This spelling, typed later, leads here too. No Challenge changes its text.",
+        "action": "Save name",
+        "busy": "Saving…"
       },
       "timeCheckList": {
         "heading": "Time checks",

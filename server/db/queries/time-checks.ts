@@ -6,6 +6,7 @@ import { and, eq, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { challenge, countedTime, game, timeCheck, winCondition, winnie } from "../schema";
+import { gameName, winConditionName } from "./catalog";
 
 // The Time checks and the Expected time (ADR 0012, spec #654, #705). Nothing here checks who asks: the admin routes that
 // read and give them are `defineAdminEventHandler`s, and no Owner's or Viewer's route reads anything of it.
@@ -147,8 +148,8 @@ function timeChecks(where: SQL | undefined, after?: Place) {
       id: challenge.id,
       game: challenge.game,
       spec: challenge.spec,
-      gameName: game.name,
-      winConditionName: winCondition.name,
+      gameName,
+      winConditionName,
       winConditionId: challenge.winConditionId,
       seconds: challengeTime,
       count: challenge.count,
@@ -160,7 +161,7 @@ function timeChecks(where: SQL | undefined, after?: Place) {
     place: {
       ownerCount: played.ownerCount,
       challengeCount: played.challengeCount,
-      gameName: game.name,
+      gameName,
       gameId: game.id,
       wonAt: sql<string>`${wonAt}::text`,
       createdAt: sql<string>`${challenge.createdAt}::text`,
@@ -177,13 +178,13 @@ function timeChecks(where: SQL | undefined, after?: Place) {
       where,
       after
       // The order as one row: the counts negated, so every part of it is ascending
-        ? sql`(-${played.ownerCount}, -${played.challengeCount}, ${game.name} collate "und-x-icu", ${game.id}, ${wonAt}, ${challenge.createdAt}, ${challenge.id}) > (${-after.ownerCount}::int, ${-after.challengeCount}::int, ${after.gameName}::text collate "und-x-icu", ${after.gameId}::uuid, ${after.wonAt}::timestamptz, ${after.createdAt}::timestamptz, ${after.id}::uuid)`
+        ? sql`(-${played.ownerCount}, -${played.challengeCount}, ${gameName} collate "und-x-icu", ${game.id}, ${wonAt}, ${challenge.createdAt}, ${challenge.id}) > (${-after.ownerCount}::int, ${-after.challengeCount}::int, ${after.gameName}::text collate "und-x-icu", ${after.gameId}::uuid, ${after.wonAt}::timestamptz, ${after.createdAt}::timestamptz, ${after.id}::uuid)`
         : undefined,
     ))
     .orderBy(
       sql`${played.ownerCount} desc`,
       sql`${played.challengeCount} desc`,
-      sql`${game.name} collate "und-x-icu"`,
+      sql`${gameName} collate "und-x-icu"`,
       game.id,
       wonAt,
       challenge.createdAt,

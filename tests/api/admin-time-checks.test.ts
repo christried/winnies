@@ -164,6 +164,31 @@ describe("the open Time checks", () => {
     ]);
   });
 
+  it("name the Game and the Win Condition by an Admin's fixed names (#704)", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { challenges: [hitless] } = await winnieWith(owner, [
+      { game: `elden ring ${word}`, spec: "hitless" },
+    ]);
+    await winWith(owner, hitless.id, 5400);
+    const fix = async (what: string, name: string) => expect((await api(`/api/admin/catalog/${what}/name`, {
+      as: admin,
+      method: "PUT",
+      json: { name },
+    })).status).toBe(200);
+    await fix(`games/${hitless.gameId}`, `Elden Ring ${word}`);
+    await fix(`win-conditions/${hitless.winConditionId}`, "Hitless");
+
+    const [row] = await timeChecksOf(admin, word);
+    expect(row).toMatchObject({
+      game: `elden ring ${word}`,
+      spec: "hitless",
+      gameName: `Elden Ring ${word}`,
+      winConditionName: "Hitless",
+    });
+  });
+
   it("never list one with no time, an Open one, or one of a Rejected Game or Win Condition, until it is approved", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();

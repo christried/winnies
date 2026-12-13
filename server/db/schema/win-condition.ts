@@ -16,6 +16,10 @@ export const winCondition = pgTable("win_condition", {
   // empty Win Condition's is empty
   name: text().notNull(),
 
+  // An Admin's fix of the name (#704), none at first: shown in place of the majority's (`winConditionName`), which
+  // `name` keeps
+  adminName: text(),
+
   // An Admin's verdict (#703): a Rejected Win Condition is never suggested, nor any of a Rejected Game, which keeps its
   // own; approving one approves its Game
   review: review().notNull().default("unreviewed"),
