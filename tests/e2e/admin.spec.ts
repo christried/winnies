@@ -262,6 +262,21 @@ test("an Admin opens the Catalog from the nav, finds a Game by searching, approv
   await expect(review.getByRole("radio", { name: "Approved" })).toHaveAttribute("aria-checked", "true");
   await expect(ownerPage.getByRole("row").filter({ hasText: "No Win Condition" }).getByRole("cell").first()).toHaveText("Approved");
 
+  // The Expected time (#706): set in hours and minutes, it is the Expected time of the Win Condition; removing it gives
+  // back the median, none yet.
+  const noWinCondition = ownerPage.getByRole("row").filter({ hasText: "No Win Condition" });
+  await expect(noWinCondition.locator("[data-admin-expected]")).toHaveText("None");
+  await ownerPage.getByRole("button", { name: `Set Expected time, Hollow Knight ${word}, No Win Condition` }).click();
+  const timeDialog = ownerPage.getByRole("dialog", { name: `Set the Expected time of Hollow Knight ${word}, No Win Condition` });
+  await timeDialog.getByRole("spinbutton", { name: "Hours" }).fill("1");
+  await timeDialog.getByRole("spinbutton", { name: "Minutes" }).fill("30");
+  await timeDialog.getByRole("button", { name: "Save time" }).click();
+  await expect(timeDialog).toBeHidden();
+  await expect(noWinCondition.locator("[data-admin-expected]")).toContainText("1:30:00");
+  await expect(noWinCondition.locator("[data-admin-expected]")).toContainText("Set by an Admin, no median");
+  await ownerPage.getByRole("button", { name: `Remove Expected time, Hollow Knight ${word}, No Win Condition` }).click();
+  await expect(noWinCondition.locator("[data-admin-expected]")).toHaveText("None");
+
   // The Time checks (#705): the Won Challenge's time, its Win Condition with no Expected time yet; Counts makes it one.
   await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: /^Time checks, \d+ waiting$/ }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);

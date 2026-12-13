@@ -197,7 +197,8 @@
       "webhookInvalid": "This webhook URL isn’t valid.",
       "livesOutOfRange": "From {min} to {max}.",
       "livesBelowFloor": "At least {min}: this Run has lost {lost}.",
-      "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run."
+      "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run.",
+      "expectedTimeOutOfRange": "Use a time from 1 minute to 999 hours."
     }
   },
   "workspace": {
@@ -1270,13 +1271,25 @@
         "nameFixedNote": "Fixed by an Admin: this name holds whatever most Challenges spell. Clearing it brings back their spelling.",
         "fixedMark": "fixed",
         "fixWinConditionLabel": "Fix name, {game}, {winCondition}",
-        "clearWinConditionLabel": "Clear fixed name, {game}, {winCondition}"
+        "clearWinConditionLabel": "Clear fixed name, {game}, {winCondition}",
+        "adminTime": "Set by an Admin, median {median}",
+        "adminTimeNoMedian": "Set by an Admin, no median",
+        "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
+        "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}"
       },
       "fixName": {
         "title": "Fix the name of {name}",
         "label": "Name",
         "hint": "This spelling, typed later, leads here too. No Challenge changes its text.",
         "action": "Save name",
+        "busy": "Saving…"
+      },
+      "expectedTime": {
+        "title": "Set the Expected time of {name}",
+        "hours": "Hours",
+        "minutes": "Minutes",
+        "hint": "Whole minutes, from 1 minute to 999 hours. It is the Expected time whatever is counted later; the median of the counted times shows beside it.",
+        "action": "Save time",
         "busy": "Saving…"
       },
       "timeCheckList": {

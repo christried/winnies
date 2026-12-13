@@ -2,6 +2,7 @@
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
 import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
+import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { REVIEWS } from "#shared/constants";
 import { formatChallengeDuration } from "#shared/utils/timer";
 
@@ -13,8 +14,8 @@ import { formatChallengeDuration } from "#shared/utils/timer";
 // hand-off has no admin panel (`docs/design-deviations.md`).
 //
 // Fixing and clearing the Game's name sit under the heading, a Win Condition's in its row's actions, "no Win Condition"
-// having none (#704). Later tickets add here: the Admin's own Expected time (#706) in the Expected time's column, and
-// "Merge into…" (#707).
+// having none (#704). A Win Condition's Expected time is the Admin's own when they set it (#706), with the median of its
+// counted times beside it, set and removed by the buttons in its row's actions. A later ticket adds here: "Merge into…" (#707).
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
@@ -31,6 +32,10 @@ const emit = defineEmits<{
   fixName: [target: CatalogNameTarget];
   /** Clear fixed name was pressed (#704). It shows once the page has written it. */
   clearName: [target: CatalogNameTarget];
+  /** Set Expected time was pressed on a Win Condition (#706): the page asks for the time. */
+  setExpectedTime: [target: ExpectedTimeTarget];
+  /** Remove Expected time was pressed (#706), which brings the median back. It shows once the page has written it. */
+  removeExpectedTime: [target: ExpectedTimeTarget];
 }>();
 
 const { t } = useI18n();
@@ -58,6 +63,32 @@ const gameTarget = computed<CatalogNameTarget>(() => ({ kind: "game", id: props.
  */
 function winConditionTarget(winCondition: AdminWinCondition): CatalogNameTarget {
   return { kind: "win-condition", id: winCondition.id, name: winCondition.name };
+}
+
+/**
+ * A Win Condition as an Expected time's target (#706).
+ * @param winCondition the row's Win Condition
+ * @returns what Set Expected time and Remove Expected time of its cell act on
+ */
+function expectedTimeTarget(winCondition: AdminWinCondition): ExpectedTimeTarget {
+  return {
+    id: winCondition.id,
+    name: `${props.game.name}, ${nameOf(winCondition)}`,
+    seconds: winCondition.adminExpectedSeconds,
+  };
+}
+
+/**
+ * What the Expected time's cell says of the Admin's time: that it is theirs, and the median beside it.
+ * @param winCondition the row's Win Condition
+ * @returns the sentence of the note, in the Admin's language
+ */
+function adminTimeNote(winCondition: AdminWinCondition): string {
+  return winCondition.medianSeconds === null
+    ? t("admin.catalog.game.adminTimeNoMedian")
+    : t("admin.catalog.game.adminTime", {
+        median: formatChallengeDuration(winCondition.medianSeconds, true),
+      });
 }
 
 /**
@@ -253,15 +284,46 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
               {{ winCondition.countedTimeCount }}
             </td>
             <td
-              class="text-right whitespace-nowrap tabular-nums"
-              :class="[CELL, winCondition.expectedSeconds === null ? 'text-text-muted' : '']"
+              class="whitespace-nowrap"
+              :class="[CELL]"
+              data-admin-expected
             >
-              {{ winCondition.expectedSeconds === null
-                ? $t("admin.catalog.game.noExpectedTime")
-                : formatChallengeDuration(winCondition.expectedSeconds, true) }}
+              <div class="flex flex-col items-end text-right tabular-nums">
+                <span :class="winCondition.expectedSeconds === null ? 'text-text-muted' : ''">
+                  {{ winCondition.expectedSeconds === null
+                    ? $t("admin.catalog.game.noExpectedTime")
+                    : formatChallengeDuration(winCondition.expectedSeconds, true) }}
+                </span>
+                <!-- The Admin's time is the Expected time whatever is counted; the median shows how far off it is -->
+                <span
+                  v-if="winCondition.adminExpectedSeconds !== null"
+                  data-admin-time
+                  class="text-xs text-text-muted"
+                >
+                  {{ adminTimeNote(winCondition) }}
+                </span>
+              </div>
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">
+                <!-- The Expected time is set and its Admin's time removed here, the median coming back (#706) -->
+                <UiIconButton
+                  size="sm"
+                  variant="ghost"
+                  icon="timer"
+                  :label="$t('admin.catalog.game.setExpectedTimeLabel', { game: game.name, winCondition: nameOf(winCondition) })"
+                  :disabled="pending?.includes(winCondition.id)"
+                  @click="emit('setExpectedTime', expectedTimeTarget(winCondition))"
+                />
+                <UiIconButton
+                  v-if="winCondition.adminExpectedSeconds !== null"
+                  size="sm"
+                  variant="ghost"
+                  icon="restart_alt"
+                  :label="$t('admin.catalog.game.removeExpectedTimeLabel', { game: game.name, winCondition: nameOf(winCondition) })"
+                  :disabled="pending?.includes(winCondition.id)"
+                  @click="emit('removeExpectedTime', expectedTimeTarget(winCondition))"
+                />
                 <!-- "No Win Condition" keeps no name: every Challenge without a Win Condition text is its (#704) -->
                 <template v-if="winCondition.name">
                   <UiIconButton

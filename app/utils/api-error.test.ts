@@ -266,6 +266,10 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "webhook-invalid": { en: "This webhook URL isn’t valid.", de: "Diese Webhook-URL ist ungültig." },
     "lives-out-of-range": { en: "From 1 to 99.", de: "Von 1 bis 99." },
     "lives-below-floor": { en: "At least 3: this Run has lost 2.", de: "Mindestens 3: Dieser Run hat 2 verloren." },
+    "expected-time-out-of-range": {
+      en: "Use a time from 1 minute to 999 hours.",
+      de: "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
+    },
   };
 })();
 

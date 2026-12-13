@@ -68,6 +68,10 @@ export const RUN_OUTCOMES = ["won", "ended", "open"] as const;
  */
 export type RunOutcome = typeof RUN_OUTCOMES[number];
 
+// An Admin's Expected time for a Win Condition (spec #654, #706): whole minutes, from 1 minute to 999 hours
+export const MIN_EXPECTED_SECONDS = 60;
+export const MAX_EXPECTED_SECONDS = 999 * 3600;
+
 // Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
 // long Keep running holds the question
 export const STILL_RUNNING_MINUTES = 30;

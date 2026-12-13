@@ -72,6 +72,12 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     // The target is "no Win Condition", which keeps no name: clearing is what it takes
     json: { name: null },
   },
+  {
+    method: "PUT",
+    path: "/api/admin/catalog/win-conditions/:id/expected-time",
+    target: "win-condition",
+    json: { seconds: 3600 },
+  },
   { method: "GET", path: "/api/admin/catalog/time-checks" },
   {
     method: "PATCH",

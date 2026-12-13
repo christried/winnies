@@ -197,7 +197,8 @@
       "webhookInvalid": "Diese Webhook-URL ist ungültig.",
       "livesOutOfRange": "Von {min} bis {max}.",
       "livesBelowFloor": "Mindestens {min}: Dieser Run hat {lost} verloren.",
-      "livesBelowFloorPerChallenge": "Mindestens {min}: {challenge} hat in diesem Run {lost} verloren."
+      "livesBelowFloorPerChallenge": "Mindestens {min}: {challenge} hat in diesem Run {lost} verloren.",
+      "expectedTimeOutOfRange": "Nimm eine Zeit von 1 Minute bis 999 Stunden."
     }
   },
   "workspace": {
@@ -1270,13 +1271,25 @@
         "nameFixedNote": "Von einem Admin korrigiert: Dieser Name bleibt, egal wie die meisten Challenges schreiben. Entfernst du die Korrektur, gilt wieder ihre Schreibweise.",
         "fixedMark": "korrigiert",
         "fixWinConditionLabel": "Namen korrigieren, {game}, {winCondition}",
-        "clearWinConditionLabel": "Korrektur entfernen, {game}, {winCondition}"
+        "clearWinConditionLabel": "Korrektur entfernen, {game}, {winCondition}",
+        "adminTime": "Von einem Admin gesetzt, Median {median}",
+        "adminTimeNoMedian": "Von einem Admin gesetzt, kein Median",
+        "setExpectedTimeLabel": "Erwartungszeit setzen, {game}, {winCondition}",
+        "removeExpectedTimeLabel": "Erwartungszeit entfernen, {game}, {winCondition}"
       },
       "fixName": {
         "title": "Namen von {name} korrigieren",
         "label": "Name",
         "hint": "Wer ihn später so schreibt, landet auch hier. Keine Challenge ändert ihren Text.",
         "action": "Namen speichern",
+        "busy": "Speichert…"
+      },
+      "expectedTime": {
+        "title": "Erwartungszeit von {name} setzen",
+        "hours": "Stunden",
+        "minutes": "Minuten",
+        "hint": "Ganze Minuten, von 1 Minute bis 999 Stunden. Sie ist die Erwartungszeit, egal was später gezählt wird; der Median der gezählten Zeiten steht daneben.",
+        "action": "Zeit speichern",
         "busy": "Speichert…"
       },
       "timeCheckList": {

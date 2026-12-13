@@ -2,12 +2,13 @@
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
 import type { CatalogNameTarget } from "~/utils/admin-catalog-name";
+import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 
 // A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its Win
 // Conditions' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
 // Admin, the API's own guard, and a refused read, or a Game that is not there, is the 404 page. Every write goes to the
 // admin API and then reads the Game and the counts again, so the page shows what the server stored, with approving a
-// Win Condition approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704).
+// Win Condition approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704), and so is a Win Condition's Expected time (#706).
 definePageMeta({
   layout: "admin",
   middleware: "admin",
@@ -144,6 +145,78 @@ async function clearName(target: CatalogNameTarget) {
     pending.value = pending.value.filter(one => one !== target.id);
   }
 }
+
+const expectedModal = useTemplateRef("expectedModal");
+/** What the Expected time dialog sets: a Win Condition (#706). */
+const timing = ref<ExpectedTimeTarget | null>(null);
+/** The Expected time being written. */
+const timePending = ref(false);
+/** The last refusal of the time, worded, under the dialog's fields. */
+const timeError = ref<string>();
+
+/**
+ * Opens the dialog that sets a Win Condition's Expected time.
+ * @param target the Win Condition
+ */
+async function setExpectedTime(target: ExpectedTimeTarget) {
+  timing.value = target;
+  timeError.value = undefined;
+  await nextTick();
+  expectedModal.value?.open();
+}
+
+/**
+ * Writes an Expected time, or removes the Admin's with null, then reads the Game again.
+ * @param winConditionId the id of the Win Condition whose time it is
+ * @param seconds the time, or null
+ */
+async function writeExpectedTime(winConditionId: string, seconds: number | null) {
+  await $fetch(`/api/admin/catalog/win-conditions/${winConditionId}/expected-time`, {
+    method: "PUT",
+    body: { seconds },
+  });
+  await refresh();
+}
+
+/**
+ * Saves the dialog's time and closes it. A refusal stays in the dialog.
+ * @param seconds the time, whole minutes
+ */
+async function saveExpectedTime(seconds: number) {
+  if (!timing.value || timePending.value)
+    return;
+  timePending.value = true;
+  timeError.value = undefined;
+  try {
+    await writeExpectedTime(timing.value.id, seconds);
+    expectedModal.value?.close();
+  }
+  catch (failure) {
+    timeError.value = serverFieldError(failure, "seconds", t) ?? apiErrorMessage(failure, t);
+  }
+  finally {
+    timePending.value = false;
+  }
+}
+
+/**
+ * Removes the Admin's Expected time, which brings the median back. A refusal is a toast.
+ * @param target the Win Condition
+ */
+async function removeExpectedTime(target: ExpectedTimeTarget) {
+  if (pending.value.includes(target.id))
+    return;
+  pending.value = [...pending.value, target.id];
+  try {
+    await writeExpectedTime(target.id, null);
+  }
+  catch (failure) {
+    toastApiError(failure);
+  }
+  finally {
+    pending.value = pending.value.filter(one => one !== target.id);
+  }
+}
 </script>
 
 <template>
@@ -161,6 +234,8 @@ async function clearName(target: CatalogNameTarget) {
       @review-win-condition="reviewWinCondition"
       @fix-name="fixName"
       @clear-name="clearName"
+      @set-expected-time="setExpectedTime"
+      @remove-expected-time="removeExpectedTime"
     />
     <AdminFixNameModal
       v-if="naming"
@@ -170,6 +245,16 @@ async function clearName(target: CatalogNameTarget) {
       :error="nameError"
       @save="saveName"
       @closed="naming = null"
+    />
+    <AdminExpectedTimeModal
+      v-if="timing"
+      ref="expectedModal"
+      :name="timing.name"
+      :seconds="timing.seconds"
+      :pending="timePending"
+      :error="timeError"
+      @save="saveExpectedTime"
+      @closed="timing = null"
     />
   </div>
 </template>

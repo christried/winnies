@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
@@ -23,6 +23,7 @@ const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
 const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
 const NAME_REQUIRED: FieldErrorCode = "name-required";
 const NAME_TOO_LONG: FieldErrorCode = "name-too-long";
+const EXPECTED_TIME_OUT_OF_RANGE: FieldErrorCode = "expected-time-out-of-range";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -116,6 +117,17 @@ export const reviewBodySchema = z.object({
 // clears it.
 export const catalogNameBodySchema = z.object({
   name: z.string().trim().min(1, NAME_REQUIRED).max(MAX_CHALLENGE_TEXT_LENGTH, NAME_TOO_LONG).nullable(),
+});
+
+// An Admin's Expected time of a Win Condition (#706): whole minutes from 1 minute to 999 hours, in seconds; null removes
+// it, which brings the median of the counted times back.
+export const expectedTimeBodySchema = z.object({
+  seconds: z.number(EXPECTED_TIME_OUT_OF_RANGE)
+    .int(EXPECTED_TIME_OUT_OF_RANGE)
+    .min(MIN_EXPECTED_SECONDS, EXPECTED_TIME_OUT_OF_RANGE)
+    .max(MAX_EXPECTED_SECONDS, EXPECTED_TIME_OUT_OF_RANGE)
+    .refine(seconds => seconds % 60 === 0, EXPECTED_TIME_OUT_OF_RANGE)
+    .nullable(),
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation

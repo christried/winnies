@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { CatalogNameTarget } from "../../app/utils/admin-catalog-name";
+import type { ExpectedTimeTarget } from "../../app/utils/admin-expected-time";
 import type { Review } from "../../shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "../../shared/utils/admin-catalog";
 import { expect, userEvent, within } from "storybook/test";
@@ -45,6 +46,8 @@ const GAME: AdminGameDetail = {
       ownerCount: 23,
       challengeCount: 51,
       countedTimeCount: 7,
+      medianSeconds: 5400,
+      adminExpectedSeconds: null,
       expectedSeconds: 5400,
     },
     {
@@ -55,6 +58,8 @@ const GAME: AdminGameDetail = {
       ownerCount: 18,
       challengeCount: 40,
       countedTimeCount: 12,
+      medianSeconds: 2700,
+      adminExpectedSeconds: null,
       expectedSeconds: 2700,
     },
     {
@@ -65,6 +70,8 @@ const GAME: AdminGameDetail = {
       ownerCount: 9,
       challengeCount: 24,
       countedTimeCount: 0,
+      medianSeconds: null,
+      adminExpectedSeconds: null,
       expectedSeconds: null,
     },
     {
@@ -75,6 +82,8 @@ const GAME: AdminGameDetail = {
       ownerCount: 1,
       challengeCount: 3,
       countedTimeCount: 1,
+      medianSeconds: null,
+      adminExpectedSeconds: null,
       expectedSeconds: null,
     },
   ],
@@ -97,6 +106,8 @@ const REJECTED: AdminGameDetail = {
       ownerCount: 1,
       challengeCount: 2,
       countedTimeCount: 0,
+      medianSeconds: null,
+      adminExpectedSeconds: null,
       expectedSeconds: null,
     },
   ],
@@ -127,6 +138,19 @@ const FIXED: AdminGameDetail = {
     ? { ...one, nameFixed: true }
     : one),
 };
+
+// A Game whose Win Conditions an Admin gave an Expected time (#706): one far from its median, one with no median yet.
+const TIMED: AdminGameDetail = {
+  ...GAME,
+  winConditions: GAME.winConditions.map(one => ({
+    ...one,
+    ...(one.name === "Hitless" && { adminExpectedSeconds: 7200, expectedSeconds: 7200 }),
+    ...(one.name === "All bosses" && { adminExpectedSeconds: 3600, expectedSeconds: 3600 }),
+  })),
+};
+
+/** What Set Expected time was pressed on, for the stories to look at. */
+const emitted: ExpectedTimeTarget[] = [];
 
 const Harness = defineComponent({
   name: "AdminGameHarness",
@@ -159,9 +183,21 @@ const Harness = defineComponent({
           };
     }
 
+    /** Removing the Admin's time brings the median back, as the server does. */
+    function removeExpectedTime(target: ExpectedTimeTarget) {
+      game.value = {
+        ...game.value,
+        winConditions: game.value.winConditions.map(one => one.id === target.id
+          ? { ...one, adminExpectedSeconds: null, expectedSeconds: one.medianSeconds }
+          : one),
+      };
+    }
+
     return () => h(AdminGame, {
       game: game.value,
       onClearName: clearName,
+      onRemoveExpectedTime: removeExpectedTime,
+      onSetExpectedTime: (target: ExpectedTimeTarget) => emitted.push(target),
       onReviewGame: (review: Review) => game.value = { ...game.value, review },
       onReviewWinCondition: reviewWinCondition,
     });
@@ -305,6 +341,63 @@ export const NameFixed: Story = {
       name: t("admin.catalog.game.clearName"),
     }));
     expect(canvas.queryByText(t("admin.catalog.game.nameFixedNote"))).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Admin's Expected time (#706): it is the Expected time, with the median beside it, none when nothing is counted;
+// a Win Condition without one says nothing of it. Removing it brings the median back, setting it asks the page.
+export const AdminTime: Story = {
+  render: () => () => adminPage(h(Harness, { game: TIMED })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const winConditions = tableOf(canvasElement, t("admin.catalog.game.winConditions"));
+    const rows = rowsOf(winConditions);
+    // The Expected time, then the note under it when the Admin set it
+    const expected = (row: HTMLElement) => [
+      ...row.querySelectorAll("[data-admin-expected] span"),
+    ].map(one => one.textContent!.trim());
+    expect(expected(rows[0]!)).toEqual([
+      "2:00:00",
+      t("admin.catalog.game.adminTime", { median: "1:30:00" }),
+    ]);
+    expect(expected(rows[1]!)).toEqual(["0:45:00"]);
+    expect(expected(rows[2]!)).toEqual([
+      "1:00:00",
+      t("admin.catalog.game.adminTimeNoMedian"),
+    ]);
+    expect(expected(rows[3]!)).toEqual([
+      t("admin.catalog.game.noExpectedTime"),
+    ]);
+
+    // Only a Win Condition with the Admin's time can have it removed.
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.removeExpectedTimeLabel", {
+        game: "Elden Ring",
+        winCondition: t("admin.catalog.game.noWinCondition"),
+      }),
+    })).toBeNull();
+
+    // Set Expected time asks the page, with the time set now.
+    emitted.length = 0;
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.setExpectedTimeLabel", { game: "Elden Ring", winCondition: "Hitless" }),
+    }));
+    expect(emitted).toEqual([
+      { id: "00000000-0000-4000-8000-0000000000d1", name: "Elden Ring, Hitless", seconds: 7200 },
+    ]);
+
+    // Removing it brings the median back, and the note goes.
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.removeExpectedTimeLabel", { game: "Elden Ring", winCondition: "Hitless" }),
+    }));
+    expect(expected(rows[0]!)).toEqual(["1:30:00"]);
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.removeExpectedTimeLabel", { game: "Elden Ring", winCondition: "Hitless" }),
+    })).toBeNull();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();

@@ -156,6 +156,8 @@ export const FIELD_ERROR_CODES = [
   "lives-out-of-range",
   /** A Gauntlet's Lives below the Losses already taken in the Run plus one (`livesFloor`, spec #698). */
   "lives-below-floor",
+  /** An Admin's Expected time that is not whole minutes from `MIN_EXPECTED_SECONDS` to `MAX_EXPECTED_SECONDS` (#706). */
+  "expected-time-out-of-range",
 ] as const;
 
 /** A code a field is refused with. */

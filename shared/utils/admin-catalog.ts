@@ -28,8 +28,7 @@ export interface AdminSpelling {
 
 /**
  * A Win Condition as a Game's page shows it (#703): its name, whether an Admin fixed it (#704), its Review, how much it
- * is played, and what its counted times make (#705). The empty one is "no Win Condition", its name empty. A later
- * ticket adds its fields here: the Admin's Expected time and the median beside it (#706).
+ * is played, and what its Expected time is made of (#705, #706). The empty one is "no Win Condition", its name empty.
  */
 export interface AdminWinCondition {
   id: string;
@@ -44,7 +43,11 @@ export interface AdminWinCondition {
   challengeCount: number;
   /** Its counted times that count. */
   countedTimeCount: number;
-  /** Its Expected time in seconds, none without a counted time. */
+  /** The median of its counted times in seconds, none without one: shown beside the Admin's time (#706). */
+  medianSeconds: number | null;
+  /** The Expected time an Admin set, in seconds (#706), none when it is not set. */
+  adminExpectedSeconds: number | null;
+  /** Its Expected time in seconds: the Admin's, else the median, none without either. */
   expectedSeconds: number | null;
 }
 
@@ -69,6 +72,9 @@ export interface AdminNameFix {
   name: string;
   nameFixed: boolean;
 }
+
+/** What an Admin's Expected time of a Win Condition answers, and its removal (#706): what the Expected time is made of now. */
+export type AdminExpectedTime = Pick<AdminWinCondition, "id" | "medianSeconds" | "adminExpectedSeconds" | "expectedSeconds">;
 
 /** What an Admin's Review of a Win Condition answers (#703): its Review, and its Game's, which approving it approves. */
 export interface AdminWinConditionReview {
@@ -104,7 +110,7 @@ export interface AdminTimeCheck {
   winnieId: string;
   /** Its Win Condition's counted times that count. */
   countedTimeCount: number;
-  /** Its Win Condition's Expected time in seconds, none without a counted time. */
+  /** Its Win Condition's Expected time in seconds: an Admin's, else the median of its counted times, none without either. */
   expectedSeconds: number | null;
 }
 

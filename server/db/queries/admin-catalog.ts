@@ -1,13 +1,13 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
 import { and, eq, exists, ne, sql } from "drizzle-orm";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { challenge, game, gameKey, winCondition, winConditionKey, winnie } from "../schema";
 import { gameName, matching, TRIMMED, winConditionName } from "./catalog";
-import { countingTimes, countOpenTimeChecks, expectedTimeOf } from "./time-checks";
+import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
 // it is a `defineAdminEventHandler`.
@@ -128,6 +128,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     ownerCount,
     challengeCount,
     ...expectedTimeOf(counting),
+    ...expectedTimePartsOf(counting),
   })
     .from(winCondition)
     .leftJoin(challenge, eq(challenge.winConditionId, winCondition.id))
@@ -273,5 +274,34 @@ export async function fixWinConditionName(winConditionId: string, name: string |
       .where(eq(winCondition.id, winConditionId))
       .returning({ id: winCondition.id, name: winConditionName, nameFixed: sql<boolean>`${winCondition.adminName} is not null` });
     return fixed;
+  });
+}
+
+/**
+ * Sets a Win Condition's Expected time, or removes the Admin's with null, which brings the median of its counted times
+ * back (spec #654, #706). Whatever is counted later, an Admin's time stays the Expected time.
+ * @param winConditionId the Win Condition whose Expected time it is
+ * @param seconds the Admin's Expected time, whole minutes within `MIN_EXPECTED_SECONDS` and `MAX_EXPECTED_SECONDS`, or null
+ * @returns the Win Condition's Admin's time, median and Expected time now, or undefined when there is no such Win Condition
+ */
+export async function setExpectedTime(winConditionId: string, seconds: number | null): Promise<AdminExpectedTime | undefined> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx.update(winCondition)
+      .set({ adminExpectedSeconds: seconds })
+      .where(eq(winCondition.id, winConditionId))
+      .returning({ id: winCondition.id });
+    if (!updated)
+      return undefined;
+
+    const counting = countingTimes();
+    const [times] = await tx.select({
+      id: winCondition.id,
+      ...expectedTimePartsOf(counting),
+      expectedSeconds: expectedTimeOf(counting).expectedSeconds,
+    })
+      .from(winCondition)
+      .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
+      .where(eq(winCondition.id, winConditionId));
+    return times;
   });
 }

@@ -85,16 +85,29 @@ export function countingTimes() {
 type Counting = ReturnType<typeof countingTimes>;
 
 /**
- * What the counted times make of a Win Condition (GLOSSARY.md): how many count, and its Expected time, which is the
- * median of them, none without one. The one place the Expected time is made: the query joins the Win Condition and,
- * left, its counted times.
+ * What a Win Condition's Expected time is (GLOSSARY.md): an Admin's own (#706) whatever is counted, else the median of
+ * its counted times, none without either; and how many counted times count. The one place the Expected time is made:
+ * the query joins the Win Condition and, left, its counted times.
  * @param counting the counted times, as `countingTimes` answers them
  * @returns the fields to select
  */
 export function expectedTimeOf(counting: Counting) {
   return {
     countedTimeCount: sql<number>`coalesce(${counting.countedTimeCount}, 0)`,
-    expectedSeconds: sql<number | null>`${counting.medianSeconds}`,
+    expectedSeconds: sql<number | null>`coalesce(${winCondition.adminExpectedSeconds}, ${counting.medianSeconds})`,
+  };
+}
+
+/**
+ * What the Expected time of a Win Condition is made of (#706), for the Admin who sets it: the median of its counted
+ * times, none without one, and the Admin's own, none when they have not set it. Same joins as `expectedTimeOf`.
+ * @param counting the counted times, as `countingTimes` answers them
+ * @returns the fields to select
+ */
+export function expectedTimePartsOf(counting: Counting) {
+  return {
+    medianSeconds: sql<number | null>`${counting.medianSeconds}`,
+    adminExpectedSeconds: sql<number | null>`${winCondition.adminExpectedSeconds}`,
   };
 }
 

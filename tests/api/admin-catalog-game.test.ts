@@ -88,6 +88,8 @@ describe("a Game's page", () => {
           ownerCount: 2,
           challengeCount: 3,
           countedTimeCount: 0,
+          medianSeconds: null,
+          adminExpectedSeconds: null,
           expectedSeconds: null,
         },
         {
@@ -98,6 +100,8 @@ describe("a Game's page", () => {
           ownerCount: 2,
           challengeCount: 2,
           countedTimeCount: 0,
+          medianSeconds: null,
+          adminExpectedSeconds: null,
           expectedSeconds: null,
         },
         {
@@ -108,6 +112,8 @@ describe("a Game's page", () => {
           ownerCount: 1,
           challengeCount: 1,
           countedTimeCount: 0,
+          medianSeconds: null,
+          adminExpectedSeconds: null,
           expectedSeconds: null,
         },
       ],
