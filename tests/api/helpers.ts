@@ -443,6 +443,32 @@ export async function storedDiscordRow(db: ReturnType<typeof createTestDb>["db"]
   return row;
 }
 
+// Texts that differ only where the key does not look, and texts that have to stay a Game or a Win Condition of their
+// own: the migrations' SQL (`catalog_key()`) has to make the same keys as `catalogKey` for all of them.
+export const KEYED_TEXTS = [
+  "Pokémon",
+  "POKEMON",
+  "Assassin's Creed",
+  "Assassin’s Creed",
+  "Counter-Strike 2",
+  "  Elden   Ring ",
+  "Ｓｕｐｅｒ　Ｍａｒｉｏ",
+  "Tom Clancy’s Rainbow Six® Siege",
+  "Half-Life²",
+  "Ōkami",
+  "Việt Nam",
+  "Straße",
+  "ΟΔΥΣΣΕΑΣ",
+  "Ведьмак 3",
+  "ゼルダの伝説",
+  "ポケモン",
+  "메이플스토리",
+  "لعبة ٣",
+  "हिन्दी",
+  "🎮🏆",
+  " ?!? ",
+];
+
 /**
  * A word no other test's game or Win Condition has, of letters only, so it is one word of a key: the Catalog is one
  * for the whole run.
@@ -461,6 +487,26 @@ export function uniqueWord(): string {
  */
 export async function suggestGames(owner: SignedInOwner, text: string): Promise<string[]> {
   const response = await api(`/api/catalog/games?text=${encodeURIComponent(text)}`, { as: owner });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * The Win Condition suggestions for a game and a typed text, as an Owner asks for them (spec #213, #680): the names of
+ * the Win Conditions of the Game the game's key leads to, the most played first.
+ * @param owner the Owner who types
+ * @param game the game in the Challenge's game field
+ * @param text what they typed in the Win Condition field; none asks for the Game's top ones
+ * @returns the Win Conditions' names, in the order the server answers them
+ */
+export async function suggestWinConditions(owner: SignedInOwner, game: string, text?: string): Promise<string[]> {
+  const query = new URLSearchParams({
+    game,
+    ...(text === undefined
+      ? {}
+      : { text }),
+  });
+  const response = await api(`/api/catalog/win-conditions?${query}`, { as: owner });
   expect(response.status).toBe(200);
   return response.json();
 }

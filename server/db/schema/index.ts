@@ -8,4 +8,5 @@ export * from "./game";
 export * from "./overlay-settings";
 export * from "./player";
 export * from "./run";
+export * from "./win-condition";
 export * from "./winnie";

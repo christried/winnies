@@ -1,119 +1,202 @@
-import { and, count, countDistinct, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { db } from "..";
 import { MAX_SUGGESTIONS } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, game, winnie } from "../schema";
+import { challenge, game, gameKey, winCondition, winConditionKey, winnie } from "../schema";
 
 // An open transaction, as `completion.ts` has it. Not imported from there: the test suites type this module (the dev
 // reset), and `completion.ts` reaches the server's auto-imports through the Players rules (#683).
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// The Games every Challenge points to (ADR 0011, spec #213). Every write that creates a Challenge or changes its game
-// points it with `gameFor`, and every write that adds, changes or removes a Challenge ends on `nameGames` for the Games
-// it touched, in its own transaction; one that removes them by a cascade runs in `deletingChallengesOf`. Nothing here
-// touches the Quota: a Game is no creation of anyone's.
+// The Games and the Win Conditions every Challenge points to (ADR 0011, ADR 0012, spec #213, spec #654). Every write
+// that creates a Challenge or changes its game or Win Condition points it with `pointersFor`, and every write that adds,
+// changes or removes a Challenge ends on `nameCatalog` for the records it touched, in its own transaction; one that
+// removes them by a cascade runs in `deletingChallengesOf`. Nothing here touches the Quota: a record of the Catalog is no
+// creation of anyone's.
 
-// What JavaScript's `trim()` takes off: its white space and line terminators. A Game's name is its Challenges' game
-// text trimmed this way, as the client trims what it sends (the 2.0 migration's data step trims the same).
+// What JavaScript's `trim()` takes off: its white space and line terminators. A Game's or a Win Condition's name is its
+// Challenges' text trimmed this way, as the client trims what it sends (the migrations' data steps trim the same).
 const TRIMMED = " \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF";
 
+/** What a Challenge points to in the Catalog: its Game, and the Win Condition of that Game its Win Condition text has. */
+export interface CatalogPointers {
+  gameId: string;
+  winConditionId: string;
+}
+
 /**
- * The Game a game's text points to: the one with its key, inserted when none has it yet. Two writes that insert the
- * same key at once get the same Game: the second waits for the first and then finds it.
+ * The Game and the Win Condition a Challenge's texts point to: the Game a key of which the game's text has, and that
+ * Game's Win Condition a key of which the Win Condition's text has, the empty one for none. Either is made when no
+ * record has the key yet, with the text, trimmed, as its name. Two writes that make the same key at once get the same
+ * record: the second waits for the first and then finds it.
+ * @param tx The open transaction of the write.
+ * @param gameText The game as the Owner typed it.
+ * @param winConditionText The Win Condition as the Owner typed it; empty is none.
+ * @returns The Game's and the Win Condition's ids.
+ */
+export async function pointersFor(tx: Tx, gameText: string, winConditionText: string): Promise<CatalogPointers> {
+  const gameId = await gameFor(tx, gameText);
+  return { gameId, winConditionId: await winConditionFor(tx, gameId, winConditionText) };
+}
+
+/**
+ * The Game a game's text points to: the one its key leads to, made when none has it yet.
  * @param tx The open transaction of the write.
  * @param text The game as the Owner typed it.
  * @returns The Game's id.
  */
-export async function gameFor(tx: Tx, text: string): Promise<string> {
+async function gameFor(tx: Tx, text: string): Promise<string> {
   const key = catalogKey(text);
+  const leading = () => tx.select({ id: gameKey.gameId }).from(gameKey).where(eq(gameKey.key, key));
 
-  const [inserted] = await tx.insert(game)
-    .values({
-      key,
-      name: text.trim(),
-    })
-    .onConflictDoNothing({ target: game.key })
+  const [known] = await leading();
+  if (known)
+    return known.id;
+
+  // The key's insert waits for another write that inserts it at the same time, and then finds it taken: the Game made
+  // here goes again, and the other's is the one
+  const name = text.trim();
+  const [made] = await tx.insert(game)
+    .values({ name })
     .returning({ id: game.id });
-  if (inserted)
-    return inserted.id;
+  const [keyed] = await tx.insert(gameKey)
+    .values({ key, gameId: made!.id })
+    .onConflictDoNothing()
+    .returning({ id: gameKey.gameId });
+  if (keyed)
+    return keyed.id;
 
-  // Another write has it, committed, and this read sees it: a Game is never deleted, so there is nothing to fail with
-  const [found] = await tx.select({ id: game.id }).from(game).where(eq(game.key, key));
+  await tx.delete(game).where(eq(game.id, made!.id));
+  // Committed by the other write, and this read sees it: a key is never deleted, so there is nothing to fail with
+  const [found] = await leading();
   return found!.id;
 }
 
 /**
- * Keeps Games' names current after a write that added, changed or removed Challenges of theirs: each takes the trimmed
- * spelling most of its Challenges use, a tie going to the spelling of the oldest Challenge among the tied ones. A Game
- * with no Challenges keeps its last name.
- *
- * The Games are locked first, in one order, so writes to one Game's Challenges name it one after the other, each
- * counting what the one before it wrote.
- * @param tx The open transaction of the write, after its Challenges are written.
- * @param gameIds The Games the write touched; repeats and an empty list are fine.
+ * The Win Condition of a Game a Win Condition's text points to: the one its key leads to within the Game, made when
+ * none has it yet; as `gameFor`.
+ * @param tx The open transaction of the write.
+ * @param gameId The Game of the Challenge.
+ * @param text The Win Condition as the Owner typed it; empty is none, whose key is the empty one.
+ * @returns The Win Condition's id.
  */
-export async function nameGames(tx: Tx, gameIds: readonly string[]): Promise<void> {
-  const ids = [
-    ...new Set(gameIds),
+async function winConditionFor(tx: Tx, gameId: string, text: string): Promise<string> {
+  const key = catalogKey(text);
+  const leading = () => tx.select({ id: winConditionKey.winConditionId })
+    .from(winConditionKey)
+    .where(and(eq(winConditionKey.gameId, gameId), eq(winConditionKey.key, key)));
+
+  const [known] = await leading();
+  if (known)
+    return known.id;
+
+  const name = text.trim();
+  const [made] = await tx.insert(winCondition)
+    .values({ gameId, name })
+    .returning({ id: winCondition.id });
+  const [keyed] = await tx.insert(winConditionKey)
+    .values({ gameId, key, winConditionId: made!.id })
+    .onConflictDoNothing()
+    .returning({ id: winConditionKey.winConditionId });
+  if (keyed)
+    return keyed.id;
+
+  await tx.delete(winCondition).where(eq(winCondition.id, made!.id));
+  const [found] = await leading();
+  return found!.id;
+}
+
+/**
+ * Keeps the names of Games and Win Conditions current after a write that added, changed or removed Challenges of
+ * theirs: each takes the trimmed spelling most of its Challenges use, a tie going to the spelling of the oldest
+ * Challenge among the tied ones. One with no Challenges keeps its last name.
+ *
+ * The records are locked first, the Games and then the Win Conditions, each in one order, so writes to one record's
+ * Challenges name it one after the other, each counting what the one before it wrote.
+ * @param tx The open transaction of the write, after its Challenges are written.
+ * @param touched What the Challenges the write touched point to, before and after; repeats and an empty list are fine.
+ */
+export async function nameCatalog(tx: Tx, touched: readonly CatalogPointers[]): Promise<void> {
+  await nameByMajority(tx, game, challenge.gameId, challenge.game, touched.map(pointers => pointers.gameId));
+  await nameByMajority(tx, winCondition, challenge.winConditionId, challenge.spec, touched.map(pointers => pointers.winConditionId));
+}
+
+/**
+ * Names records of one kind after the spelling most of their Challenges use (`nameCatalog`).
+ * @param tx The open transaction of the write.
+ * @param records The table of the records: the Games or the Win Conditions.
+ * @param pointer The Challenge's reference to such a record.
+ * @param text The Challenge's text that names it.
+ * @param ids The records to name.
+ */
+async function nameByMajority(
+  tx: Tx,
+  records: typeof game | typeof winCondition,
+  pointer: typeof challenge.gameId | typeof challenge.winConditionId,
+  text: typeof challenge.game | typeof challenge.spec,
+  ids: readonly string[],
+): Promise<void> {
+  const sorted = [
+    ...new Set(ids),
   ].sort();
-  if (ids.length === 0)
+  if (sorted.length === 0)
     return;
 
-  // Not against the inserts of Challenges, whose reference to a Game takes a lock this one lets through
-  await tx.select({ id: game.id }).from(game).where(inArray(game.id, ids)).orderBy(game.id).for("no key update");
+  // Not against the inserts of Challenges, whose reference to a record takes a lock this one lets through
+  await tx.select({ id: records.id }).from(records).where(inArray(records.id, sorted)).orderBy(records.id).for("no key update");
 
   // Grouped by position: the trim's characters are a parameter, and Postgres takes two parameters for two expressions
   const spellings = tx.select({
-    gameId: challenge.gameId,
-    spelling: sql<string>`btrim(${challenge.game}, ${TRIMMED})`.as("spelling"),
+    recordId: sql<string>`${pointer}`.as("record_id"),
+    spelling: sql<string>`btrim(${text}, ${TRIMMED})`.as("spelling"),
     challenges: sql<number>`count(*)`.as("challenges"),
     first: sql`min(${challenge.createdAt})`.as("first"),
   })
     .from(challenge)
-    .where(inArray(challenge.gameId, ids))
+    .where(inArray(pointer, sorted))
     .groupBy(sql`1`, sql`2`)
     .as("spellings");
 
   // Most Challenges first, then the oldest; Challenges a Copy made in one write share their moment, and the spelling
   // settles those
-  const majority = tx.selectDistinctOn([spellings.gameId], { gameId: spellings.gameId, spelling: spellings.spelling })
+  const majority = tx.selectDistinctOn([spellings.recordId], { recordId: spellings.recordId, spelling: spellings.spelling })
     .from(spellings)
-    .orderBy(spellings.gameId, sql`${spellings.challenges} desc`, spellings.first, sql`${spellings.spelling} collate "C"`)
+    .orderBy(spellings.recordId, sql`${spellings.challenges} desc`, spellings.first, sql`${spellings.spelling} collate "C"`)
     .as("majority");
 
-  await tx.update(game)
+  await tx.update(records)
     .set({ name: sql`${majority.spelling}` })
     .from(majority)
-    .where(sql`${game.id} = ${majority.gameId} and ${game.name} is distinct from ${majority.spelling}`);
+    .where(sql`${records.id} = ${majority.recordId} and ${records.name} is distinct from ${majority.spelling}`);
 }
 
 /**
  * Runs a write that deletes a Winnie, or all an Owner's Winnies, and with them their Challenges by the cascade, and then
- * names the Games those Challenges pointed to again (`nameGames`). The Winnies are locked first, so no Challenge joins
- * them before the write deletes them.
+ * names the Games and the Win Conditions those Challenges pointed to again (`nameCatalog`). The Winnies are locked
+ * first, so no Challenge joins them before the write deletes them.
  * @param tx The open transaction of the delete.
  * @param of The Winnie, or the Owner, whose Challenges go.
- * @param write The delete. It gets the Games' ids, each once, and pushes onto them any Game it points a new Challenge to.
+ * @param write The delete. It gets what the Challenges point to, each pair once, and pushes onto it what it points a new
+ *   Challenge to.
  * @returns What the write returns.
  */
 export async function deletingChallengesOf<T>(
   tx: Tx,
   of: { winnieId: string } | { ownerId: string },
-  write: (games: string[]) => Promise<T>,
+  write: (touched: CatalogPointers[]) => Promise<T>,
 ): Promise<T> {
   const theirs = "winnieId" in of
     ? eq(winnie.id, of.winnieId)
     : eq(winnie.ownerId, of.ownerId);
 
   await tx.select({ id: winnie.id }).from(winnie).where(theirs).for("update");
-  const rows = await tx.selectDistinct({ gameId: challenge.gameId })
+  const touched = await tx.selectDistinct({ gameId: challenge.gameId, winConditionId: challenge.winConditionId })
     .from(challenge)
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
     .where(theirs);
-  const games = rows.map(row => row.gameId);
 
-  const result = await write(games);
-  await nameGames(tx, games);
+  const result = await write(touched);
+  await nameCatalog(tx, touched);
   return result;
 }
 
@@ -128,9 +211,19 @@ function wordStart(word: string): string {
 }
 
 /**
- * Game suggestions for what an Owner has typed (spec #213): the Games a word of whose key starts with each word of the
- * typed text's key, in any order. The most played first: by the Owners with a Challenge on the Game, then by those
- * Challenges, then by name. A Game no Challenge points to is left out. Names only, never who played them.
+ * Whether a key matches what an Owner has typed: a word of it starts with each typed word, in any order.
+ * @param key The key column.
+ * @param words The words of the typed text's key.
+ * @returns The condition; none for no words.
+ */
+function matching(key: typeof gameKey.key | typeof winConditionKey.key, words: readonly string[]) {
+  return and(...words.map(word => sql`(' ' || ${key}) like ${wordStart(word)}`));
+}
+
+/**
+ * Game suggestions for what an Owner has typed (spec #213): the Games a key of which matches the typed text's key
+ * (`matching`). The most played first: by the Owners with a Challenge on the Game, then by those Challenges, then by
+ * name. A Game no Challenge points to is left out. Names only, never who played them.
  * @param text What the Owner has typed in a game field so far.
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
  */
@@ -143,7 +236,7 @@ export async function suggestGames(text: string): Promise<string[]> {
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
-    .where(and(...words.map(word => sql`(' ' || ${game.key}) like ${wordStart(word)}`)))
+    .where(exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))))
     .groupBy(game.id)
     .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${game.name} collate "und-x-icu"`)
     .limit(MAX_SUGGESTIONS);
@@ -151,102 +244,36 @@ export async function suggestGames(text: string): Promise<string[]> {
   return rows.map(row => row.name);
 }
 
-/** One spelling of a Win Condition in a Game, as one Owner's Challenges use it. */
-interface Spelling {
-  spelling: string;
-  ownerId: string;
-  challenges: number;
-  first: Date;
-}
-
-/** One Win Condition of a Game: its spellings' Challenges grouped by their key. */
-interface WinCondition {
-  owners: Set<string>;
-  challenges: number;
-  spellings: Map<string, { challenges: number; first: Date }>;
-}
-
-// Alphabetically as a person reads it, the last tie-break of the suggestions: ICU's English, which is its root
-// order, as the Games sort in SQL (`collate "und-x-icu"`) and not by the database's default, which may be byte order
-const alphabetically = new Intl.Collator("en");
-
 /**
- * The spelling most of a Win Condition's Challenges use, a tie going to the spelling of the oldest Challenge among the
- * tied ones; as a Game's name (`nameGames`).
- * @param spellings the Win Condition's spellings with their Challenges and the oldest one's moment
- * @returns the spelling to show
- */
-function majority(spellings: WinCondition["spellings"]): string {
-  const [best] = [...spellings].sort(([a, x], [b, y]) =>
-    y.challenges - x.challenges
-    || x.first.getTime() - y.first.getTime()
-    || (a < b
-      ? -1
-      : 1));
-  return best![0];
-}
-
-/**
- * Win Condition suggestions for a Challenge's game and what an Owner has typed in its Win Condition field (spec #213):
- * the Win Conditions of the Game with the game text's key, none for an unknown game. Grouped by the Win Condition's key
- * and filtered as the games are (every typed word starts a word of the key, in any order). The most played first: by
- * the Owners with such a Challenge in the Game, then by those Challenges, then alphabetically; each in its majority
- * spelling. An empty Win Condition is never suggested. Win Conditions only, never who played them.
+ * Win Condition suggestions for a Challenge's game and what an Owner has typed in its Win Condition field (spec #213,
+ * #701): the Win Conditions of the Game the game text's key leads to, none for an unknown game, a key of which matches
+ * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the Win
+ * Condition, then by those Challenges, then by name, as the Games. The empty Win Condition, and one no Challenge points
+ * to, is never suggested. Names only, never who played them.
  * @param gameText the game in the Challenge's game field
  * @param text what the Owner has typed in the Win Condition field; a text without a key's word filters nothing
- * @returns At most `MAX_SUGGESTIONS` Win Conditions, the most played first.
+ * @returns At most `MAX_SUGGESTIONS` names, the most played first.
  */
 export async function suggestWinConditions(gameText: string, text: string): Promise<string[]> {
-  const gameKey = catalogKey(gameText);
-  if (!gameKey)
+  const typedGame = catalogKey(gameText);
+  if (!typedGame)
     return [];
-  const typed = catalogKey(text).split(" ").filter(Boolean);
+  const words = catalogKey(text).split(" ").filter(Boolean);
 
-  // The key is the shared code's, so the Challenges come grouped by their exact spelling and Owner, and by key here
-  const spelling = sql<string>`btrim(${challenge.spec}, ${TRIMMED})`;
-  const rows: Spelling[] = await db.select({
-    spelling: spelling.as("spelling"),
-    ownerId: winnie.ownerId,
-    challenges: sql<number>`count(*)::int`.as("challenges"),
-    first: sql<Date>`min(${challenge.createdAt})`.mapWith(challenge.createdAt).as("first"),
-  })
-    .from(challenge)
-    .innerJoin(game, eq(challenge.gameId, game.id))
+  const rows = await db.select({ name: winCondition.name })
+    .from(winCondition)
+    .innerJoin(gameKey, eq(gameKey.gameId, winCondition.gameId))
+    .innerJoin(challenge, eq(challenge.winConditionId, winCondition.id))
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
-    .where(and(eq(game.key, gameKey), sql`${spelling} <> ''`))
-    .groupBy(sql`1`, winnie.ownerId);
+    .where(and(
+      eq(gameKey.key, typedGame),
+      exists(db.select({ key: winConditionKey.key })
+        .from(winConditionKey)
+        .where(and(eq(winConditionKey.winConditionId, winCondition.id), ne(winConditionKey.key, ""), matching(winConditionKey.key, words)))),
+    ))
+    .groupBy(winCondition.id)
+    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${winCondition.name} collate "und-x-icu"`)
+    .limit(MAX_SUGGESTIONS);
 
-  const conditions = new Map<string, WinCondition>();
-  for (const row of rows) {
-    const key = catalogKey(row.spelling);
-    const words = ` ${key}`;
-    if (!typed.every(word => words.includes(` ${word}`)))
-      continue;
-    const condition = conditions.get(key) ?? {
-      owners: new Set(),
-      challenges: 0,
-      spellings: new Map(),
-    };
-    conditions.set(key, condition);
-    condition.owners.add(row.ownerId);
-    condition.challenges += row.challenges;
-    const known = condition.spellings.get(row.spelling);
-    condition.spellings.set(row.spelling, {
-      challenges: (known?.challenges ?? 0) + row.challenges,
-      first: known && known.first < row.first
-        ? known.first
-        : row.first,
-    });
-  }
-
-  return [
-    ...conditions.values(),
-  ]
-    .map(condition => ({
-      ...condition,
-      shown: majority(condition.spellings),
-    }))
-    .sort((a, b) => b.owners.size - a.owners.size || b.challenges - a.challenges || alphabetically.compare(a.shown, b.shown))
-    .slice(0, MAX_SUGGESTIONS)
-    .map(condition => condition.shown);
+  return rows.map(row => row.name);
 }

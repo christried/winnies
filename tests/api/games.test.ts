@@ -2,42 +2,16 @@ import type { ChallengeRow, WinnieRow } from "../support/rows";
 import { readdirSync, readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { game } from "../../server/db/schema";
+import { game, gameKey } from "../../server/db/schema";
 import { catalogKey } from "../../shared/utils/catalog-key";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { copyApiPath } from "../support/share-address";
 import { api } from "./api";
-import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, patchChallenge, suggestGames, uniqueWord, winnieWith } from "./helpers";
+import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, KEYED_TEXTS, patchChallenge, suggestGames, uniqueWord, winnieWith } from "./helpers";
 
 // Every Challenge points to a Game (ADR 0011, spec #213, #678): one per key of the game's text, across all Owners, named
 // after the spelling most of its Challenges use. Nothing an Owner or a Viewer sees changes.
-
-// Games whose texts differ only where the key does not look, and texts that have to stay a Game of their own: the
-// migration's SQL has to make the same keys as `catalogKey` for all of them.
-const KEYED_TEXTS = [
-  "Pokémon",
-  "POKEMON",
-  "Assassin's Creed",
-  "Assassin’s Creed",
-  "Counter-Strike 2",
-  "  Elden   Ring ",
-  "Ｓｕｐｅｒ　Ｍａｒｉｏ",
-  "Tom Clancy’s Rainbow Six® Siege",
-  "Half-Life²",
-  "Ōkami",
-  "Việt Nam",
-  "Straße",
-  "ΟΔΥΣΣΕΑΣ",
-  "Ведьмак 3",
-  "ゼルダの伝説",
-  "ポケモン",
-  "메이플스토리",
-  "لعبة ٣",
-  "हिन्दी",
-  "🎮🏆",
-  " ?!? ",
-];
 
 const { db, pool } = createTestDb();
 afterAll(() => pool.end());
@@ -49,7 +23,10 @@ afterAll(() => pool.end());
  * @returns the Game's key and name
  */
 async function gameOf(challenge: Pick<ChallengeRow, "gameId">) {
-  const [found] = await db.select({ key: game.key, name: game.name }).from(game).where(eq(game.id, challenge.gameId));
+  const [found] = await db.select({ key: gameKey.key, name: game.name })
+    .from(game)
+    .innerJoin(gameKey, eq(gameKey.gameId, game.id))
+    .where(eq(game.id, challenge.gameId));
   expect(found).toBeDefined();
   return found!;
 }

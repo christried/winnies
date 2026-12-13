@@ -232,6 +232,13 @@
       "when": 1797080700000,
       "tag": "0032_breezy_thunderbolts",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797181678391,
+      "tag": "0033_cute_exiles",
+      "breakpoints": true
     }
   ]
 }

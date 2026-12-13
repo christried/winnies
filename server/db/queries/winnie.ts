@@ -6,7 +6,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
 import { CHALLENGE_RUN_AT_START, isGauntlet, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
 import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, winnie } from "../schema";
-import { deletingChallengesOf, nameGames } from "./catalog";
+import { deletingChallengesOf, nameCatalog } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
 import { claimQuota, lockCreations } from "./quota";
@@ -160,7 +160,7 @@ export interface CopySource {
   /** Its "several at once" switch (#684): a Duplicate carries it, Play this myself! starts with it off. */
   severalAtOnce: boolean;
   players: Pick<SelectPlayer, "name" | "colour">[];
-  challenges: Pick<SelectChallenge, "game" | "gameId" | "spec" | "note" | "target" | "pinned" | "position">[];
+  challenges: Pick<SelectChallenge, "game" | "gameId" | "spec" | "winConditionId" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
@@ -168,7 +168,7 @@ export interface CopySource {
  * Briefing (#740), its Game Mode with its Lives, Per Challenge and In order at Run 1 (spec #698), and each
  * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched. Each copied Challenge points to its original's Game
- * (ADR 0011), and counts toward its name.
+ * and Win Condition (ADR 0011, ADR 0012), and counts toward their names.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
  * is the Winnie as it is at that moment: a Challenge added a moment ago comes along, and a Winnie deleted meanwhile
@@ -221,11 +221,12 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const challenges = source.challenges.length === 0
       ? []
       : await tx.insert(challenge)
-          .values(source.challenges.map(({ game, gameId, spec, note, target, pinned, position }) => ({
+          .values(source.challenges.map(({ game, gameId, spec, winConditionId, note, target, pinned, position }) => ({
             winnieId: copy.id,
             game,
             gameId,
             spec,
+            winConditionId,
             note,
             target,
             pinned,
@@ -234,7 +235,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
           })))
           .returning();
 
-    await nameGames(tx, challenges.map(created => created.gameId));
+    await nameCatalog(tx, challenges);
 
     // The team with its names and colours, each a Player of the Copy's own; no Quota counts them. One insert at a time,
     // each at the clock's moment rather than the transaction's, so the Copy's team keeps its order.
@@ -291,6 +292,7 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
           game: true,
           gameId: true,
           spec: true,
+          winConditionId: true,
           note: true,
           target: true,
           pinned: true,

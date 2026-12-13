@@ -50,6 +50,7 @@ function challenge(id: string, fields: Partial<ChallengeRow> = {}): ChallengeRow
     game: `Game ${id}`,
     gameId: `game-${id}`,
     spec: "",
+    winConditionId: `win-condition-${id}`,
     note: null,
     status: "todo",
     pinned: false,
