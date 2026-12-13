@@ -203,7 +203,7 @@ describe("suggestions and a Win Condition's Review", () => {
 });
 
 describe("the Unreviewed Win Conditions", () => {
-  it("are counted on the Game's row, none while the Game is Rejected", async () => {
+  it("are counted on the Game's row, also while the Game is Rejected", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -219,7 +219,7 @@ describe("the Unreviewed Win Conditions", () => {
     expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(1);
 
     await giveReview(admin, `games/${hitless.gameId}`, "rejected");
-    expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(0);
+    expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(1);
   });
 
   it("are counted for the nav, those of a Rejected Game not", async () => {

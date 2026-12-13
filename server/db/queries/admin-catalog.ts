@@ -20,10 +20,10 @@ import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf
 const ownerCount = sql<number>`count(distinct ${winnie.ownerId})::int`;
 const challengeCount = sql<number>`count(${challenge.id})::int`;
 
-// A Game's Unreviewed Win Conditions (#703), none while the Game is Rejected: it takes them out with it
+// A Game's Unreviewed Win Conditions (#703), also while the Game is Rejected: only the nav's count leaves those out
 const unreviewedWinConditionCount = sql<number>`(
   select count(*)::int from ${winCondition}
-  where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed' and ${game.review} <> 'rejected'
+  where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed'
 )`;
 
 /**

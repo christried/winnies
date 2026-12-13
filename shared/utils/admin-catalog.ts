@@ -16,7 +16,7 @@ export interface AdminGame {
   ownerCount: number;
   /** Its Challenges, across all Owners. */
   challengeCount: number;
-  /** Its Unreviewed Win Conditions; none while the Game is Rejected, which takes them out with it. */
+  /** Its Unreviewed Win Conditions, also while the Game is Rejected (only the nav's count leaves those out). */
   unreviewedWinConditionCount: number;
 }
 
