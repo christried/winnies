@@ -16,18 +16,23 @@ import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf
 // it is a `defineAdminEventHandler`.
 
 // How much a Game is played, for its row and its place in the list: its distinct Owners and its Challenges. A Game no
-// Challenge points to anymore is listed too, with none.
+// Challenge points to anymore is left out of the list and of every count until one points to it again; a Win Condition
+// no Challenge points to is left out of the counts, and its Game's page lists it all the same, with none.
 const ownerCount = sql<number>`count(distinct ${winnie.ownerId})::int`;
 const challengeCount = sql<number>`count(${challenge.id})::int`;
 
-// A Game's Unreviewed Win Conditions (#703), also while the Game is Rejected: only the nav's count leaves those out
+/** Whether a Challenge points to the Win Condition of the query's row. */
+const winConditionPlayed = exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.winConditionId, winCondition.id)));
+
+// A Game's Unreviewed Win Conditions that a Challenge points to (#703), also while the Game is Rejected: only the nav's
+// count leaves those out
 const unreviewedWinConditionCount = sql<number>`(
   select count(*)::int from ${winCondition}
-  where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed'
+  where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed' and ${winConditionPlayed}
 )`;
 
 /**
- * Games with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
+ * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
  * @param where which Games
  * @param after a condition on the order's values, for a part after a row
@@ -43,7 +48,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     unreviewedWinConditionCount,
   })
     .from(game)
-    .leftJoin(challenge, eq(challenge.gameId, game.id))
+    .innerJoin(challenge, eq(challenge.gameId, game.id))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
     .where(where)
     .groupBy(game.id)
@@ -58,7 +63,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
  * @param query.review the Review of the Games listed, or `all`
  * @param query.text the search; a text without a key's word searches nothing
  * @param query.after the Game the part starts after, by its place in the order now, whatever its Review: the last row
- *   the Admin was shown. A Game gone since (merged away) starts the list again.
+ *   the Admin was shown. A Game gone since (merged away, or no Challenge points to it now) starts the list again.
  * @returns the part, and whether more follow
  */
 export async function findAdminGames({ review, text, after }: { review: GameFilter; text: string; after?: string }): Promise<AdminPart<AdminGame>> {
@@ -146,15 +151,21 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
 
 /**
  * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702), the
- * Unreviewed Win Conditions of Games that are not Rejected (#703), and the open Time checks (#705).
+ * Unreviewed Win Conditions of Games that are not Rejected (#703), each only while a Challenge points to it, and the open
+ * Time checks (#705).
  * @returns each count by its name
  */
 export async function countCatalogWaiting(): Promise<AdminCatalogCounts> {
-  const [games] = await db.select({ count: sql<number>`count(*)::int` }).from(game).where(eq(game.review, "unreviewed"));
+  const [games] = await db.select({ count: sql<number>`count(*)::int` })
+    .from(game)
+    .where(and(
+      eq(game.review, "unreviewed"),
+      exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.gameId, game.id))),
+    ));
   const [winConditions] = await db.select({ count: sql<number>`count(*)::int` })
     .from(winCondition)
     .innerJoin(game, eq(game.id, winCondition.gameId))
-    .where(and(eq(winCondition.review, "unreviewed"), ne(game.review, "rejected")));
+    .where(and(eq(winCondition.review, "unreviewed"), ne(game.review, "rejected"), winConditionPlayed));
   return {
     unreviewedGames: games!.count,
     unreviewedWinConditions: winConditions!.count,

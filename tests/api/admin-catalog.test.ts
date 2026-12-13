@@ -2,7 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { askReview, catalogCounts, countMove, createChallenge, createWinnie, expectError, expectValidationError, giveReview, listGames, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { askReview, catalogCounts, countMove, createChallenge, createWinnie, deleteChallenge, expectError, expectValidationError, giveReview, listGames, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // The admin panel's Catalog (spec #654, #702): the Games with their Review, listed filtered, searched and by relevance in
 // parts of 50, the Review an Admin gives them, and the count of Unreviewed Games for the nav. The Catalog is one for the
@@ -259,5 +259,43 @@ describe("suggestions and the Review", () => {
     expect(added.game).toBe(`  WASHING ${word} `);
     expect(added.gameId).toBe(joke.gameId);
     expect(await suggestGames(owner, word)).toEqual([]);
+  });
+});
+
+describe("a Game no Challenge points to", () => {
+  it("is left out of the list until a Challenge points to it again", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}` },
+    ]);
+    const listed = async () => (await listGames(admin, { text: word, review: "all" })).rows.map(row => row.id);
+
+    expect((await deleteChallenge(owner, elden.id)).status).toBe(200);
+    expect(await listed()).toEqual([]);
+
+    const again = await createChallenge(owner, winnie.id, { game: `elden ring ${word}` });
+    expect(again.gameId).toBe(elden.gameId);
+    expect(await listed()).toEqual([elden.gameId]);
+  });
+
+  it("is left out of the count of Unreviewed Games until a Challenge points to it again", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}` },
+    ]);
+    let last = elden.id;
+
+    expect(await countMove(async () => (await catalogCounts(admin)).unreviewedGames, {
+      change: async () => {
+        expect((await deleteChallenge(owner, last)).status).toBe(200);
+      },
+      undo: async () => {
+        last = (await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}` })).id;
+      },
+    })).toBe(-1);
   });
 });

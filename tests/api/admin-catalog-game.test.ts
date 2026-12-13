@@ -3,7 +3,7 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { askReview, catalogCounts, countMove, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { askReview, catalogCounts, countMove, createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, its Win Conditions with their
 // Review, and the Review an Admin gives a Win Condition, with what it does to the Game, the suggestions and the counts.
@@ -220,6 +220,47 @@ describe("the Unreviewed Win Conditions", () => {
 
     await giveReview(admin, `games/${hitless.gameId}`, "rejected");
     expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(1);
+  });
+
+  it("are counted on the Game's row without those no Challenge points to, listed on its page all the same", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hitless] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+      { game: `Elden Ring ${word}`, spec: "All bosses" },
+    ]);
+    expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(2);
+
+    expect((await deleteChallenge(owner, hitless.id)).status).toBe(200);
+    expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(1);
+    expect((await readAdminGame(admin, hitless.gameId)).winConditions.map(({ name, review, challengeCount }) => ({ name, review, challengeCount }))).toEqual([
+      { name: "All bosses", review: "unreviewed", challengeCount: 1 },
+      { name: "Hitless", review: "unreviewed", challengeCount: 0 },
+    ]);
+
+    await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}`, spec: "hitless" });
+    expect((await listedGame(admin, word)).unreviewedWinConditionCount).toBe(2);
+  });
+
+  it("are counted for the nav without those no Challenge points to, until one points to it again", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hitless] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+      { game: `Elden Ring ${word}`, spec: "All bosses" },
+    ]);
+    let last = hitless.id;
+
+    expect(await countMove(async () => (await catalogCounts(admin)).unreviewedWinConditions, {
+      change: async () => {
+        expect((await deleteChallenge(owner, last)).status).toBe(200);
+      },
+      undo: async () => {
+        last = (await createChallenge(owner, winnie.id, { game: `Elden Ring ${word}`, spec: "Hitless" })).id;
+      },
+    })).toBe(-1);
   });
 
   it("are counted for the nav, those of a Rejected Game not", async () => {
