@@ -1,5 +1,5 @@
 import type { Review, TimeCheckResult } from "../../shared/constants";
-import type { AdminGameDetail, AdminPart, AdminTimeCheck, AdminTimeCheckGiven } from "../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminPart, AdminTimeCheck, AdminTimeCheckGiven, AdminWinCondition } from "../../shared/utils/admin-catalog";
 import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
@@ -790,17 +790,84 @@ export async function readAdminGame(admin: SignedInOwner, gameId: string): Promi
 }
 
 /**
- * Gives a Game or a Win Condition a Review, as an Admin (#702, #703).
+ * A Win Condition as its Game's page shows it (#703).
+ * @param admin the Admin who reads it
+ * @param seen a Challenge of it: its Game's and its Win Condition's ids
+ * @param seen.gameId its Game
+ * @param seen.winConditionId the Win Condition
+ * @returns the Win Condition's row
+ */
+export async function winConditionOf(admin: SignedInOwner, { gameId, winConditionId }: { gameId: string; winConditionId: string }): Promise<AdminWinCondition> {
+  return (await readAdminGame(admin, gameId)).winConditions.find(one => one.id === winConditionId)!;
+}
+
+/**
+ * Asks for a part of the admin panel's list of Games (#702) and checks it is answered.
+ * @param admin the Admin who reads it
+ * @param query the Review, search and the row the part starts after
+ * @param query.review the Review of the Games listed, or `all`
+ * @param query.text the search
+ * @param query.after the last row shown
+ * @returns the part
+ */
+export async function listGames(admin: SignedInOwner, query: { review?: string; text?: string; after?: string } = {}): Promise<AdminPart<AdminGame>> {
+  const response = await api(`/api/admin/catalog/games?${new URLSearchParams(query)}`, { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * What waits in the Catalog, as the admin panel's nav counts it (#702, #703, #705).
+ * @param admin the Admin who reads it
+ * @returns each count by its name
+ */
+export async function catalogCounts(admin: SignedInOwner): Promise<AdminCatalogCounts> {
+  const response = await api("/api/admin/catalog/counts", { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Asks to give a Game or a Win Condition a Review, as an Admin (#702, #703).
  * @param admin the Admin
  * @param what the Game's or the Win Condition's address in the admin API, with its id
- * @param review the Review
+ * @param review the Review, or whatever is to be refused
+ * @returns the answer
  */
-export async function giveReview(admin: SignedInOwner, what: string, review: Review) {
-  expect((await api(`/api/admin/catalog/${what}`, {
+export function askReview(admin: SignedInOwner, what: string, review: unknown): Promise<Response> {
+  return api(`/api/admin/catalog/${what}`, {
     as: admin,
     method: "PATCH",
     json: { review },
-  })).status).toBe(200);
+  });
+}
+
+/**
+ * Gives a Game or a Win Condition a Review, as an Admin, and checks it is given (#702, #703).
+ * @param admin the Admin
+ * @param what the Game's or the Win Condition's address in the admin API, with its id
+ * @param given the Review
+ * @returns the answer's body
+ */
+export async function giveReview(admin: SignedInOwner, what: string, given: Review) {
+  const response = await askReview(admin, what, given);
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Sets or removes a Win Condition's Expected time as an Admin (#706).
+ * @param admin the Admin
+ * @param winConditionId the Win Condition
+ * @param seconds the time, null to remove it, or whatever is to be refused
+ * @returns the answer
+ */
+export function setExpectedTime(admin: SignedInOwner, winConditionId: string, seconds: unknown): Promise<Response> {
+  return api(`/api/admin/catalog/win-conditions/${winConditionId}/expected-time`, {
+    as: admin,
+    method: "PUT",
+    json: { seconds },
+  });
 }
 
 // The Time checks (spec #654, #705), as an Owner and an Admin come to them: the Time checks' and the merges' tests (#707).
@@ -874,4 +941,19 @@ export async function giveTimeCheck(admin: SignedInOwner, seen: Pick<AdminTimeCh
   const response = await checkTime(admin, seen, result);
   expect(response.status).toBe(200);
   return response.json();
+}
+
+/**
+ * Wins a Challenge with a time as its Owner, and gives its Time check as an Admin.
+ * @param db the test database
+ * @param admin the Admin
+ * @param owner the Challenge's Owner
+ * @param challengeId the Challenge
+ * @param seconds its time
+ * @param result Counts or Doesn't count
+ */
+export async function winAndCheck(db: ReturnType<typeof createTestDb>["db"], admin: SignedInOwner, owner: SignedInOwner, challengeId: string, seconds: number, result: TimeCheckResult) {
+  await winWith(db, owner, challengeId, seconds);
+  const seen = (await allTimeChecks(admin)).find(row => row.id === challengeId);
+  await giveTimeCheck(admin, seen!, result);
 }

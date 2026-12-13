@@ -1,10 +1,10 @@
-import type { AdminGame, AdminPart, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminWinCondition } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, patchChallenge, readAdminGame, readChallenges, suggestGames, suggestWinConditions, timeChecksOf, uniqueWord, winnieWith, winWith } from "./helpers";
+import { createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, readChallenges, setExpectedTime, suggestGames, suggestWinConditions, timeChecksOf, uniqueWord, winAndCheck, winnieWith } from "./helpers";
 
 // An Admin merges two Games that are one, or two Win Conditions of a Game (spec #654 stories 14, 23 to 27, 35 and 36,
 // #707): what was the merged one's leads to the one kept, which keeps its name, Review and Admin's Expected time, its
@@ -15,13 +15,6 @@ const { db, pool } = createTestDb();
 afterAll(() => pool.end());
 
 const HOUR = 3600;
-
-async function listGames(admin: SignedInOwner, text: string): Promise<AdminGame[]> {
-  const response = await api(`/api/admin/catalog/games?${new URLSearchParams({ text, review: "all" })}`, { as: admin });
-  expect(response.status).toBe(200);
-  const part: AdminPart<AdminGame> = await response.json();
-  return part.rows;
-}
 
 function mergeGame(admin: SignedInOwner, gameId: string, into: unknown): Promise<Response> {
   return api(`/api/admin/catalog/games/${gameId}/merge`, {
@@ -37,14 +30,6 @@ function mergeWinCondition(admin: SignedInOwner, winConditionId: string, into: u
     method: "POST",
     json: { into },
   });
-}
-
-async function setExpectedTime(admin: SignedInOwner, winConditionId: string, seconds: number) {
-  expect((await api(`/api/admin/catalog/win-conditions/${winConditionId}/expected-time`, {
-    as: admin,
-    method: "PUT",
-    json: { seconds },
-  })).status).toBe(200);
 }
 
 async function fixName(admin: SignedInOwner, what: string, name: string) {
@@ -66,13 +51,6 @@ async function winConditionsOf(admin: SignedInOwner, gameId: string) {
     adminExpectedSeconds,
     expectedSeconds,
   }));
-}
-
-/** Wins a Challenge with a time, and gives its Time check as the Admin. */
-async function checked(admin: SignedInOwner, owner: SignedInOwner, word: string, challengeId: string, seconds: number, result: "counts" | "doesnt-count") {
-  await winWith(db, owner, challengeId, seconds);
-  const seen = (await timeChecksOf(admin, word)).find(row => row.id === challengeId);
-  await giveTimeCheck(admin, seen!, result);
 }
 
 describe("merging a Game into another", () => {
@@ -117,7 +95,7 @@ describe("merging a Game into another", () => {
     expect(await suggestGames(owner, `cs2 ${word}`)).toEqual([`Counter-Strike 2 ${word}`]);
     expect(await suggestGames(owner, word)).toEqual([`Counter-Strike 2 ${word}`]);
     expect(await suggestWinConditions(owner, `CS2 ${word}`)).toEqual(["Hitless"]);
-    expect((await listGames(admin, word)).map(({ id }) => id)).toEqual([kept.gameId]);
+    expect((await listGames(admin, { text: word, review: "all" })).rows.map(({ id }) => id)).toEqual([kept.gameId]);
     expect((await winConditionsOf(admin, kept.gameId)).map(({ id }) => id).sort()).toEqual([variant.winConditionId, kept.winConditionId].sort());
     await expectError(await api(`/api/admin/catalog/games/${variant.gameId}`, { as: admin }), 404, "game-not-found");
   });
@@ -184,11 +162,11 @@ describe("merging a Game into another", () => {
       { game: `CS2 ${word}`, spec: "HITLESS" },
     ]);
     await giveReview(admin, `win-conditions/${keptHitless.winConditionId}`, "approved");
-    await setExpectedTime(admin, keptHitless.winConditionId, HOUR);
+    expect((await setExpectedTime(admin, keptHitless.winConditionId, HOUR)).status).toBe(200);
     await giveReview(admin, `win-conditions/${variantHitless.winConditionId}`, "rejected");
-    await setExpectedTime(admin, variantHitless.winConditionId, 2 * HOUR);
+    expect((await setExpectedTime(admin, variantHitless.winConditionId, 2 * HOUR)).status).toBe(200);
     await giveReview(admin, `win-conditions/${allBosses.winConditionId}`, "approved");
-    await setExpectedTime(admin, allBosses.winConditionId, 3 * HOUR);
+    expect((await setExpectedTime(admin, allBosses.winConditionId, 3 * HOUR)).status).toBe(200);
 
     expect((await mergeGame(admin, variantHitless.gameId, keptHitless.gameId)).status).toBe(200);
 
@@ -251,11 +229,11 @@ describe("merging a Game into another", () => {
       { game: `CS2 ${word}`, spec: "Hitless" },
       { game: `CS2 ${word}`, spec: "All bosses" },
     ]);
-    await checked(admin, owner, word, kept.id, 300, "counts");
-    await checked(admin, owner, word, counted.id, 600, "counts");
-    await checked(admin, owner, word, notCounted.id, 1200, "doesnt-count");
-    await checked(admin, owner, word, deleted.id, 900, "counts");
-    await checked(admin, owner, word, allBosses.id, 120, "counts");
+    await winAndCheck(db, admin, owner, kept.id, 300, "counts");
+    await winAndCheck(db, admin, owner, counted.id, 600, "counts");
+    await winAndCheck(db, admin, owner, notCounted.id, 1200, "doesnt-count");
+    await winAndCheck(db, admin, owner, deleted.id, 900, "counts");
+    await winAndCheck(db, admin, owner, allBosses.id, 120, "counts");
     expect((await deleteChallenge(owner, deleted.id)).status).toBe(200);
     expect(await timeChecksOf(admin, word)).toEqual([]);
 
@@ -289,7 +267,7 @@ describe("merging a Game into another", () => {
     await expectValidationError(await mergeGame(admin, game.gameId, "nope"), "into", "invalid-id");
 
     expect(await readAdminGame(admin, game.gameId)).toMatchObject({ name: `Counter-Strike 2 ${word}`, nameFixed: false });
-    expect((await listGames(admin, word)).map(({ id }) => id)).toEqual([game.gameId]);
+    expect((await listGames(admin, { text: word, review: "all" })).rows.map(({ id }) => id)).toEqual([game.gameId]);
   });
 });
 
@@ -304,12 +282,12 @@ describe("merging a Win Condition into another of its Game", () => {
       { game, spec: "No hit" },
       { game, spec: "no hit" },
     ]);
-    await checked(admin, owner, word, kept.id, 300, "counts");
-    await checked(admin, owner, word, variant.id, 900, "counts");
+    await winAndCheck(db, admin, owner, kept.id, 300, "counts");
+    await winAndCheck(db, admin, owner, variant.id, 900, "counts");
     await giveReview(admin, `win-conditions/${kept.winConditionId}`, "approved");
-    await setExpectedTime(admin, kept.winConditionId, HOUR);
+    expect((await setExpectedTime(admin, kept.winConditionId, HOUR)).status).toBe(200);
     await giveReview(admin, `win-conditions/${variant.winConditionId}`, "rejected");
-    await setExpectedTime(admin, variant.winConditionId, 2 * HOUR);
+    expect((await setExpectedTime(admin, variant.winConditionId, 2 * HOUR)).status).toBe(200);
 
     const merged = await mergeWinCondition(admin, variant.winConditionId, kept.winConditionId);
     expect(merged.status).toBe(200);

@@ -1,46 +1,16 @@
-import type { Review } from "../../shared/constants";
-import type { AdminCatalogCounts, AdminGame, AdminPart } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { countMove, createChallenge, createWinnie, expectError, expectValidationError, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { askReview, catalogCounts, countMove, createChallenge, createWinnie, expectError, expectValidationError, giveReview, listGames, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // The admin panel's Catalog (spec #654, #702): the Games with their Review, listed filtered, searched and by relevance in
 // parts of 50, the Review an Admin gives them, and the count of Unreviewed Games for the nav. The Catalog is one for the
 // whole run, so every test searches a word of its own; the count is a delta, taken while nothing else changes it.
 
-/** Asks for a part of the list of Games and checks it is answered. */
-async function listGames(admin: SignedInOwner, query: { review?: string; text?: string; after?: string } = {}): Promise<AdminPart<AdminGame>> {
-  const response = await api(`/api/admin/catalog/games?${new URLSearchParams(query)}`, { as: admin });
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
 /** The names a part lists, in its order. */
 async function namesOf(admin: SignedInOwner, query: { review?: string; text?: string; after?: string }): Promise<string[]> {
   return (await listGames(admin, query)).rows.map(row => row.name);
-}
-
-function reviewGame(admin: SignedInOwner, gameId: string, review: unknown): Promise<Response> {
-  return api(`/api/admin/catalog/games/${gameId}`, {
-    as: admin,
-    method: "PATCH",
-    json: { review },
-  });
-}
-
-async function setReview(admin: SignedInOwner, gameId: string, review: Review): Promise<void> {
-  const response = await reviewGame(admin, gameId, review);
-  expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ id: gameId, review });
-}
-
-async function unreviewedGames(admin: SignedInOwner): Promise<number> {
-  const response = await api("/api/admin/catalog/counts", { as: admin });
-  expect(response.status).toBe(200);
-  const counts: AdminCatalogCounts = await response.json();
-  return counts.unreviewedGames;
 }
 
 describe("the admin panel's list of Games", () => {
@@ -113,8 +83,8 @@ describe("the admin panel's list of Games", () => {
       { game: `${word} Rejected` },
       { game: `${word} Waiting` },
     ]);
-    await setReview(admin, approved.gameId, "approved");
-    await setReview(admin, rejected.gameId, "rejected");
+    await giveReview(admin, `games/${approved.gameId}`, "approved");
+    await giveReview(admin, `games/${rejected.gameId}`, "rejected");
 
     expect(await namesOf(admin, { text: word })).toEqual([`${word} Waiting`]);
     expect(await namesOf(admin, { text: word, review: "unreviewed" })).toEqual([`${word} Waiting`]);
@@ -146,8 +116,8 @@ describe("the admin panel's list of Games", () => {
     expect(first.more).toBe(true);
 
     // Approving a shown row takes it out of the Unreviewed: the next part still starts after the last row shown
-    await setReview(admin, first.rows[0]!.id, "approved");
-    await setReview(admin, first.rows[49]!.id, "approved");
+    await giveReview(admin, `games/${first.rows[0]!.id}`, "approved");
+    await giveReview(admin, `games/${first.rows[49]!.id}`, "approved");
     const next = await listGames(admin, { text: word, after: first.rows[49]!.id });
     expect(next.rows.map(row => row.name)).toEqual(games.slice(50));
     expect(next.more).toBe(false);
@@ -183,11 +153,11 @@ describe("a Game's Review", () => {
       { game: `Elden Ring ${word}` },
     ]);
 
-    await setReview(admin, elden.gameId, "approved");
+    expect(await giveReview(admin, `games/${elden.gameId}`, "approved")).toEqual({ id: elden.gameId, review: "approved" });
     expect((await listGames(admin, { text: word, review: "all" })).rows[0]!.review).toBe("approved");
-    await setReview(admin, elden.gameId, "rejected");
+    await giveReview(admin, `games/${elden.gameId}`, "rejected");
     expect((await listGames(admin, { text: word, review: "all" })).rows[0]!.review).toBe("rejected");
-    await setReview(admin, elden.gameId, "unreviewed");
+    await giveReview(admin, `games/${elden.gameId}`, "unreviewed");
     expect((await listGames(admin, { text: word, review: "all" })).rows[0]!.review).toBe("unreviewed");
   });
 
@@ -198,13 +168,13 @@ describe("a Game's Review", () => {
       { game: `Elden Ring ${uniqueWord()}` },
     ]);
 
-    await expectValidationError(await reviewGame(admin, elden.gameId, "maybe"), "review", "invalid");
+    await expectValidationError(await askReview(admin, `games/${elden.gameId}`, "maybe"), "review", "invalid");
   });
 
   it("answers the 404 for a Game there is none of", async () => {
     const admin = await signInAsAdmin();
 
-    await expectError(await reviewGame(admin, crypto.randomUUID(), "approved"), 404, "game-not-found");
+    await expectError(await askReview(admin, `games/${crypto.randomUUID()}`, "approved"), 404, "game-not-found");
   });
 
   it("is followed by the count of Unreviewed Games", async () => {
@@ -215,14 +185,14 @@ describe("a Game's Review", () => {
       { game: `Two ${uniqueWord()}` },
     ]);
 
-    expect(await countMove(() => unreviewedGames(admin), {
+    expect(await countMove(async () => (await catalogCounts(admin)).unreviewedGames, {
       change: async () => {
-        await setReview(admin, one.gameId, "approved");
-        await setReview(admin, two.gameId, "rejected");
+        await giveReview(admin, `games/${one.gameId}`, "approved");
+        await giveReview(admin, `games/${two.gameId}`, "rejected");
       },
       undo: async () => {
-        await setReview(admin, one.gameId, "unreviewed");
-        await setReview(admin, two.gameId, "unreviewed");
+        await giveReview(admin, `games/${one.gameId}`, "unreviewed");
+        await giveReview(admin, `games/${two.gameId}`, "unreviewed");
       },
     })).toBe(-2);
   });
@@ -244,14 +214,14 @@ describe("suggestions and the Review", () => {
     ]);
     expect(await suggestGames(first, word)).toEqual([`${word} Joke`, `${word} Wide`, `${word} Narrow`]);
 
-    await setReview(admin, joke.gameId, "rejected");
-    await setReview(admin, narrow.gameId, "approved");
+    await giveReview(admin, `games/${joke.gameId}`, "rejected");
+    await giveReview(admin, `games/${narrow.gameId}`, "approved");
 
     expect(await suggestGames(first, word)).toEqual([`${word} Wide`, `${word} Narrow`]);
 
     // Approving it again brings it back where it was
-    await setReview(admin, joke.gameId, "approved");
-    await setReview(admin, wide.gameId, "unreviewed");
+    await giveReview(admin, `games/${joke.gameId}`, "approved");
+    await giveReview(admin, `games/${wide.gameId}`, "unreviewed");
     expect(await suggestGames(first, word)).toEqual([`${word} Joke`, `${word} Wide`, `${word} Narrow`]);
   });
 
@@ -265,12 +235,12 @@ describe("suggestions and the Review", () => {
     ]);
     expect(await suggestWinConditions(owner, `Washing ${word}`)).toEqual(["Fold it all", "Load the machine"]);
 
-    await setReview(admin, joke.gameId, "rejected");
+    await giveReview(admin, `games/${joke.gameId}`, "rejected");
 
     expect(await suggestWinConditions(owner, `Washing ${word}`)).toEqual([]);
     expect(await suggestWinConditions(owner, `Washing ${word}`, "load")).toEqual([]);
 
-    await setReview(admin, joke.gameId, "unreviewed");
+    await giveReview(admin, `games/${joke.gameId}`, "unreviewed");
     expect(await suggestWinConditions(owner, `Washing ${word}`)).toEqual(["Fold it all", "Load the machine"]);
   });
 
@@ -281,7 +251,7 @@ describe("suggestions and the Review", () => {
     const { challenges: [joke] } = await winnieWith(owner, [
       { game: `Washing ${word}` },
     ]);
-    await setReview(admin, joke.gameId, "rejected");
+    await giveReview(admin, `games/${joke.gameId}`, "rejected");
 
     const winnie = await createWinnie(owner);
     const added = await createChallenge(owner, winnie.id, { game: `  WASHING ${word} `, spec: "Load it" });

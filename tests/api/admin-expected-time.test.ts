@@ -1,10 +1,10 @@
-import type { AdminExpectedTime, AdminGameDetail, AdminPart, AdminTimeCheck, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminExpectedTime } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { expectError, expectValidationError, patchChallenge, timerAt, uniqueWord, winnieWith } from "./helpers";
+import { allTimeChecks, expectError, expectValidationError, patchChallenge, setExpectedTime, timerAt, uniqueWord, winAndCheck, winConditionOf, winnieWith } from "./helpers";
 
 // An Admin's Expected time (spec #654 stories 60 to 62, #706): the Expected time whatever is counted, the median shown
 // beside it, removed back to the median, whole minutes from 1 minute to 999 hours. The Catalog is one for the whole run,
@@ -17,86 +17,13 @@ const MINUTE = 60;
 const HOUR = 3600;
 
 /**
- * Wins a Challenge with a time as its Owner, and lets the time count as an Admin.
- * @param admin the Admin
- * @param owner the Challenge's Owner
- * @param challenge the Challenge
- * @param challenge.id its id
- * @param seconds its time
- */
-async function winAndCount(admin: SignedInOwner, owner: SignedInOwner, challenge: { id: string }, seconds: number) {
-  await timerAt(db, challenge.id, seconds, null);
-  expect((await patchChallenge(owner, challenge.id, { status: "won" })).status).toBe(200);
-
-  const rows: AdminTimeCheck[] = [];
-  let after: string | undefined;
-  for (;;) {
-    const part: AdminPart<AdminTimeCheck> = await (await api(`/api/admin/catalog/time-checks?${new URLSearchParams(after
-      ? { after }
-      : {})}`, { as: admin })).json();
-    rows.push(...part.rows);
-    if (!part.more)
-      break;
-    after = part.rows.at(-1)!.id;
-  }
-  const seen = rows.find(row => row.id === challenge.id)!;
-  const given = await api(`/api/admin/catalog/time-checks/${seen.id}`, {
-    as: admin,
-    method: "PATCH",
-    json: { result: "counts", seconds: seen.seconds, winConditionId: seen.winConditionId },
-  });
-  expect(given.status).toBe(200);
-}
-
-/**
- * Sets or removes a Win Condition's Expected time as an Admin.
- * @param admin the Admin
- * @param winConditionId the Win Condition
- * @param seconds the time, null to remove it, or whatever is to be refused
- * @returns the answer
- */
-function setExpectedTime(admin: SignedInOwner, winConditionId: string, seconds: unknown): Promise<Response> {
-  return api(`/api/admin/catalog/win-conditions/${winConditionId}/expected-time`, {
-    as: admin,
-    method: "PUT",
-    json: { seconds },
-  });
-}
-
-/**
- * A Win Condition as its Game's page shows it.
- * @param admin the Admin
- * @param seen a Challenge of it
- * @param seen.gameId its Game
- * @param seen.winConditionId its Win Condition
- * @returns the Win Condition's row
- */
-async function winConditionOf(admin: SignedInOwner, { gameId, winConditionId }: { gameId: string; winConditionId: string }): Promise<AdminWinCondition> {
-  const response = await api(`/api/admin/catalog/games/${gameId}`, { as: admin });
-  expect(response.status).toBe(200);
-  const detail: AdminGameDetail = await response.json();
-  return detail.winConditions.find(one => one.id === winConditionId)!;
-}
-
-/**
  * The Expected time of the open Time check of a Challenge as the list shows it.
  * @param admin the Admin
  * @param challengeId the Challenge
  * @returns its Expected time
  */
 async function listedExpected(admin: SignedInOwner, challengeId: string): Promise<number | null | undefined> {
-  let after: string | undefined;
-  for (;;) {
-    const part: AdminPart<AdminTimeCheck> = await (await api(`/api/admin/catalog/time-checks?${new URLSearchParams(after
-      ? { after }
-      : {})}`, { as: admin })).json();
-    const row = part.rows.find(one => one.id === challengeId);
-    if (row)
-      return row.expectedSeconds;
-    if (!part.more)
-      return undefined;
-    after = part.rows.at(-1)!.id;
-  }
+  return (await allTimeChecks(admin)).find(row => row.id === challengeId)?.expectedSeconds;
 }
 
 describe("an Admin's Expected time", () => {
@@ -118,7 +45,7 @@ describe("an Admin's Expected time", () => {
       expectedSeconds: 5400,
     } satisfies AdminExpectedTime);
 
-    await winAndCount(admin, owner, hitless, 2 * HOUR);
+    await winAndCheck(db, admin, owner, hitless.id, 2 * HOUR, "counts");
     // Theirs is the Expected time whatever is counted, the median is there to see how far off it is
     expect(await winConditionOf(admin, hitless)).toMatchObject({
       countedTimeCount: 1,
@@ -135,7 +62,7 @@ describe("an Admin's Expected time", () => {
     const { challenges: [hitless] } = await winnieWith(owner, [
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winAndCount(admin, owner, hitless, 45 * MINUTE);
+    await winAndCheck(db, admin, owner, hitless.id, 45 * MINUTE, "counts");
     expect((await setExpectedTime(admin, hitless.winConditionId, 3 * HOUR)).status).toBe(200);
     expect(await winConditionOf(admin, hitless)).toMatchObject({ adminExpectedSeconds: 3 * HOUR, medianSeconds: 2700, expectedSeconds: 3 * HOUR });
 
@@ -158,7 +85,7 @@ describe("an Admin's Expected time", () => {
       { game: `Elden Ring ${word}`, spec: "Hitless" },
       { game: `Elden Ring ${word}`, spec: "Hitless" },
     ]);
-    await winAndCount(admin, owner, counted, HOUR);
+    await winAndCheck(db, admin, owner, counted.id, HOUR, "counts");
     await timerAt(db, waiting.id, 30 * MINUTE, null);
     expect((await patchChallenge(owner, waiting.id, { status: "won" })).status).toBe(200);
     expect(await listedExpected(admin, waiting.id)).toBe(HOUR);

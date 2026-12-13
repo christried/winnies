@@ -1,11 +1,11 @@
-import type { AdminCatalogCounts, AdminGameDetail, AdminPart, AdminTimeCheck, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminPart, AdminTimeCheck } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { checkTime, confirmReset, countMove, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winnieWith, winWith } from "./helpers";
+import { catalogCounts, checkTime, confirmReset, countMove, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
 // count towards its Win Condition's Expected time or not. The Catalog is one for the whole run, so every test plays
@@ -21,29 +21,6 @@ afterAll(() => pool.end());
  */
 async function unwin(owner: SignedInOwner, challengeId: string) {
   expect((await patchChallenge(owner, challengeId, { status: "active" })).status).toBe(200);
-}
-
-/** The number of open Time checks on the nav. */
-async function openTimeChecks(admin: SignedInOwner): Promise<number> {
-  const response = await api("/api/admin/catalog/counts", { as: admin });
-  expect(response.status).toBe(200);
-  const counts: AdminCatalogCounts = await response.json();
-  return counts.openTimeChecks;
-}
-
-/**
- * A Win Condition as its Game's page shows it.
- * @param admin the Admin
- * @param seen a Challenge of it: its Game's and its Win Condition's ids
- * @param seen.gameId its Game
- * @param seen.winConditionId the Win Condition
- * @returns the Win Condition's row
- */
-async function winConditionOf(admin: SignedInOwner, { gameId, winConditionId }: { gameId: string; winConditionId: string }): Promise<AdminWinCondition> {
-  const response = await api(`/api/admin/catalog/games/${gameId}`, { as: admin });
-  expect(response.status).toBe(200);
-  const detail: AdminGameDetail = await response.json();
-  return detail.winConditions.find(one => one.id === winConditionId)!;
 }
 
 /**
@@ -195,7 +172,7 @@ describe("the open Time checks", () => {
       { game: `Celeste ${uniqueWord()}` },
     ]);
 
-    expect(await countMove(() => openTimeChecks(admin), {
+    expect(await countMove(async () => (await catalogCounts(admin)).openTimeChecks, {
       change: () => winWith(db, owner, won.id, 60),
       undo: () => unwin(owner, won.id),
     })).toBe(1);
