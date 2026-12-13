@@ -11,7 +11,8 @@ import { servedHtml } from "./support/served-html";
 // page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
 // every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
 // each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games and
-// their Win Conditions (#703) they review and whose Won Challenges' times they check (#705).
+// their Win Conditions (#703) they review, whose Won Challenges' times they check (#705) into an Expected time (#706),
+// and whose Games that are one they merge (#707): the Catalog's journey, end to end (#708).
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
 // The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
@@ -213,75 +214,61 @@ test("an Admin opens another Owner's Winnie, renames it and deletes it after con
   await otherContext.close();
 });
 
-test("an Admin opens the Catalog from the nav, finds a Game by searching, approves it and counts a time", async ({ owner, ownerPage }) => {
+test("an Admin approves a Win Condition, counts a time, sees the Expected time and merges CS2 into Counter-Strike 2, and an Owner is then suggested only Counter-Strike 2", async ({ browser, clientAddress, owner, ownerPage }) => {
   await setRole(owner, "admin");
-  // The id's start keeps the Game this test's own: the Catalog holds every test's Games.
+  // The id's start keeps the Games this test's own: the Catalog holds every test's Games.
   const word = owner.user.id.slice(0, 8);
-  const { challengeIds: [eldenRing] } = await seedWinnie(ownerPage.request, {
-    name: "Backlog",
+  const kept = `Counter-Strike 2 ${word}`;
+  const gone = `CS2 ${word}`;
+  const other = await signInAsOwner("catalogkitty");
+  const otherContext = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await otherContext.addCookies(other.cookies);
+  const { challengeIds: [won] } = await seedWinnie(otherContext.request, {
+    name: "Shooters",
     challenges: [
-      { game: `Elden Ring ${word}` },
-      { game: `Hollow Knight ${word}` },
+      { game: kept, spec: "Global Elite" },
+      { game: gone, spec: "Global Elite" },
+      { game: gone, spec: "Faceit level 10" },
     ],
   });
-  // Elden Ring is Won with a time, at least a second: its Time check waits (#705).
-  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${eldenRing}/timer`, { action: "start" });
+  // Counter-Strike 2's Global Elite is Won with a time, at least a second: its Time check waits (#705).
+  await ownerRequest(otherContext.request, "POST", `/api/challenges/${won}/timer`, { action: "start" });
   await ownerPage.waitForTimeout(1500);
-  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${eldenRing}`, { status: "won" });
+  await ownerRequest(otherContext.request, "PATCH", `/api/challenges/${won}`, { status: "won" });
 
   await visit(ownerPage, "/admin");
   // The nav says how much waits in the Catalog.
   await ownerPage.getByRole("navigation", { name: "Admin panel" }).getByRole("link", { name: /^Catalog, \d+ waiting$/ }).click();
 
+  // The Games (#702): both wait Unreviewed; a search finds one.
   await expect(ownerPage).toHaveURL(/\/admin\/catalog$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Games", exact: true })).toBeVisible();
   await expect(ownerPage.getByRole("radio", { name: "Unreviewed" })).toHaveAttribute("aria-checked", "true");
-  await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(`${word} ring`);
+  const search = ownerPage.getByRole("searchbox", { name: "Search Games" });
+  await search.fill(word);
   const rows = ownerPage.getByRole("row").filter({ hasText: word });
-  await expect(rows).toHaveCount(1);
-  const row = rows.filter({ hasText: `Elden Ring ${word}` });
-  await expect(row.getByRole("cell").first()).toHaveText("Unreviewed");
+  await expect(rows.getByRole("rowheader")).toHaveText([gone, kept]);
+  await search.fill(`counter ${word}`);
+  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
 
-  await row.getByRole("button", { name: `Approve, Elden Ring ${word}` }).click();
-  await expect(row.getByRole("cell").first()).toHaveText("Approved");
-
-  await ownerPage.getByRole("radio", { name: "Approved" }).click();
-  await expect(rows).toHaveCount(1);
-  await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(word);
-  await ownerPage.getByRole("radio", { name: "Unreviewed" }).click();
-  await expect(rows).toHaveCount(1);
-  await expect(rows.getByRole("rowheader")).toHaveText(`Hollow Knight ${word}`);
-
-  // The Game's page opens from its name (#703): approving its one Win Condition, none, approves the Game.
-  await rows.getByRole("link", { name: `Hollow Knight ${word}` }).click();
+  // The Game's page (#703): approving its Win Condition approves the Game.
+  await rows.getByRole("link", { name: kept }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/games\/[\da-f-]+$/);
-  await expect(ownerPage.getByRole("heading", { level: 1, name: `Hollow Knight ${word}` })).toBeVisible();
+  const keptPage = ownerPage.url();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: kept })).toBeVisible();
   const review = ownerPage.getByRole("radiogroup", { name: "Review" });
   await expect(review.getByRole("radio", { name: "Unreviewed" })).toHaveAttribute("aria-checked", "true");
-  await ownerPage.getByRole("button", { name: `Approve, Hollow Knight ${word}, No Win Condition` }).click();
+  const globalElite = ownerPage.getByRole("row").filter({ hasText: "Global Elite" });
+  await expect(globalElite.locator("[data-admin-expected]")).toHaveText("None");
+  await ownerPage.getByRole("button", { name: `Approve, ${kept}, Global Elite` }).click();
   await expect(review.getByRole("radio", { name: "Approved" })).toHaveAttribute("aria-checked", "true");
-  await expect(ownerPage.getByRole("row").filter({ hasText: "No Win Condition" }).getByRole("cell").first()).toHaveText("Approved");
-
-  // The Expected time (#706): set in hours and minutes, it is the Expected time of the Win Condition; removing it gives
-  // back the median, none yet.
-  const noWinCondition = ownerPage.getByRole("row").filter({ hasText: "No Win Condition" });
-  await expect(noWinCondition.locator("[data-admin-expected]")).toHaveText("None");
-  await ownerPage.getByRole("button", { name: `Set Expected time, Hollow Knight ${word}, No Win Condition` }).click();
-  const timeDialog = ownerPage.getByRole("dialog", { name: `Set the Expected time of Hollow Knight ${word}, No Win Condition` });
-  await timeDialog.getByRole("spinbutton", { name: "Hours" }).fill("1");
-  await timeDialog.getByRole("spinbutton", { name: "Minutes" }).fill("30");
-  await timeDialog.getByRole("button", { name: "Save time" }).click();
-  await expect(timeDialog).toBeHidden();
-  await expect(noWinCondition.locator("[data-admin-expected]")).toContainText("1:30:00");
-  await expect(noWinCondition.locator("[data-admin-expected]")).toContainText("Set by an Admin, no median");
-  await ownerPage.getByRole("button", { name: `Remove Expected time, Hollow Knight ${word}, No Win Condition` }).click();
-  await expect(noWinCondition.locator("[data-admin-expected]")).toHaveText("None");
+  await expect(globalElite.getByRole("cell").first()).toHaveText("Approved");
 
   // The Time checks (#705): the Won Challenge's time, its Win Condition with no Expected time yet; Counts makes it one.
   await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: /^Time checks, \d+ waiting$/ }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Time checks" })).toBeVisible();
-  const check = ownerPage.getByRole("row").filter({ hasText: `Elden Ring ${word}` });
+  const check = ownerPage.getByRole("row").filter({ hasText: kept });
   await expect(check).toHaveCount(1);
   const cells = check.getByRole("cell");
   // In the Catalog, Time, Counter, Expected time, Counted times
@@ -289,11 +276,72 @@ test("an Admin opens the Catalog from the nav, finds a Game by searching, approv
   await expect(cells.nth(4)).toHaveText("0");
   const time = (await cells.nth(1).textContent())!.trim();
   expect(time).toMatch(/^0:00:0[1-9]$/);
-
-  await check.getByRole("button", { name: `Counts, Elden Ring ${word}, No Win Condition` }).click();
+  await check.getByRole("button", { name: `Counts, ${kept}, Global Elite` }).click();
   await expect(check.getByRole("status")).toHaveText("Counts");
   await expect(cells.nth(3)).toHaveText(time);
   await expect(cells.nth(4)).toHaveText("1");
+
+  // Back on the Game's page, the counted time is Global Elite's Expected time, the median of one.
+  await visit(ownerPage, new URL(keptPage).pathname);
+  await expect(globalElite.locator("[data-admin-expected]")).toHaveText(time);
+
+  // An Admin's Expected time (#706), set in hours and minutes, goes before the median; removing it gives the median back.
+  await ownerPage.getByRole("button", { name: `Set Expected time, ${kept}, Global Elite` }).click();
+  const timeDialog = ownerPage.getByRole("dialog", { name: `Set the Expected time of ${kept}, Global Elite` });
+  await timeDialog.getByRole("spinbutton", { name: "Hours" }).fill("1");
+  await timeDialog.getByRole("spinbutton", { name: "Minutes" }).fill("30");
+  await timeDialog.getByRole("button", { name: "Save time" }).click();
+  await expect(timeDialog).toBeHidden();
+  await expect(globalElite.locator("[data-admin-expected]")).toContainText("1:30:00");
+  await expect(globalElite.locator("[data-admin-expected]")).toContainText(`Set by an Admin, median ${time}`);
+  await ownerPage.getByRole("button", { name: `Remove Expected time, ${kept}, Global Elite` }).click();
+  await expect(globalElite.locator("[data-admin-expected]")).toHaveText(time);
+
+  // CS2 is Counter-Strike 2 (#707): merged into it, found by a search and held.
+  await ownerPage.getByRole("link", { name: "All Games" }).click();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Games", exact: true })).toBeVisible();
+  // Counter-Strike 2 is Approved now, CS2 still waits.
+  await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(word);
+  await ownerPage.getByRole("radio", { name: "Approved" }).click();
+  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await ownerPage.getByRole("radio", { name: "Unreviewed" }).click();
+  await expect(rows.getByRole("rowheader")).toHaveText([gone]);
+  await rows.getByRole("link", { name: gone }).click();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: gone })).toBeVisible();
+  await ownerPage.getByRole("button", { name: "Merge into…", exact: true }).click();
+  const mergeDialog = ownerPage.getByRole("dialog", { name: `Merge ${gone} into another Game` });
+  await mergeDialog.getByRole("combobox", { name: "Game to keep" }).pressSequentially(`counter ${word}`);
+  const choices = ownerPage.getByRole("listbox", { name: "Games to merge into" });
+  await expect(choices.getByRole("option")).toHaveText([kept]);
+  await choices.getByRole("option", { name: kept }).click();
+  await expect(mergeDialog.locator("[data-admin-merge-body]")).toContainText(`${gone} goes.`);
+  await hold(mergeDialog.getByRole("button", { name: "Merge" }));
+
+  // On Counter-Strike 2's page: CS2's spelling and Win Conditions joined it, its Global Elite joining the one that
+  // reads the same; it keeps its counted time, and its names, held as fixed from now on.
+  await expect(mergeDialog).toBeHidden();
+  await expect(ownerPage.getByRole("status").filter({ hasText: `Merged ${gone} into ${kept}.` })).toBeVisible();
+  expect(ownerPage.url()).toBe(keptPage);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: kept })).toBeVisible();
+  await expect(ownerPage.locator("[data-admin-spelling]").getByRole("rowheader")).toHaveText([gone, kept]);
+  await expect(ownerPage.locator("[data-admin-win-condition]").getByRole("rowheader")).toHaveText([/^Global Elite\s+\(fixed\)\s*$/, "Faceit level 10"]);
+  await expect(globalElite.locator("[data-admin-expected]")).toHaveText(time);
+  await expect(ownerPage.locator("[data-admin-name-fixed]").first()).toBeVisible();
+
+  // An Owner typing "cs" in the add row is suggested Counter-Strike 2 alone: CS2 leads there, with both Win
+  // Conditions. Their own Challenges still read as they typed them.
+  const otherPage = await otherContext.newPage();
+  await visit(otherPage, "/");
+  await expect(otherPage.getByRole("listitem").filter({ hasText: gone })).toHaveCount(2);
+  const addRow = otherPage.getByRole("form", { name: "Add Challenge" });
+  const field = addRow.getByRole("combobox", { name: "Game" });
+  await field.pressSequentially(`cs ${word}`);
+  const suggested = otherPage.getByRole("listbox", { name: "Game suggestions" });
+  await expect(suggested.getByRole("option")).toHaveText([kept]);
+  await suggested.getByRole("option", { name: kept }).click();
+  await addRow.getByRole("combobox", { name: "Win Condition" }).click();
+  await expect(otherPage.getByRole("listbox", { name: "Win Condition suggestions" }).getByRole("option")).toHaveText(["Global Elite", "Faceit level 10"]);
+  await otherContext.close();
 });
 
 test("an Admin whose role is taken away gets the 404 page at once", async ({ owner, ownerPage }) => {
