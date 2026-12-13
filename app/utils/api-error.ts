@@ -20,6 +20,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "challenge-not-found": "errors.challengeNotFound",
   "player-not-found": "errors.playerNotFound",
   "account-not-found": "errors.accountNotFound",
+  "game-not-found": "errors.gameNotFound",
   // Only an address asks for a picture, never a form
   "avatar-not-found": null,
   "not-a-gauntlet": "errors.notAGauntlet",

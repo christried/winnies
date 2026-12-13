@@ -140,6 +140,7 @@
     "teamFull": "Eine Winnie kann {limit} Spieler haben.",
     "challengeWon": "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
+    "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
@@ -1182,7 +1183,9 @@
     "nav": {
       "label": "Admin-Bereich",
       "winnies": "Winnies",
-      "owners": "Owner"
+      "owners": "Owner",
+      "catalog": "Katalog",
+      "waiting": "{label}, {count} offen"
     },
     "owners": {
       "heading": "Owner",
@@ -1199,6 +1202,41 @@
       },
       "adminLabel": "Admin, {name}",
       "delete": "{name} löschen"
+    },
+    "catalog": {
+      "lists": "Listen des Katalogs",
+      "games": "Spiele",
+      "timeChecks": "Zeitprüfungen",
+      "showMore": "Mehr anzeigen",
+      "review": {
+        "unreviewed": "Ungeprüft",
+        "approved": "Freigegeben",
+        "rejected": "Abgelehnt",
+        "all": "Alle"
+      },
+      "gameList": {
+        "heading": "Spiele",
+        "summary": "Alle Spiele, die Owner eingegeben haben, die meistgespielten zuerst. Ein abgelehntes Spiel wird nicht mehr vorgeschlagen; seine Challenges bleiben, wie ihre Owner sie geschrieben haben.",
+        "filter": "Prüfung",
+        "search": "Spiele suchen",
+        "empty": "Hier gibt es keine Spiele.",
+        "columns": {
+          "name": "Spiel",
+          "review": "Prüfung",
+          "owners": "Owner",
+          "challenges": "Challenges",
+          "actions": "Aktionen"
+        },
+        "approve": "Freigeben",
+        "approveLabel": "Freigeben, {name}",
+        "reject": "Ablehnen",
+        "rejectLabel": "Ablehnen, {name}"
+      },
+      "timeCheckList": {
+        "heading": "Zeitprüfungen",
+        "summary": "Jede gewonnene Challenge mit einer Zeit wartet hier, bis ein Admin sagt, ob ihre Zeit zählt.",
+        "empty": "Noch keine Zeitprüfungen."
+      }
     },
     "deleteOwner": {
       "title": "{name} löschen?",

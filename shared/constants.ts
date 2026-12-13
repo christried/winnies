@@ -85,6 +85,18 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
 
+// A Review (GLOSSARY.md, spec #654, #702): an Admin's verdict on a Game of the Catalog, and later on a Win Condition.
+// Unreviewed until an Admin approves or rejects it; a Rejected one is never suggested again.
+export const REVIEWS = ["unreviewed", "approved", "rejected"] as const;
+
+/**
+ * A Review of a Game or a Win Condition.
+ */
+export type Review = typeof REVIEWS[number];
+
+// The admin panel's long lists (spec #654): they load this many rows at a time, and "Show more" the next as many
+export const ADMIN_PART_SIZE = 50;
+
 // An Owner's role (#584): everyone is a `user`, an Admin is an Owner with the role `admin`
 export const ROLES = ["user", "admin"] as const;
 

@@ -2,10 +2,11 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, ROLES } from "#shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, REVIEWS, ROLES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
+import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
@@ -81,6 +82,19 @@ export const winConditionSuggestionsQuerySchema = z.object({
 // The admin panel's role write (#586): the role an Owner gets.
 export const roleBodySchema = z.object({
   role: z.enum(ROLES),
+});
+
+// The admin panel's list of Games (spec #654, #702): a Review or all, Unreviewed when none is asked for; a search with
+// the suggestions' matching, as long as a game may be; and the part after the Game with this id, the first without one.
+export const adminGamesQuerySchema = z.object({
+  review: z.enum(GAME_FILTERS).default("unreviewed"),
+  text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),
+  after: z.uuid(INVALID_ID).optional(),
+});
+
+// An Admin's Review of a Game (#702), and of a Win Condition later on: any of them, back to Unreviewed too.
+export const reviewBodySchema = z.object({
+  review: z.enum(REVIEWS),
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation

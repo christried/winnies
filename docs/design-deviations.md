@@ -1563,3 +1563,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #721 of spec #763 (1.7.1): every recipe has a name in the engine, and Part 14 names none for these parts.
 
 **What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 14, these six names beside the rows they play, or names of its own the code then takes. Then this entry goes.
+
+## 2026-12-13 · #702 · The admin panel's Catalog and its list of Games, which the handoff does not have
+
+**What changed.** The admin panel's nav (#586 entry above) gains a third link, Catalog, with the count of what waits in the Catalog in a small Pink pill after its word, the count also in the link's accessible name ("Catalog, 23 waiting"). Its segmented row moved into `admin-segment-links.vue`, which the Catalog page draws again under the nav to switch between its two lists, Games and Time checks, each with its count (`admin-catalog-tabs.vue`). The list of Games (`admin-games.vue`) is the raised card and plain table of the lists of Winnies and Owners, with Game, Review, Owners and Challenges; above the table a `UiSegmented` filter (Unreviewed, Approved, Rejected, All) and a `UiTextInput` search; at each row's end two small buttons, Approve (`secondary`, icon `check`) and Reject (`ghost`, icon `close`), named with the Game ("Approve, Elden Ring"), the one the Game already has disabled. Under the table a small secondary "Show more" (`admin-show-more.vue`, icon `expand_more`) loads the next 50. The Time checks list is the same card with its empty box until #705 fills it. This is a set of components, not a token block. Later tickets of spec #654 (a Game's page, Win Conditions, Time checks, the merge) extend this entry.
+
+**Why.** Spec #654 (Backstage, in 2.0.0, stories 1 to 14, 67 and 68): Admins review the Catalog's Games from the panel. The spec rules a new design from Claude Design out: the panel is built from its own parts, desktop-first, usable from 1280px, and on a phone it only does not break.
+
+**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Catalog page, its list switch, the nav's count and "Show more" in `01-screen-index.md`. Then this entry goes.

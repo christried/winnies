@@ -10,7 +10,7 @@ import { servedHtml } from "./support/served-html";
 // The admin panel's door (#584, spec #566): for everyone but an Admin, `/admin` and everything under it is the 404
 // page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
 // every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
-// each Winnie's page (#585), where they rename and delete it.
+// each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games they review.
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
 // The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
@@ -20,6 +20,7 @@ const ADMIN_PATHS = [
   "/admin",
   "/admin/winnies",
   "/admin/owners",
+  "/admin/catalog",
   "/admin/anything/below",
 ];
 
@@ -209,6 +210,46 @@ test("an Admin opens another Owner's Winnie, renames it and deletes it after con
   await expect(ownerPage.getByRole("row").filter({ hasText: renamed })).toHaveCount(0);
   expect((await otherContext.request.get(shareApiPath(seeded))).status()).toBe(404);
   await otherContext.close();
+});
+
+test("an Admin opens the Catalog from the nav, finds a Game by searching and approves it", async ({ owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  // The id's start keeps the Game this test's own: the Catalog holds every test's Games.
+  const word = owner.user.id.slice(0, 8);
+  await seedWinnie(ownerPage.request, {
+    name: "Backlog",
+    challenges: [
+      { game: `Elden Ring ${word}` },
+      { game: `Hollow Knight ${word}` },
+    ],
+  });
+
+  await visit(ownerPage, "/admin");
+  // The nav says how much waits in the Catalog.
+  await ownerPage.getByRole("navigation", { name: "Admin panel" }).getByRole("link", { name: /^Catalog, \d+ waiting$/ }).click();
+
+  await expect(ownerPage).toHaveURL(/\/admin\/catalog$/);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Games", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("radio", { name: "Unreviewed" })).toHaveAttribute("aria-checked", "true");
+  await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(`${word} ring`);
+  const rows = ownerPage.getByRole("row").filter({ hasText: word });
+  await expect(rows).toHaveCount(1);
+  const row = rows.filter({ hasText: `Elden Ring ${word}` });
+  await expect(row.getByRole("cell").first()).toHaveText("Unreviewed");
+
+  await row.getByRole("button", { name: `Approve, Elden Ring ${word}` }).click();
+  await expect(row.getByRole("cell").first()).toHaveText("Approved");
+
+  await ownerPage.getByRole("radio", { name: "Approved" }).click();
+  await expect(rows).toHaveCount(1);
+  await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(word);
+  await ownerPage.getByRole("radio", { name: "Unreviewed" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByRole("rowheader")).toHaveText(`Hollow Knight ${word}`);
+
+  await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: "Time checks" }).click();
+  await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);
+  await expect(ownerPage.getByText("No Time checks yet.")).toBeVisible();
 });
 
 test("an Admin whose role is taken away gets the 404 page at once", async ({ owner, ownerPage }) => {

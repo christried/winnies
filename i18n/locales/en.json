@@ -140,6 +140,7 @@
     "teamFull": "A Winnie can have {limit} Players.",
     "challengeWon": "That Challenge is Won: only Open Challenges take Players.",
     "accountNotFound": "That account no longer exists.",
+    "gameNotFound": "That Game is no longer in the Catalog.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
     "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
@@ -1182,7 +1183,9 @@
     "nav": {
       "label": "Admin panel",
       "winnies": "Winnies",
-      "owners": "Owners"
+      "owners": "Owners",
+      "catalog": "Catalog",
+      "waiting": "{label}, {count} waiting"
     },
     "owners": {
       "heading": "Owners",
@@ -1199,6 +1202,41 @@
       },
       "adminLabel": "Admin, {name}",
       "delete": "Delete {name}"
+    },
+    "catalog": {
+      "lists": "The Catalog’s lists",
+      "games": "Games",
+      "timeChecks": "Time checks",
+      "showMore": "Show more",
+      "review": {
+        "unreviewed": "Unreviewed",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "all": "All"
+      },
+      "gameList": {
+        "heading": "Games",
+        "summary": "Every Game Owners have typed, the most played first. A Rejected Game is no longer suggested; its Challenges stay as their Owners typed them.",
+        "filter": "Review",
+        "search": "Search Games",
+        "empty": "No Games here.",
+        "columns": {
+          "name": "Game",
+          "review": "Review",
+          "owners": "Owners",
+          "challenges": "Challenges",
+          "actions": "Actions"
+        },
+        "approve": "Approve",
+        "approveLabel": "Approve, {name}",
+        "reject": "Reject",
+        "rejectLabel": "Reject, {name}"
+      },
+      "timeCheckList": {
+        "heading": "Time checks",
+        "summary": "Every Won Challenge with a time waits here for an Admin to say whether its time counts.",
+        "empty": "No Time checks yet."
+      }
     },
     "deleteOwner": {
       "title": "Delete {name}?",

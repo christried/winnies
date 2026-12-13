@@ -211,19 +211,21 @@ function wordStart(word: string): string {
 }
 
 /**
- * Whether a key matches what an Owner has typed: a word of it starts with each typed word, in any order.
+ * Whether a key matches what an Owner has typed: a word of it starts with each typed word, in any order. The admin
+ * panel's search of the Catalog matches the same way (#702).
  * @param key The key column.
  * @param words The words of the typed text's key.
  * @returns The condition; none for no words.
  */
-function matching(key: typeof gameKey.key | typeof winConditionKey.key, words: readonly string[]) {
+export function matching(key: typeof gameKey.key | typeof winConditionKey.key, words: readonly string[]) {
   return and(...words.map(word => sql`(' ' || ${key}) like ${wordStart(word)}`));
 }
 
 /**
  * Game suggestions for what an Owner has typed (spec #213): the Games a key of which matches the typed text's key
  * (`matching`). The most played first: by the Owners with a Challenge on the Game, then by those Challenges, then by
- * name. A Game no Challenge points to is left out. Names only, never who played them.
+ * name. A Game no Challenge points to is left out, and so is a Rejected one (#702): Approved and Unreviewed alike are
+ * suggested, in the one order. Names only, never who played them.
  * @param text What the Owner has typed in a game field so far.
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
  */
@@ -236,7 +238,10 @@ export async function suggestGames(text: string): Promise<string[]> {
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
-    .where(exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))))
+    .where(and(
+      ne(game.review, "rejected"),
+      exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
+    ))
     .groupBy(game.id)
     .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${game.name} collate "und-x-icu"`)
     .limit(MAX_SUGGESTIONS);
@@ -249,7 +254,7 @@ export async function suggestGames(text: string): Promise<string[]> {
  * #701): the Win Conditions of the Game the game text's key leads to, none for an unknown game, a key of which matches
  * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the Win
  * Condition, then by those Challenges, then by name, as the Games. The empty Win Condition, and one no Challenge points
- * to, is never suggested. Names only, never who played them.
+ * to, is never suggested, nor any of a Rejected Game (#702). Names only, never who played them.
  * @param gameText the game in the Challenge's game field
  * @param text what the Owner has typed in the Win Condition field; a text without a key's word filters nothing
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
@@ -263,10 +268,12 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
   const rows = await db.select({ name: winCondition.name })
     .from(winCondition)
     .innerJoin(gameKey, eq(gameKey.gameId, winCondition.gameId))
+    .innerJoin(game, eq(game.id, winCondition.gameId))
     .innerJoin(challenge, eq(challenge.winConditionId, winCondition.id))
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
     .where(and(
       eq(gameKey.key, typedGame),
+      ne(game.review, "rejected"),
       exists(db.select({ key: winConditionKey.key })
         .from(winConditionKey)
         .where(and(eq(winConditionKey.winConditionId, winCondition.id), ne(winConditionKey.key, ""), matching(winConditionKey.key, words)))),
