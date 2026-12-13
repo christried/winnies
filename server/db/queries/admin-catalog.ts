@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
 import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { ApiErrorCode } from "../../../shared/utils/api-error";
 import type { Tx } from "./completion";
 import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -199,10 +200,13 @@ export async function setWinConditionReview(winConditionId: string, review: Revi
 }
 
 /**
- * What fixing a name comes to (#704): the record with its name now, the name of the other record its key already leads
- * to (`taken`), or none when there is no such record.
+ * Why the admin panel's write on a Game or a Win Condition is refused (#704, #707): the API's code it is answered with,
+ * and, for a name taken, the name of the record its key already leads to.
  */
-export type NameFixResult = AdminNameFix | { taken: string } | undefined;
+export interface CatalogRefusal {
+  refused: Extract<ApiErrorCode, "game-not-found" | "win-condition-not-found" | "game-name-taken" | "win-condition-name-taken" | "no-win-condition-name" | "merge-into-itself" | "merge-across-games" | "no-win-condition-merge">;
+  values?: { name: string };
+}
 
 /**
  * Fixes a Game's name, or clears the fix (#704). A fixed name holds whatever spelling most Challenges use later, and its
@@ -211,13 +215,13 @@ export type NameFixResult = AdminNameFix | { taken: string } | undefined;
  * does (`pointersFor`). No Challenge changes.
  * @param gameId the Game whose name it is
  * @param name the Admin's name, trimmed, or null to clear it
- * @returns what came of it
+ * @returns the Game with its name now, or why it is refused
  */
-export async function fixGameName(gameId: string, name: string | null): Promise<NameFixResult> {
+export async function fixGameName(gameId: string, name: string | null): Promise<AdminNameFix | CatalogRefusal> {
   return db.transaction(async (tx) => {
     const [found] = await tx.select({ id: game.id }).from(game).where(eq(game.id, gameId));
     if (!found)
-      return undefined;
+      return { refused: "game-not-found" };
 
     if (name !== null) {
       // The insert waits for another write that inserts the key at the same time, and the read then sees whose it is
@@ -227,15 +231,19 @@ export async function fixGameName(gameId: string, name: string | null): Promise<
         .from(gameKey)
         .innerJoin(game, eq(game.id, gameKey.gameId))
         .where(eq(gameKey.key, key));
-      if (leading!.gameId !== gameId)
-        return { taken: leading!.name };
+      if (leading!.gameId !== gameId) {
+        return {
+          refused: "game-name-taken",
+          values: { name: leading!.name },
+        };
+      }
     }
 
     const [fixed] = await tx.update(game)
       .set({ adminName: name })
       .where(eq(game.id, gameId))
       .returning({ id: game.id, name: gameName, nameFixed: sql<boolean>`${game.adminName} is not null` });
-    return fixed;
+    return fixed!;
   });
 }
 
@@ -245,13 +253,13 @@ export async function fixGameName(gameId: string, name: string | null): Promise<
  * Win Condition" keeps no name: every Challenge without a Win Condition text is its.
  * @param winConditionId the Win Condition whose name it is
  * @param name the Admin's name, trimmed, or null to clear it
- * @returns what came of it, or `none` for a name given to "no Win Condition"
+ * @returns the Win Condition with its name now, or why it is refused
  */
-export async function fixWinConditionName(winConditionId: string, name: string | null): Promise<NameFixResult | "none"> {
+export async function fixWinConditionName(winConditionId: string, name: string | null): Promise<AdminNameFix | CatalogRefusal> {
   return db.transaction(async (tx) => {
     const [found] = await tx.select({ id: winCondition.id, gameId: winCondition.gameId }).from(winCondition).where(eq(winCondition.id, winConditionId));
     if (!found)
-      return undefined;
+      return { refused: "win-condition-not-found" };
 
     if (name !== null) {
       const { gameId } = found;
@@ -262,20 +270,24 @@ export async function fixWinConditionName(winConditionId: string, name: string |
 
       const [none] = await keyOf("");
       if (none?.winConditionId === winConditionId)
-        return "none";
+        return { refused: "no-win-condition-name" };
 
       const key = catalogKey(name);
       await tx.insert(winConditionKey).values({ gameId, key, winConditionId }).onConflictDoNothing();
       const [leading] = await keyOf(key);
-      if (leading!.winConditionId !== winConditionId)
-        return { taken: leading!.name };
+      if (leading!.winConditionId !== winConditionId) {
+        return {
+          refused: "win-condition-name-taken",
+          values: { name: leading!.name },
+        };
+      }
     }
 
     const [fixed] = await tx.update(winCondition)
       .set({ adminName: name })
       .where(eq(winCondition.id, winConditionId))
       .returning({ id: winCondition.id, name: winConditionName, nameFixed: sql<boolean>`${winCondition.adminName} is not null` });
-    return fixed;
+    return fixed!;
   });
 }
 
@@ -365,16 +377,16 @@ async function joinWinCondition(tx: Tx, fromId: string, intoId: string, gameId: 
  * times. Then every Challenge of B is A's, B's keys lead to A, and B is gone from every list and suggestion.
  * @param gameId B, the Game merged away
  * @param intoId A, the Game kept
- * @returns A's id and the name it keeps; `itself` for a Game merged into itself; none when either Game is not there
+ * @returns A's id and the name it keeps, or why the merge is refused: either Game not there, or a Game into itself
  */
-export async function mergeGames(gameId: string, intoId: string): Promise<AdminMerged | "itself" | undefined> {
+export async function mergeGames(gameId: string, intoId: string): Promise<AdminMerged | CatalogRefusal> {
   return db.transaction(async (tx) => {
     await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.gameId, gameId)).orderBy(challenge.id).for("no key update");
     const found = await tx.select({ id: game.id }).from(game).where(inArray(game.id, [gameId, intoId])).orderBy(game.id).for("update");
     if (!found.some(one => one.id === gameId) || !found.some(one => one.id === intoId))
-      return undefined;
+      return { refused: "game-not-found" };
     if (gameId === intoId)
-      return "itself";
+      return { refused: "merge-into-itself" };
     await tx.select({ id: winCondition.id }).from(winCondition).where(inArray(winCondition.gameId, [gameId, intoId])).orderBy(winCondition.id).for("update");
 
     // A Win Condition of B with keys of two of A's (each fixed to the other's spelling) joins the one of its first key
@@ -399,7 +411,7 @@ export async function mergeGames(gameId: string, intoId: string): Promise<AdminM
       .from(challenge)
       .where(eq(challenge.gameId, intoId)));
     const [kept] = await tx.select({ id: game.id, name: gameName }).from(game).where(eq(game.id, intoId));
-    return kept;
+    return kept!;
   });
 }
 
@@ -408,10 +420,10 @@ export async function mergeGames(gameId: string, intoId: string): Promise<AdminM
  * neither merges nor takes another: every Challenge without a Win Condition text is its, and none with one.
  * @param winConditionId B, the Win Condition merged away
  * @param intoId A, the Win Condition kept
- * @returns A's id and the name it keeps; why the merge is refused: into itself, into another Game's, or with "no Win
- *   Condition"; none when either Win Condition is not there
+ * @returns A's id and the name it keeps, or why the merge is refused: either Win Condition not there, into itself, into
+ *   another Game's, or with "no Win Condition"
  */
-export async function mergeWinConditions(winConditionId: string, intoId: string): Promise<AdminMerged | "itself" | "other-game" | "no-win-condition" | undefined> {
+export async function mergeWinConditions(winConditionId: string, intoId: string): Promise<AdminMerged | CatalogRefusal> {
   return db.transaction(async (tx) => {
     await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.winConditionId, winConditionId)).orderBy(challenge.id).for("no key update");
     const records = () => tx.select({
@@ -432,19 +444,19 @@ export async function mergeWinConditions(winConditionId: string, intoId: string)
     const from = found.find(one => one.id === winConditionId);
     const into = found.find(one => one.id === intoId);
     if (!from || !into)
-      return undefined;
+      return { refused: "win-condition-not-found" };
     if (from.id === into.id)
-      return "itself";
+      return { refused: "merge-into-itself" };
     if (from.gameId !== into.gameId)
-      return "other-game";
+      return { refused: "merge-across-games" };
     if (from.none || into.none)
-      return "no-win-condition";
+      return { refused: "no-win-condition-merge" };
 
     await joinWinCondition(tx, from.id, into.id, into.gameId);
     await nameCatalog(tx, [
       { gameId: into.gameId, winConditionId: into.id },
     ]);
     const [kept] = await tx.select({ id: winCondition.id, name: winConditionName }).from(winCondition).where(eq(winCondition.id, into.id));
-    return kept;
+    return kept!;
   });
 }

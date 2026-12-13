@@ -10,14 +10,8 @@ export default defineAdminEventHandler(async (event) => {
     throwValidationError(body.error);
 
   const merged = await mergeWinConditions(id, body.data.into);
-  if (!merged)
-    throw apiError("win-condition-not-found");
-  if (merged === "itself")
-    throw apiError("merge-into-itself");
-  if (merged === "other-game")
-    throw apiError("merge-across-games");
-  if (merged === "no-win-condition")
-    throw apiError("no-win-condition-merge");
+  if ("refused" in merged)
+    throw apiError(merged.refused, merged.values);
 
   logAdminWrite({
     adminId: event.context.user.id,

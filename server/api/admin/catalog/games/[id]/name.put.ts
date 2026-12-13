@@ -9,10 +9,8 @@ export default defineAdminEventHandler(async (event) => {
     throwValidationError(body.error);
 
   const fixed = await fixGameName(id, body.data.name);
-  if (!fixed)
-    throw apiError("game-not-found");
-  if ("taken" in fixed)
-    throw apiError("game-name-taken", { name: fixed.taken });
+  if ("refused" in fixed)
+    throw apiError(fixed.refused, fixed.values);
 
   logAdminWrite({
     adminId: event.context.user.id,

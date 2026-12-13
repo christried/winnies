@@ -10,10 +10,8 @@ export default defineAdminEventHandler(async (event) => {
     throwValidationError(body.error);
 
   const merged = await mergeGames(id, body.data.into);
-  if (!merged)
-    throw apiError("game-not-found");
-  if (merged === "itself")
-    throw apiError("merge-into-itself");
+  if ("refused" in merged)
+    throw apiError(merged.refused, merged.values);
 
   logAdminWrite({
     adminId: event.context.user.id,

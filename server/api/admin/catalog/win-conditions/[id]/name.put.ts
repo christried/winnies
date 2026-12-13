@@ -9,12 +9,8 @@ export default defineAdminEventHandler(async (event) => {
     throwValidationError(body.error);
 
   const fixed = await fixWinConditionName(id, body.data.name);
-  if (!fixed)
-    throw apiError("win-condition-not-found");
-  if (fixed === "none")
-    throw apiError("no-win-condition-name");
-  if ("taken" in fixed)
-    throw apiError("win-condition-name-taken", { name: fixed.taken });
+  if ("refused" in fixed)
+    throw apiError(fixed.refused, fixed.values);
 
   logAdminWrite({
     adminId: event.context.user.id,
