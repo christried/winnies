@@ -12,10 +12,37 @@ export const API_ERROR_STATUS = {
   /** A Player who is not on the Winnie the request names (spec #481): another Winnie's, or removed. */
   "player-not-found": 404,
   "account-not-found": 404,
+  /** A Game of the Catalog that is not there (spec #654, #702): an admin write on a Game a merge took away, or none. */
+  "game-not-found": 404,
+  /** A Win Condition of the Catalog that is not there (#703): an admin write on one a merge took away, or none. */
+  "win-condition-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
   /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
   "not-a-gauntlet": 404,
+  /**
+   * An Admin's fix of a Game's name whose key leads to another Game already (#704): the two read the same, and are merged
+   * instead. Its value is the other Game's `name`.
+   */
+  "game-name-taken": 409,
+  /** As `game-name-taken`, for a Win Condition's name and another Win Condition of its Game (#704). */
+  "win-condition-name-taken": 409,
+  /** An Admin's fix of the name of "no Win Condition" (#704): every Challenge without a Win Condition text is its. */
+  "no-win-condition-name": 409,
+  /** An Admin's merge of a Game or a Win Condition into itself (#707). */
+  "merge-into-itself": 409,
+  /** An Admin's merge of a Win Condition into one of another Game (#707): only two Games merge across them. */
+  "merge-across-games": 409,
+  /**
+   * An Admin's merge of "no Win Condition" into another Win Condition, or of another into it (#707): every Challenge
+   * without a Win Condition text is its, and none with one.
+   */
+  "no-win-condition-merge": 409,
+  /**
+   * A Time check (spec #654, #705) for a Challenge that no longer waits with the time and the Win Condition the Admin
+   * saw: changed since, checked already, or gone. The list is read again.
+   */
+  "time-check-changed": 409,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
@@ -138,6 +165,8 @@ export const FIELD_ERROR_CODES = [
   "lives-out-of-range",
   /** A Gauntlet's Lives below the Losses already taken in the Run plus one (`livesFloor`, spec #698). */
   "lives-below-floor",
+  /** An Admin's Expected time that is not whole minutes from `MIN_EXPECTED_SECONDS` to `MAX_EXPECTED_SECONDS` (#706). */
+  "expected-time-out-of-range",
 ] as const;
 
 /** A code a field is refused with. */

@@ -232,6 +232,48 @@
       "when": 1797080700000,
       "tag": "0032_breezy_thunderbolts",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797181678391,
+      "tag": "0033_cute_exiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797183354674,
+      "tag": "0034_violet_jackpot",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797184644089,
+      "tag": "0035_little_glorian",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797186024477,
+      "tag": "0036_huge_hitman",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797187952671,
+      "tag": "0037_striped_legion",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797188436318,
+      "tag": "0038_glorious_post",
+      "breakpoints": true
     }
   ]
 }

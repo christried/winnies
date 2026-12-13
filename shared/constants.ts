@@ -68,6 +68,10 @@ export const RUN_OUTCOMES = ["won", "ended", "open"] as const;
  */
 export type RunOutcome = typeof RUN_OUTCOMES[number];
 
+// An Admin's Expected time for a Win Condition (spec #654, #706): whole minutes, from 1 minute to 999 hours
+export const MIN_EXPECTED_SECONDS = 60;
+export const MAX_EXPECTED_SECONDS = 999 * 3600;
+
 // Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
 // long Keep running holds the question
 export const STILL_RUNNING_MINUTES = 30;
@@ -84,6 +88,27 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  * Theme the user picked
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
+
+// A Review (GLOSSARY.md, spec #654, #702): an Admin's verdict on a Game of the Catalog, and later on a Win Condition.
+// Unreviewed until an Admin approves or rejects it; a Rejected one is never suggested again.
+export const REVIEWS = ["unreviewed", "approved", "rejected"] as const;
+
+/**
+ * A Review of a Game or a Win Condition.
+ */
+export type Review = typeof REVIEWS[number];
+
+// A Time check's result (GLOSSARY.md, spec #654, #705): an Admin's verdict on the time of one Won Challenge, which
+// Counts towards its Win Condition's Expected time or Doesn't count
+export const TIME_CHECK_RESULTS = ["counts", "doesnt-count"] as const;
+
+/**
+ * The result of a Time check.
+ */
+export type TimeCheckResult = typeof TIME_CHECK_RESULTS[number];
+
+// The admin panel's long lists (spec #654): they load this many rows at a time, and "Show more" the next as many
+export const ADMIN_PART_SIZE = 50;
 
 // An Owner's role (#584): everyone is a `user`, an Admin is an Owner with the role `admin`
 export const ROLES = ["user", "admin"] as const;

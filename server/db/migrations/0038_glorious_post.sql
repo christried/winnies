@@ -1,0 +1,1 @@
+ALTER TABLE "win_condition" ADD COLUMN "admin_expected_seconds" integer;

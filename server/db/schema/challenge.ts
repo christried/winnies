@@ -7,6 +7,7 @@ import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH } from "../../../shared/c
 import { noteSchema, targetSchema } from "../../../shared/schemas/challenge";
 
 import { game } from "./game";
+import { winCondition } from "./win-condition";
 import { winnie } from "./winnie";
 
 const GAME_REQUIRED: FieldErrorCode = "game-required";
@@ -22,9 +23,13 @@ export const challenge = pgTable("challenge", {
   // UI Data
   // What the Owner typed, shown as typed everywhere (ADR 0011)
   game: text().notNull(),
-  // The Game whose key that text has: set by every write that creates the Challenge or changes its game (`gameFor`)
+  // The Game whose key that text has: set by every write that creates the Challenge or changes its game (`pointersFor`)
   gameId: uuid().notNull().references(() => game.id),
+  // The Win Condition as the Owner typed it, shown as typed everywhere (ADR 0012); empty is none
   spec: text().notNull().default(""),
+  // The Win Condition of its Game whose key that text has, the empty one for none (spec #654, #701): set by every write
+  // that creates the Challenge or changes its game or Win Condition (`pointersFor`)
+  winConditionId: uuid().notNull().references(() => winCondition.id),
   // The Owner's plain text for their Viewers (#581); no note is null
   note: text(),
   status: challengeStatus().notNull().default("todo"),
@@ -60,6 +65,7 @@ export const challenge = pgTable("challenge", {
 tableColumns => [
   index().on(tableColumns.winnieId),
   index().on(tableColumns.gameId),
+  index().on(tableColumns.winConditionId),
 ]);
 
 export const challengeRelations = relations(challenge, ({ one }) => ({
@@ -70,6 +76,10 @@ export const challengeRelations = relations(challenge, ({ one }) => ({
   game: one(game, {
     fields: [challenge.gameId],
     references: [game.id],
+  }),
+  winCondition: one(winCondition, {
+    fields: [challenge.winConditionId],
+    references: [winCondition.id],
   }),
 }));
 
@@ -88,6 +98,7 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     id: true,
     winnieId: true,
     gameId: true,
+    winConditionId: true,
     status: true,
     pinned: true,
     allPlayers: true,

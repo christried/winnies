@@ -2,10 +2,11 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, ROLES } from "#shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
+import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
@@ -20,6 +21,9 @@ const LISTED_TWICE: FieldErrorCode = "listed-twice";
 const COUNT_NEGATIVE: FieldErrorCode = "count-negative";
 const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
 const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
+const NAME_REQUIRED: FieldErrorCode = "name-required";
+const NAME_TOO_LONG: FieldErrorCode = "name-too-long";
+const EXPECTED_TIME_OUT_OF_RANGE: FieldErrorCode = "expected-time-out-of-range";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -81,6 +85,59 @@ export const winConditionSuggestionsQuerySchema = z.object({
 // The admin panel's role write (#586): the role an Owner gets.
 export const roleBodySchema = z.object({
   role: z.enum(ROLES),
+});
+
+// The admin panel's list of Games (spec #654, #702): a Review or all, Unreviewed when none is asked for; a search with
+// the suggestions' matching, as long as a game may be; and the part after the Game with this id, the first without one.
+export const adminGamesQuerySchema = z.object({
+  review: z.enum(GAME_FILTERS).default("unreviewed"),
+  text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),
+  after: z.uuid(INVALID_ID).optional(),
+});
+
+// What waits in the Catalog (spec #654): of the Game with this id alone, of the whole Catalog without one.
+export const adminCatalogCountsQuerySchema = z.object({
+  game: z.uuid(INVALID_ID).optional(),
+});
+
+// The Catalog's list of Time checks (#705): the part after the Challenge with this id, the first without one.
+export const adminTimeChecksQuerySchema = z.object({
+  after: z.uuid(INVALID_ID).optional(),
+});
+
+// An Admin's Time check (#705): Counts or Doesn't count, for the time (whole seconds, more than 0, as a database integer)
+// and the Win Condition the Admin saw.
+export const timeCheckBodySchema = z.object({
+  result: z.enum(TIME_CHECK_RESULTS),
+  seconds: z.number().int().min(1).max(2_147_483_647),
+  winConditionId: z.uuid(INVALID_ID),
+});
+
+// An Admin's Review of a Game (#702) or of a Win Condition (#703): any of them, back to Unreviewed too.
+export const reviewBodySchema = z.object({
+  review: z.enum(REVIEWS),
+});
+
+// An Admin's fix of a Game's or a Win Condition's name (#704): trimmed, 1 to 80 characters like a Challenge's text; null
+// clears it.
+export const catalogNameBodySchema = z.object({
+  name: z.string().trim().min(1, NAME_REQUIRED).max(MAX_CHALLENGE_TEXT_LENGTH, NAME_TOO_LONG).nullable(),
+});
+
+// An Admin's merge of a Game or a Win Condition (#707): the one it is merged into, which is kept.
+export const catalogMergeBodySchema = z.object({
+  into: z.uuid(INVALID_ID),
+});
+
+// An Admin's Expected time of a Win Condition (#706): whole minutes from 1 minute to 999 hours, in seconds; null removes
+// it, which brings the median of the counted times back.
+export const expectedTimeBodySchema = z.object({
+  seconds: z.number(EXPECTED_TIME_OUT_OF_RANGE)
+    .int(EXPECTED_TIME_OUT_OF_RANGE)
+    .min(MIN_EXPECTED_SECONDS, EXPECTED_TIME_OUT_OF_RANGE)
+    .max(MAX_EXPECTED_SECONDS, EXPECTED_TIME_OUT_OF_RANGE)
+    .refine(seconds => seconds % 60 === 0, EXPECTED_TIME_OUT_OF_RANGE)
+    .nullable(),
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation

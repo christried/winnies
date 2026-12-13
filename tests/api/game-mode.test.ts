@@ -254,6 +254,7 @@ describe("the Owner's read", () => {
     "status",
     "target",
     "updatedAt",
+    "winConditionId",
     "winnieId",
   ];
   // A Gauntlet's adds its Lives, Per Challenge, In order, its Run and its last Reset, and each Challenge's Run

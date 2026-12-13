@@ -140,6 +140,15 @@
     "teamFull": "A Winnie can have {limit} Players.",
     "challengeWon": "That Challenge is Won: only Open Challenges take Players.",
     "accountNotFound": "That account no longer exists.",
+    "gameNotFound": "That Game is no longer in the Catalog.",
+    "winConditionNotFound": "That Win Condition is no longer in the Catalog.",
+    "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
+    "winConditionNameTaken": "That name already leads to the Win Condition {name} of this Game. Merge the two instead.",
+    "noWinConditionName": "“No Win Condition” has no name to fix.",
+    "mergeIntoItself": "A Game or a Win Condition can’t be merged into itself.",
+    "mergeAcrossGames": "A Win Condition merges only into another Win Condition of its own Game.",
+    "noWinConditionMerge": "“No Win Condition” can’t be merged with another Win Condition.",
+    "timeCheckChanged": "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
     "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
@@ -191,7 +200,8 @@
       "webhookInvalid": "This webhook URL isn’t valid.",
       "livesOutOfRange": "From {min} to {max}.",
       "livesBelowFloor": "At least {min}: this Run has lost {lost}.",
-      "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run."
+      "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run.",
+      "expectedTimeOutOfRange": "Use a time from 1 minute to 999 hours."
     }
   },
   "workspace": {
@@ -1182,7 +1192,9 @@
     "nav": {
       "label": "Admin panel",
       "winnies": "Winnies",
-      "owners": "Owners"
+      "owners": "Owners",
+      "catalog": "Catalog",
+      "waiting": "{label}, {count} waiting"
     },
     "owners": {
       "heading": "Owners",
@@ -1199,6 +1211,133 @@
       },
       "adminLabel": "Admin, {name}",
       "delete": "Delete {name}"
+    },
+    "catalog": {
+      "lists": "The Catalog’s lists",
+      "games": "Games",
+      "timeChecks": "Time checks",
+      "showMore": "Show more",
+      "review": {
+        "unreviewed": "Unreviewed",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "all": "All"
+      },
+      "gameList": {
+        "heading": "Games",
+        "summary": "Every Game Owners have typed, the most played first. A Rejected Game is no longer suggested; its Challenges stay as their Owners typed them.",
+        "filter": "Review",
+        "search": "Search Games",
+        "empty": "No Games here.",
+        "columns": {
+          "name": "Game",
+          "review": "Review",
+          "owners": "Owners",
+          "challenges": "Challenges",
+          "unreviewedWinConditions": "Win Conditions to review",
+          "actions": "Actions"
+        },
+        "approve": "Approve",
+        "approveLabel": "Approve, {name}",
+        "reject": "Reject",
+        "rejectLabel": "Reject, {name}"
+      },
+      "game": {
+        "back": "All Games",
+        "review": "Review",
+        "rejectedNote": "Rejected: neither this Game nor any of its Win Conditions is suggested. Its Win Conditions keep their Reviews for when it is approved again.",
+        "spellings": "Spellings",
+        "spellingsSummary": "How its Challenges spell it, the most used first.",
+        "noSpellings": "No Challenge points to this Game anymore.",
+        "spellingColumns": {
+          "spelling": "Spelling",
+          "challenges": "Challenges"
+        },
+        "winConditions": "Win Conditions",
+        "winConditionsSummary": "The most played first. Approving a Win Condition approves its Game too; a Rejected one is no longer suggested.",
+        "noWinConditions": "No Win Conditions.",
+        "winConditionColumns": {
+          "name": "Win Condition",
+          "review": "Review",
+          "owners": "Owners",
+          "challenges": "Challenges",
+          "countedTimes": "Counted times",
+          "expectedTime": "Expected time",
+          "actions": "Actions"
+        },
+        "noWinCondition": "No Win Condition",
+        "noExpectedTime": "None",
+        "approveLabel": "Approve, {game}, {winCondition}",
+        "rejectLabel": "Reject, {game}, {winCondition}",
+        "fixName": "Fix name",
+        "clearName": "Clear fixed name",
+        "nameFixedNote": "Fixed by an Admin: this name holds whatever most Challenges spell. Clearing it brings back their spelling.",
+        "fixedMark": "fixed",
+        "fixWinConditionLabel": "Fix name, {game}, {winCondition}",
+        "clearWinConditionLabel": "Clear fixed name, {game}, {winCondition}",
+        "adminTime": "Set by an Admin, median {median}",
+        "adminTimeNoMedian": "Set by an Admin, no median",
+        "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
+        "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}",
+        "merge": "Merge into…",
+        "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}"
+      },
+      "fixName": {
+        "title": "Fix the name of {name}",
+        "label": "Name",
+        "hint": "This spelling, typed later, leads here too. No Challenge changes its text.",
+        "action": "Save name",
+        "busy": "Saving…"
+      },
+      "expectedTime": {
+        "title": "Set the Expected time of {name}",
+        "hours": "Hours",
+        "minutes": "Minutes",
+        "hint": "Whole minutes, from 1 minute to 999 hours. It is the Expected time whatever is counted later; the median of the counted times shows beside it.",
+        "action": "Save time",
+        "busy": "Saving…"
+      },
+      "merge": {
+        "gameTitle": "Merge {name} into another Game",
+        "winConditionTitle": "Merge {name} into another Win Condition",
+        "gameLabel": "Game to keep",
+        "winConditionLabel": "Win Condition to keep",
+        "gameList": "Games to merge into",
+        "winConditionList": "Win Conditions to merge into",
+        "gameHint": "Search for the Game this one is the same as, and pick it from the list.",
+        "winConditionHint": "Pick the Win Condition of this Game it is the same as.",
+        "gameMissing": "Pick the Game to keep from the list first.",
+        "winConditionMissing": "Pick the Win Condition to keep from the list first.",
+        "gameBody": "{name} goes. Its Challenges, Win Conditions, Time checks and counted times move to {into}, its Win Conditions joining those that read the same, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected times. No Challenge’s text changes. This cannot be undone.",
+        "winConditionBody": "{name} goes. Its Challenges, Time checks and counted times move to {into}, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected time. No Challenge’s text changes. This cannot be undone.",
+        "action": "Merge",
+        "busy": "Merging…",
+        "merged": "Merged {name} into {into}."
+      },
+      "timeCheckList": {
+        "heading": "Time checks",
+        "summary": "Every Won Challenge with a time waits here for an Admin to say whether its time counts towards its Win Condition’s Expected time, those of the most played Games first. The time stays as its Owner’s timer has it.",
+        "empty": "Nothing waits for a Time check.",
+        "columns": {
+          "challenge": "Challenge",
+          "catalog": "In the Catalog",
+          "time": "Time",
+          "counter": "Counter",
+          "expectedTime": "Expected time",
+          "countedTimes": "Counted times",
+          "actions": "Actions"
+        },
+        "noWinCondition": "No Win Condition",
+        "counter": "{count} / {target}",
+        "noCounter": "No Counter",
+        "noExpectedTime": "None",
+        "openWinnie": "Open Winnie",
+        "openWinnieLabel": "Open Winnie, {game}, {winCondition}",
+        "counts": "Counts",
+        "countsLabel": "Counts, {game}, {winCondition}",
+        "doesntCount": "Doesn’t count",
+        "doesntCountLabel": "Doesn’t count, {game}, {winCondition}"
+      }
     },
     "deleteOwner": {
       "title": "Delete {name}?",

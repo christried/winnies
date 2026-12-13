@@ -1,27 +1,49 @@
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { challenge } from "./challenge";
+import { review } from "./review";
+import { winCondition } from "./win-condition";
 
 // A Game (GLOSSARY.md, ADR 0011, spec #213): the one record every Challenge whose game reads the same points to,
-// across all Owners. Never deleted: a Game no Challenge points to anymore keeps its last name.
+// across all Owners. A Game no Challenge points to anymore keeps its last name.
 export const game = pgTable("game", {
   id: uuid().primaryKey().defaultRandom(),
 
-  // The key of its Challenges' game text (`catalogKey`): what "reads the same" means. One Game per key.
-  key: text().notNull(),
-  // The exact trimmed spelling most of its Challenges use, a tie going to the oldest Challenge's (`nameGames`)
+  // The exact trimmed spelling most of its Challenges use, a tie going to the oldest Challenge's (`nameCatalog`)
   name: text().notNull(),
 
+  // An Admin's fix of the name (#704), none at first: shown in place of the majority's (`gameName`), which `name` keeps
+  adminName: text(),
+
+  // An Admin's verdict (#702): a Rejected Game and its Win Conditions are never suggested; its Challenges stay as typed
+  review: review().notNull().default("unreviewed"),
+
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+// The keys that lead to a Game (spec #654, #701): a game text whose key (`catalogKey`) is one of them is that Game's.
+// What "reads the same" means. A key leads to one Game; a Game has at least the key of its first Challenge's game.
+export const gameKey = pgTable("game_key", {
+  key: text().primaryKey(),
+  gameId: uuid().notNull().references(() => game.id),
 },
 // indexing
 tableColumns => [
-  uniqueIndex().on(tableColumns.key),
+  index().on(tableColumns.gameId),
 ]);
 
 export const gameRelations = relations(game, ({ many }) => ({
   challenges: many(challenge),
+  keys: many(gameKey),
+  winConditions: many(winCondition),
+}));
+
+export const gameKeyRelations = relations(gameKey, ({ one }) => ({
+  game: one(game, {
+    fields: [gameKey.gameId],
+    references: [game.id],
+  }),
 }));
 
 /**

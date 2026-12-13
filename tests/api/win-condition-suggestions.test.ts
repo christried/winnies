@@ -1,30 +1,10 @@
-import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { deleteChallenge, expectError, NOT_SIGNED_IN, uniqueWord, winnieWith } from "./helpers";
+import { deleteChallenge, expectError, NOT_SIGNED_IN, suggestWinConditions as suggest, uniqueWord, winnieWith } from "./helpers";
 
 // Win Condition suggestions (spec #213, #680): once a Challenge's game matches a Game, the Win Conditions played in that
 // Game, the most played first. The Catalog is one for the whole run, so every test plays a game of its own.
-
-/**
- * The Win Condition suggestions for a game and a typed text, as an Owner asks for them.
- * @param owner the Owner who types
- * @param game the game in the Challenge's game field
- * @param text what they typed in the Win Condition field; none asks for the Game's top ones
- * @returns the Win Conditions, in the order the server answers them
- */
-async function suggest(owner: SignedInOwner, game: string, text?: string): Promise<string[]> {
-  const query = new URLSearchParams({
-    game,
-    ...(text === undefined
-      ? {}
-      : { text }),
-  });
-  const response = await api(`/api/catalog/win-conditions?${query}`, { as: owner });
-  expect(response.status).toBe(200);
-  return response.json();
-}
 
 describe("win condition suggestions", () => {
   it("suggest the Win Conditions of the Game the game text has the key of, and none for an unknown game", async () => {

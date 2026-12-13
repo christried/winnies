@@ -31,6 +31,8 @@ const VALUES: Partial<Record<ApiErrorCode, object>> = {
   "winnie-full": { limit: 50 },
   "team-full": { limit: 12 },
   "losses-at-most": { limit: 9999 },
+  "game-name-taken": { name: "Elden Ring" },
+  "win-condition-name-taken": { name: "Hitless" },
 };
 
 const GENERAL = {
@@ -47,6 +49,36 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
   "player-not-found": { en: "That Player is no longer on this Winnie.", de: "Diesen Spieler gibt es in dieser Winnie nicht mehr." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
+  "game-not-found": { en: "That Game is no longer in the Catalog.", de: "Dieses Spiel gibt es im Katalog nicht mehr." },
+  "win-condition-not-found": { en: "That Win Condition is no longer in the Catalog.", de: "Diese Siegbedingung gibt es im Katalog nicht mehr." },
+  "game-name-taken": {
+    en: "That name already leads to the Game Elden Ring. Merge the two instead.",
+    de: "Dieser Name führt schon zum Spiel Elden Ring. Führe die beiden stattdessen zusammen.",
+  },
+  "win-condition-name-taken": {
+    en: "That name already leads to the Win Condition Hitless of this Game. Merge the two instead.",
+    de: "Dieser Name führt schon zur Siegbedingung Hitless dieses Spiels. Führe die beiden stattdessen zusammen.",
+  },
+  "no-win-condition-name": {
+    en: "“No Win Condition” has no name to fix.",
+    de: "„Keine Siegbedingung“ hat keinen Namen, den du korrigieren könntest.",
+  },
+  "merge-into-itself": {
+    en: "A Game or a Win Condition can’t be merged into itself.",
+    de: "Ein Spiel oder eine Siegbedingung lässt sich nicht mit sich selbst zusammenführen.",
+  },
+  "merge-across-games": {
+    en: "A Win Condition merges only into another Win Condition of its own Game.",
+    de: "Eine Siegbedingung lässt sich nur mit einer anderen Siegbedingung ihres eigenen Spiels zusammenführen.",
+  },
+  "no-win-condition-merge": {
+    en: "“No Win Condition” can’t be merged with another Win Condition.",
+    de: "„Keine Siegbedingung“ lässt sich mit keiner anderen Siegbedingung zusammenführen.",
+  },
+  "time-check-changed": {
+    en: "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
+    de: "Diese Challenge hat sich geändert, während du sie angesehen hast, also wurde nichts geprüft. Die Liste ist jetzt aktuell.",
+  },
   "avatar-not-found": GENERAL,
   "not-a-gauntlet": { en: "This Winnie plays Standard now, so it has no Runs.", de: "Diese Winnie spielt jetzt Standard und hat deshalb keine Runs." },
   "own-account": {
@@ -246,6 +278,10 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "webhook-invalid": { en: "This webhook URL isn’t valid.", de: "Diese Webhook-URL ist ungültig." },
     "lives-out-of-range": { en: "From 1 to 99.", de: "Von 1 bis 99." },
     "lives-below-floor": { en: "At least 3: this Run has lost 2.", de: "Mindestens 3: Dieser Run hat 2 verloren." },
+    "expected-time-out-of-range": {
+      en: "Use a time from 1 minute to 999 hours.",
+      de: "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
+    },
   };
 })();
 

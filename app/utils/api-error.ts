@@ -20,6 +20,15 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "challenge-not-found": "errors.challengeNotFound",
   "player-not-found": "errors.playerNotFound",
   "account-not-found": "errors.accountNotFound",
+  "game-not-found": "errors.gameNotFound",
+  "win-condition-not-found": "errors.winConditionNotFound",
+  "game-name-taken": "errors.gameNameTaken",
+  "win-condition-name-taken": "errors.winConditionNameTaken",
+  "no-win-condition-name": "errors.noWinConditionName",
+  "merge-into-itself": "errors.mergeIntoItself",
+  "merge-across-games": "errors.mergeAcrossGames",
+  "no-win-condition-merge": "errors.noWinConditionMerge",
+  "time-check-changed": "errors.timeCheckChanged",
   // Only an address asks for a picture, never a form
   "avatar-not-found": null,
   "not-a-gauntlet": "errors.notAGauntlet",
@@ -84,6 +93,7 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "lives-out-of-range": "errors.fields.livesOutOfRange",
   // Shared's wording; the Lives field words Per Challenge's floor itself (`livesFieldMessage`)
   "lives-below-floor": "errors.fields.livesBelowFloor",
+  "expected-time-out-of-range": "errors.fields.expectedTimeOutOfRange",
 };
 
 /** The values a field's sentence names of its own: the bounds it accepts. */
