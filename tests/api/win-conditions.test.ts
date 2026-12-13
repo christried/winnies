@@ -249,13 +249,17 @@ describe("a Win Condition's name", () => {
 });
 
 describe("the Win Conditions' migration", () => {
-  it("keeps every Game's key leading to it, points every Challenge from before it to its Game's Win Condition of its key, named by the majority, and changes no text", async () => {
+  it("keeps every Game's key leading to it, points every Challenge from before it to its Game's Win Condition of its key, named by the majority, changes no text, and leaves everything Unreviewed with nothing counted", async () => {
+    // Backstage's migrations (spec #654), in their order: the Win Conditions' first, up to the Time checks' (#705)
     const folder = "server/db/migrations";
-    const migration = readdirSync(folder)
+    const migrations = readdirSync(folder)
       .filter(file => file.endsWith(".sql"))
-      .map(file => readFileSync(`${folder}/${file}`, "utf8"))
-      .find(sql => sql.includes("CREATE TABLE \"win_condition\""));
-    expect(migration).toBeDefined();
+      .sort()
+      .map(file => readFileSync(`${folder}/${file}`, "utf8"));
+    const first = migrations.findIndex(sql => sql.includes("CREATE TABLE \"win_condition\""));
+    const last = migrations.findIndex(sql => sql.includes("CREATE TABLE \"time_check\""));
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(last).toBeGreaterThan(first);
 
     // Challenges from before it, oldest first: a minute apart, in this order, each its game and its Win Condition
     const before: [string, string][] = [
@@ -312,8 +316,19 @@ describe("the Win Conditions' migration", () => {
         );
       }
 
-      for (const statement of migration!.split("--> statement-breakpoint"))
-        await client.query(statement.replaceAll("\"public\".", ""));
+      for (const migration of migrations.slice(first, last + 1)) {
+        for (const statement of migration.split("--> statement-breakpoint"))
+          await client.query(statement.replaceAll("\"public\".", ""));
+      }
+
+      // Every Game and Win Condition from before is Unreviewed, and no time waits as counted
+      const { rows: reviews } = await client.query<{ review: string }>("select review from game union all select review from win_condition");
+      expect(reviews.length).toBeGreaterThan(0);
+      expect(new Set(reviews.map(row => row.review))).toEqual(new Set(["unreviewed"]));
+      const { rows: [checked] } = await client.query<{ time_checks: number; counted_times: number }>(
+        "select (select count(*)::int from time_check) as time_checks, (select count(*)::int from counted_time) as counted_times",
+      );
+      expect(checked).toEqual({ time_checks: 0, counted_times: 0 });
 
       // Every Game's key leads to it
       const { rows: keys } = await client.query<{ key: string; game_id: string }>("select key, game_id from game_key");
