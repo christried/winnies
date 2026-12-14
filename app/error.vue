@@ -26,7 +26,7 @@ const { toasts, dismiss } = useToast();
 const user = useCurrentUser();
 const route = useRoute();
 const { appVersion } = useRuntimeConfig().public;
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 const { signingInWith, signIn } = useSignIn();
 
 const { brand } = useAppConfig();
@@ -58,11 +58,13 @@ function retry() {
           :reduce-motion
           :device-reduces-motion
           :language
+          :look
           :user
           :signing-in-with
           @theme="setTheme"
           @motion="setReduceMotion"
           @language="setLanguage"
+          @look="setLook"
           @sign-in="signIn"
           @sign-out="signOutToLanding()"
         />

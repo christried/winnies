@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
@@ -33,6 +33,8 @@ const props = withDefaults(defineProps<{
   deviceReducesMotion?: boolean;
   /** The language the page speaks. */
   language?: Language;
+  /** The Look chosen in the Preference. */
+  look?: Look;
   /** The signed-in Owner; the two Owner forms need one. */
   user?: NavUser | null;
   /** The Owner's Winnies, for the picker. */
@@ -48,6 +50,7 @@ const props = withDefaults(defineProps<{
   reduceMotion: false,
   deviceReducesMotion: false,
   language: "en",
+  look: "kawaii",
   user: null,
   winnies: () => [],
   currentWinnie: null,
@@ -66,6 +69,8 @@ defineEmits<{
   motion: [reduceMotion: boolean];
   /** The settings controller chose a language. */
   language: [language: Language];
+  /** The settings controller chose a Look. */
+  look: [look: Look];
   /** A provider was chosen in the Sign in menu. */
   signIn: [provider: SignInProvider];
   /** Sign out was chosen. */
@@ -140,9 +145,11 @@ defineExpose({
         :reduce-motion="reduceMotion"
         :device-reduces-motion="deviceReducesMotion"
         :language="language"
+        :look="look"
         @change="preference => $emit('theme', preference)"
         @motion="value => $emit('motion', value)"
         @language="value => $emit('language', value)"
+        @look="value => $emit('look', value)"
       />
 
       <AccountControl

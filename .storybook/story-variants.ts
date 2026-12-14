@@ -1,4 +1,4 @@
-import type { Language } from "../shared/constants";
+import type { Language, Look } from "../shared/constants";
 
 /**
  * The variants of the story run: one Vitest project per variant, each rendering its stories with these globals (the
@@ -7,10 +7,14 @@ import type { Language } from "../shared/constants";
  * a frame story runs only where its page exists (`runsIn`). The German run (#549) renders the frames of every surface in
  * German, so their play functions and axe run in German too. The run takes no picture: the maintainer checks the look on
  * staging (ADR-0006). CI's `stories` job runs one variant per matrix entry, and lists their names.
+ *
+ * The Minimal Look (spec #653) has variants of its own, light and dark, for the Workspace and Broadcast: they run the
+ * stories of the components Minimal changes, which say so with the literal tag `look:minimal`, in both Looks. Showcase
+ * has none, as its pages stay Kawaii.
  */
 export interface Variant {
   name: string;
-  globals: { theme: "light" | "dark"; dialect: Dialect; motion: "full" | "reduce"; locale: Language };
+  globals: { theme: "light" | "dark"; dialect: Dialect; motion: "full" | "reduce"; locale: Language; look: Look };
   /**
    * The Chromium context emulates `prefers-reduced-motion: reduce` (Playwright's `reducedMotion`): the browser's own
    * preference, whatever `globals.motion` says.
@@ -36,6 +40,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "workspace",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
   },
   {
@@ -45,6 +50,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "workspace",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
   },
   // The person's own system setting (#345): the engine reads the media query as well as `<html data-motion>`, and a toolbar
@@ -58,6 +64,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "workspace",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
     emulateReducedMotion: true,
   },
@@ -68,6 +75,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "showcase",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
   },
   {
@@ -77,6 +85,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "showcase",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
   },
   {
@@ -86,6 +95,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "broadcast",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
   },
   {
@@ -95,6 +105,7 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "broadcast",
       motion: "full",
       locale: "en",
+      look: "kawaii",
     },
   },
   // Every surface's frames in German (#549): a frame pins its own Dialect, so the toolbar's Workspace one renders the
@@ -106,8 +117,50 @@ export const VARIANTS: readonly Variant[] = [
       dialect: "workspace",
       motion: "full",
       locale: "de",
+      look: "kawaii",
     },
     framesOnly: true,
+  },
+  // The Minimal Look (spec #653): the Workspace's and Broadcast's, light and dark, for the stories tagged `look:minimal`.
+  {
+    name: "workspace-minimal-light",
+    globals: {
+      theme: "light",
+      dialect: "workspace",
+      motion: "full",
+      locale: "en",
+      look: "minimal",
+    },
+  },
+  {
+    name: "workspace-minimal-dark",
+    globals: {
+      theme: "dark",
+      dialect: "workspace",
+      motion: "full",
+      locale: "en",
+      look: "minimal",
+    },
+  },
+  {
+    name: "broadcast-minimal-light",
+    globals: {
+      theme: "light",
+      dialect: "broadcast",
+      motion: "full",
+      locale: "en",
+      look: "minimal",
+    },
+  },
+  {
+    name: "broadcast-minimal-dark",
+    globals: {
+      theme: "dark",
+      dialect: "broadcast",
+      motion: "full",
+      locale: "en",
+      look: "minimal",
+    },
   },
 ];
 
@@ -121,16 +174,23 @@ export function contextOptions(variant: Pick<Variant, "emulateReducedMotion">) {
     : undefined;
 }
 
+/** The tag a story declares to run in the Minimal variants too, as a literal in its meta or its story. */
+export const MINIMAL_TAG = "look:minimal";
+
 /**
  * Whether a story runs in a variant. A frame story (a whole page, as a frame of the handoff draws it) runs in its own
  * Dialect's light and dark, in the reduced-motion run and in the German run: in any other Dialect it is a page that never
- * exists. Any other story runs in the seven English variants, because axe's contrast check depends on the theme and the
- * Dialect.
+ * exists. Any other story runs in the seven English Kawaii variants, because axe's contrast check depends on the theme
+ * and the Dialect. A Minimal variant runs only the stories tagged for Minimal (`MINIMAL_TAG`), a frame only in its own
+ * Dialect's: never a Showcase frame, whose page stays Kawaii.
  * @param variant the variant
  * @param frame the Dialect a frame story declares (`frameTag`); none for any other story
+ * @param minimal whether the story is tagged for Minimal
  * @returns whether the variant runs the story
  */
-export function runsIn(variant: Pick<Variant, "globals" | "emulateReducedMotion" | "framesOnly">, frame?: Dialect): boolean {
+export function runsIn(variant: Pick<Variant, "globals" | "emulateReducedMotion" | "framesOnly">, frame?: Dialect, minimal = false): boolean {
+  if (variant.globals.look === "minimal")
+    return minimal && (frame === undefined || variant.globals.dialect === frame);
   if (frame === undefined)
     return variant.framesOnly !== true;
   return variant.emulateReducedMotion === true || variant.framesOnly === true || variant.globals.dialect === frame;
@@ -142,16 +202,18 @@ export function runsIn(variant: Pick<Variant, "globals" | "emulateReducedMotion"
  * @returns the tags, in the order of the Dialects
  */
 export function excludedTags(variant: Pick<Variant, "globals" | "emulateReducedMotion" | "framesOnly">): string[] {
-  return DIALECTS.filter(dialect => !runsIn(variant, dialect)).map(frameTag);
+  return DIALECTS.filter(dialect => !runsIn(variant, dialect, true)).map(frameTag);
 }
 
 /**
- * The tags a variant's project runs: every story (Storybook's own `test` tag), or for a variant that runs the frames only,
- * the frame stories' tags.
+ * The tags a variant's project runs: every story (Storybook's own `test` tag), for a variant that runs the frames only
+ * the frame stories' tags, and for a Minimal variant the stories tagged for Minimal.
  * @param variant the variant
  * @returns the tags, in the order of the Dialects for the frames
  */
-export function includedTags(variant: Pick<Variant, "framesOnly">): string[] {
+export function includedTags(variant: Pick<Variant, "framesOnly"> & { globals: Pick<Variant["globals"], "look"> }): string[] {
+  if (variant.globals.look === "minimal")
+    return [MINIMAL_TAG];
   return variant.framesOnly === true
     ? DIALECTS.map(frameTag)
     : ["test"];

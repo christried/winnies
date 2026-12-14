@@ -42,7 +42,7 @@ watch(shared, (value) => {
 }, { immediate: true });
 
 const { now } = useSurfaceClock();
-const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 useRefreshOnReturn();
 
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
@@ -210,10 +210,12 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
         :reduce-motion="reduceMotion"
         :device-reduces-motion="deviceReducesMotion"
         :language="language"
+        :look="look"
         :view-only="false"
         @theme="setTheme"
         @motion="setReduceMotion"
         @language="setLanguage"
+        @look="setLook"
         @copy-refused="onCopyRefused"
       />
       <SharedGone :url="shareUrl" />
@@ -228,9 +230,11 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
+      @look="setLook"
       @copy-refused="onCopyRefused"
     >
       <template v-if="banner" #banner>
@@ -253,10 +257,12 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       playable
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
+      @look="setLook"
       @copy-refused="onCopyRefused"
       @play="playMyself?.open()"
       @runs="runsDialog?.open()"

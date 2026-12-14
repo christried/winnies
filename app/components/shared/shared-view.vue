@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type SharedComplete from "~/components/shared/shared-complete.vue";
 import type SharedSummary from "~/components/shared/shared-summary.vue";
 import type { SharedWinnie } from "~/utils/shared-view";
@@ -58,6 +58,8 @@ const props = defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks */
   language: Language;
+  /** The Look chosen in the Preference */
+  look?: Look;
   /** The content is desaturated while Reconnecting (B02, #441) */
   muted?: boolean;
   /** The page offers Play this myself! (#489): the header shows its button while the Winnie has Challenges */
@@ -71,6 +73,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** A language was chosen */
   language: [language: Language];
+  /** A Look was chosen */
+  look: [look: Look];
   /** Copy link: the clipboard refused */
   copyRefused: [];
   /** "Play this myself!" was pressed */
@@ -221,10 +225,12 @@ defineExpose({
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       :playable="playable && winnie.challenges.length > 0"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
       @language="emit('language', $event)"
+      @look="emit('look', $event)"
       @copy-refused="emit('copyRefused')"
       @play="emit('play')"
     />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { freshnessLoading } from "~/utils/freshness-line";
 
@@ -31,6 +31,8 @@ defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks */
   language: Language;
+  /** The Look chosen in the Preference */
+  look?: Look;
 }>();
 
 const emit = defineEmits<{
@@ -40,6 +42,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** A language was chosen */
   language: [language: Language];
+  /** A Look was chosen */
+  look: [look: Look];
   /** Copy link: the clipboard refused */
   copyRefused: [];
 }>();
@@ -74,9 +78,11 @@ const ROW_WIDTHS = [
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
       @language="emit('language', $event)"
+      @look="emit('look', $event)"
       @copy-refused="emit('copyRefused')"
     />
 

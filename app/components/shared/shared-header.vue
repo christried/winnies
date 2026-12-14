@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The Shared View's header (#435, frame 17b; SharedView.dc.html's header): the wordmark, "View only" and the settings
@@ -26,6 +26,8 @@ withDefaults(defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks */
   language: Language;
+  /** The Look chosen in the Preference */
+  look?: Look;
   /** Shows "View only": off on Gone */
   viewOnly?: boolean;
   /** The Share Link Copy link copies; without it there is no Copy link, as on Gone */
@@ -35,6 +37,7 @@ withDefaults(defineProps<{
   /** Copy link shows below 640px only (Gone, D51): from 640px up the header is as it was */
   copyOnPhone?: boolean;
 }>(), {
+  look: "kawaii",
   viewOnly: true,
   shareUrl: undefined,
   playable: false,
@@ -48,6 +51,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** A language was chosen */
   language: [language: Language];
+  /** A Look was chosen */
+  look: [look: Look];
   /** Copy link: the clipboard refused */
   copyRefused: [];
   /** "Play this myself!" was pressed: the page opens its prompt */
@@ -107,10 +112,12 @@ const emit = defineEmits<{
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       phone-size
       @change="emit('theme', $event)"
       @motion="emit('motion', $event)"
       @language="emit('language', $event)"
+      @look="emit('look', $event)"
     />
     <UiIconButton
       v-if="playable"

@@ -71,6 +71,12 @@
       "dark": "Dunkel",
       "system": "System"
     },
+    "look": {
+      "label": "Look",
+      "kawaii": "Kawaii",
+      "minimal": "Minimal",
+      "showcaseNote": "Der Look gilt in der App. Diese Seite bleibt Kawaii."
+    },
     "reduceMotion": {
       "label": "Weniger Bewegung",
       "deviceHint": "Dein Gerät bittet um weniger Bewegung."

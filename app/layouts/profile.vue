@@ -13,7 +13,7 @@ provideWinniesMotion({ root, interval: clock.interval });
 const { toasts, dismiss } = useToast();
 const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 const { brand } = useAppConfig();
 const { t } = useI18n();
 
@@ -33,10 +33,12 @@ useHead({
           :reduce-motion
           :device-reduces-motion
           :language
+          :look
           :user
           @theme="setTheme"
           @motion="setReduceMotion"
           @language="setLanguage"
+          @look="setLook"
           @sign-out="signOutToLanding()"
         />
       </header>

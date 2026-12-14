@@ -2,7 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "../fixtures";
 
 // The nav's settings popover (spec #483; the theme popover of #397 before it): the cog named "Settings" opens a group
-// with the three-way theme switch, the Reduce motion switch and the language. Both are named in the page's language.
+// with the three-way theme switch, the Look (spec #653), the Reduce motion switch and the language. Both are named in
+// the page's language.
 
 const NAME = /^(?:Settings|Einstellungen)$/;
 
@@ -49,4 +50,14 @@ export async function pickTheme(page: Page, label: "Light" | "Dark" | "System") 
 export async function pickLanguage(page: Page, name: "English" | "Deutsch") {
   const popover = await openSettingsPopover(page);
   await popover.getByRole("radio", { name }).click();
+}
+
+/**
+ * Picks a Look in the popover, opening it first when it is closed. Kawaii and Minimal are the same words in German.
+ * @param page the page
+ * @param name the radio's name
+ */
+export async function pickLook(page: Page, name: "Kawaii" | "Minimal") {
+  const popover = await openSettingsPopover(page);
+  await popover.getByRole("radiogroup", { name: "Look" }).getByRole("radio", { name }).click();
 }

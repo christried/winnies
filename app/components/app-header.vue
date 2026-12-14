@@ -7,7 +7,7 @@ import { useWinnieStore } from "~/stores/winnies";
 const winnieStore = useWinnieStore();
 const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 const requestUrl = useRequestURL();
 
 // A pick in the picker plays the Winnie switch (R26, #428).
@@ -44,6 +44,7 @@ defineExpose({
       :reduce-motion
       :device-reduces-motion
       :language
+      :look
       :user
       :winnies
       :current-winnie
@@ -54,6 +55,7 @@ defineExpose({
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
+      @look="setLook"
       @sign-in="signIn"
       @sign-out="signOutToLanding()"
     />

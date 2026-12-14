@@ -56,6 +56,8 @@ test("signed out, choosing Deutsch turns the Landing German in place, and it sta
     "Hell",
     "Dunkel",
     "System",
+    "Kawaii",
+    "Minimal",
     "English",
     "Deutsch",
   ]);

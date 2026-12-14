@@ -158,7 +158,7 @@ its check `stories` is green when every variant passed.
   It reads `.output`, so it needs the build first; CI runs it after `pnpm build`.
   The Storybook token test, `tests/build/storybook-tokens.test.ts`, reads `storybook-static` the same way, so it needs
   `pnpm build-storybook` first: it fails if a minified `--dur-*` reads as another time than the token file's (#378).
-  The variants test, `tests/build/story-variants.test.ts`, needs no build: it pins the story run's eight variants, which
+  The variants test, `tests/build/story-variants.test.ts`, needs no build: it pins the story run's twelve variants, which
   story runs in which variant and the `stories` job's matrix, and fails if a picture or a screenshot matcher comes back
   (ADR-0006).
 - The API tests build the app, start it, and call it over HTTP, signed in as a throwaway Owner,
@@ -188,18 +188,22 @@ its check `stories` is green when every variant passed.
     In CI the `e2e` job uploads `playwright-report/` and `test-results/` as the `playwright-report` artifact.
   - CI runs the e2e tests in the `mcr.microsoft.com/playwright:v<X.Y.Z>-noble` image
     (ADR-0004). The image tags and `@playwright/test` in `package.json` move together.
-- The story run, `pnpm test:stories`, renders the stories in Storybook in each of eight variants, runs their play
+- The story run, `pnpm test:stories`, renders the stories in Storybook in each of twelve variants, runs their play
   functions and runs axe on them. It takes no picture: the maintainer checks the look on staging (ADR-0006). The variants are in
   `.storybook/story-variants.ts`: light and dark for each of the three Dialects, `browser-prefers-reduced`, which
   emulates the browser's own preference for reduced motion, so `withMotion("full")` skips its step there and says why
-  under it, and `german`, which runs the frame stories only, in German (#549). A story with no play function is rendered
-  and checked by axe.
+  under it, `german`, which runs the frame stories only, in German (#549), and four for the Minimal Look (spec #653),
+  light and dark for the Workspace and Broadcast. A story with no play function is rendered and checked by axe.
   - A frame story, a whole page as a frame of the handoff draws it, declares its Dialect in its meta with the literal
     tag `tags: ["frame:workspace"]` (or `frame:broadcast`, `frame:showcase`; Storybook reads tags without running the
     file, so a tag built by a call is not seen). It runs in that Dialect's light and dark, in `browser-prefers-reduced`
     and in `german` only. A Broadcast or Showcase frame also sets `globals: { dialect: "broadcast" }` (or
     `"showcase"`), so the reduced-motion run and the German run render it in its own Dialect. Any other story runs in
     the seven English variants, since axe's contrast check depends on the theme and the Dialect (`runsIn`).
+  - A story of a component the Minimal Look changes declares the literal tag `look:minimal` as well (in its meta, or on
+    one story), and then also runs in the Minimal variants: a frame in its own Dialect's two, any other story in all
+    four. A Showcase page stays Kawaii, so no Showcase frame carries the tag. A story that shows one Look whatever the
+    variant sets `globals: { look: "minimal" }` (or `"kawaii"`).
   - A frame's play function looks for words in the story's language: `t("common.close")` of
     `stories/support/words.ts`, not "Close", and `inLanguage({ en, de })` for a date or a number in the language's form.
   - It runs on a bare machine, natively on Windows, with the Chromium of `pnpm exec playwright install chromium`; it needs
