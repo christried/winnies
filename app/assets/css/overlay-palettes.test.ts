@@ -172,9 +172,15 @@ describe.each(["light", "dark"] as const)("the Winnies palette's %s card in Mini
   const ratio = (ink: string, on: string) => contrastRatio(colour(own, ink), colour(own, on));
 
   it("is the hand-off's neutral card and rose ring", () => {
-    expect(colour(own, "--ov-card")).toBe(theme === "light" ? "#FFFFFF" : "#1E1D1C");
-    expect(colour(own, "--ov-ring")).toBe(theme === "light" ? "#B34A74" : "#E8A3BC");
-    expect(colour(own, "--ov-ink")).toBe(theme === "light" ? "#1F1C1B" : "#F4F2F0");
+    expect(colour(own, "--ov-card")).toBe(theme === "light"
+      ? "#FFFFFF"
+      : "#1E1D1C");
+    expect(colour(own, "--ov-ring")).toBe(theme === "light"
+      ? "#B34A74"
+      : "#E8A3BC");
+    expect(colour(own, "--ov-ink")).toBe(theme === "light"
+      ? "#1F1C1B"
+      : "#F4F2F0");
   });
 
   it.each([

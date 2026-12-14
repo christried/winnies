@@ -53,7 +53,11 @@ export function fontLook(settings: OverlaySettings): OverlayLook {
     return {
       attrs,
       vars: minimal
-        ? { "--font-display": "var(--p-font-display)", "--font-weight-display": String(OVERLAY_FONT_FACES.mochiy.weight), ...slots }
+        ? {
+            "--font-display": "var(--p-font-display)",
+            "--font-weight-display": String(OVERLAY_FONT_FACES.mochiy.weight),
+            ...slots,
+          }
         : {},
     };
   }

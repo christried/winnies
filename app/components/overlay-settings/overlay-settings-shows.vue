@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { OverlaySettings, OverlaySettingsPatch, OverlayWon } from "#shared/schemas/overlay-settings";
-import { SHOW_SWITCHES } from "~/utils/overlay-settings/shows";
+import { shownSwitches } from "~/utils/overlay-settings/shows";
 
 // What shows (#688, frame 29a): one switch a part of the card, then where the Won Challenges go. The switches are
 // `SHOW_SWITCHES` (`~/utils/overlay-settings/shows.ts`): the card's parts (#689), the Players (#695) and Winniebert
 // (#694); this group draws whatever it holds. The Won Challenges' choice is
-// #688's: at the end, as today, or hidden from the pages.
+// #688's: at the end, as today, or hidden from the pages. With the Overlay's Look on Minimal (#720) the Faces' and
+// Winniebert's switches are hidden, not disabled, and keep their values (`shownSwitches`).
 defineProps<{
   /** The settings in hand */
   settings: OverlaySettings;
@@ -38,7 +39,7 @@ const WON_OPTIONS = computed(() => [
   >
     <WinnieSettingList>
       <WinnieSettingRow
-        v-for="part in SHOW_SWITCHES"
+        v-for="part in shownSwitches(settings.look)"
         :key="part.field"
         :icon="part.icon"
         tone="plain"

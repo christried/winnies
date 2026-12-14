@@ -881,7 +881,12 @@
     "preview": {
       "picker": "Vorschau: {winnie}",
       "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen.",
-      "description": "Dein Overlay in der Vorschau: {placement}, Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
+      "description": "Dein Overlay in der Vorschau: Look {look}. {placement}, Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
+    },
+    "look": {
+      "title": "Look",
+      "lead": "Wie das Overlay im Stream aussieht, egal welchen Look du selbst in der App nutzt.",
+      "keptNote": "Minimal zeigt keine Gesichter, keinen Winniebert und kein Konfetti. Deine Auswahl dafür bleibt für Kawaii gespeichert."
     },
     "shows": {
       "title": "Was zu sehen ist",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
-import { SHOW_SWITCHES } from "./shows";
+import { SHOW_SWITCHES, shownSwitches } from "./shows";
 
 // The switches of What shows (#689, #694, #695; frame 29a).
 
@@ -38,5 +38,26 @@ describe("the switches of What shows", () => {
   it("show the Players and hide Winniebert by default", () => {
     expect(OVERLAY_SETTINGS_DEFAULTS.showPlayers).toBe(true);
     expect(OVERLAY_SETTINGS_DEFAULTS.showWinniebert).toBe(false);
+  });
+});
+
+// The Overlay's Look (spec #653, #720; frame 26i): Minimal hides the switches of what it never shows, and keeps their values.
+describe("the switches a Look shows", () => {
+  it("are all of them in Kawaii", () => {
+    expect(shownSwitches("kawaii")).toEqual(SHOW_SWITCHES);
+  });
+
+  it("are all but the Faces and Winniebert in Minimal", () => {
+    expect(shownSwitches("minimal").map(part => part.field)).toEqual([
+      "showName",
+      "showTotal",
+      "showProgress",
+      "showTimers",
+      "showConditions",
+      "showCounters",
+      "showLosses",
+      "showPinned",
+      "showPlayers",
+    ]);
   });
 });

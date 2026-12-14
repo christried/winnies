@@ -58,7 +58,10 @@ describe("fontLook", () => {
 // The font stays the Streamer's in Minimal (spec #653 story 45; the product owner's answer to the hand-off's open
 // question): Minimal's own Lexend on <html> never reaches the Overlay's display face.
 describe("fontLook in Minimal", () => {
-  const minimal = (font: OverlayFont): OverlaySettings => ({ ...withFont(font), look: "minimal" });
+  const minimal = (font: OverlayFont): OverlaySettings => ({
+    ...withFont(font),
+    look: "minimal",
+  });
 
   it("keeps Mochiy Pop One, the default, at its one weight, over Minimal's Lexend", () => {
     expect(fontLook(minimal("mochiy")).vars).toMatchObject({

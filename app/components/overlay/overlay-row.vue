@@ -40,6 +40,11 @@ import { overlayRowParts } from "~/utils/overlay-look/shows";
 // its own change of Mood and beats on the clock (T07), and Glum's tear stands still (32d: no give-up moment here, and
 // the tear's `well` is off as in Calm); the Challenge Timer ticks as T06. Nothing else moves here: the
 // Won moment with its stamp is #449's, and it finds the row by `data-row`.
+//
+// Minimal (spec #653, #720; frame 26j, the kit's `ov-row`): 12px corners and a 1px line, no lip; running is the 3px
+// ring with no glow, Won the Won surface with its 1px line, and for the stamp's time after a Won (`justWon`) a 3px green
+// ring. The Faces are off in Minimal, so the state's mark (`ov-smark`, a 28px disc: `timer` on the ring, `check` on
+// Matcha) stands before the game; the pills are flat.
 
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
@@ -56,7 +61,10 @@ const props = withDefaults(defineProps<{
   team?: OverlayRowTeam | null;
   /** A Gauntlet's row's own Lives, Per Challenge (#737); none otherwise */
   lives?: RowLives;
+  /** Minimal's Won moment (#720): the row was just Won, and wears the green ring while its stamp's time runs */
+  justWon?: boolean;
 }>(), {
+  justWon: false,
   lives: undefined,
   trackLosses: false,
   team: null,
@@ -64,6 +72,7 @@ const props = withDefaults(defineProps<{
 });
 
 const vLoop = useLoopDirective();
+const lookInForce = useLook();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
 
@@ -98,10 +107,18 @@ const word = computed(() => ({
 // The prototype's row surfaces (OverlayFrame.dc.html `renderVals`): the running row's 3px ring and lip, the Won row's
 // flat Matcha lip, the raised surface with its border otherwise.
 const SURFACE_CLASSES = {
-  open: "bg-(--ov-row) [box-shadow:0_4px_0_-1px_var(--ov-row-lip),inset_0_0_0_2px_var(--ov-border)]",
-  running: "bg-(--ov-run) [box-shadow:0_0_0_3px_var(--ov-ring),0_6px_0_0_var(--ov-run-lip)]",
-  won: "bg-won-surface [box-shadow:0_4px_0_-1px_var(--color-won-surface-lip)]",
+  open: "bg-(--ov-row) [box-shadow:0_4px_0_-1px_var(--ov-row-lip),inset_0_0_0_2px_var(--ov-border)] minimal:[box-shadow:inset_0_0_0_1px_var(--ov-border)]",
+  running: "bg-(--ov-run) [box-shadow:0_0_0_3px_var(--ov-ring),0_6px_0_0_var(--ov-run-lip)] minimal:[box-shadow:0_0_0_3px_var(--ov-ring)]",
+  won: "bg-won-surface [box-shadow:0_4px_0_-1px_var(--color-won-surface-lip)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-won-surface-lip)]",
 } as const;
+/** Minimal's mark of a state before the game (the kit's `ov-smark`): its glyph and its disc. */
+const MARKS = {
+  running: { icon: "timer", class: "bg-(--ov-ring) text-(--ov-accent-ink)" },
+  won: { icon: "check", class: "bg-won text-on-accent" },
+} as const;
+const mark = computed(() => lookInForce.value === "minimal" && !parts.value.face && look.value.state !== "open"
+  ? MARKS[look.value.state]
+  : null);
 
 // T07: a running Face beats at its Fatigue stage on every beat of the surface clock, as on the Workspace's row.
 useBeat((beat) => {
@@ -129,7 +146,8 @@ watch(() => props.challenge.losses, (now, before) => {
     role="listitem"
     :data-row="challenge.id"
     :data-state="look.state"
-    class="relative grid items-center gap-3 rounded-[33px] pr-5"
+    :data-just-won="justWon || undefined"
+    class="relative grid items-center gap-3 rounded-[33px] pr-5 minimal:rounded-[12px] minimal:pl-[18px]"
     :class="[
       SURFACE_CLASSES[look.state],
       columns,
@@ -139,7 +157,7 @@ watch(() => props.challenge.losses, (now, before) => {
     <!-- A06: the running row's glow, the prototype's inset, blur and spread; at rest and in the server's render it is the
          static glow at the prototype's .6. -->
     <span
-      v-if="look.state === 'running'"
+      v-if="look.state === 'running' && lookInForce === 'kawaii'"
       v-loop="'ring'"
       data-ring
       aria-hidden="true"
@@ -184,10 +202,21 @@ watch(() => props.challenge.losses, (now, before) => {
         data-game
         class="line-clamp-2 min-w-0 font-display text-(length:--overlay-game-size)/[1.4] [font-weight:var(--font-weight-display)] wrap-anywhere"
       ><span
+        v-if="mark"
+        data-state-mark
+        aria-hidden="true"
+        class="mr-2 inline-flex size-[28px] items-center justify-center rounded-round align-[-4px]"
+        :class="mark.class"
+      ><UiIcon
+        :name="mark.icon"
+        fill
+        :weight="600"
+        style="font-size: 18px"
+      /></span><span
         v-if="parts.pin"
         data-pin
         aria-hidden="true"
-        class="mr-2 inline-flex size-[30px] items-center justify-center rounded-round bg-pinned align-[-3px] text-on-accent [box-shadow:0_3px_0_-1px_var(--color-pinned-lip)]"
+        class="mr-2 inline-flex size-[30px] items-center justify-center rounded-round bg-pinned align-[-3px] text-on-accent [box-shadow:0_3px_0_-1px_var(--color-pinned-lip)] minimal:shadow-none"
       ><UiIcon
         name="push_pin"
         fill
@@ -219,7 +248,7 @@ watch(() => props.challenge.losses, (now, before) => {
       <span
         v-if="parts.losses"
         data-losses-pill
-        class="flex h-10 shrink-0 items-center gap-1 rounded-[20px] bg-danger-surface pr-3 pl-2 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap text-(--ov-loss-ink) [box-shadow:inset_0_0_0_2px_var(--color-danger)]"
+        class="flex h-10 shrink-0 items-center gap-1 rounded-[20px] bg-danger-surface pr-3 pl-2 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap text-(--ov-loss-ink) [box-shadow:inset_0_0_0_2px_var(--color-danger)] minimal:rounded-[10px] minimal:[box-shadow:inset_0_0_0_1px_var(--color-danger)]"
       >
         <UiIcon
           name="heart_broken"
@@ -240,11 +269,11 @@ watch(() => props.challenge.losses, (now, before) => {
       <span
         v-if="counter && parts.counter"
         data-counter
-        class="flex h-10 shrink-0 items-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap"
+        class="flex h-10 shrink-0 items-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap minimal:rounded-[10px]"
         :class="counter.over > 0
-          ? 'bg-complete text-on-accent [box-shadow:0_3px_0_-1px_var(--color-complete-lip)]'
+          ? 'bg-complete text-on-accent [box-shadow:0_3px_0_-1px_var(--color-complete-lip)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-complete-lip)]'
           : counter.full
-            ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
+            ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-won-lip)]'
             : 'bg-(--ov-well) text-(--ov-ink) shadow-well'"
       >
         <span

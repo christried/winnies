@@ -9,7 +9,7 @@ import { overlayShowsPlayers } from "~/utils/overlay-look/players";
 // The Overlay inside the Overlay settings' preview (#688, spec #477 story 4): the real corner card, with the settings in
 // hand, as `pages/s/[segment]/overlay.vue` draws it, its pages dealt and turned by them. It sits in the preview's
 // 1920 × 1080 box, a `<DialectPart>` that speaks Broadcast in the light theme. It draws one snapshot, which it does not
-// poll: no stamp plays, and the resting Complete shows when the Winnie is Complete.
+// poll: no stamp plays, and the resting Complete shows when the Winnie is Complete, with its banner in Kawaii only (#720).
 
 const props = defineProps<{
   /** The Winnie it shows, as the Overlay's snapshot carries it */
@@ -52,7 +52,7 @@ const complete = computed(() => isWinnieComplete(shown.value));
   >
     <template #above>
       <OverlayCompleteBanner
-        v-if="complete"
+        v-if="complete && settings.look === 'kawaii'"
         :language="language"
         :won="shown.length"
         :total="shown.length"

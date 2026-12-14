@@ -197,19 +197,21 @@ const loading = computed(() => waited.value || !!error.value);
           :language="language"
         />
       </template>
-      <!-- The Complete banner (#450), over the card while it shows the resting Complete. -->
+      <!-- The Complete banner (#450), over the card while it shows the resting Complete. Minimal has none: the card's
+           pill and line say Complete (#720). -->
       <template #above>
         <OverlayCompleteBanner
-          v-if="complete"
+          v-if="complete && settings.look === 'kawaii'"
           :language="language"
           :won="wonCount"
           :total="shown.length"
         />
       </template>
       <template #over>
-        <!-- The WON! stamp (#449); the Complete entrance (#450) plays once the last one has left. -->
+        <!-- The WON! stamp (#449); the Complete entrance (#450) plays once the last one has left. Minimal has none: the
+             row wears its green ring for the stamp's time (#720). -->
         <OverlayWonStamp
-          v-if="stamp"
+          v-if="stamp && settings.look === 'kawaii'"
           :key="stamp.id"
           :language="language"
           :game="stampGame"

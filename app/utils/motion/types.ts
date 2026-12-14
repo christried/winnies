@@ -347,6 +347,10 @@ export interface WinniesMotion {
   mute: (el: MaybeEl, on: boolean) => void;
   pageFlipOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
   pageFlipIn: (rows: Iterable<HTMLElement>) => void;
+  /** The Overlay's paging in Minimal (#720): the rows on show fade out together. */
+  pageRiseOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
+  /** The Overlay's paging in Minimal (#720): the next page's rows rise 12px and fade in, 20 ms apart; a fade under Calm. */
+  pageRiseIn: (rows: Iterable<HTMLElement>) => void;
   /** B04's active dot: its fill layer from `from` (0 to 1) to full over `ms`; `ms` 0 plays nothing (#448). */
   dotFill: (el: MaybeEl, from: number, ms: number) => Animation | null;
   cardEnter: (el: MaybeEl) => Animation | null;

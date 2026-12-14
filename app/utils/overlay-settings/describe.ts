@@ -47,14 +47,15 @@ function backgroundWords(settings: OverlaySettings, t: Translate): string {
 }
 
 /**
- * The preview's look in one sentence, for a screen reader (story 58): placement and width, size, font, background and
- * motion.
+ * The preview's look in one sentence, for a screen reader (story 58): its Look (spec #653, #720), placement and width,
+ * size, font, background and motion.
  * @param settings the settings in hand
  * @param t the translate function
  * @returns the sentence
  */
 export function previewDescription(settings: OverlaySettings, t: Translate): string {
   return t("overlaySettings.preview.description", {
+    look: t(`settings.look.${settings.look}`),
     placement: t(PLACEMENT_NAMES[settings.placement]),
     width: t(WIDTH_NAMES[settings.width]),
     size: t(SIZE_NAMES[settings.size]),

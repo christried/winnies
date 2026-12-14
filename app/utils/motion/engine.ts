@@ -1188,6 +1188,26 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       fill: "backwards",
     });
   });
+  // The Overlay's paging in Minimal (spec #653, #720; Part 15): the rows on show fade out together, and the next page's
+  // rise 12px and fade in over --dur-land, 20 ms apart (Minimal's --stagger-list), eased out. Under Calm, and under
+  // reduced motion on the Overlay, both are the calm fade. Ambient, as the Kawaii flip.
+  m.pageRiseOut = rows => Promise.all([...rows].map(el => m.done(fade("amb", el, 1, 0, { fill: "forwards" }))));
+  m.pageRiseIn = rows => [...rows].forEach((el, i) => {
+    el.getAnimations().forEach(a => a.cancel());
+    if (fades()) {
+      fade("amb", el, 0, 1);
+      return;
+    }
+    m.play("amb", el, [
+      { transform: "translateY(12px)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ], {
+      duration: tk().D.land,
+      delay: i * 20,
+      easing: tk().E.out,
+      fill: "backwards",
+    });
+  });
   // B04's active dot filling over what is left of its page (#448; the prototype's `dotFill`, OverlayFrame.dc.html):
   // the fill layer is scaled from `from` to full, linearly. `ms` 0 holds the dot at `from`, which its own style shows.
   // Calm keeps it, so on the Overlay it fills under reduced motion too, though the reduce block pauses ambient motion.

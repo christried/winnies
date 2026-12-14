@@ -10,5 +10,10 @@ import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 export function overlayInLook<T extends OverlaySettings>(settings: T): T {
   if (settings.look !== "minimal")
     return settings;
-  return { ...settings, showFaces: false, showWinniebert: false, confetti: false };
+  return {
+    ...settings,
+    showFaces: false,
+    showWinniebert: false,
+    confetti: false,
+  };
 }

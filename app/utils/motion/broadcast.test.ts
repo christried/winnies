@@ -1,6 +1,6 @@
 import type { FakeElement, MotionHarness } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EASE, motionHarness, NONE, SHOWCASE } from "../../../tests/support/fake-motion";
+import { EASE, motionHarness, NONE, SHOWCASE, withTokens, WORKSPACE } from "../../../tests/support/fake-motion";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -522,6 +522,66 @@ describe("pageFlipOut and pageFlipIn", () => {
       h.el(),
     ]);
     expect(h.log).toEqual([]);
+  });
+});
+
+// The Overlay's paging in Minimal (spec #653, #720; 04-motion-and-sound.md Part 15): Full, the rows on show fade out and
+// the next page rises 12px and fades in over --dur-land (Minimal's 240 ms), rows 20 ms apart; Calm, a fade only.
+describe("pageRiseOut and pageRiseIn", () => {
+  it("fades the rows out together", async () => {
+    const h = motionHarness();
+    const rows = [
+      h.el(),
+      h.el(),
+    ];
+    const done = h.m.pageRiseOut(rows);
+    expect(h.log.map(c => [c.target, c.keyframes, c.options])).toEqual(rows.map(r => [
+      r,
+      [
+        { opacity: 1 },
+        { opacity: 0 },
+      ],
+      { duration: 240, fill: "forwards" },
+    ]));
+    h.log.forEach(c => c.animation.finish());
+    await expect(done).resolves.toHaveLength(2);
+  });
+
+  it("raises the rows in 12px over --dur-land, 20 ms apart, eased out", () => {
+    const h = motionHarness({
+      tokens: withTokens(WORKSPACE, { "--dur-land": "240ms" }),
+    });
+    const rows = [
+      h.el(),
+      h.el(),
+    ];
+    h.m.pageRiseIn(rows);
+    expect(h.log.map(c => [c.target, c.keyframes, c.options])).toEqual(rows.map((r, i) => [
+      r,
+      [
+        { transform: "translateY(12px)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      {
+        duration: 240,
+        delay: i * 20,
+        easing: EASE.out,
+        fill: "backwards",
+      },
+    ]));
+  });
+
+  it("only fades the rows in under calm", () => {
+    const h = motionHarness({ calm: true });
+    h.m.pageRiseIn([
+      h.el(),
+    ]);
+    expect(h.log.map(c => [c.keyframes, c.options])).toEqual([
+      [
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
   });
 });
 

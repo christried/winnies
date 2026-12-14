@@ -209,7 +209,11 @@ describe("the Look a page is served in", () => {
   it("the Overlay carries its own Look from its Overlay settings, whatever its Owner's or the browser's", async () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
-    const written = await api("/api/user/overlay-settings", { as: owner, method: "PATCH", json: { look: "minimal" } });
+    const written = await api("/api/user/overlay-settings", {
+      as: owner,
+      method: "PATCH",
+      json: { look: "minimal" },
+    });
     expect(written.status).toBe(200);
 
     expect(await servedLook(overlayPath(winnie))).toBe("minimal");
