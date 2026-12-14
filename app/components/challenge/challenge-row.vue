@@ -46,6 +46,9 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 //
 // The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
 // moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
+// The hover that brings the pose is the outer box's (`group/pose`), which neither lifts nor tilts: a pointer just inside
+// the row's bottom edge, which the lift would leave behind, keeps it, so the row never shakes under a still pointer
+// (spec #791).
 //
 // Motion: the running ring's breathe (A06) and the sticker's wobble (A09) are loops (`v-loop`); the Face plays its own
 // change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. C01 is the container's (`playWon` on
@@ -275,7 +278,7 @@ defineExpose({
 <template>
   <div
     :data-state="rowLook.state"
-    class="relative"
+    class="group/pose relative"
   >
     <div
       ref="mid"
@@ -289,7 +292,7 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] minimal:grid-cols-[22px_24px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] max-sm:minimal:grid-cols-[30px_24px_minmax(0,1fr)_auto_48px_48px] max-sm:minimal:rounded-[14px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] group-[.is-hover]/pose:[translate:0_var(--hover-lift)] group-[.is-hover]/pose:[rotate:var(--tilt-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] minimal:grid-cols-[22px_24px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] max-sm:minimal:grid-cols-[30px_24px_minmax(0,1fr)_auto_48px_48px] max-sm:minimal:rounded-[14px] [@media(hover:hover)]:group-hover/pose:[translate:0_var(--hover-lift)] [@media(hover:hover)]:group-hover/pose:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
           SURFACE_CLASSES[rowLook.state],
           draggable ? 'cursor-grab' : undefined,
