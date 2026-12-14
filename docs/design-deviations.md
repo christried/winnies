@@ -1657,6 +1657,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #791, stories 25–30 and the grilling's decisions 9 and 10: the ring in a ring did not match the Players' filled chips, and without "several at once" All puts every Player on its one Challenge.
 
 **What the handoff needs to take it in.** In `03-components.md` (`all-chip`) and frames 29e, 30a–30d and 30g: All's disc in the team's colours, the seat's disc as its chip, All's radios without "several at once", and the greyed disc. Then this entry goes.
+
 ## 2026-12-14 · #800 · The Gauntlet's total Losses line stands clear of the Loss button
 
 **What changed.** Under a Gauntlet's Loss button on the Workspace, the line with the total Losses ("9 in total") stands 6px under the button, not the kit's 3px (`.gnum`'s gap, frame 25d): a component change, not a token block.
