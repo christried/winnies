@@ -397,6 +397,47 @@ function briefingHead(summary: HTMLElement) {
   });
 }
 
+export const BriefingFoldEnds: Story = {
+  name: "Briefing, the fold ends where it stops",
+  render: () => summaryPage(
+    "Winnie summary Briefing fold",
+    summaryHarness({ ...PAUSED_WINNIE, briefing: BRIEFING }),
+  ),
+  async play({ canvasElement, step }) {
+    const [summary] = summaries(canvasElement);
+    const panel = briefingOf(summary!);
+    const height = () => panel.getBoundingClientRect().height;
+    const body = panel.querySelector<HTMLElement>("[data-briefing-body]")!;
+
+    await step("with full motion the panel stands where its last frame stood once the ease has ended", () => withMotion("full", async () => {
+      await userEvent.click(briefingHead(summary!));
+      await waitFor(() => expect(body.getAnimations()).toEqual([]));
+      expect(briefingHead(summary!)).toHaveAttribute("aria-expanded", "true");
+      await userEvent.click(briefingHead(summary!));
+      const ease = body.getAnimations()[0]!;
+      ease.pause();
+      ease.currentTime = Number(ease.effect!.getComputedTiming().endTime) - 1;
+      await frames();
+      const last = height();
+      ease.play();
+      await waitFor(() => expect(body).not.toBeVisible());
+      await waitFor(() => expect(body.getAnimations()).toEqual([]));
+      expect(Math.abs(height() - last)).toBeLessThan(1);
+    }));
+
+    await step("under reduced motion it folds at once and stands as high as the eased one", () => withMotion("reduce", async () => {
+      const eased = height();
+      await userEvent.click(briefingHead(summary!));
+      expect(body).toBeVisible();
+      await userEvent.click(briefingHead(summary!));
+      expect(body).not.toBeVisible();
+      expect(body.getAnimations()).toEqual([]);
+      expect(height()).toBeCloseTo(eased, 1);
+    }));
+    await finish(canvasElement);
+  },
+};
+
 export const Briefing: Story = {
   render: () => summaryPage(
     "Winnie summary Briefing",
