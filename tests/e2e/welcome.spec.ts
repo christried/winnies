@@ -3,6 +3,7 @@ import { MAX_WINNIES_PER_DAY } from "../../shared/constants";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
+import { unfold } from "./support/settings-groups";
 
 // The welcome (#399): the Workspace of an Owner with no Winnies, also after they delete their last one. Its Create Winnie
 // opens the Create Winnie dialog (#398) with its name, and the dialog creates (#793); the dialog's states are the stories'
@@ -86,8 +87,7 @@ test("the welcome's name is the dialog's, which creates a Gauntlet with its sett
 
   const dialog = ownerPage.getByRole("dialog", { name: "Create Winnie" });
   await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveValue(NAME);
-  await dialog.getByRole("button", { name: "Advanced settings" }).click();
-  await dialog.getByRole("region", { name: "Game Mode" }).getByRole("radio", { name: "Gauntlet" }).click();
+  await (await unfold(dialog, "Game Mode")).getByRole("radio", { name: "Gauntlet" }).click();
   await dialog.getByRole("button", { name: "Create Winnie" }).click();
 
   await expect(welcome).toHaveCount(0);

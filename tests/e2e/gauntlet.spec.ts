@@ -3,6 +3,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
+import { unfold } from "./support/settings-groups";
 
 // 2.0.0 – Showtime, the Gauntlet (spec #698), its one e2e journey (#737): an Owner creates a Gauntlet with two Lives,
 // wins a Challenge, records a Loss, confirms the Loss that takes the last Life with a hold, sees the Win gone and Run 2,
@@ -32,8 +33,7 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await page.getByRole("button", { name: "Create Winnie" }).click();
   const create = page.getByRole("dialog", { name: "Create Winnie" });
   await create.getByRole("textbox", { name: "Winnie name" }).fill(NAME);
-  await create.getByRole("button", { name: "Advanced settings" }).click();
-  const gameMode = create.getByRole("region", { name: "Game Mode" });
+  const gameMode = await unfold(create, "Game Mode");
   await gameMode.getByRole("radio", { name: "Gauntlet" }).click();
   await gameMode.getByRole("button", { name: "More Lives" }).click();
   await expect(gameMode.getByRole("spinbutton", { name: "Lives" })).toHaveValue("2");
