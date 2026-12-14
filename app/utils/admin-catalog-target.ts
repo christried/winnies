@@ -1,7 +1,7 @@
-// What an Admin acts on in the Catalog, on a Game's page (spec #654): the Game or one of its Win Conditions, whose name
+// What an Admin acts on in the Catalog, on a Game's page (spec #654): the Game or one of its Variants, whose name
 // is fixed or cleared (#704) or which is merged into another (#707).
 
-/** A Game or a Win Condition an Admin acts on, with the name shown now. */
+/** A Game or a Variant an Admin acts on, with the name shown now. */
 export interface CatalogTarget {
   kind: "game" | "win-condition";
   id: string;
@@ -9,8 +9,8 @@ export interface CatalogTarget {
 }
 
 /**
- * The admin API's address of a write on a Game or a Win Condition.
- * @param target the Game or the Win Condition
+ * The admin API's address of a write on a Game or a Variant.
+ * @param target the Game or the Variant
  * @param write `name`, to `PUT` `{ name }` to, null clearing it; `merge`, to `POST` `{ into }` to
  * @returns where the write goes
  */

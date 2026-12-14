@@ -224,7 +224,7 @@ watch(() => props.challenge.losses, (now, before) => {
         :weight="600"
         style="font-size: 20px"
       /></span>{{ challenge.game }}<span class="sr-only">{{ word }}<template v-if="parts.pin">{{ t("overlay.row.pinned") }}</template></span></span>
-      <!-- The Win Condition (#689): one line in the body face, then an ellipsis. -->
+      <!-- The Variant (#689): one line in the body face, then an ellipsis. -->
       <span
         v-if="parts.condition"
         data-condition

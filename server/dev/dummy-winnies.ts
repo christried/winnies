@@ -7,7 +7,7 @@ import type { ChallengeStatus } from "../../shared/constants";
 
 export interface DummyChallenge {
   game: string; // 1 to 80 characters
-  spec: string; // the Win Condition, "" for none, up to 80 characters
+  spec: string; // the Variant, "" for none, up to 80 characters
   status: ChallengeStatus;
   pinned: boolean;
   target: number; // 0 = no Counter
@@ -138,7 +138,7 @@ export const DUMMY_WINNIES: DummyWinnie[] = [
     challenges: fiftyChallenges,
   },
   {
-    // Name, a game and a Win Condition each sit at their cap.
+    // Name, a game and a Variant each sit at their cap.
     name: "Extremely Long Winnie Name Run",
     createdHoursAgo: 96,
     totalAccumulatedSeconds: 7260,

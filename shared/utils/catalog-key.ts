@@ -1,9 +1,9 @@
-// The one rule for "the same" in the Catalog (ADR 0011, spec #213): two texts are one Game, or one Win Condition of a
+// The one rule for "the same" in the Catalog (ADR 0011, spec #213): two texts are one Game, or one Variant of a
 // Game, when their keys are equal. Shared, so the browser and the server agree.
 //
-// The 2.0 migration (`server/db/migrations/0023_*.sql`) and the Win Conditions' (`0033_*.sql`, #701) make the same key in
+// The 2.0 migration (`server/db/migrations/0023_*.sql`) and the Variants' (`0033_*.sql`, #701) make the same key in
 // SQL (`catalog_key()`) for the Challenges that existed before them, and their tests hold the two to the same texts: a
-// change here is a change there, in a new migration that re-keys the Games and the Win Conditions.
+// change here is a change there, in a new migration that re-keys the Games and the Variants.
 
 // The apostrophes a game's name is typed with: dropped, so "Assassin's" and "Assassins" are one word. The acute accent
 // and the full-width apostrophe are among them, before normalising would make a space or a plain apostrophe of them.
@@ -21,7 +21,7 @@ const COMBINING_ACCENTS = /[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF
 const NOT_A_WORD = /[^\p{L}\p{Nd}]+/gu;
 
 /**
- * The key of a game's or a Win Condition's text: decomposed (NFKD) with its combining accents removed and composed
+ * The key of a game's or a Variant's text: decomposed (NFKD) with its combining accents removed and composed
  * again, lower-cased, apostrophes removed, every other character that is not a letter or a digit of any script turned
  * into a space, spaces collapsed and trimmed. A text of which nothing is left (emoji or symbols only) keys as its
  * trimmed, lower-cased self.

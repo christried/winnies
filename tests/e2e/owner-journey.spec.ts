@@ -25,13 +25,13 @@ function totalTimerOf(page: Page) {
   return page.locator("[data-hero]").getByRole("timer", { name: "Total Timer" });
 }
 
-// The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target to its left, and Add Challenge.
+// The add row is always open (#414): Game, Variant, the Counter switch that reveals Target to its left, and Add Challenge.
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
   const game = addRow.getByRole("combobox", { name: "Game" });
   await game.fill(challenge.game);
   if (challenge.spec !== undefined)
-    await addRow.getByRole("combobox", { name: "Win Condition" }).fill(challenge.spec);
+    await addRow.getByRole("combobox", { name: "Variant" }).fill(challenge.spec);
 
   if (challenge.target !== undefined) {
     const counter = addRow.getByRole("switch", { name: "Counter" });

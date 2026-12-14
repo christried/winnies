@@ -74,7 +74,7 @@ export const Default: Story = {
     const spied = args as unknown as Spied;
     return () => page(
       "Text input default",
-      card("empty, placeholder, hidden label", 360, h(Stateful, { label: "Spec", hideLabel: true, placeholder: "Win Condition" })),
+      card("empty, placeholder, hidden label", 360, h(Stateful, { label: "Spec", hideLabel: true, placeholder: "Variant" })),
       card(
         "typed into by the play",
         360,
@@ -91,7 +91,7 @@ export const Default: Story = {
         }),
       ),
       card("filled, hidden label", 360, h(Stateful, { initial: "Elden Ring", label: "Winnie name", hideLabel: true })),
-      card("visible label", 360, h(Stateful, { initial: "No deaths", label: "Win Condition" })),
+      card("visible label", 360, h(Stateful, { initial: "No deaths", label: "Variant" })),
     );
   },
   async play({ canvasElement, args }) {
@@ -103,8 +103,8 @@ export const Default: Story = {
     expect(el).toHaveAttribute("type", "text");
     // The other two are named too: one by `aria-label`, one by its visible label.
     expect(await findBox(canvasElement, "Winnie name")).toHaveValue("Elden Ring");
-    expect(await findBox(canvasElement, "Win Condition")).toHaveValue("No deaths");
-    expect(canvasElement.querySelector("label")).toHaveTextContent("Win Condition");
+    expect(await findBox(canvasElement, "Variant")).toHaveValue("No deaths");
+    expect(canvasElement.querySelector("label")).toHaveTextContent("Variant");
 
     await userEvent.type(el, "ab");
     expect(el).toHaveValue("ab");
@@ -182,7 +182,7 @@ export const Inline: Story = {
   render: () => () => page(
     "Text input inline",
     card(
-      "the edit card: Game, Win Condition, Target",
+      "the edit card: Game, Variant, Target",
       640,
       h("div", { style: "display:flex;align-items:center;gap:8px" }, [
         h(Stateful, {
@@ -194,7 +194,7 @@ export const Inline: Story = {
         }),
         h(Stateful, {
           initial: "No deaths",
-          label: "Win Condition",
+          label: "Variant",
           hideLabel: true,
           variant: "inline",
           class: "min-w-0 flex-1",
@@ -219,7 +219,7 @@ export const Inline: Story = {
     ),
   ),
   async play({ canvasElement }) {
-    for (const name of ["Game", "Win Condition", "Winnie name"]) {
+    for (const name of ["Game", "Variant", "Winnie name"]) {
       const el = await findBox(canvasElement, name);
       expect(el.getBoundingClientRect().height).toBeCloseTo(50, 0);
       expect(getComputedStyle(el).paddingLeft).toBe("18px");
@@ -344,8 +344,8 @@ export const Focus: Story = {
 
 const MESSAGE = "Game is required";
 const TOO_LONG_NAME = "A Winnie name that is much too long";
-const LONG_MESSAGE = "This Challenge already exists in this Winnie, so the game and the win condition together have to "
-  + "differ from the one you already added above.";
+const LONG_MESSAGE = "This Challenge already exists in this Winnie, so the game and the variant together have to "
+  + "differ from the one you already added above in this list.";
 
 export const ErrorState: Story = {
   render: () => () => page(
@@ -366,7 +366,7 @@ export const ErrorState: Story = {
       280,
       h(Stateful, {
         initial: "Elden Ring",
-        label: "Win Condition",
+        label: "Variant",
         hideLabel: true,
         error: LONG_MESSAGE,
       }),
@@ -396,7 +396,7 @@ export const ErrorState: Story = {
 
     // 140 characters at 280px: it wraps, the icon keeps its size, and nothing scrolls sideways.
     expect(LONG_MESSAGE.length).toBeGreaterThanOrEqual(140);
-    const long = await findBox(canvasElement, "Win Condition");
+    const long = await findBox(canvasElement, "Variant");
     expect(long).toHaveAccessibleDescription(LONG_MESSAGE);
     const longRoot = long.parentElement!;
     const longMessage = longRoot.querySelector<HTMLElement>("[role=alert]")!;
@@ -547,7 +547,7 @@ export const LongValues: Story = {
   render: () => () => page(
     "Text input long values",
     card("Game, 30 characters", 320, h(Stateful, { initial: "Teenage Mutant Ninja Turtles 2", label: "Game", hideLabel: true })),
-    card("Win Condition, 40 characters", 320, h(Stateful, { initial: "Beat every boss without taking a hit now", label: "Win Condition", hideLabel: true })),
+    card("Variant, 40 characters", 320, h(Stateful, { initial: "Beat every boss without taking a hit now", label: "Variant", hideLabel: true })),
     card("Winnie name, 30 characters", 320, h(Stateful, { initial: "Extremely Long Winnie Name Run", label: "Winnie name", hideLabel: true })),
     card(
       "80 characters",
@@ -562,7 +562,7 @@ export const LongValues: Story = {
   async play({ canvasElement }) {
     for (const name of [
       "Game",
-      "Win Condition",
+      "Variant",
       "Winnie name",
       "Eighty",
     ]) {

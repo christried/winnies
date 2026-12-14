@@ -50,30 +50,30 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "player-not-found": { en: "That Player is no longer on this Winnie.", de: "Diesen Spieler gibt es in dieser Winnie nicht mehr." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
   "game-not-found": { en: "That Game is no longer in the Catalog.", de: "Dieses Spiel gibt es im Katalog nicht mehr." },
-  "win-condition-not-found": { en: "That Win Condition is no longer in the Catalog.", de: "Diese Siegbedingung gibt es im Katalog nicht mehr." },
+  "win-condition-not-found": { en: "That Variant is no longer in the Catalog.", de: "Diese Variante gibt es im Katalog nicht mehr." },
   "game-name-taken": {
     en: "That name already leads to the Game Elden Ring. Merge the two instead.",
     de: "Dieser Name führt schon zum Spiel Elden Ring. Führe die beiden stattdessen zusammen.",
   },
   "win-condition-name-taken": {
-    en: "That name already leads to the Win Condition Hitless of this Game. Merge the two instead.",
-    de: "Dieser Name führt schon zur Siegbedingung Hitless dieses Spiels. Führe die beiden stattdessen zusammen.",
+    en: "That name already leads to the Variant Hitless of this Game. Merge the two instead.",
+    de: "Dieser Name führt schon zur Variante Hitless dieses Spiels. Führe die beiden stattdessen zusammen.",
   },
   "no-win-condition-name": {
-    en: "“No Win Condition” has no name to fix.",
-    de: "„Keine Siegbedingung“ hat keinen Namen, den du korrigieren könntest.",
+    en: "“No Variant” has no name to fix.",
+    de: "„Keine Variante“ hat keinen Namen, den du korrigieren könntest.",
   },
   "merge-into-itself": {
-    en: "A Game or a Win Condition can’t be merged into itself.",
-    de: "Ein Spiel oder eine Siegbedingung lässt sich nicht mit sich selbst zusammenführen.",
+    en: "A Game or a Variant can’t be merged into itself.",
+    de: "Ein Spiel oder eine Variante lässt sich nicht mit sich selbst zusammenführen.",
   },
   "merge-across-games": {
-    en: "A Win Condition merges only into another Win Condition of its own Game.",
-    de: "Eine Siegbedingung lässt sich nur mit einer anderen Siegbedingung ihres eigenen Spiels zusammenführen.",
+    en: "A Variant merges only into another Variant of its own Game.",
+    de: "Eine Variante lässt sich nur mit einer anderen Variante ihres eigenen Spiels zusammenführen.",
   },
   "no-win-condition-merge": {
-    en: "“No Win Condition” can’t be merged with another Win Condition.",
-    de: "„Keine Siegbedingung“ lässt sich mit keiner anderen Siegbedingung zusammenführen.",
+    en: "“No Variant” can’t be merged with another Variant.",
+    de: "„Keine Variante“ lässt sich mit keiner anderen Variante zusammenführen.",
   },
   "time-check-changed": {
     en: "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
@@ -257,7 +257,7 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "name-too-long": { en: "Name is too long.", de: "Der Name ist zu lang." },
     "game-required": { en: "Game is required.", de: "Das Spiel fehlt." },
     "game-too-long": { en: "Game is too long.", de: "Das Spiel ist zu lang." },
-    "spec-too-long": { en: "Win Condition is too long.", de: "Die Siegbedingung ist zu lang." },
+    "spec-too-long": { en: "Variant is too long.", de: "Die Variante ist zu lang." },
     "note-too-long": { en: "Note is too long.", de: "Die Notiz ist zu lang." },
     "briefing-too-long": { en: "Briefing is too long.", de: "Das Briefing ist zu lang." },
     "target-out-of-range": {

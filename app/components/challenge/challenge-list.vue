@@ -80,7 +80,7 @@ provideShowDuplicate(async (copy, originalId) => {
 
 // THE ADD ROW (#414)
 
-// The Catalog's suggestions (spec #213) for the game and Win Condition fields of the add row and of the edit cards below
+// The Catalog's suggestions (spec #213) for the game and Variant fields of the add row and of the edit cards below
 provideCatalog({
   games: (text, signal) => $fetch<string[]>("/api/catalog/games", {
     query: { text },

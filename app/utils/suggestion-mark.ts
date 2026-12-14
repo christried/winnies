@@ -24,7 +24,7 @@ function startsWord(text: string, index: number): boolean {
 
 /**
  * The option's text cut around its typed part.
- * @param text the option's text: a Game's name or a Win Condition
+ * @param text the option's text: a Game's name or a Variant
  * @param typed what the Owner has typed in the field
  * @returns the text before the mark, the marked part and the rest; null when no word of the text starts with it
  */

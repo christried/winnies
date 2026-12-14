@@ -154,12 +154,12 @@ export const NamesOnly: Story = {
 };
 
 export const ConditionsAndPinned: Story = {
-  name: "Win Conditions and the Pinned marker on",
+  name: "Variants and the Pinned marker on",
   render: shows({ showConditions: true, showPinned: true }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
-    // Each Win Condition on its line under its game.
+    // Each Variant on its line under its game.
     for (const row of rowsOf(canvasElement)) {
       const game = row.querySelector("[data-game]")!.getBoundingClientRect();
       const condition = row.querySelector("[data-condition]")!.getBoundingClientRect();

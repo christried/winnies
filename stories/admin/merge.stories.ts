@@ -12,7 +12,7 @@ import { namesOf, rest } from "../support/suggestion-checks";
 import { t } from "../support/words";
 
 // The admin panel's merge (spec #654 stories 23, 24 and 35, #707): a Game into another found by a search of the
-// Games, or a Win Condition into another of its Game chosen among them, and the merge held for a second, as the panel's
+// Games, or a Variant into another of its Game chosen among them, and the merge held for a second, as the panel's
 // delete of an Owner (#507). A small harness plays the page: it finds the choices by the suggestions' word-start rule,
 // and refuses a merge into the Game named `GONE`, as the server does when another Admin merged it away meanwhile. Every
 // name here is made up.
@@ -94,7 +94,7 @@ const Harness = defineComponent({
 
 /**
  * The Game's page behind the modal's scrim, with the button that opens it.
- * @param kind a Game's merge or a Win Condition's
+ * @param kind a Game's merge or a Variant's
  * @param name the name of the one merged away
  * @param choices what it can be merged into
  * @returns the page
@@ -204,7 +204,7 @@ export const NothingPicked: Story = {
   },
 };
 
-// A Win Condition: the field lists the Game's others as it takes the focus, and typing narrows them.
+// A Variant: the field lists the Game's others as it takes the focus, and typing narrows them.
 export const ChosenWinCondition: Story = {
   render: () => () => frame("win-condition", "No hit", WIN_CONDITIONS),
   async play({ canvasElement }) {

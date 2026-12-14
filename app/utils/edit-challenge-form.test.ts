@@ -40,7 +40,7 @@ function form(challenge: Parameters<typeof editChallengeForm>[0] = CUPHEAD, save
 }
 
 describe("editChallengeForm", () => {
-  it("opens with the Challenge's game, Win Condition and Target, an empty Target for no Counter", () => {
+  it("opens with the Challenge's game, Variant and Target, an empty Target for no Counter", () => {
     expect([form().f.game.value, form().f.spec.value, form().f.target.value]).toEqual(["Cuphead", "Expert, every boss", 19]);
     expect(form(CELESTE).f.target.value).toBe("");
   });
@@ -129,7 +129,7 @@ describe("editChallengeForm", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("refuses a game or Win Condition past 80 characters with the limit's sentence", async () => {
+  it("refuses a game or Variant past 80 characters with the limit's sentence", async () => {
     const { f, save } = form(CUPHEAD, vi.fn());
 
     f.input("spec", "x".repeat(81));

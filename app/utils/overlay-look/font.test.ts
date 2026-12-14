@@ -4,7 +4,7 @@ import { OVERLAY_FONTS, OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schema
 import { fontLook, OVERLAY_FONT_FACES, overlayFontStack } from "./font";
 
 // The Overlay's font by its Owner's settings (#691, spec #477 stories 34 to 36; frame 29d, `02-tokens.md` "Overlay
-// fonts"): one of six for the display face, Mochiy Pop One by default, each at its one weight; the Win Conditions and
+// fonts"): one of six for the display face, Mochiy Pop One by default, each at its one weight; the Variants and
 // other small text keep the body face.
 
 function withFont(font: OverlayFont): OverlaySettings {
@@ -49,7 +49,7 @@ describe("fontLook", () => {
     expect(stack).toBe(`'${OVERLAY_FONT_FACES[font].family}', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`);
   });
 
-  it("leaves the body face alone, which the Win Conditions keep", () => {
+  it("leaves the body face alone, which the Variants keep", () => {
     for (const font of OVERLAY_FONTS)
       expect(Object.keys(fontLook(withFont(font)).vars)).not.toContain("--font-body");
   });

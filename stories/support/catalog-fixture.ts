@@ -24,7 +24,7 @@ export const CATALOG_GAMES = [
   "Pokémon Red",
 ] as const;
 
-/** The Win Conditions of the boards' Games (24b, 24c), the most played first. */
+/** The Variants of the boards' Games (24b, 24c), the most played first. */
 export const CATALOG_WIN_CONDITIONS: Readonly<Record<string, readonly string[]>> = {
   "Celeste": [
     "Any%",
@@ -78,10 +78,10 @@ export function suggestedGames(text: string, games: readonly string[] = CATALOG_
 }
 
 /**
- * The Win Conditions the server would answer for a game and a typed text.
+ * The Variants the server would answer for a game and a typed text.
  * @param game the game in the game field, known by its key
- * @param text what was typed in the Win Condition field
- * @returns at most 8 Win Conditions; none for a game the boards have none of
+ * @param text what was typed in the Variant field
+ * @returns at most 8 Variants; none for a game the boards have none of
  */
 export function suggestedWinConditions(game: string, text: string): string[] {
   const known = Object.keys(CATALOG_WIN_CONDITIONS).find(name => catalogKey(name) === catalogKey(game));
@@ -91,9 +91,9 @@ export function suggestedWinConditions(game: string, text: string): string[] {
 }
 
 /**
- * A Catalog that answers from the boards' Games and Win Conditions at once, and records each text it was asked for.
+ * A Catalog that answers from the boards' Games and Variants at once, and records each text it was asked for.
  * @param asked hears every game text asked for
- * @param askedWinConditions hears every game and Win Condition text asked for
+ * @param askedWinConditions hears every game and Variant text asked for
  * @returns the Catalog
  */
 export function fixtureCatalog(asked?: (text: string) => void, askedWinConditions?: (game: string, text: string) => void): Catalog {

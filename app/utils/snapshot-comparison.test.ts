@@ -344,7 +344,7 @@ describe("compareSnapshots", () => {
         { game: "Elden Ring" },
       ],
       [
-        "the Win Condition",
+        "the Variant",
         { spec: "level 1" },
       ],
       [

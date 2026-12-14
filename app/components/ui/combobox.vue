@@ -11,7 +11,7 @@ import { suggestionMark } from "~/utils/suggestion-mark";
 // and every other key reach the caller's `onKeydown` and the form as before. A click or a tap picks, on release inside
 // the option. Picking puts the option's text in the field and closes the list; nothing else changes.
 //
-// With `openOnFocus` (the Win Condition's, #680, boards 24b and 24c) the list opens as the field takes the focus, with
+// With `openOnFocus` (the Variant's, #680, boards 24b and 24c) the list opens as the field takes the focus, with
 // the options for no typed text, also when the field already holds text: it filters from the first key typed, and a
 // field typed empty shows the unfiltered options again.
 //
@@ -32,9 +32,9 @@ const props = withDefaults(defineProps<{
   listLabel: string;
   /** The options for what is typed: at most 8, best first. A request whose signal aborts is no longer wanted. */
   suggest: (text: string, signal: AbortSignal) => Promise<string[]>;
-  /** What the options are: a game's name is set in the display face, a Win Condition in the body face. */
+  /** What the options are: a game's name is set in the display face, a Variant in the body face. */
   kind?: "game" | "winCondition";
-  /** The list opens on focus with the options for no typed text (the Win Condition's, #680). */
+  /** The list opens on focus with the options for no typed text (the Variant's, #680). */
   openOnFocus?: boolean;
 }>(), { kind: "game", openOnFocus: false });
 

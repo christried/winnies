@@ -328,7 +328,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     setTimeout(() => window.removeEventListener("click", swallow, { capture: true }));
   }
 
-  /** Text a press on a row's game or Win Condition selected on its way: nothing is selected while a row is held. */
+  /** Text a press on a row's game or Variant selected on its way: nothing is selected while a row is held. */
   function unselect() {
     const selection = document.getSelection();
     if (selection && !selection.isCollapsed)

@@ -57,7 +57,7 @@ describe("the post of a Won", () => {
     );
   });
 
-  it("names the Win Condition with the game when the Challenge has one", () => {
+  it("names the Variant with the game when the Challenge has one", () => {
     const withCondition = { ...WON, condition: "Heat 16 clear" };
 
     expect(discordWonPost(translatorFor("en"), withCondition)).toBe(
@@ -176,7 +176,7 @@ describe("the Celebration", () => {
     );
   });
 
-  it("names the last Challenge's Win Condition with its game", () => {
+  it("names the last Challenge's Variant with its game", () => {
     const post = discordCelebrationPost(translatorFor("en"), {
       ...CELEBRATION,
       last: { game: "Hades", condition: "Heat 16 clear" },
@@ -299,7 +299,7 @@ ${LINK}`,
     );
   });
 
-  it("names the Win Condition with the game when the Challenge has one", () => {
+  it("names the Variant with the game when the Challenge has one", () => {
     const withCondition = { ...LOSS, condition: "Heat 16 clear", losses: 1 };
 
     expect(discordLossPost(translatorFor("en"), withCondition)).toBe(
@@ -449,7 +449,7 @@ ${LINK}`,
     );
   });
 
-  it("names the Win Condition with the game, and a paused Total Timer as kept", () => {
+  it("names the Variant with the game, and a paused Total Timer as kept", () => {
     const paused = { ...RESET, condition: "Malenia, no summons", totalRunning: false };
 
     expect(discordResetPost(translatorFor("en"), paused)).toContain("Elden Ring (Malenia, no summons) took the last Life");

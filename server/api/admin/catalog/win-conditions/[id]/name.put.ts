@@ -1,7 +1,7 @@
 import { fixWinConditionName } from "../../../../../db/queries/admin-catalog";
 
-// An Admin's fix of a Win Condition's name, or its clearing with null (spec #654, #704), as a Game's: its spelling typed
-// later leads to it within its Game, and one that leads to another Win Condition of the Game is refused.
+// An Admin's fix of a Variant's name, or its clearing with null (spec #654, #704), as a Game's: its spelling typed
+// later leads to it within its Game, and one that leads to another Variant of the Game is refused.
 export default defineAdminEventHandler(async (event) => {
   const { id } = routeParams(event, idParamSchema);
   const body = await readValidatedBody(event, catalogNameBodySchema.safeParse);

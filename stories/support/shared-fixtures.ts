@@ -65,7 +65,7 @@ export const SHARED_EMPTY: SharedWinnie = {
   totalRunningSince: null,
   challenges: [],
 };
-/** The sample Winnie with a 30-character name and two Challenges of 80-character games and Win Conditions. */
+/** The sample Winnie with a 30-character name and two Challenges of 80-character games and Variants. */
 export const SHARED_LONG = sharedWinnie(LONG_WINNIE);
 
 /**

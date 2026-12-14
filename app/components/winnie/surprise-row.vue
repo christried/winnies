@@ -2,7 +2,7 @@
 import type { SurpriseEntry } from "#shared/utils/surprise";
 
 // A drawn Challenge of Surprise me (`sx-row`, frames 27c and 27g, 03-components.md Part 11; #714): a 64px pill row
-// with its game in the display face (two lines, then an ellipsis, the whole name as its tooltip) and its Win Condition
+// with its game in the display face (two lines, then an ellipsis, the whole name as its tooltip) and its Variant
 // under it on one line, then reroll (`casino`, clay) and remove (`close`, ghost), both 44px and named with the
 // Challenge. No number, time, count or person, and nothing to edit. Rolling, it sinks into a well, its text dims to
 // the muted ink (the frame's 40 % opacity fails the contrast check), its die turns (`m.surpriseRoll`) and both buttons are off. Just brought by a reroll (`fresh`), it pops in
@@ -11,7 +11,7 @@ import type { SurpriseEntry } from "#shared/utils/surprise";
 const props = defineProps<{
   /** The drawn Challenge. */
   entry: SurpriseEntry;
-  /** "game, Win Condition", or the game alone: the buttons' names carry it. */
+  /** "game, Variant", or the game alone: the buttons' names carry it. */
   name: string;
   /** Its reroll is on its way. */
   rolling: boolean;

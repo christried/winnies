@@ -6,7 +6,7 @@ import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TARGET, MIN_TARGET, TAR
 import { softCounter } from "~/utils/winnie-name";
 
 // The edit card of frames 06b and 06c (#419; WinniesWorkspace.dc.html `data-editcard`, 03-components.md
-// `challenge-row` editing): the row turned into a card with its Face, Game, Win Condition and Target, the Target's info popover (spec #629), Cancel
+// `challenge-row` editing): the row turned into a card with its Face, Game, Variant and Target, the Target's info popover (spec #629), Cancel
 // and Save, and under them the Note (#581, frame 09a). Enter in a field saves, Esc cancels; in the Note Shift+Enter starts
 // a new line. It only draws: the form comes in as one prop, an `editChallengeForm`
 // (the product's container is `WorkspaceChallengeEditCard`), so a story renders every state from fixtures. It has no
@@ -20,8 +20,8 @@ import { softCounter } from "~/utils/winnie-name";
 //
 // Game is a combobox (spec #213, #679, board 24c): the Catalog's games for what is typed open under it, over the Note.
 // While its list is open, Enter picks the highlighted option and Esc closes the list; with no list Enter saves and Esc
-// cancels, as before. On a phone the list ends above Cancel and Save. Win Condition is one too (#680): once the game
-// matches a Game, that Game's Win Conditions open as the field takes the focus, unfiltered also over a text it holds,
+// cancels, as before. On a phone the list ends above Cancel and Save. Variant is one too (#680): once the game
+// matches a Game, that Game's Variants open as the field takes the focus, unfiltered also over a text it holds,
 // and typing filters them.
 
 const props = withDefaults(defineProps<{
@@ -51,7 +51,7 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 const noteField = useTemplateRef("noteField");
-// On a phone (#673, frame 06b-phone) the keyboard's Next walks Game, Win Condition and Target, Cancel and Save ride on
+// On a phone (#673, frame 06b-phone) the keyboard's Next walks Game, Variant and Target, Cancel and Save ride on
 // the keyboard at the card's foot, and "Enter saves, Esc cancels" is not said: a phone has neither key in sight.
 const phone = usePhone();
 const catalog = useCatalog(game);
@@ -217,7 +217,7 @@ function onKeydown(event: KeyboardEvent) {
         :info="t('workspace.fields.counterHint')"
         @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
       />
-      <!-- The Note under Game and Win Condition, as wide as both; the Face's column and the Target's stay empty beside it. -->
+      <!-- The Note under Game and Variant, as wide as both; the Face's column and the Target's stay empty beside it. -->
       <UiTextArea
         ref="noteField"
         :model-value="note"

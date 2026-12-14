@@ -33,7 +33,7 @@ export interface PlayerPlace {
   id: string;
   /** Its game: the item's label. */
   game: string;
-  /** Its Win Condition, the item's second line; empty for none. */
+  /** Its Variant, the item's second line; empty for none. */
   spec: string;
 }
 

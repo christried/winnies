@@ -9,7 +9,7 @@ import { deleteCompletes } from "~/utils/delete-challenge";
 import { renameOutcome } from "~/utils/winnie-name";
 
 // The admin panel's Winnie (#585, spec #566 stories 35 to 43): any Owner's Winnie with its Challenges in the Owner's
-// order, each with its game, Win Condition, Note, Counter and Target and whether it is Won. The Admin renames the Winnie
+// order, each with its game, Variant, Note, Counter and Target and whether it is Won. The Admin renames the Winnie
 // and deletes it, edits a Challenge in a dialog and deletes it. Each delete asks first, in the Workspace's own dialogs:
 // Delete Winnie names the Winnie and how many Challenges go with it, Delete Challenge the game and what goes with it.
 // It draws and asks: the writes are the page's (`actions`), so a story renders it with its own. A plain table on a
