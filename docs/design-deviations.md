@@ -1681,3 +1681,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The maintainer's review of 2.0.0 (spec #791, stories 46 and 47): "Read" does not say what the button does, and "Fold" has no pair that reads as its opposite.
 
 **What the handoff needs to take it in.** In 31a–31f, the pill's two words. Then this entry goes.
+
+## 2026-12-14 · #795 · Surprise me: 6 to 99 hours, three picks, the gift and the Genres folded
+
+**What changed.** In Create Winnie's Surprise (`winnie/create-winnie-surprise.vue`, frames 27a–27g), "Or let Winnies surprise you" draws the gift (`redeem`, its four cuts taken from Material Symbols Rounded as the hand-off's are) where the frames draw `auto_awesome`. The stepper takes 6 to 99 hours and opens at 6, where the frames and `03-components.md` say 1 to 24 and 3; its well takes two digits at most and nothing else, and the number and its unit sit centred in it together, where the frames right-align the number in a two-digit slot (`ui/hours-stepper.vue`). The quick picks are three over one row, Half a day 6 h, A day 12 h and A marathon 24 h (German: „Ein halber Tag“, „Ein Tag“, „Ein Marathon“), where the frames draw four (An evening 3 h, An afternoon 5 h, A day 10 h, A marathon 24 h) in one row on a desktop and two by two on a phone (`seg--grid`); on a phone a pick's word wraps rather than leave its third of a narrow row (`ui/segmented.vue`). The Genres are a fold of their own, closed at first: its header is a disclosure reading "Genres · optional" with what applies after it ("2 chosen", or "A colourful mix" for none), and the help line under the chips is gone. This is a component change, not a token block.
+
+**Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
+
+**What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
