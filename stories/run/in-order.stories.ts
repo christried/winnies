@@ -4,7 +4,6 @@ import type { RowGauntlet } from "../support/run-rows";
 import { expect, within } from "storybook/test";
 import { h } from "vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
-import { orderLocked, playsInOrder } from "../../shared/utils/gauntlet";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
@@ -15,9 +14,9 @@ import { t } from "../support/words";
 
 // In order (#739, frame 25e): a Gauntlet whose Challenges are won top to bottom. The topmost Open row is Up now, with the
 // sticker where the Pinned tape sits; every other Open row is locked behind it: the sunken lock in place of Start, Won,
-// the Counter and the Losses off, the Face and the text faded, More still there. Beside "Challenges" a chip says In order
-// and that the order is free until the Run is played; once it is, the chip turns Cocoa and every grip is a lock. Won rows
-// sort to the bottom and are never locked. The rows are the app's `ChallengeRow` by the app's Gauntlet rule.
+// the Counter and the Losses off, the Face and the text faded, More still there. Once the Run is played every grip is a
+// lock. Won rows sort to the bottom and are never locked. The rows are the app's `ChallengeRow` by the app's Gauntlet rule. Beside
+// "Challenges" nothing says In order or the lock (spec #791): Up now and the rows' locks say it.
 
 const meta = {
   title: "Run/In order",
@@ -84,15 +83,8 @@ function run5(played: boolean): RowGauntlet {
  * @returns its list with its heading
  */
 function inOrderList(gauntlet: RowGauntlet) {
-  const winnie = { ...gauntlet, inOrder: gauntlet.inOrder ?? false, runPlayed: gauntlet.runPlayed ?? false };
   return h("div", { "style": "display:flex;flex-direction:column;gap:16px", "data-list": "" }, [
-    h(ChallengeHeading, {
-      order: playsInOrder(winnie)
-        ? (orderLocked(winnie)
-            ? "locked"
-            : "free")
-        : null,
-    }),
+    h(ChallengeHeading),
     challengeList(gauntlet.challenges, gauntlet.runPlayed ? "running" : "paused", { gauntlet }),
   ]);
 }
@@ -120,7 +112,7 @@ function lockName(game: string) {
 }
 
 /**
- * Frame 25e's two states: the playable row, the locked ones, the chip and, once played, the locked grips.
+ * Frame 25e's two states: the playable row, the locked ones, the bare heading and, once played, the locked grips.
  * @param canvasElement the story's canvas
  */
 function expectInOrder(canvasElement: HTMLElement) {
@@ -156,13 +148,16 @@ function expectInOrder(canvasElement: HTMLElement) {
   })).toBeDisabled();
   // A Won row is never locked
   expect(rowOf(unplayed!, "Cuphead").querySelector("[data-locked]")).toBeNull();
-  expect(within(unplayed!).getByText(t("workspace.inOrder.free"))).toBeVisible();
-  expect(unplayed!.querySelector("[data-order-chip]")).toHaveTextContent(t("workspace.inOrder.chip"));
+  // The heading says nothing of the order (spec #791)
+  expect(within(unplayed!).getByRole("heading", {
+    name: t("workspace.heading"),
+  }).parentElement).toHaveTextContent(new RegExp(`^${t("workspace.heading")}$`));
   expect(unplayed!.querySelectorAll("[data-grip][data-locked]")).toHaveLength(0);
 
   // Played: the order is locked until the Reset, every grip is the lock; the top row runs and still pauses
-  expect(played!.querySelector("[data-order-chip]")).toHaveTextContent(t("workspace.inOrder.locked"));
-  expect(within(played!).queryByText(t("workspace.inOrder.free"))).toBeNull();
+  expect(within(played!).getByRole("heading", {
+    name: t("workspace.heading"),
+  }).parentElement).toHaveTextContent(new RegExp(`^${t("workspace.heading")}$`));
   const grips = [
     ...played!.querySelectorAll<HTMLElement>("[data-grip]"),
   ];
@@ -190,7 +185,7 @@ export const InOrder: Story = {
   },
 };
 
-// On a phone (25e-phone): the same two states; the chip's line wraps under the heading.
+// On a phone (25e-phone): the same two states.
 export const InOrderPhone: Story = {
   name: "25e Workspace, In order, phone",
   tags: ["frame:workspace"],
