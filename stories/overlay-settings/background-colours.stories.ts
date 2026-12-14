@@ -15,7 +15,7 @@ import { t } from "../support/words";
 
 const meta = {
   title: "Overlay settings/Background and colours",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   args: {
     onUpdate: fn(),

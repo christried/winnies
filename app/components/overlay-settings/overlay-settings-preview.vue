@@ -11,6 +11,8 @@ import { previewDescription } from "~/utils/overlay-settings/describe";
 // Presentational: the page hands it the Winnie on show, which it picks by the picker's `pick`. The part that holds the
 // Overlay carries the motion settings (#693), as the Overlay's <body> does: Calm and the confetti show here at once.
 // The Overlay itself is inert and hidden from a screen reader; a sentence says its look instead (story 58).
+// The page follows the Owner's Look; the Overlay in the preview keeps the Overlay's own, Kawaii (spec #653, #719; #720
+// gives the Overlay a Look of its own). In Minimal the box has the kit's 16px corners (`pv`).
 const props = defineProps<{
   /** The settings in hand */
   settings: OverlaySettings;
@@ -63,7 +65,7 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
   <aside
     data-overlay-preview
     :aria-label="t('overlaySettings.preview.picker', { winnie: name })"
-    class="sticky top-6 z-3 box-border flex min-w-0 flex-col gap-3.5 rounded-[38px] bg-surface px-4.5 pt-4.5 pb-5 shadow-raised max-lg:top-0 max-sm:gap-2.5 max-sm:rounded-[28px] max-sm:px-3 max-sm:pt-3 max-sm:pb-3.5"
+    class="sticky top-6 z-3 box-border flex min-w-0 flex-col gap-3.5 rounded-[38px] bg-surface px-4.5 pt-4.5 pb-5 shadow-raised max-lg:top-0 max-sm:gap-2.5 max-sm:rounded-[28px] max-sm:px-3 max-sm:pt-3 max-sm:pb-3.5 minimal:rounded-2xl"
   >
     <div class="flex min-w-0 items-center gap-2.5">
       <UiMenu
@@ -126,6 +128,7 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
         <DialectPart
           dialect="broadcast"
           theme="light"
+          look="kawaii"
           v-bind="overlayMotion(settings)"
           class="size-full font-body text-text"
         >

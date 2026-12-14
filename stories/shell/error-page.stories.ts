@@ -5,8 +5,10 @@ import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import ErrorState from "../../app/components/error-state.vue";
 import { parkPointer } from "../support/component-checks";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { isRunningLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectPhoneWidth, PHONE } from "../support/phone";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -362,6 +364,109 @@ export const TryingAgain: Story = {
       name: t("errorPage.server.tryingAgain"),
     })).toBeVisible();
 
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+// Minimal (spec #653, #719; frames 26f and 26f-phone): no Winniebert. The 404's code, "404" in small muted letters, and
+// the 500's error chip take his place above the heading; the words, the path and the actions are Kawaii's. The card is
+// the kit's `empty` on a 20px card, with the heading at 24px.
+
+/**
+ * The checks of an error card in Minimal: Kawaii's drawings gone, the mark above the heading, the heading at 24px.
+ * @param canvasElement the story's canvas
+ * @param heading the page's heading
+ * @param mark what stands above the heading: the code or the error chip's words
+ * @returns the error card
+ */
+function checkMinimalCard(canvasElement: HTMLElement, heading: string, mark: string) {
+  expectMinimal(canvasElement);
+  expect(canvasElement.querySelector("[data-error-numerals]")).toBeNull();
+  const card = within(canvasElement).getByRole("region", { name: heading });
+  const title = within(card).getByRole("heading", { level: 1 });
+  expect(getComputedStyle(title).fontSize).toBe("24px");
+  expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
+  const marks = within(card).getAllByText(mark, { exact: true });
+  expect(marks, "the mark shows once").toHaveLength(1);
+  expect(marks[0]!.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING, "the mark stands above the heading").toBeTruthy();
+  return card;
+}
+
+export const MinimalNotFound: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "Not found, Minimal",
+  render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
+  async play({ canvasElement }) {
+    checkPage(canvasElement, t("errorPage.notFound.title"), true);
+    const card = checkMinimalCard(canvasElement, t("errorPage.notFound.title"), "404");
+    expect(within(card).getByText("404")).toHaveAttribute("aria-hidden", "true");
+    expect(within(card).getByText(MISSING_PATH)).toBeVisible();
+    expect(within(card).getByRole("link", {
+      name: t("errorPage.notFound.goToMyWinnies"),
+    })).toBeVisible();
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const MinimalNotFoundPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "Not found phone, Minimal",
+  parameters: PHONE,
+  render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    checkPage(canvasElement, t("errorPage.notFound.title"), false);
+    checkMinimalCard(canvasElement, t("errorPage.notFound.title"), "404");
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const MinimalServerError: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "Server error, Minimal",
+  render: args => () => errorPage(true, {
+    kind: "server",
+    path: "/",
+    errorRef: REF,
+    onRetry: onRetry(args),
+  }),
+  async play({ args, canvasElement }) {
+    checkPage(canvasElement, t("errorPage.server.title"), true);
+    const card = checkMinimalCard(canvasElement, t("errorPage.server.title"), t("errorPage.server.label", { ref: REF }));
+    await userEvent.click(within(card).getByRole("button", {
+      name: t("common.tryAgain"),
+    }));
+    expect(onRetry(args)).toHaveBeenCalledOnce();
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const MinimalServerErrorPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "Server error phone, Minimal",
+  parameters: PHONE,
+  render: args => () => errorPage(false, {
+    kind: "server",
+    path: "/changelog",
+    errorRef: REF,
+    onRetry: onRetry(args),
+  }),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    checkPage(canvasElement, t("errorPage.server.title"), false);
+    checkMinimalCard(canvasElement, t("errorPage.server.title"), t("errorPage.server.label", { ref: REF }));
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);

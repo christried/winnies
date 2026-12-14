@@ -34,8 +34,9 @@ export async function expectDockedSheet(part: HTMLElement): Promise<HTMLElement>
   const card = part.closest<HTMLElement>("[data-sheet]") ?? part.querySelector<HTMLElement>("[data-sheet]");
   expect(card, "a sheet").not.toBeNull();
   const root = document.documentElement;
-  // Its offsets, which the slide and a jelly do not move.
-  await waitFor(() => expect(card!.offsetTop + card!.offsetHeight, "docked to the bottom edge").toBe(root.clientHeight));
+  // Its offsets, which the slide and a jelly do not move. Each is rounded on its own, so a card of a fractional height
+  // (Minimal's Lexend lines, #719) can sum to a pixel past the edge.
+  await waitFor(() => expect(Math.abs(card!.offsetTop + card!.offsetHeight - root.clientHeight), "docked to the bottom edge").toBeLessThanOrEqual(1));
   expect(card!.offsetLeft).toBe(0);
   expect(card!.offsetWidth).toBe(root.clientWidth);
   return card!;

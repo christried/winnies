@@ -19,7 +19,7 @@ import { t } from "../support/words";
 
 const meta = {
   title: "Admin/Winnie",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

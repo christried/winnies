@@ -8,7 +8,7 @@ defineSlots<{
 </script>
 
 <template>
-  <div class="flex flex-col divide-y-2 divide-border rounded-[26px] bg-surface-raised px-3.5 py-0.5 shadow-raised">
+  <div data-setting-list class="flex flex-col divide-y-2 divide-border rounded-[26px] bg-surface-raised px-3.5 py-0.5 shadow-raised minimal:divide-y minimal:rounded-xl">
     <slot />
   </div>
 </template>

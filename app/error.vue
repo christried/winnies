@@ -29,6 +29,8 @@ const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 const { signingInWith, signIn } = useSignIn();
 
+// Kawaii's particles only: Minimal has none (spec #653), so the layer is not there to start a burst.
+const lookInForce = useLook();
 const { brand } = useAppConfig();
 
 useDialect(null);
@@ -81,7 +83,7 @@ function retry() {
       </main>
       <AppFooter :version="appVersion" />
     </div>
-    <ParticleLayer />
+    <ParticleLayer v-if="lookInForce === 'kawaii'" />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>
 </template>

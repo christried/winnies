@@ -1602,6 +1602,20 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions. Then this entry goes.
 
+## 2026-12-14 · #719 · Minimal on the Profile, the Overlay settings page, the error page and the admin panel
+
+**What changed.** Where the Minimal Look (spec #653) on these pages differs from frames 26d, 26f and 26i, or has no frame; component changes and one rule in the token file's Minimal block, not a deviation block.
+
+- The admin panel has no Minimal frames. It takes Minimal through the tokens and through the kit's Minimal component rules on the shared pieces it is built from (buttons, icon buttons, switches, text inputs, modals, popovers, toasts, the choice group), as the product owner decided on 2026-12-14 when accepting the kit's rules. Its own components have no Minimal look of their own.
+- The 404 keeps the requested path's chip under its line (frame 26f draws none), and the 500's error chip stands only above the heading, not again under the line.
+- On a phone the Profile's filter chips wrap, as they do in Kawaii; 26d-phone has them scroll sideways. The Winnie cards keep their state word and pill and draw no state mark: they had no Face to replace, and 26d draws none either.
+- The Overlay settings' sliders keep their 32px thumb (44px on a phone) with Minimal's 1px edge; the kit's Minimal thumb is 24px.
+- The preview's part carries `data-look="kawaii"`, and the token file gives that attribute Kawaii's shared values again and stops Minimal's nested blocks there, so the Overlay in the preview keeps the Overlay's own Look on a Minimal page.
+
+**Why.** The spec: the admin panel follows "through the tokens alone", and the kit's rules come with its shared pieces. The path chip, the wrapping chips and the thumb are the app's as built: what the page already shows stays, and a 24px thumb is below the phone's touch target. The preview shows the Overlay as it will look on stream.
+
+**What the handoff needs to take it in.** A note in `01-screen-index.md` that the admin panel follows Minimal through the kit; in 26f, the 404's path chip; in 26d-phone, wrapping filter chips; in the kit, Minimal's slider thumb at the app's sizes; in `02-tokens.md` "Minimal", the `data-look="kawaii"` part. Then this entry goes.
+
 ## 2026-12-14 · #718 · Minimal on the Shared View: Gone's link, the empty state's icon, the Loading blocks
 
 **What changed.** Three places of the Shared View in Minimal (spec #653) that frames 26e and 26e-phone leave out or draw otherwise.

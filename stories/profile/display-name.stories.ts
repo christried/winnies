@@ -12,7 +12,7 @@ import { inLanguage, t } from "../support/words";
 
 const meta = {
   title: "Profile/Display name",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   args: {
     onSave: fn(),

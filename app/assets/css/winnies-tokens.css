@@ -86,7 +86,7 @@
 }
 
 /* ---------- 2 · SEMANTIC · shared by both modes -------------------------- */
-:root {
+:root, [data-look="kawaii"] {
   /* spacing */
   --space-0-5: 2px; --space-1: 4px; --space-1-5: 6px; --space-2: 8px; --space-2-5: 10px; --space-3: 12px;
   --space-3-5: 14px; --space-4: 16px; --space-4-5: 18px; --space-5: 20px; --space-5-5: 22px; --space-6: 24px;
@@ -473,7 +473,10 @@
    motion blocks come after it, so Reduce motion still turns all motion off on top of Minimal.
    Light is written for <html> without `data-theme="dark"` as well: the server renders the theme System with no
    attribute, and :root is light then. A nested `data-theme` (the Overlay's card, a part with its own theme) takes the
-   block of its own theme. */
+   block of its own theme.
+   A part that keeps Kawaii inside a Minimal page (the Overlay settings' preview, #719) carries `data-look="kawaii"`:
+   the nested rules below stop there, and layer 2's shared block (`:root, [data-look="kawaii"]`) gives it Kawaii's values
+   again, so its own theme's and Dialect's blocks apply over Kawaii's as they do on a Kawaii page. */
 [data-look="minimal"] {
   /* type: Lexend, one plain face for text and digits (self-hosted, 400–700) */
   --p-font-minimal: 'Lexend', 'Winnies Ellipsis', 'M PLUS Rounded 1c', ui-sans-serif, system-ui, sans-serif;
@@ -514,7 +517,7 @@
   --dur-droop: 240ms; --dur-stamp: 240ms; --dur-celebrate: 400ms;
   --stagger-list: 20ms; --stagger-digit: 0ms; --stagger-menu: 0ms;
 }
-[data-look="minimal"]:not([data-theme="dark"]), [data-look="minimal"] [data-theme="light"] {
+[data-look="minimal"]:not([data-theme="dark"]), [data-look="minimal"] [data-theme="light"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)) {
   --color-page: #F6F5F3; --color-page-pattern: #F6F5F3;
   --color-surface: #FFFFFF; --color-surface-raised: #FFFFFF; --color-surface-sunken: #F0EEEB;
   --color-lip: #E3E0DC; --color-border: #E3E0DC;
@@ -542,7 +545,7 @@
   --shadow-raised-shared: 0 0 0 1px var(--color-border), 0 2px 6px var(--color-drop);
   --tooltip-bg: #1F1C1B; --tooltip-text: #FFFFFF;
 }
-[data-look="minimal"][data-theme="dark"], [data-look="minimal"] [data-theme="dark"] {
+[data-look="minimal"][data-theme="dark"], [data-look="minimal"] [data-theme="dark"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)) {
   --color-page: #161514; --color-page-pattern: #161514;
   --color-surface: #1E1D1C; --color-surface-raised: #282726; --color-surface-sunken: #121110;
   --color-lip: #000000; --color-border: #34312F;
@@ -615,7 +618,7 @@
    which Broadcast would bring back on <body>: its lip, its particles, its louder hop, and its rows' 30px corners and
    missing ring (the Shared View's rows are Minimal's, 16px with a 2px running ring, frame 26e). Before the
    reduced-motion blocks, which still win. */
-[data-look="minimal"] [data-dialect="broadcast"], [data-look="minimal"][data-dialect="broadcast"] {
+[data-look="minimal"] [data-dialect="broadcast"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)), [data-look="minimal"][data-dialect="broadcast"] {
   --lip-lg: 0px; --particle-count: 0; --motion-gain: .6; --tick-hop: -2px;
   --row-radius: var(--radius-2xl); --row-ring: var(--border-state);
 }
