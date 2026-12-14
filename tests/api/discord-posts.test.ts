@@ -9,7 +9,7 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith, withWebhook } from "./helpers";
+import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setPlayerSwitches, setTrackLosses, storedDiscordRow, undoLoss, winnieWith, withWebhook } from "./helpers";
 
 // The Discord notifications' posts (#624, spec #603; the Celebration and Losses of spec #629): each Won, the first
 // Complete and each Loss of the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
@@ -583,7 +583,10 @@ describe("who played (spec #481)", () => {
     })).status).toBe(200);
   }
 
-  /** A Winnie with Players on, tracking Losses, three Challenges and three Players. */
+  /**
+   * A Winnie with Players on, "several at once" on, so that All and single Players stand side by side (#798), tracking
+   * Losses, three Challenges and three Players.
+   */
   async function teamWinnie(owner: SignedInOwner) {
     const { winnie, challenges } = await winnieWith(owner, [
       { game: "Hades" },
@@ -591,6 +594,7 @@ describe("who played (spec #481)", () => {
       { game: "Tunic" },
     ]);
     await players(owner, winnie.id, true);
+    await setPlayerSwitches(owner, winnie.id, { severalAtOnce: true });
     expect((await setTrackLosses(owner, winnie.id, true)).status).toBe(200);
     const chris = await addPlayer(owner, winnie.id, "Chris");
     const lars = await addPlayer(owner, winnie.id, "Lars");
@@ -802,11 +806,7 @@ https?://[^/]+/s/kitty-vs-the-world-${winnie.shareCode}$`)),
   it("the Reset post names who played the Challenge, as the Loss post does", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [hades, celeste] } = await gauntletWith(owner, ["Hades", "Celeste"], { lives: 1 });
-    expect((await api(`/api/winnies/${winnie.id}`, {
-      as: owner,
-      method: "PATCH",
-      json: { playersOn: true },
-    })).status).toBe(200);
+    await setPlayerSwitches(owner, winnie.id, { playersOn: true, severalAtOnce: true });
     const lars = await addPlayer(owner, winnie.id, "Lars");
     const steffi = await addPlayer(owner, winnie.id, "Steffi");
     await putOn(owner, winnie.id, lars.id, hades.id);

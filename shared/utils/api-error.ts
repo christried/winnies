@@ -92,6 +92,8 @@ export const API_ERROR_STATUS = {
   "challenge-won": 409,
   /** A Player added to a Winnie whose team has `MAX_PLAYERS_PER_WINNIE` (spec #481): `data` is `{ limit }`. */
   "team-full": 409,
+  /** All put on a Challenge of a Winnie without Players (#798): there is no team to mark. */
+  "no-players": 409,
   /** A switch or a test message of the Discord notifications on a Winnie that has no webhook saved (#623). */
   "no-discord-webhook": 409,
   /** A Copy of a Winnie that has no Challenges. */

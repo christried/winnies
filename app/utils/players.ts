@@ -135,9 +135,11 @@ function markAll(winnie: TeamWinnie, challengeId: string, all: boolean): void {
 /**
  * Puts a Player or All on a Challenge, takes them off one, or puts them back on the Bench, as the server will
  * (`server/db/queries/players.ts`). A Player put on a Challenge stands last on it. Under the one-Challenge rule an add or
- * a move takes them off every other Challenge; with "several at once" an add keeps them where they were, and a move
- * takes them off the Challenge it leaves alone. A single Player ends All where they are put; All sends the Challenge's
- * own Players off it and moves nobody else. Put where they already stand, nothing changes.
+ * a move takes them off every other Challenge, and ends All wherever it is, the others going back to the Bench (#798);
+ * All put on a Challenge takes every Player off every Challenge and All off every other one. With "several at once" an
+ * add keeps a Player where they were, a move takes them off the Challenge it leaves alone, a single Player ends All
+ * only where they are put, and All sends the Challenge's own Players off it and moves nobody else. All goes on no
+ * Challenge of a Winnie without Players. Put where they already stand, nothing changes.
  * @param winnie the Winnie that is shown
  * @param who a Player's id, or `ALL`
  * @param change where to, and how
@@ -169,7 +171,11 @@ export function predictAssign(winnie: TeamWinnie, who: string, change: PlaceChan
       { challengeId: target, playerId: who },
     ];
   }
-  markAll(winnie, target, false);
+  // A single Player ends All where they are put; under the one-Challenge rule All everywhere (#798), as it stood for them
+  for (const challenge of winnie.challenges) {
+    if (!winnie.severalAtOnce || challenge.id === target)
+      markAll(winnie, challenge.id, false);
+  }
 }
 
 /**
@@ -186,6 +192,17 @@ function predictAll(winnie: TeamWinnie, change: PlaceChange): void {
   }
   if (mode === "remove") {
     markAll(winnie, target, false);
+    return;
+  }
+  // No team, no All (#798): the server refuses it
+  if (!winnie.players.length)
+    return;
+  if (!winnie.severalAtOnce) {
+    // Under the one-Challenge rule All is every Player on its Challenge (#798): nobody stays on another, nor All
+    for (const challenge of winnie.challenges)
+      markAll(winnie, challenge.id, challenge.id === target);
+    if (winnie.assignments.length)
+      winnie.assignments = [];
     return;
   }
   if (mode === "move" && from !== undefined && from !== target)

@@ -2,7 +2,7 @@ import type { db } from "..";
 import type { AssignBody } from "../../../shared/schemas/player";
 import type { SelectPlayer } from "../schema";
 import type { Tx } from "./completion";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { MAX_PLAYERS_PER_WINNIE } from "../../../shared/constants";
 import { initials } from "../../../shared/utils/initials";
 import { firstFreeColour } from "../../../shared/utils/player-colour";
@@ -19,8 +19,11 @@ import { assignment, challenge, player, winner, winnie } from "../schema";
 //
 // "Several at once" (#684): while the Winnie allows it, an add keeps a Player where they were, so they can stand on
 // several Challenges; a move (a chip dragged from row to row) takes them off the one it leaves. Switching it off moves
-// nobody. All (#684): a Challenge's mark that the whole team plays it, on any number of Open Challenges. All and single
-// Players exclude each other on a Challenge, and a Won ends All after it has recorded every Player as a winner.
+// nobody. All (#684): a Challenge's mark that the whole team plays it. With "several at once" it goes on any number of
+// Open Challenges; under the one-Challenge rule it is every Player on its Challenge (#798), so it takes every Player off
+// every other Challenge and All off every other one, and a single Player put on a Challenge takes All off wherever it
+// is. All and single Players exclude each other on a Challenge, a Winnie without Players takes no All, and a Won ends
+// All after it has recorded every Player as a winner.
 
 /** A Player as the API sends them: the name, the colour index (0–11) and the initials their chip shows. */
 export interface PlayerView {
@@ -215,9 +218,7 @@ async function assignPlayer(tx: Tx, winnieId: string, playerId: string, ask: Ass
     return;
   }
 
-  const [{ severalAtOnce } = { severalAtOnce: false }] = await tx.select({ severalAtOnce: winnie.severalAtOnce })
-    .from(winnie)
-    .where(eq(winnie.id, winnieId));
+  const severalAtOnce = await severalAtOnceOn(tx, winnieId);
   // What they leave: every other Challenge under the one-Challenge rule, the one a move leaves with "several at once"
   const leaves = severalAtOnce
     ? ask.mode === "move" && ask.from !== target
@@ -227,14 +228,20 @@ async function assignPlayer(tx: Tx, winnieId: string, playerId: string, ask: Ass
   if (leaves)
     await tx.delete(assignment).where(and(eq(assignment.playerId, playerId), leaves));
   await tx.insert(assignment).values({ challengeId: target, playerId }).onConflictDoNothing();
-  // All and single Players exclude each other: a single Player ends All there
-  await tx.update(challenge).set({ allPlayers: false }).where(and(eq(challenge.id, target), eq(challenge.allPlayers, true)));
+  // All and single Players exclude each other: a single Player ends All there, and under the one-Challenge rule All
+  // everywhere, as All stood for them too (#798)
+  const ended = severalAtOnce
+    ? eq(challenge.id, target)
+    : eq(challenge.winnieId, winnieId);
+  await tx.update(challenge).set({ allPlayers: false }).where(and(ended, eq(challenge.allPlayers, true)));
 }
 
 /**
- * Puts All on a Challenge, takes it off one, or off every Challenge (the Bench). All goes on any number of Open
- * Challenges, whatever "several at once" says, and moves nobody off the Bench or another Challenge; the Challenge's own
- * single Players leave it, so those on no other Challenge are on the Bench. A move takes it off the Challenge it leaves.
+ * Puts All on a Challenge, takes it off one, or off every Challenge (the Bench). Under the one-Challenge rule All is
+ * every Player on its Challenge (#798): it takes every Player off every Challenge and All off every other one. With
+ * "several at once" it goes on any number of Open Challenges and moves nobody off the Bench or another Challenge; the
+ * Challenge's own single Players leave it, so those on no other Challenge are on the Bench, and a move takes it off the
+ * Challenge it leaves. A Winnie without Players refuses it with `no-players`; taking it off never is.
  * @param tx the write's transaction
  * @param winnieId the Winnie the request names
  * @param ask where to, and how
@@ -254,10 +261,32 @@ async function assignAll(tx: Tx, winnieId: string, ask: AssignBody): Promise<voi
     return;
   }
 
+  const [anyone] = await tx.select({ id: player.id }).from(player).where(eq(player.winnieId, winnieId)).limit(1);
+  if (!anyone)
+    throw apiError("no-players");
+
+  if (!await severalAtOnceOn(tx, winnieId)) {
+    await tx.update(challenge).set({ allPlayers: false }).where(and(ofWinnie, ne(challenge.id, target), eq(challenge.allPlayers, true)));
+    await tx.update(challenge).set({ allPlayers: true }).where(and(ofWinnie, eq(challenge.id, target)));
+    await tx.delete(assignment).where(inArray(assignment.challengeId, tx.select({ id: challenge.id }).from(challenge).where(ofWinnie)));
+    return;
+  }
+
   if (ask.mode === "move" && ask.from !== target)
     await tx.update(challenge).set({ allPlayers: false }).where(and(ofWinnie, eq(challenge.id, ask.from!)));
   await tx.update(challenge).set({ allPlayers: true }).where(and(ofWinnie, eq(challenge.id, target)));
   await tx.delete(assignment).where(eq(assignment.challengeId, target));
+}
+
+/**
+ * Whether a Player can be on several Challenges at once on the Winnie (#684).
+ * @param tx the write's transaction
+ * @param winnieId the Winnie the request names
+ * @returns its "several at once"; off for none
+ */
+async function severalAtOnceOn(tx: Tx, winnieId: string): Promise<boolean> {
+  const [found] = await tx.select({ severalAtOnce: winnie.severalAtOnce }).from(winnie).where(eq(winnie.id, winnieId));
+  return found?.severalAtOnce ?? false;
 }
 
 /**

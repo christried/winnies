@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, assignAnswer, deletePlayer, expectError, expectValidationError, giveUp, patchChallenge, patchPlayer, postAssign, putOn, readWinnie, setCount, storedWinners, winnieTimer, winnieWith } from "./helpers";
+import { addPlayer, assignAnswer, createChallenge, deletePlayer, expectError, expectValidationError, giveUp, patchChallenge, patchPlayer, postAssign, putOn, readWinnie, setCount, storedWinners, winnieTimer, winnieWith } from "./helpers";
 
 // Players on Challenges (#683, spec #481): the Owner puts a Player on an Open Challenge or back on the Bench, one
 // Challenge at a time, or on several at once while the Winnie allows it (#684), and marks a Challenge All. A Won sends
@@ -201,18 +201,24 @@ describe("with \"several at once\" on (#684)", () => {
     ]);
   });
 
-  it("switching it off moves nobody; from then on putting a Player on a Challenge takes them off the others", async () => {
+  it("switching it off moves nobody, All included; from then on putting a Player on a Challenge takes them off the others", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste, mario], lars } = await severalWinnie(owner);
+    const hades = await createChallenge(owner, winnie.id, { game: "Hades" });
+    const cuphead = await createChallenge(owner, winnie.id, { game: "Cuphead" });
     await putOn(owner, winnie.id, lars.id, elden.id);
     await putOn(owner, winnie.id, lars.id, celeste.id);
+    await putOn(owner, winnie.id, "all", hades.id);
+    await putOn(owner, winnie.id, "all", cuphead.id);
 
     expect((await setSwitch(owner, winnie.id, { severalAtOnce: false })).status).toBe(200);
 
-    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([
+    const read = await readWinnie(owner, winnie.id);
+    expect(read.assignments).toEqual([
       { challengeId: elden.id, playerId: lars.id },
       { challengeId: celeste.id, playerId: lars.id },
     ]);
+    expect(read.challenges.filter(c => c.allPlayers).map(c => c.id)).toEqual([hades.id, cuphead.id]);
     expect(await putOn(owner, winnie.id, lars.id, mario.id, { mode: "add" })).toEqual([
       { challengeId: mario.id, playerId: lars.id },
     ]);
@@ -239,9 +245,10 @@ describe("all (#684)", () => {
     return (await readWinnie(owner, winnieId)).challenges.filter(c => c.allPlayers).map(c => c.id);
   }
 
-  it("goes on several Challenges at once under the one-Challenge rule, and the read marks them", async () => {
+  it("goes on several Challenges at once with \"several at once\", and the read marks them", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste] } = await teamWinnie(owner);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
 
     expect((await assignAnswer(owner, winnie.id, "all", elden.id)).all).toEqual([elden.id]);
     expect(await assignAnswer(owner, winnie.id, "all", celeste.id)).toEqual({
@@ -250,6 +257,36 @@ describe("all (#684)", () => {
     });
 
     expect(await allOnRead(owner, winnie.id)).toEqual([elden.id, celeste.id]);
+  });
+
+  it("without \"several at once\" puts every Player on its Challenge: off every other Challenge, and All off every other one (#798)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste, mario], chris, lars } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, "all", elden.id);
+    await putOn(owner, winnie.id, lars.id, celeste.id);
+    await putOn(owner, winnie.id, chris.id, mario.id);
+
+    expect(await assignAnswer(owner, winnie.id, "all", celeste.id)).toEqual({
+      assignments: [],
+      all: [celeste.id],
+    });
+
+    const read = await readWinnie(owner, winnie.id);
+    expect(read.assignments).toEqual([]);
+    expect(read.challenges.filter(c => c.allPlayers).map(c => c.id)).toEqual([celeste.id]);
+  });
+
+  it("without \"several at once\" a move puts it on the one Challenge too (#798)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste, mario], lars } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, "all", elden.id);
+    await putOn(owner, winnie.id, lars.id, mario.id);
+    await putOn(owner, winnie.id, "all", celeste.id);
+
+    expect(await assignAnswer(owner, winnie.id, "all", mario.id, { mode: "move", from: celeste.id })).toEqual({
+      assignments: [],
+      all: [mario.id],
+    });
   });
 
   it("takes nobody off the Bench or another Challenge, and sends the Challenge's own Players to the Bench unless they stand elsewhere", async () => {
@@ -271,9 +308,10 @@ describe("all (#684)", () => {
     });
   });
 
-  it("a single Player put on a Challenge with All ends All there alone", async () => {
+  it("with \"several at once\" a single Player put on a Challenge with All ends All there alone", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste], lars } = await teamWinnie(owner);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
     await putOn(owner, winnie.id, "all", elden.id);
     await putOn(owner, winnie.id, "all", celeste.id);
 
@@ -285,9 +323,62 @@ describe("all (#684)", () => {
     });
   });
 
-  it("moves from one Challenge to another, comes off one, and the Bench takes it off every Challenge", async () => {
+  it("without \"several at once\" a single Player put on another Challenge takes All off: the others are on the Bench (#798)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste], lars } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, "all", elden.id);
+
+    expect(await assignAnswer(owner, winnie.id, lars.id, celeste.id)).toEqual({
+      assignments: [
+        { challengeId: celeste.id, playerId: lars.id },
+      ],
+      all: [],
+    });
+    expect(await allOnRead(owner, winnie.id)).toEqual([]);
+  });
+
+  it("without \"several at once\" a single Player takes off every All that \"several at once\" left, and nobody else moves (#798)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste, mario], chris, lars } = await teamWinnie(owner);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
+    await putOn(owner, winnie.id, "all", elden.id);
+    await putOn(owner, winnie.id, "all", celeste.id);
+    await putOn(owner, winnie.id, chris.id, mario.id);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: false })).status).toBe(200);
+
+    expect(await assignAnswer(owner, winnie.id, lars.id, mario.id)).toEqual({
+      assignments: [
+        { challengeId: mario.id, playerId: chris.id },
+        { challengeId: mario.id, playerId: lars.id },
+      ],
+      all: [],
+    });
+  });
+
+  it("is refused on a Winnie without Players, with \"several at once\" or without (#798)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste] } = await winnieWith(owner, [
+      { game: "Elden Ring" },
+      { game: "Celeste" },
+    ], "Solo night");
+    expect((await setSwitch(owner, winnie.id, { playersOn: true })).status).toBe(200);
+
+    await expectError(await postAssign(owner, winnie.id, { player: "all", target: elden.id }), 409, "no-players");
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
+    await expectError(await postAssign(owner, winnie.id, {
+      player: "all",
+      target: celeste.id,
+      mode: "move",
+      from: elden.id,
+    }), 409, "no-players");
+
+    expect(await allOnRead(owner, winnie.id)).toEqual([]);
+  });
+
+  it("with \"several at once\" moves from one Challenge to another, comes off one, and the Bench takes it off every Challenge", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste, mario] } = await teamWinnie(owner);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
     await putOn(owner, winnie.id, "all", elden.id);
     await putOn(owner, winnie.id, "all", celeste.id);
 
@@ -312,6 +403,7 @@ describe("all (#684)", () => {
   it("a Won ends it and records every Player the Winnie has as its winners; All elsewhere stays", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste, mario], chris, lars } = await teamWinnie(owner);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
     // On another Challenge meanwhile: still one of the winners
     await putOn(owner, winnie.id, lars.id, mario.id);
     await putOn(owner, winnie.id, "all", elden.id);

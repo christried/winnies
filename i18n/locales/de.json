@@ -166,6 +166,7 @@
     "challengeNotFound": "Challenge nicht gefunden.",
     "playerNotFound": "Diesen Spieler gibt es in dieser Winnie nicht mehr.",
     "teamFull": "Eine Winnie kann {limit} Spieler haben.",
+    "noPlayers": "Diese Winnie hat noch keine Spieler: Füge sie zuerst auf der Bank hinzu.",
     "challengeWon": "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",

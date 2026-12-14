@@ -242,11 +242,12 @@ describe("predictAssign with \"several at once\" (#684)", () => {
 });
 
 describe("predictAssign of All (#684)", () => {
-  it("goes on a Challenge, sends its own Players off it and moves nobody else", () => {
+  it("with \"several at once\", goes on a Challenge, sends its own Players off it and moves nobody else", () => {
     const shown = winnie([
       { challengeId: "elden", playerId: "chris" },
       { challengeId: "celeste", playerId: "lars" },
     ], {
+      severalAtOnce: true,
       all: ["celeste"],
     });
 
@@ -258,8 +259,24 @@ describe("predictAssign of All (#684)", () => {
     ]);
   });
 
-  it("ends where a single Player is put, and only there", () => {
+  it("without \"several at once\", puts every Player on its Challenge: off every other Challenge, and All off every other one (#798)", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "chris" },
+      { challengeId: "celeste", playerId: "lars" },
+      { challengeId: "celeste", playerId: "steffi" },
+    ], {
+      all: ["elden"],
+    });
+
+    predictAssign(shown, "all", { target: "celeste", ...ADD });
+
+    expect(withAll(shown)).toEqual(["celeste"]);
+    expect(shown.assignments).toEqual([]);
+  });
+
+  it("with \"several at once\", ends where a single Player is put, and only there", () => {
     const shown = winnie([], {
+      severalAtOnce: true,
       all: ["elden", "celeste"],
     });
 
@@ -269,8 +286,26 @@ describe("predictAssign of All (#684)", () => {
     expect(chipsOn(shown, "elden")).toEqual([LARS]);
   });
 
+  it("without \"several at once\", ends wherever it is when a single Player is put on a Challenge: the others are on the Bench (#798)", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "steffi" },
+    ], {
+      all: ["celeste"],
+    });
+
+    predictAssign(shown, "lars", { target: "elden", ...ADD });
+
+    expect(withAll(shown)).toEqual([]);
+    expect(chipsOn(shown, "elden")).toEqual([
+      STEFFI,
+      LARS,
+    ]);
+    expect(benchOf(shown)).toEqual([CHRIS]);
+  });
+
   it("moves, comes off one Challenge, and the Bench takes it off every one", () => {
     const shown = winnie([], {
+      severalAtOnce: true,
       all: ["elden"],
     });
 
@@ -284,6 +319,22 @@ describe("predictAssign of All (#684)", () => {
     predictAssign(shown, "all", { target: "celeste", ...ADD });
     predictAssign(shown, "all", { target: "bench", ...ADD });
     expect(withAll(shown)).toEqual([]);
+  });
+});
+
+describe("predictAssign of All without Players (#798)", () => {
+  it("puts All on no Challenge of a Winnie without Players, with \"several at once\" or without", () => {
+    for (const severalAtOnce of [false, true]) {
+      const shown = {
+        ...winnie([], { severalAtOnce }),
+        players: [],
+      };
+
+      predictAssign(shown, "all", { target: "elden", ...ADD });
+      predictAssign(shown, "all", { target: "celeste", mode: "move", from: "elden" });
+
+      expect(withAll(shown)).toEqual([]);
+    }
   });
 });
 
