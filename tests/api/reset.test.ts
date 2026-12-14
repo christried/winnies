@@ -3,9 +3,14 @@ import type { CompletionResult, WinnieRow } from "../support/rows";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { challenge as challengeTable } from "../../server/db/schema";
+import type { SharedWinnie } from "../../app/utils/shared-view";
+import { sharedGauntlet } from "../../app/utils/shared-view";
 import { MAX_LOSSES } from "../../shared/constants";
+import { runTimer } from "../../shared/utils/gauntlet";
+import { elapsedSeconds } from "../../shared/utils/timer";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
+import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { addPlayer, confirmReset, createChallenge, createGauntlet, expectError, giveUp, lose, patchChallenge, patchWinnie, pickUp, postWinnie, putOn, readWinnie, recordLoss, setCount, setPlayerSwitches, storedWinners, timerAt, totalRunningAt, undoLoss, winnieTimer } from "./helpers";
 
@@ -176,6 +181,57 @@ describe("after the Reset", () => {
 
     expect(await lose(owner, challenge.id)).toMatchObject({ losses: MAX_LOSSES + 1, runLosses: 1 });
     expect(await confirmReset(owner, challenge.id)).toMatchObject({ losses: MAX_LOSSES + 2, runLosses: 0 });
+  });
+});
+
+describe("the Run's time after the Reset (spec #791)", () => {
+  /**
+   * A Winnie's Total Timer, as the Workspace's card reads it.
+   * @param winnie the Winnie as read
+   * @returns its Total Timer
+   */
+  const totalTimer = (winnie: WinnieRow) => ({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince });
+
+  /**
+   * A Gauntlet whose Total Timer has run for a minute, reset by a Loss that takes its last Life.
+   * @param owner the Owner who plays it
+   * @returns the Gauntlet and the Reset's answer
+   */
+  async function resetAfterAMinute(owner: SignedInOwner) {
+    const gauntlet = await createGauntlet(owner, { lives: 1 });
+    const challenge = await createChallenge(owner, gauntlet.id, { game: "Celeste" });
+    await totalRunningAt(db, gauntlet.id, 1000);
+    const answer = await confirmReset(owner, challenge.id);
+    return { gauntlet, answer };
+  }
+
+  it("is 0 and running in the Reset's answer and in the Owner's read, as the Workspace shows it", async () => {
+    const owner = await signInAsOwner();
+    const { gauntlet, answer } = await resetAfterAMinute(owner);
+
+    const answered = runTimer(totalTimer(answer.winnie), answer.winnie.runStartSeconds);
+    expect(answered.runningSince).not.toBeNull();
+    expect(elapsedSeconds(answered, Date.parse(answer.serverNow))).toBeLessThanOrEqual(1);
+
+    const read = await readWinnie(owner, gauntlet.id);
+    const run = runTimer(totalTimer(read), read.runStartSeconds);
+    expect(run.runningSince).not.toBeNull();
+    expect(elapsedSeconds(run, Date.now())).toBeLessThanOrEqual(2);
+    // It runs on with the Total Timer
+    expect(elapsedSeconds(run, Date.now() + 5000)).toBeGreaterThanOrEqual(5);
+  });
+
+  it("is 0 and running in the Shared View's snapshot", async () => {
+    const owner = await signInAsOwner();
+    const { gauntlet } = await resetAfterAMinute(owner);
+
+    const response = await api(shareApiPath(gauntlet));
+    expect(response.status).toBe(200);
+    const snapshot = await response.json() as { winnie: SharedWinnie; serverNow: string };
+    const run = sharedGauntlet(snapshot.winnie)!.run;
+    expect(run.runningSince).not.toBeNull();
+    expect(elapsedSeconds(run, Date.parse(snapshot.serverNow))).toBeLessThanOrEqual(1);
+    expect(elapsedSeconds(run, Date.parse(snapshot.serverNow) + 5000)).toBeGreaterThanOrEqual(5);
   });
 });
 
