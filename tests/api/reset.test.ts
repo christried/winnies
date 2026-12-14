@@ -3,8 +3,6 @@ import type { CompletionResult, WinnieRow } from "../support/rows";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { challenge as challengeTable } from "../../server/db/schema";
-import type { SharedWinnie } from "../../app/utils/shared-view";
-import { sharedGauntlet } from "../../app/utils/shared-view";
 import { MAX_LOSSES } from "../../shared/constants";
 import { runTimer } from "../../shared/utils/gauntlet";
 import { elapsedSeconds } from "../../shared/utils/timer";
@@ -227,8 +225,9 @@ describe("the Run's time after the Reset (spec #791)", () => {
 
     const response = await api(shareApiPath(gauntlet));
     expect(response.status).toBe(200);
-    const snapshot = await response.json() as { winnie: SharedWinnie; serverNow: string };
-    const run = sharedGauntlet(snapshot.winnie)!.run;
+    const snapshot = await response.json() as { winnie: WinnieRow; serverNow: string };
+    // The Shared View's and the Overlay's Run time, as `sharedGauntlet` reads the snapshot
+    const run = runTimer(totalTimer(snapshot.winnie), snapshot.winnie.runStartSeconds);
     expect(run.runningSince).not.toBeNull();
     expect(elapsedSeconds(run, Date.parse(snapshot.serverNow))).toBeLessThanOrEqual(1);
     expect(elapsedSeconds(run, Date.parse(snapshot.serverNow) + 5000)).toBeGreaterThanOrEqual(5);
