@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 26 is held by the open `Claude Design:` issue (26 Minimal look #716); 25 is the Gauntlet (#733, Part 10 below); 27 is Surprise me (#710, Part 11 below); 28 is the focus ring (#696, Part 12 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below). Next free series: **33**.
+26 is the Minimal Look (#716, Part 15 below); 25 is the Gauntlet (#733, Part 10 below); 27 is Surprise me (#710, Part 11 below); 28 is the focus ring (#696, Part 12 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below). Next free series: **33**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -256,3 +256,28 @@ Giving up gets its own beat, as Complete gets its celebration, and a Given up Wi
 | 32b | Give up · The moment on the Workspace · 1440 and 390, light / dark | Five key poses from the hold's end to rest (hold ends, breath in, the sigh, the tear, at rest) at both widths, the timeline, then 23c's Given up Workspace at rest with Glum. |
 | 32c | Give up · The moment on the Shared View · 390 and 1440, light / dark | The same five poses under the summary's highlight with the chip “Given up”, the timeline, then 23d at rest with Glum; picked up again shows Snooze. |
 | 32d | Give up · Glum on the Overlay · 1920 × 1080, light / dark | 23e's Given up card with Glum Faces, at rest; no moment. |
+
+### Part 15 · The Minimal Look (2.0 Showtime, #653, #715–#720)
+
+A second Look beside Kawaii (the default, unchanged): calm and plain. Same pieces, same functions, same semantic token names; Minimal is a token block per theme (`data-look="minimal"` on `<html>`) and the kit's "Minimal" block. No Winniebert, no Faces, no clay cursors, no confetti, no WON! stamp, no wobbling Complete banner, no polka dots, no grain, no lips, no tilted wordmark. One font, Lexend, for text and digits. Proposed tokens in a `<style id="minimal-tokens">` block on each 26 page (02-tokens.md, "Minimal"). Light and dark side by side on every page.
+
+| # | Frame | Notes |
+|---|---|---|
+| 26a | 00 Design System in Minimal | Tokens, Lexend, the material rule (no lips, 1 px lines), state marks instead of Faces, every kit piece in Minimal; "Minimal at a glance" against Kawaii. |
+| 26b | Workspace · 1440 | Not started, Running, Paused, Complete (the entrance and at rest: a done card, no stamp, banner or confetti), Still running?, no Winnies, no Challenges. |
+| 26b-phone | Workspace · 390 | The same states at 390. |
+| 26c | Rows · 1440 | Open, Running, Pinned, Won, Counter, Losses, Players, Note; a row being dragged and its slot; the add row (typing, then an empty Game); the edit card. |
+| 26c-phone | Rows · 390 | The same rows at 390, 44 px targets. |
+| 26d | Profile · 1440 | Your Winnies with sort and filter and an account section; nothing matches the filter. |
+| 26d-phone | Profile · 390 | The same at 390. |
+| 26e | Shared View · 1440 | Not started, Running, Paused, Complete, Still running?, and Gone. |
+| 26e-phone | Shared View · 390 | The same at 390. |
+| 26f | 404 and 500 · 1440 | Both error pages, no Winniebert. |
+| 26f-phone | 404 and 500 · 390 | The same at 390. |
+| 26g | Dialogs and menus · 1440 | Create Winnie with Advanced settings open, Winnie settings, a confirmation, What's new, a menu and two toasts. |
+| 26g-phone | Dialogs and menus · 390 | The same as sheets at 390. |
+| 26h | The cog menu's Look · 1440 | Look under Theme (Kawaii / Minimal), in Kawaii and in Minimal; on the Landing with the note "The Look applies inside the app. This page stays Kawaii." |
+| 26h-phone | The cog menu's Look · 390 | The same as a sheet at 390. |
+| 26i | Overlay settings with Look · 1440 | 29a's page in Minimal with a Look as the page's first group (Kawaii, the default, or Minimal); Faces, Winniebert and Confetti switches hidden while the Overlay's Look is Minimal, with a line saying the choices are kept for Kawaii. |
+| 26i-phone | Overlay settings with Look · 390 | The same at 390. |
+| 26j | Overlay in Minimal · 1920 × 1080 | Light card, dark card with its outer ring, transparent with outlined text, 60 %; over bright (snow) and very dark (cave) gameplay; Full and Calm; Won, Complete, Gone. |

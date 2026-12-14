@@ -868,3 +868,213 @@ mark { font: inherit; }
 /* Clay controls on the white Surprise panel get the panel's border, as the Genre toggles do */
 .sx .stepper .ibtn, .sx .sx-head .btn { box-shadow: 0 4px 0 -1px var(--color-control-lip), inset 0 0 0 2px var(--color-border); }
 .sx .stepper .ibtn[disabled] { box-shadow: inset 0 0 0 2px var(--color-border); }
+
+/* ---------- Minimal (26a–26j, #716) ----------
+   The kit's pieces when a frame carries data-look="minimal" (with data-theme). Values come from the Minimal tokens
+   (a <style id="minimal-tokens"> block on each 26 page until the build moves them into winnies-tokens.css).
+   Rules: no lip (an edge is a 1 px line in the old lip's colour), smaller radii on containers, pills and circles stay
+   on controls, Lexend for text and digits, flat fills. Faces, Winniebert, the stamp, the banner and confetti are not
+   drawn at all, so nothing here hides them. */
+[data-look="minimal"] { font-family: var(--font-body); }
+[data-look="minimal"] .t-display { font-weight: 600; }
+[data-look="minimal"] .h-winnie { font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+[data-look="minimal"] .h-winnie--phone { font-size: 26px; line-height: 1.2; }
+[data-look="minimal"] .h-list { font-weight: 600; font-size: 20px; letter-spacing: -.01em; }
+/* The wordmark: live text, upright, one colour */
+.wm-min { display: inline-flex; align-items: center; flex: none; font: 600 26px/1 var(--font-display); letter-spacing: -.03em; color: var(--color-text); text-decoration: none; }
+.wm-min--phone { font-size: 21px; }
+/* Buttons and icon buttons: the lip becomes a 1 px ring of the same colour */
+[data-look="minimal"] .btn { font-weight: 500; box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .btn--lg, [data-look="minimal"] .btn--xl { box-shadow: inset 0 0 0 1px var(--lip, var(--color-control-lip)); }
+[data-look="minimal"] .btn--accent, [data-look="minimal"] .btn--lg.btn--accent, [data-look="minimal"] .btn--xl.btn--accent { box-shadow: inset 0 0 0 1px var(--color-accent-lip); }
+[data-look="minimal"] .btn--pinned, [data-look="minimal"] .btn--lg.btn--pinned, [data-look="minimal"] .btn--xl.btn--pinned { box-shadow: inset 0 0 0 1px var(--color-pinned-lip); }
+[data-look="minimal"] .btn--complete, [data-look="minimal"] .btn--lg.btn--complete, [data-look="minimal"] .btn--xl.btn--complete { box-shadow: inset 0 0 0 1px var(--color-complete-lip); }
+[data-look="minimal"] .btn--danger { box-shadow: inset 0 0 0 1px var(--color-danger); }
+[data-look="minimal"] .btn--quiet { box-shadow: none; background: transparent; }
+[data-look="minimal"] .btn[disabled], [data-look="minimal"] .ibtn[disabled] { box-shadow: inset 0 0 0 1px var(--color-border); }
+[data-look="minimal"] .ibtn { box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .ibtn--ghost { box-shadow: none; }
+[data-look="minimal"] .ibtn--accent { box-shadow: inset 0 0 0 1px var(--color-accent-lip); }
+[data-look="minimal"] .ibtn--complete { box-shadow: inset 0 0 0 1px var(--color-complete-lip); }
+[data-look="minimal"] .ibtn--won { box-shadow: inset 0 0 0 1px var(--color-won-lip); }
+[data-look="minimal"] .avatar { font-weight: 600; font-size: 17px; box-shadow: inset 0 0 0 1px var(--color-pinned-lip); }
+/* Surfaces: 1 px edge, small shadow, smaller radii */
+[data-look="minimal"] .bar { height: 68px; padding: 0 12px 0 22px; border-radius: 16px; }
+[data-look="minimal"] .bar--phone { height: 60px; padding: 0 8px 0 14px; border-radius: 14px; }
+[data-look="minimal"] .picker { font-weight: 500; box-shadow: inset 0 0 0 1px var(--color-border); }
+[data-look="minimal"] .card { border-radius: 16px; }
+[data-look="minimal"] .card--lg, [data-look="minimal"] .summary { border-radius: 20px; }
+[data-look="minimal"] .summary--phone { border-radius: 16px; }
+[data-look="minimal"] .well { border-radius: 14px; }
+[data-look="minimal"] .progress { height: 12px; padding: 0; }
+[data-look="minimal"] .progress--phone { height: 10px; }
+[data-look="minimal"] .progress-label { font-weight: 500; }
+/* Fields: a rounded rectangle with a 1 px edge that reads at 3:1 */
+[data-look="minimal"] .field { border-radius: 10px; font-weight: 400; box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .field--focus { box-shadow: inset 0 0 0 1px var(--color-control-lip), 0 0 0 3px var(--color-focus); }
+[data-look="minimal"] .field--error { box-shadow: inset 0 0 0 2px var(--color-danger); }
+[data-look="minimal"] .field-label { font-weight: 500; }
+[data-look="minimal"] .field-help { font-weight: 400; }
+[data-look="minimal"] .switch { box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .switch::after { box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .switch[aria-checked="true"] { background: var(--color-text); box-shadow: none; }
+[data-look="minimal"] .switch[aria-checked="true"]::after { background: var(--color-surface); box-shadow: none; }
+[data-look="minimal"] .switch-label { font-weight: 500; }
+/* Timers: Lexend 500 in the same fixed slots */
+[data-look="minimal"] .timer, [data-look="minimal"] .timer > b { font-weight: 500; }
+[data-look="minimal"] .timer > b { width: .62em; } [data-look="minimal"] .timer > i { width: .3em; }
+[data-look="minimal"] .timer--total, [data-look="minimal"] .timer--total > b, [data-look="minimal"] .timer--total-phone, [data-look="minimal"] .timer--total-phone > b { font-weight: 400; }
+[data-look="minimal"] .timer--total > b, [data-look="minimal"] .timer--total-phone > b { width: .62em; }
+[data-look="minimal"] .timer--total > i, [data-look="minimal"] .timer--total-phone > i { width: .3em; }
+[data-look="minimal"] .timer--won { color: var(--color-won-text); }
+/* The slot the Face held: a 24 px state glyph, only for Running (timer) and Won (check_circle) */
+.smark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; color: var(--color-text-muted); }
+.smark--run { color: var(--color-running-text); }
+.smark--won { color: var(--color-won-text); }
+/* Pills, chips, tape */
+[data-look="minimal"] .chip { font-weight: 600; }
+[data-look="minimal"] .chip--change { box-shadow: inset 0 0 0 1px var(--color-complete-lip); }
+[data-look="minimal"] .chip--losses { box-shadow: inset 0 0 0 1px var(--color-danger); }
+[data-look="minimal"] .chip--running { box-shadow: inset 0 0 0 1px var(--color-accent-lip); }
+[data-look="minimal"] .chip--complete { box-shadow: inset 0 0 0 1px var(--color-complete-lip); }
+[data-look="minimal"] .chip--paused, [data-look="minimal"] .chip--not-started { box-shadow: inset 0 0 0 1px var(--color-border); }
+[data-look="minimal"] .chip--given-up { box-shadow: inset 0 0 0 1px var(--color-gone-border); }
+.chip--won { background: var(--color-won); color: var(--color-on-accent); }
+[data-look="minimal"] .chip--won { box-shadow: inset 0 0 0 1px var(--color-won-lip); }
+.chip--pinned { background: var(--color-pinned); color: var(--color-on-accent); }
+[data-look="minimal"] .chip--pinned { box-shadow: inset 0 0 0 1px var(--color-pinned-lip); }
+/* Pinned: no tilted tape, an upright tab on the row's top edge */
+[data-look="minimal"] .tape { top: -10px; left: 18px; width: auto; height: 20px; padding: 0 8px 0 5px; gap: 3px; transform: none; border-radius: 6px; background: var(--color-pinned); box-shadow: inset 0 0 0 1px var(--color-pinned-lip); font: 600 11.5px/1 var(--font-body); }
+[data-look="minimal"] .tape::before { content: "push_pin"; font: normal 14px/1 'Material Symbols Rounded'; font-variation-settings: 'FILL' 1, 'wght' 600; }
+[data-look="minimal"] .ring-gold { inset: -5px; box-shadow: 0 0 0 2px var(--color-highlight-gold); }
+/* Counter */
+[data-look="minimal"] .counter-well { font-weight: 500; }
+/* Rows: 16 px radius, 1 px edge; Running a 2 px ring, no glow; Won a flat green with its line */
+[data-look="minimal"] .rows { gap: 12px; }
+[data-look="minimal"] .row { grid-template-columns: 22px 24px minmax(0,1fr) auto 112px 48px 48px 42px; gap: 12px; height: 72px; border-radius: 16px; }
+[data-look="minimal"] .row--running { box-shadow: 0 0 0 2px var(--color-running-ring); }
+[data-look="minimal"] .row--won { box-shadow: 0 0 0 1px var(--color-won-surface-lip); }
+[data-look="minimal"] .row-game { font-weight: 500; font-size: 18px; line-height: 1.35; }
+[data-look="minimal"] .row-cond { font-weight: 400; }
+[data-look="minimal"] .row--phone { height: auto; border-radius: 14px; }
+[data-look="minimal"] .row--phone .row-game { font-size: 16px; }
+[data-look="minimal"] .row--phone .row-cond { font-weight: 400; }
+/* Drag: the row lifts by its shadow only, no scale, no tilt; the slot is a dashed line */
+.row--lifted { z-index: 3; }
+[data-look="minimal"] .row--lifted { box-shadow: 0 0 0 1px var(--color-control-lip), 0 14px 30px -10px var(--color-drop-strong); }
+.slot { height: 72px; box-sizing: border-box; border-radius: 16px; border: 2px dashed var(--color-focus); }
+/* The Note: a button on the row and its card */
+.note-pop { position: absolute; z-index: 30; box-sizing: border-box; width: 320px; padding: 14px 16px; border-radius: 14px; background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-popover); font: 400 15px/1.5 var(--font-body); }
+.note-pop b { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 600; font-size: 13px; color: var(--color-text-muted); }
+/* Menus, sheets, dialogs, toasts */
+[data-look="minimal"] .popover { padding: 6px; border-radius: 14px; }
+[data-look="minimal"] .sheet { border-radius: 20px 20px 0 0; box-shadow: 0 0 0 1px var(--color-border), 0 -12px 36px -10px var(--color-drop-strong); }
+[data-look="minimal"] .dialog { border-radius: 20px; box-shadow: var(--shadow-popover); }
+[data-look="minimal"] .dialog-title { font-weight: 600; letter-spacing: -.01em; }
+[data-look="minimal"] .mi { font-weight: 400; border-radius: 10px; }
+[data-look="minimal"] .mi-sep { height: 1px; }
+[data-look="minimal"] .banner-offline { border-radius: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--color-gone-border); }
+[data-look="minimal"] .toast { border-radius: 14px; font-weight: 500; }
+[data-look="minimal"] .toast--error { box-shadow: var(--shadow-popover), inset 0 0 0 1px var(--color-danger); }
+/* The Complete area: one calm card, the Complete colour as its tint, the trophy in a disc */
+.done { display: flex; align-items: center; gap: 20px; box-sizing: border-box; padding: 22px 24px; border-radius: 20px; background: var(--color-complete-surface); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-complete-lip); }
+.done--phone { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px; border-radius: 16px; }
+.done-disc { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--color-complete); color: var(--color-on-accent); box-shadow: inset 0 0 0 1px var(--color-complete-lip); }
+.done-title { margin: 0; font: 600 22px/1.25 var(--font-display); letter-spacing: -.01em; }
+.done-line { margin: 0; font: 400 15px/1.5 var(--font-body); color: var(--color-text-muted); }
+/* Empty states and the error page */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; box-sizing: border-box; padding: 40px 32px; text-align: center; }
+.empty h2 { margin: 0; font: 600 24px/1.25 var(--font-display); letter-spacing: -.01em; }
+.empty p { margin: 0; max-width: 420px; font: 400 16px/1.55 var(--font-body); color: var(--color-text-muted); text-wrap: pretty; }
+.empty-ic { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-surface-sunken); color: var(--color-text-muted); box-shadow: var(--shadow-well); }
+.code { font: 500 15px/1 var(--font-body); letter-spacing: .08em; color: var(--color-text-muted); }
+.steps { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.steps > li { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 8px; border-radius: 999px; background: var(--color-surface-sunken); box-shadow: var(--shadow-well); font: 500 14px/1 var(--font-body); }
+.steps > li > b { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); font: 600 12px/1 var(--font-body); }
+/* The cog menu: the Look as a two-way choice under the theme */
+.cog { display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; padding: 16px; }
+.cog-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 6px; font: 800 14px/1.3 var(--font-body); }
+[data-look="minimal"] .cog-row { font-weight: 600; }
+.cog-group { display: flex; flex-direction: column; gap: 8px; }
+.cog-label { padding: 0 6px; font: 800 13px/1.3 var(--font-body); color: var(--color-text-muted); }
+[data-look="minimal"] .cog-label { font-weight: 600; }
+.cog-note { display: flex; align-items: flex-start; gap: 8px; max-width: 280px; margin: 0; padding: 10px 12px; border-radius: 16px; background: var(--color-surface-sunken); color: var(--color-text); font: 700 13px/1.45 var(--font-body); text-wrap: pretty; }
+.cog-note .ic { font-size: 18px; color: var(--color-text-muted); }
+.lang { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--color-surface-sunken); box-shadow: var(--shadow-well); }
+.lang > span { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; font: 800 13px/1 var(--font-body); }
+.lang > span.on { background: var(--color-control); box-shadow: 0 3px 0 -1px var(--color-control-lip); }
+[data-look="minimal"] .lang > span { font-weight: 600; }
+[data-look="minimal"] .lang > span.on { box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+/* Specimens for the Look choice: a mini of each Look inside the segment */
+.look-mini { display: inline-block; width: 26px; height: 18px; border-radius: 5px; flex: none; }
+.look-mini--kawaii { background: radial-gradient(#FFCADD 22%, transparent 24%) 0 0 / 8px 8px, #FFE3EC; box-shadow: inset 0 0 0 1.5px #FF6FAE; }
+.look-mini--minimal { background: linear-gradient(#FFFFFF 0 0) 4px 4px / 18px 3px no-repeat, linear-gradient(#E3E0DC 0 0) 4px 10px / 12px 3px no-repeat, #F6F5F3; box-shadow: inset 0 0 0 1.5px #8C8580; }
+/* Players, the Bench, the legend */
+[data-look="minimal"] .pchip { font-weight: 600; box-shadow: 0 0 0 2px var(--color-player-ring); }
+[data-look="minimal"] .pchip--all { font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .bench, [data-look="minimal"] .legend { border-radius: 16px; }
+[data-look="minimal"] .bench-title { font-weight: 600; font-size: 18px; }
+[data-look="minimal"] .seat { font-weight: 500; }
+[data-look="minimal"] .seat-add { font-weight: 500; border-width: 1px; }
+[data-look="minimal"] .legend-item { font-weight: 500; }
+/* Settings groups, segments, sliders, tiles */
+[data-look="minimal"] .set-head h3 { font-weight: 600; font-size: 19px; }
+[data-look="minimal"] .set-head p, [data-look="minimal"] .set-note { font-weight: 400; }
+[data-look="minimal"] .set-card { border-radius: 14px; }
+[data-look="minimal"] .set-row + .set-row, [data-look="minimal"] .set-sec + .set-sec { box-shadow: 0 -1px 0 var(--color-border); }
+[data-look="minimal"] .set-title { font-weight: 500; }
+[data-look="minimal"] .seg > span { font-weight: 500; }
+[data-look="minimal"] .seg > span.on { box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+[data-look="minimal"] .slider-track { height: 6px; }
+[data-look="minimal"] .slider-thumb { width: 24px; height: 24px; margin: -12px 0 0 -12px; box-shadow: 0 0 0 1px var(--color-control-lip), 0 1px 3px var(--color-drop-strong); }
+[data-look="minimal"] .slider-val { font-weight: 500; }
+[data-look="minimal"] .opt { border-radius: 14px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--color-border); }
+[data-look="minimal"] .opt.on { box-shadow: 0 0 0 2px var(--color-running-ring); }
+[data-look="minimal"] .ovs-title h1 { font-weight: 600; letter-spacing: -.02em; }
+[data-look="minimal"] .pv { border-radius: 16px; }
+/* The Overlay in Minimal: a 2 px keyline, no lip, flat rows with a 1 px line, no glow; sizes still times --s */
+[data-look="minimal"] .ov { border-radius: calc(20px * var(--s)); }
+[data-look="minimal"] .ov::before { box-shadow: 0 0 0 calc(2px * var(--s)) var(--ov-keyline), 0 calc(16px * var(--s)) calc(32px * var(--s)) rgba(31,28,27,.3); }
+[data-look="minimal"] .ov[data-theme="dark"]::before { box-shadow: 0 0 0 calc(2px * var(--s)) #000, 0 0 0 calc(5px * var(--s)) var(--ov-outer), 0 calc(16px * var(--s)) calc(32px * var(--s)) rgba(0,0,0,.5); }
+[data-look="minimal"] .ov-row { border-radius: calc(12px * var(--s)); box-shadow: inset 0 0 0 calc(1px * var(--s)) var(--ov-border); }
+[data-look="minimal"] .ov-row--noface, [data-look="minimal"] .ov-row { padding-left: calc(18px * var(--s)); grid-template-columns: minmax(0,1fr) auto auto; }
+[data-look="minimal"] .ov-row.is-run { box-shadow: 0 0 0 calc(3px * var(--s)) var(--ov-ring); }
+[data-look="minimal"] .ov-row.is-run::before { display: none; }
+[data-look="minimal"] .ov-row.is-won { box-shadow: inset 0 0 0 calc(1px * var(--s)) var(--color-won-surface-lip); }
+[data-look="minimal"] .ov-row.is-just-won { box-shadow: 0 0 0 calc(3px * var(--s)) var(--color-won-lip); }
+[data-look="minimal"] .ov-total { border-radius: calc(16px * var(--s)); }
+[data-look="minimal"] .ov-disc { width: calc(48px * var(--s)); height: calc(48px * var(--s)); font-size: calc(28px * var(--s)); color: var(--ov-accent-ink, #fff); box-shadow: none; }
+[data-look="minimal"] .ov-prog { box-shadow: none; }
+[data-look="minimal"] .ov-prog--done { box-shadow: inset 0 0 0 calc(1px * var(--s)) var(--color-complete-lip); }
+[data-look="minimal"] .ov-pill { border-radius: calc(10px * var(--s)); }
+[data-look="minimal"] .ov-pill--full { box-shadow: inset 0 0 0 calc(1px * var(--s)) var(--color-won-lip); }
+[data-look="minimal"] .ov-pill--loss { box-shadow: inset 0 0 0 calc(1px * var(--s)) var(--color-danger); }
+[data-look="minimal"] .ov-pin { box-shadow: none; }
+[data-look="minimal"] .ov-cond { font-weight: 400; }
+[data-look="minimal"] .ov .pchip { box-shadow: 0 0 0 calc(2px * var(--s)) var(--color-player-ring); }
+[data-look="minimal"] .ov-dots > i { width: calc(8px * var(--s)); height: calc(8px * var(--s)); }
+[data-look="minimal"] .ov-dots > i.on { width: calc(32px * var(--s)); }
+/* A Running or Won row's glyph on the Overlay, where the Face sat in Kawaii: inline before the game */
+.ov-smark { display: inline-flex; align-items: center; justify-content: center; vertical-align: calc(-4px * var(--s)); width: calc(28px * var(--s)); height: calc(28px * var(--s)); margin-right: calc(8px * var(--s)); border-radius: 50%; font-size: calc(18px * var(--s)); }
+.ov-smark .ic { font-size: inherit; width: 1em; height: 1em; }
+.ov-smark--run { background: var(--ov-ring); color: var(--ov-accent-ink, #fff); }
+.ov-smark--won { background: var(--color-won); color: var(--color-on-accent); }
+/* Complete on the Overlay: the progress pill becomes the Complete pill and a line sits under the header */
+.ov-done { display: flex; align-items: center; gap: calc(10px * var(--s)); padding: calc(10px * var(--s)) calc(14px * var(--s)); border-radius: calc(12px * var(--s)); background: var(--color-complete-surface); color: var(--ov-ink); box-shadow: inset 0 0 0 calc(1px * var(--s)) var(--color-complete-lip); font: 500 calc(20px * var(--s))/1.3 var(--ov-font); }
+.ov-done .ic { font-size: calc(24px * var(--s)); width: 1em; height: 1em; }
+/* Gone on the Overlay and the Shared View */
+.gone { display: flex; flex-direction: column; align-items: center; gap: 12px; box-sizing: border-box; padding: 36px 32px; border-radius: 20px; background: var(--color-gone-surface); color: var(--color-gone-text); border: 2px dashed var(--color-gone-border); text-align: center; }
+.gone h2 { margin: 0; font: 600 24px/1.3 var(--font-display); color: var(--color-text); }
+.gone p { margin: 0; font: 400 16px/1.5 var(--font-body); }
+/* Annotation on a still (motion): not part of the design */
+.note-tag { position: absolute; z-index: 9; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #2B2A28; color: #FFFFFF; font: 600 13px/1 'Lexend', sans-serif; white-space: nowrap; }
+[data-look="minimal"] .row--phone, [data-look="minimal"] .summary--phone { align-items: stretch; }
+[data-look="minimal"] .summary--phone .well { align-self: center; padding: 0 22px; }
+/* Profile (26d): filter toggles and a Winnie's card */
+.fchip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border: 0; border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: 500 14px/1 var(--font-body); white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-control-lip); }
+.fchip[aria-pressed="true"] { background: var(--color-text); color: var(--color-surface); box-shadow: none; }
+.fchip .ic { font-size: 18px; }
+.wcard { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 16px 18px 18px; border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-raised); color: var(--color-text); text-decoration: none; }
+.wcard-name { margin: 0; font: 600 19px/1.3 var(--font-display); letter-spacing: -.01em; }
+.wcard-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 400 13px/1.3 var(--font-body); color: var(--color-text-muted); }
+[data-look="minimal"] .screen > * { flex-shrink: 0; }

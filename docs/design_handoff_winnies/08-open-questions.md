@@ -132,3 +132,14 @@ What the frames assume where the spec and tickets leave it open (the spec wins; 
 - **A give up from another device** plays after the Workspace's own change highlight (04c), 300 ms in. The spec says it plays “as the Complete celebration does”; Complete does not wait for the highlight, so the build may start both at 0 if that is simpler.
 - **Several Shared View tabs, or a Viewer who joins mid-moment:** a page that loads while the moment plays elsewhere shows Glum at rest; nothing is replayed.
 - **No new UI strings.** The chip “Given up” and the pill are 23d's.
+
+## The Minimal Look (26a–26j, #716)
+- **Q · The Overlay's default font under Minimal.** The 26 frames set the Overlay to Lexend to show it at home in Minimal; the Overlay's default font stays Mochiy (29d) unless the Streamer picks another. Should the default follow the Overlay's Look (Minimal → Lexend) while the Streamer hasn't picked a font?
+- **A · The Overlay has its own Look.** It follows the Overlay settings, not the Streamer's Look in the app, as its theme does today; Reset to default makes it Kawaii.
+- **A · The Shared View's header** shows the settings (cog, now with the Look) where Kawaii frames showed the theme button. If the Shared View keeps a lone theme button, the Look goes into the same menu as on the Workspace.
+- **A · Won row timer** is green (`--color-won-text`, 7.79 / 9.69 on the Won surface) in Minimal, where Kawaii keeps the ink colour; it carries the state with the `smark` and the pill.
+- **A · Won and Complete moments** in Minimal: no stamp, banner, confetti or Face; the Complete card (`done`) fades in, the Overlay's Won row gets a 2.2 s green ring. Celebratory and Calm switches still apply on top.
+- **A · Calm's note** on Overlay settings says “no floating, no flips, no confetti”; under Minimal there is nothing to float or flip, so the note stays as it is. A Minimal-only wording was not drawn.
+- **A · Snooze** takes Complete's Butter in Minimal (no separate yellow), and Glum (#767) its own grey; neither shows as a Face in Minimal, only in Kawaii.
+- **A · Admin pages** follow the Look through tokens only; no frames.
+- **A · Landing, Changelog, legal pages** stay Kawaii whatever the Look; only the cog's note on the Landing says so.

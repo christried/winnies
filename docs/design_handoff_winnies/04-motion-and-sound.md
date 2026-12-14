@@ -459,3 +459,19 @@ The moment is Celebratory: it is on wherever Complete's is, and the same switche
 - **Picking up again:** no moment; Snooze comes back with today's state change.
 - **Sound:** `giveup.sigh` (cue list), planned and muted by default like every cue; Complete's moment has `complete.fanfare`, so this one gets a cue too.
 - **Performance:** at most 3 puffs, well under the Overlay's 28 and the Workspace's 24 particles. Only transform and opacity move.
+
+### Part 15 · The Minimal Look (26a–26j)
+Minimal moves like the Overlay's Calm, only shorter: things fade and slide a little, nothing squashes, bounces, hops or floats. The knobs (02-tokens.md, "Minimal"): `--motion-gain` .6, `--tick-hop` −2 px, no squash, `--particle-count` 0, ambient loops paused, every spring an ease-out `cubic-bezier(.2, 0, 0, 1)`, durations 120–280 ms (`--dur-celebrate` and `--dur-hour` 400 ms), `--stagger-list` 20 ms.
+
+| Moment | Kawaii | Minimal |
+|---|---|---|
+| Won (Workspace, Shared View) | Stamp, confetti, Face cheer | The row's colours cross-fade to Won over `--dur-land` (240 ms), the `smark` turns to `check_circle`. No stamp, no confetti, no Face |
+| Complete (Workspace, Shared View) | Wobbling banner, confetti, Winniebert party | The `done` card fades in and rises 8 px, 240 ms, ease-out; the summary's timer stops. Nothing loops at rest |
+| Ticks, hover, menus, dialogs | Hops, lifts, springs | Plain fades and 4–8 px slides; hover changes colour only (`--lift-hover` 0) |
+| Overlay paging | Full: slide + flip; Calm: fade | Full: next page rises 12 px and fades in, 240 ms, rows 20 ms apart; Calm: fade only, 240 ms |
+| Overlay Won | Stamp, confetti (if on) | Row turns green, a 3 px green ring for 2.2 s then fades (200 ms), the count steps up |
+| Overlay Complete | Ribbon, wobble | The pill becomes Complete!, the `ov-done` line fades in under the name, 240 ms |
+
+- **Reduce motion** and Calm work as today on top of Minimal: no slides, fades only.
+- **Cursors:** the system's own cursors; the clay cursors are Kawaii's.
+- **Sound:** unchanged (out of scope).
