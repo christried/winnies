@@ -1580,7 +1580,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **Why.** Spec #654 (Backstage, in 2.0.0, stories 1 to 36, 44 to 59, 67 and 68): Admins review the Catalog's Games and their Win Conditions from the panel. Spec #655 (stories 1 to 11 and 14) adds a Game's Genres and Sort into Genres to it, built from the panel's own parts as well. The spec rules a new design from Claude Design out: the panel is built from its own parts, desktop-first, usable from 1280px, and on a phone it only does not break.
 
-**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Catalog page, its list switch, the nav's count, "Show more", a Game's page with its Genres, the merge dialog with a merge icon, the Genres dialog, and the list of Time checks in `01-screen-index.md`. Then this entry goes.
+**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Catalog page, its list switch, the nav's count, "Show more", a Game's page with its Genres, Sort into Genres with its states, the merge dialog with a merge icon, the Genres dialog, and the list of Time checks in `01-screen-index.md`. Then this entry goes.
 
 ## 2026-12-13 · #714 · Surprise me in Create Winnie's 520px card
 
@@ -1589,4 +1589,3 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The 520px card is the maintainer's decision for 1.7.0; the rest keeps to the app's own parts and to the contrast and screen-reader checks.
 
 **What the handoff needs to take it in.** Frames 27a to 27f at Create Winnie's 520px with the quick picks two by two, 27b-phone with 13a-phone's stacked actions, the rolling row's text in the muted ink, the failure line under Surprise me, and Part 11's moments in `04-motion-and-sound.md` under the six recipes' names. Then this entry goes.
-**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Catalog page, its list switch, the nav's count, "Show more", a Game's page with its Genres, Sort into Genres with its states, the merge dialog with a merge icon, the Genres dialog, and the list of Time checks in `01-screen-index.md`. Then this entry goes.
