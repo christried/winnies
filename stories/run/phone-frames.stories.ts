@@ -99,10 +99,10 @@ export const Frame04bAddRowPhone: Story = {
     const add = within(row).getByRole("button", {
       name: t("workspace.add.label"),
     });
-    expect(spec.getBoundingClientRect().top, "Win Condition under Game").toBeGreaterThan(game.getBoundingClientRect().bottom);
+    expect(spec.getBoundingClientRect().top, "Variant under Game").toBeGreaterThan(game.getBoundingClientRect().bottom);
     expect(add.getBoundingClientRect().width, "Add Challenge at the full width").toBeGreaterThan(form.width - 40);
 
-    // The keyboard's Next goes from Game to the Win Condition, and its Done adds.
+    // The keyboard's Next goes from Game to the Variant, and its Done adds.
     expect(game).toHaveAttribute("enterkeyhint", "next");
     expect(spec).toHaveAttribute("enterkeyhint", "done");
     await userEvent.click(game);

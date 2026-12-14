@@ -240,7 +240,7 @@ describe("surpriseForm", () => {
     expect(f.announcement.value).toEqual(["Nothing else fits, Elden Ring, No hits stays."]);
   });
 
-  it("names a Challenge without a Win Condition by its game alone", async () => {
+  it("names a Challenge without a Variant by its game alone", async () => {
     const { f } = form({
       reroll: async () => ({ entry: TETRIS }),
     });

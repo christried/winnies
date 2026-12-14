@@ -4,7 +4,7 @@ import type { OverlayRowTeam } from "~/utils/overlay-look/players";
 import { overlayPlayerFill } from "~/utils/overlay-look/players";
 
 // A row's Players on the Overlay (#695, spec #477 story 24; frame 29e, the kit's `.ov-players`): under the game and its
-// Win Condition, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
+// Variant, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
 // no hover, no drag, no tooltip. A chip is 34px with 14px initials in the Overlay's display face, on the Player's colour
 // deepened for 7:1 (`--ov-player-N`), with the Player ring and a 3px lip in the fill's darker shade. Chips stand 6px
 // apart; from the sixth on they all overlap by 14px, as on the Workspace's and the Shared View's rows (#481, #743),

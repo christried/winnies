@@ -1,7 +1,7 @@
 import { setWinConditionReview } from "../../../../db/queries/admin-catalog";
 
-// An Admin's Review of a Win Condition (spec #654, #703): Approved, which approves its Game too, Rejected, or back to
-// Unreviewed. A Rejected Win Condition is no longer suggested; no Challenge changes.
+// An Admin's Review of a Variant (spec #654, #703): Approved, which approves its Game too, Rejected, or back to
+// Unreviewed. A Rejected Variant is no longer suggested; no Challenge changes.
 export default defineAdminEventHandler(async (event) => {
   const { id } = routeParams(event, idParamSchema);
   const body = await readValidatedBody(event, reviewBodySchema.safeParse);

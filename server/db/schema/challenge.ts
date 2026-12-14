@@ -25,10 +25,10 @@ export const challenge = pgTable("challenge", {
   game: text().notNull(),
   // The Game whose key that text has: set by every write that creates the Challenge or changes its game (`pointersFor`)
   gameId: uuid().notNull().references(() => game.id),
-  // The Win Condition as the Owner typed it, shown as typed everywhere (ADR 0012); empty is none
+  // The Variant as the Owner typed it, shown as typed everywhere (ADR 0012); empty is none
   spec: text().notNull().default(""),
-  // The Win Condition of its Game whose key that text has, the empty one for none (spec #654, #701): set by every write
-  // that creates the Challenge or changes its game or Win Condition (`pointersFor`)
+  // The Variant of its Game whose key that text has, the empty one for none (spec #654, #701): set by every write
+  // that creates the Challenge or changes its game or Variant (`pointersFor`)
   winConditionId: uuid().notNull().references(() => winCondition.id),
   // The Owner's plain text for their Viewers (#581); no note is null
   note: text(),

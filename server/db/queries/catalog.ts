@@ -8,13 +8,13 @@ import { challenge, game, gameKey, winCondition, winConditionKey, winnie } from 
 // reset), and `completion.ts` reaches the server's auto-imports through the Players rules (#683).
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// The Games and the Win Conditions every Challenge points to (ADR 0011, ADR 0012, spec #213, spec #654). Every write
-// that creates a Challenge or changes its game or Win Condition points it with `pointersFor`, and every write that adds,
+// The Games and the Variants every Challenge points to (ADR 0011, ADR 0012, spec #213, spec #654). Every write
+// that creates a Challenge or changes its game or Variant points it with `pointersFor`, and every write that adds,
 // changes or removes a Challenge ends on `nameCatalog` for the records it touched, in its own transaction; one that
 // removes them by a cascade runs in `deletingChallengesOf`. Nothing here touches the Quota: a record of the Catalog is no
 // creation of anyone's.
 
-// What JavaScript's `trim()` takes off: its white space and line terminators. A Game's or a Win Condition's name is its
+// What JavaScript's `trim()` takes off: its white space and line terminators. A Game's or a Variant's name is its
 // Challenges' text trimmed this way, as the client trims what it sends (the migrations' data steps trim the same).
 export const TRIMMED = " \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF";
 
@@ -23,24 +23,24 @@ export const TRIMMED = " \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2
  */
 export const gameName = sql<string>`coalesce(${game.adminName}, ${game.name})`;
 
-/** The name the Catalog shows a Win Condition by, as a Game's (`gameName`): an Admin's fix, else its majority's. */
+/** The name the Catalog shows a Variant by, as a Game's (`gameName`): an Admin's fix, else its majority's. */
 export const winConditionName = sql<string>`coalesce(${winCondition.adminName}, ${winCondition.name})`;
 
-/** What a Challenge points to in the Catalog: its Game, and the Win Condition of that Game its Win Condition text has. */
+/** What a Challenge points to in the Catalog: its Game, and the Variant of that Game its Variant text has. */
 export interface CatalogPointers {
   gameId: string;
   winConditionId: string;
 }
 
 /**
- * The Game and the Win Condition a Challenge's texts point to: the Game a key of which the game's text has, and that
- * Game's Win Condition a key of which the Win Condition's text has, the empty one for none. Either is made when no
+ * The Game and the Variant a Challenge's texts point to: the Game a key of which the game's text has, and that
+ * Game's Variant a key of which the Variant's text has, the empty one for none. Either is made when no
  * record has the key yet, with the text, trimmed, as its name. Two writes that make the same key at once get the same
  * record: the second waits for the first and then finds it.
  * @param tx The open transaction of the write.
  * @param gameText The game as the Owner typed it.
- * @param winConditionText The Win Condition as the Owner typed it; empty is none.
- * @returns The Game's and the Win Condition's ids.
+ * @param winConditionText The Variant as the Owner typed it; empty is none.
+ * @returns The Game's and the Variant's ids.
  */
 export async function pointersFor(tx: Tx, gameText: string, winConditionText: string): Promise<CatalogPointers> {
   const gameId = await gameFor(tx, gameText);
@@ -82,12 +82,12 @@ async function gameFor(tx: Tx, text: string): Promise<string> {
 }
 
 /**
- * The Win Condition of a Game a Win Condition's text points to: the one its key leads to within the Game, made when
+ * The Variant of a Game a Variant's text points to: the one its key leads to within the Game, made when
  * none has it yet; as `gameFor`.
  * @param tx The open transaction of the write.
  * @param gameId The Game of the Challenge.
- * @param text The Win Condition as the Owner typed it; empty is none, whose key is the empty one.
- * @returns The Win Condition's id.
+ * @param text The Variant as the Owner typed it; empty is none, whose key is the empty one.
+ * @returns The Variant's id.
  */
 async function winConditionFor(tx: Tx, gameId: string, text: string): Promise<string> {
   const key = catalogKey(text);
@@ -116,11 +116,11 @@ async function winConditionFor(tx: Tx, gameId: string, text: string): Promise<st
 }
 
 /**
- * Keeps the names of Games and Win Conditions current after a write that added, changed or removed Challenges of
+ * Keeps the names of Games and Variants current after a write that added, changed or removed Challenges of
  * theirs: each takes the trimmed spelling most of its Challenges use, a tie going to the spelling of the oldest
  * Challenge among the tied ones. One with no Challenges keeps its last name.
  *
- * The records are locked first, the Games and then the Win Conditions, each in one order, so writes to one record's
+ * The records are locked first, the Games and then the Variants, each in one order, so writes to one record's
  * Challenges name it one after the other, each counting what the one before it wrote.
  * @param tx The open transaction of the write, after its Challenges are written.
  * @param touched What the Challenges the write touched point to, before and after; repeats and an empty list are fine.
@@ -133,7 +133,7 @@ export async function nameCatalog(tx: Tx, touched: readonly CatalogPointers[]): 
 /**
  * Names records of one kind after the spelling most of their Challenges use (`nameCatalog`).
  * @param tx The open transaction of the write.
- * @param records The table of the records: the Games or the Win Conditions.
+ * @param records The table of the records: the Games or the Variants.
  * @param pointer The Challenge's reference to such a record.
  * @param text The Challenge's text that names it.
  * @param ids The records to name.
@@ -181,7 +181,7 @@ async function nameByMajority(
 
 /**
  * Runs a write that deletes a Winnie, or all an Owner's Winnies, and with them their Challenges by the cascade, and then
- * names the Games and the Win Conditions those Challenges pointed to again (`nameCatalog`). The Winnies are locked
+ * names the Games and the Variants those Challenges pointed to again (`nameCatalog`). The Winnies are locked
  * first, so no Challenge joins them before the write deletes them.
  * @param tx The open transaction of the delete.
  * @param of The Winnie, or the Owner, whose Challenges go.
@@ -259,14 +259,14 @@ export async function suggestGames(text: string): Promise<string[]> {
 }
 
 /**
- * Win Condition suggestions for a Challenge's game and what an Owner has typed in its Win Condition field (spec #213,
- * #701): the Win Conditions of the Game the game text's key leads to, none for an unknown game, a key of which matches
+ * Variant suggestions for a Challenge's game and what an Owner has typed in its Variant field (spec #213,
+ * #701): the Variants of the Game the game text's key leads to, none for an unknown game, a key of which matches
  * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the Win
- * Condition, then by those Challenges, then by name, as the Games. The empty Win Condition, and one no Challenge points
+ * Condition, then by those Challenges, then by name, as the Games. The empty Variant, and one no Challenge points
  * to, is never suggested, nor a Rejected one (#703), nor any of a Rejected Game (#702), whatever its own Review. Names
  * only, an Admin's fix where there is one (#704), never who played them.
  * @param gameText the game in the Challenge's game field
- * @param text what the Owner has typed in the Win Condition field; a text without a key's word filters nothing
+ * @param text what the Owner has typed in the Variant field; a text without a key's word filters nothing
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
  */
 export async function suggestWinConditions(gameText: string, text: string): Promise<string[]> {

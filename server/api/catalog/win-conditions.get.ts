@@ -1,8 +1,8 @@
 import { INVALID_BAD_REQUEST } from "~~/shared/utils/api-error";
 import { suggestWinConditions } from "../../db/queries/catalog";
 
-// Win Condition suggestions (spec #213, #680) for the add row's and the edit card's Win Condition field, once its game
-// matches a Game: Win Conditions only, and no Quota.
+// Variant suggestions (spec #213, #680) for the add row's and the edit card's Variant field, once its game
+// matches a Game: Variants only, and no Quota.
 export default defineAuthenticatedEventHandler(async (event) => {
   const query = winConditionSuggestionsQuerySchema.safeParse(getQuery(event));
   if (!query.success)

@@ -6,12 +6,12 @@ import { expectPhoneWidth, PHONE } from "../support/phone";
 import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, expectHighlighted, expectNoList, expectOnTop, namesOf, openList, rest, spied, WIN_CONDITION_LIST } from "../support/suggestion-checks";
 
 // Boards 24b and 24c of the Workspace (spec #213, #680; 03-components.md `combobox`): once the game matches a Game of
-// the Catalog, its Win Conditions under the Win Condition field of the add row and of the edit card, at desktop and
+// the Catalog, its Variants under the Variant field of the add row and of the edit card, at desktop and
 // phone width. The Catalog is a fixture that answers by the server's rule (`catalog-fixture.ts`). The plays go through
 // the keys and the pointer as an Owner does; a story that ends on an open list leaves it open for the a11y check.
 
 const meta = {
-  title: "Run/Win Condition suggestions",
+  title: "Run/Variant suggestions",
   tags: ["frame:workspace"],
   decorators: [withMotionSurface],
   args: {
@@ -23,7 +23,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Celeste's Win Conditions, the most played first: the first 8 of the board's. */
+/** Celeste's Variants, the most played first: the first 8 of the board's. */
 const CELESTE_TOP = [
   "Any%",
   "100%",
@@ -35,7 +35,7 @@ const CELESTE_TOP = [
   "Deathless Summit",
 ];
 
-/** Dark Souls III's Win Conditions, the most played first. */
+/** Dark Souls III's Variants, the most played first. */
 const DARK_SOULS_TOP = [
   "Soul Level 1",
   "No hits",
@@ -50,10 +50,10 @@ const DARK_SOULS_TOP = [
 const openWinConditions = () => openList(WIN_CONDITION_LIST);
 const expectNoWinConditions = () => expectNoList(WIN_CONDITION_LIST);
 
-// 24b: with "celeste" in the game field (any case), Tab into the Win Condition opens Celeste's eight most played at once;
+// 24b: with "celeste" in the game field (any case), Tab into the Variant opens Celeste's eight most played at once;
 // "gol" filters them, the typed part marked; the arrows and Enter pick one, and nothing is added.
 export const Frame24bWinConditionSuggestions: Story = {
-  name: "24b Win Condition suggestions in the add row",
+  name: "24b Variant suggestions in the add row",
   render: () => addRowFrame(),
   async play({ canvasElement }) {
     await parkPointer();
@@ -178,10 +178,10 @@ export const KeysAndPointer: Story = {
   },
 };
 
-// 24b on a phone: the keyboard's Next in the game moves into the Win Condition, whose list opens at once, as wide as
+// 24b on a phone: the keyboard's Next in the game moves into the Variant, whose list opens at once, as wide as
 // the field, 8px under it, its options a thumb's height, ending above the bottom edge; a tap picks.
 export const Frame24bPhone: Story = {
-  name: "24b Win Condition suggestions in the add row, on a phone",
+  name: "24b Variant suggestions in the add row, on a phone",
   parameters: PHONE,
   render: () => addRowFrame(),
   async play({ canvasElement }) {
@@ -206,10 +206,10 @@ export const Frame24bPhone: Story = {
   },
 };
 
-// 24c: the edit card's Win Condition holds text; on focus its list opens unfiltered over the Note, and filters from the
+// 24c: the edit card's Variant holds text; on focus its list opens unfiltered over the Note, and filters from the
 // first key typed. Esc closes the list and keeps the card open; a second Esc cancels. Enter picks without saving.
 export const Frame24cEditCard: Story = {
-  name: "24c Win Condition suggestions in the edit card",
+  name: "24c Variant suggestions in the edit card",
   render: args => editCardFrame("Dark Souls III", spied(args)),
   async play({ canvasElement, args }) {
     const { onCancel, onClose } = spied(args);
@@ -254,7 +254,7 @@ export const Frame24cEditCard: Story = {
 
 // 24c on a phone: the list ends above Cancel and Save, which ride on the keyboard.
 export const Frame24cPhone: Story = {
-  name: "24c Win Condition suggestions in the edit card, on a phone",
+  name: "24c Variant suggestions in the edit card, on a phone",
   parameters: PHONE,
   render: args => editCardFrame("Dark Souls III", spied(args)),
   async play({ canvasElement }) {

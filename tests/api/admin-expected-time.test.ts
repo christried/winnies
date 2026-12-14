@@ -97,7 +97,7 @@ describe("an Admin's Expected time", () => {
     expect(await listedExpected(admin, waiting.id)).toBe(HOUR);
   });
 
-  it("can be set on \"no Win Condition\" too, and is the answer of its own Win Condition only", async () => {
+  it("can be set on \"no Variant\" too, and is the answer of its own Variant only", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -145,7 +145,7 @@ describe("the range of an Admin's Expected time", () => {
     expect(await winConditionOf(admin, hitless)).toMatchObject({ adminExpectedSeconds: MINUTE });
   });
 
-  it("answers 404 for a Win Condition that is not there", async () => {
+  it("answers 404 for a Variant that is not there", async () => {
     const admin = await signInAsAdmin();
     await expectError(await setExpectedTime(admin, crypto.randomUUID(), HOUR), 404, "win-condition-not-found");
   });

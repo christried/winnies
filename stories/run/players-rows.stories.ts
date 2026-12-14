@@ -337,7 +337,7 @@ export const PutOn: Story = {
     // The seat's menu: Put on… first, then Rename and Remove
     const seat = within(region).getByRole("button", { name: "Big Tom" });
     let menu = await openPutOn(seat, "Big Tom");
-    // The Open Challenges in the list's order, each with its Win Condition, then the Bench, which is where he stands
+    // The Open Challenges in the list's order, each with its Variant, then the Bench, which is where he stands
     const radios = within(menu).getAllByRole("menuitemradio");
     expect(radios.map(r => r.querySelector("[data-menu-label]")?.textContent?.trim())).toEqual([
       "Elden Ring",

@@ -21,7 +21,7 @@ function startedAt(now: number, seconds: number | null): Date | null {
  * The delete is by `ownerId` and nothing else: Challenges go by the cascade, and no other Owner's Winnies or Challenges
  * are touched. Ids and Share Links are new after every reset. The Owner's record of creations goes too, and the dummy set
  * adds none (it is older than 24 hours), so a reset leaves that Owner a whole Quota, as it always did. The dummy
- * Challenges point to their Games and Win Conditions as the app's do, and those of the old and the new Challenges are
+ * Challenges point to their Games and Variants as the app's do, and those of the old and the new Challenges are
  * named again.
  * @param ownerId The dev Owner `?as=` named.
  * @param now The reset's moment, in ms; the dummy set's offsets count back from it.

@@ -852,10 +852,10 @@ export const Frame09bNoteRevealedGerman: Story = {
 
 // The Shared View on a phone (spec #165 stories 29 to 39, #672; frames 17b-phone, 17c-phone, 17e-phone, 17h-phone,
 // 17i-phone and 6a-09b-phone): the header in one 70px row with every action in reach, the summary in one column, and
-// rows whose game and Win Condition wrap in full, with their chips on one wrapping line and the Challenge Timer at the
+// rows whose game and Variant wrap in full, with their chips on one wrapping line and the Challenge Timer at the
 // right. Nothing scrolls sideways at 390px.
 
-/** Long content on a phone: Celeste with a game and a Win Condition of the full 80 characters, and two notes. */
+/** Long content on a phone: Celeste with a game and a Variant of the full 80 characters, and two notes. */
 const PHONE_LONG: SharedWinnie = changed(
   changed(SHARED_LOSSES, "Celeste", {
     game: "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)",
@@ -917,7 +917,7 @@ export const Frame17bMidRunPhone: Story = {
       expect(timer.getBoundingClientRect().width).toBeGreaterThan(hero.getBoundingClientRect().width - 40);
     });
 
-    await step("a long game and Win Condition wrap in full and are never cut", () => {
+    await step("a long game and Variant wrap in full and are never cut", () => {
       const row = rowOf(canvasElement, PHONE_LONG_GAME);
       for (const line of row.querySelectorAll<HTMLElement>("[data-name], [data-spec]")) {
         expect(getComputedStyle(line).webkitLineClamp).toBe("none");

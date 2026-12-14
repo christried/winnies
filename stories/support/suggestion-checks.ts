@@ -1,5 +1,5 @@
 // The Workspace with the Catalog's suggestions (spec #213, boards 24a–d) and the checks of their lists: shared by the
-// game's stories (#679) and the Win Condition's (#680). The Catalog is a fixture that answers by the server's rule
+// game's stories (#679) and the Variant's (#680). The Catalog is a fixture that answers by the server's rule
 // (`catalog-fixture.ts`).
 
 import type { fn } from "storybook/test";
@@ -76,7 +76,7 @@ export function editCardFrame(game: string, on: { onCancel: () => void; onClose:
 /**
  * The add row's fields.
  * @param canvasElement the story's canvas
- * @returns Game and Win Condition
+ * @returns Game and Variant
  */
 export function addRowFields(canvasElement: HTMLElement) {
   const form = within(within(canvasElement).getByRole("form", {
@@ -95,7 +95,7 @@ export function addRowFields(canvasElement: HTMLElement) {
 /**
  * The edit card's fields.
  * @param canvasElement the story's canvas
- * @returns the card, its Game, its Win Condition and its Save
+ * @returns the card, its Game, its Variant and its Save
  */
 export function cardFields(canvasElement: HTMLElement) {
   const card = within(canvasElement).getByRole("group", {

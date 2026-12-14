@@ -2,7 +2,7 @@
 import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
-// The admin panel's fix of a Game's or a Win Condition's name (spec #654 stories 18, 21, 22 and 34, #704): one field,
+// The admin panel's fix of a Game's or a Variant's name (spec #654 stories 18, 21, 22 and 34, #704): one field,
 // filled with the name shown now, and Save. Built from the kit on the app's modal, as the panel's edit of a Challenge
 // (`admin-edit-challenge-modal.vue`); the hand-off has no admin panel (`docs/design-deviations.md`). Presentational: the
 // page writes, says whether it is `pending`, and words a refusal into `error`, such as a name another Game already reads.

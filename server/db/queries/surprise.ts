@@ -15,14 +15,14 @@ import { countingTimes, expectedTimeOf } from "./time-checks";
 // and the Owner counts are read here for the rule (`shared/utils/surprise.ts`) and never answered: an entry carries
 // names and Genres alone (`entryOf`). Nothing here counts against a Quota but Create Winnie's own claim.
 
-/** A Win Condition of the pool, as the rule reads it, with the names an entry answers. */
+/** A Variant of the pool, as the rule reads it, with the names an entry answers. */
 interface PoolRow extends SurpriseCandidate {
   game: string;
   winCondition: string;
 }
 
 /**
- * The pool's Win Conditions (spec #655): Approved ones of Approved Games that have an Expected time. A Game or a Win
+ * The pool's Variants (spec #655): Approved ones of Approved Games that have an Expected time. A Game or a Win
  * Condition merged away is no longer there. Each with its Expected time, its distinct Owners, its Game's Genres and the
  * names the Catalog shows.
  * @param within the transaction to read in, or the database
@@ -76,7 +76,7 @@ function poolOf(genres: readonly Genre[]): Promise<PoolRow[]> {
 }
 
 /**
- * What the Owner gets of a Win Condition of the pool: never its time or its Owners.
+ * What the Owner gets of a Variant of the pool: never its time or its Owners.
  * @param row the pool's row
  * @returns its id, names and Genres
  */
@@ -110,13 +110,13 @@ export async function drawFromPool(hours: number, genres: readonly Genre[]): Pro
 
 /**
  * Rerolls one Challenge of a Surprise (spec #655, Rerolling one): from the pool of the draw's Genres, without the Games
- * of the listed Win Conditions and of the replaced one, near the replaced one's Expected time. One merged away since is
+ * of the listed Variants and of the replaced one, near the replaced one's Expected time. One merged away since is
  * the one it went into. A replaced one without an Expected time now (or gone) stands for its share of the hours: the
  * hours split over the list.
  * @param reroll the draw's hours and Genres, the list and the one to replace
  * @param reroll.hours the draw's hours
  * @param reroll.genres the draw's Genres
- * @param reroll.listed the list's Win Conditions
+ * @param reroll.listed the list's Variants
  * @param reroll.replace the one to replace
  * @returns the new entry, or none when the pool has nothing left
  */
@@ -129,7 +129,7 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
   const ids = [
     ...new Set([...listed, replace]),
   ];
-  // A listed Win Condition merged away since (#707) stands for the one it went into, with that one's Game and Expected
+  // A listed Variant merged away since (#707) stands for the one it went into, with that one's Game and Expected
   // time
   const merges = await db.select({ id: winConditionMerge.winConditionId, intoId: winConditionMerge.intoId })
     .from(winConditionMerge)
@@ -156,7 +156,7 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
 }
 
 /**
- * The listed Win Conditions still in the pool, in the list's order, with their Games' and their own names as the
+ * The listed Variants still in the pool, in the list's order, with their Games' and their own names as the
  * Catalog shows them: what Create Winnie makes Challenges of (spec #655, Creating). Ids no longer in the pool are left
  * out.
  * @param tx the creation's transaction

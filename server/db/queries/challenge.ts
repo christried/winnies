@@ -12,7 +12,7 @@ import { followAloneSince } from "./timer";
 
 /**
  * Appends a Challenge to the end of a Winnie's Challenge list, pointed to the Game of its game's text and that Game's
- * Win Condition of its Win Condition's text, and takes it out of the Owner's Challenge Quota.
+ * Variant of its Variant's text, and takes it out of the Owner's Challenge Quota.
  * @param tx The open transaction of the write (`writeToRun`).
  * @param ownerId The Winnie's Owner, whose Quota it counts into.
  * @param winnieId The Winnie it belongs to.
@@ -41,15 +41,15 @@ export async function createChallenge(tx: Tx, ownerId: string, winnieId: string,
   return createdChallenge;
 }
 
-/** What an edit of a Challenge sets: its game, Win Condition, Note and pin, and its Target (null removes the Counter). */
+/** What an edit of a Challenge sets: its game, Variant, Note and pin, and its Target (null removes the Counter). */
 export type ChallengeEdit = Partial<Pick<InsertChallenge, "game" | "spec" | "note">> & { pinned?: boolean; target?: number | null };
 
 /**
- * Edits a Challenge in one write: its game, Win Condition, Note and pin, and its Target with the rule the
+ * Edits a Challenge in one write: its game, Variant, Note and pin, and its Target with the rule the
  * Counter's target change has. A Target that is the stored one changes nothing, so an edit that sends
  * a Won Challenge's fields back as they are leaves it Won. A win made here is a Won like any other
  * and may complete the Winnie. Inside a write that is already open: the Owner's (`writeToRun`), or the admin edit (#585),
- * which sets Won in the same transaction. A changed game or Win Condition points the Challenge to the Game and the Win
+ * which sets Won in the same transaction. A changed game or Variant points the Challenge to the Game and the Win
  * Condition of its new texts, and names the ones it left and the ones it points to again (#701).
  * @param tx The open transaction.
  * @param challengeId The Challenge being edited.
@@ -73,8 +73,8 @@ export async function updateChallengeIn(tx: Tx, challengeId: string, inputValues
   if (!targetChanges && Object.keys(descriptive).length === 0)
     return stored;
 
-  // A changed text points to the records of the new texts, which may be the ones it had. A Win Condition is its Game's,
-  // so a changed game points to one of the new Game's also when the Win Condition's text stays.
+  // A changed text points to the records of the new texts, which may be the ones it had. A Variant is its Game's,
+  // so a changed game points to one of the new Game's also when the Variant's text stays.
   const texts = {
     game: descriptive.game ?? stored.game,
     spec: descriptive.spec ?? stored.spec,
@@ -171,7 +171,7 @@ export async function deleteChallengeIn(tx: Tx, challengeId: string) {
   if (!deletedChallengeData)
     return undefined;
 
-  // Its Game and its Win Condition count one Challenge less
+  // Its Game and its Variant count one Challenge less
   await nameCatalog(tx, [deletedChallengeData]);
 
   // deleting the last unwon challenge completes Winnie
@@ -186,7 +186,7 @@ export async function deleteChallengeIn(tx: Tx, challengeId: string) {
 
 /**
  * Copies a Challenge's definition and drops the copy directly below the original, pointed to the original's Game and
- * Win Condition. The copy is a creation: it counts into the Owner's Challenge Quota.
+ * Variant. The copy is a creation: it counts into the Owner's Challenge Quota.
  * @param tx The open transaction of the write (`writeToRun`).
  * @param ownerId The Challenge's Owner, whose Quota the copy counts into.
  * @param challengeId The Challenge being duplicated.
@@ -215,7 +215,7 @@ export async function duplicateChallenge(tx: Tx, ownerId: string, challengeId: s
     .values({
       winnieId: originalChallenge.winnieId,
       game: originalChallenge.game,
-      // The same texts, the same Game and Win Condition
+      // The same texts, the same Game and Variant
       gameId: originalChallenge.gameId,
       spec: originalChallenge.spec,
       winConditionId: originalChallenge.winConditionId,

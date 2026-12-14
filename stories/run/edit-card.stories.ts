@@ -121,7 +121,7 @@ function fieldsOf(canvasElement: HTMLElement) {
   return {
     card,
     game: scope.getByRole("combobox", { name: "Game" }),
-    spec: scope.getByRole("combobox", { name: "Win Condition (optional)" }),
+    spec: scope.getByRole("combobox", { name: "Variant (optional)" }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
     targetInfo: scope.getByRole("button", {
       name: t("common.aboutField", {
@@ -207,7 +207,7 @@ export const Open: Story = {
 };
 
 // On a phone (#673, frame 06b-phone): the fields one under the other, no "Enter saves, Esc cancels", the keyboard's Next
-// walking Game, Win Condition and Target, and Cancel and Save a thumb's size at the card's foot.
+// walking Game, Variant and Target, and Cancel and Save a thumb's size at the card's foot.
 export const OpenPhone: Story = {
   name: "Open, on a phone",
   parameters: PHONE,
@@ -218,7 +218,7 @@ export const OpenPhone: Story = {
     const f = fieldsOf(canvasElement);
     await waitFor(() => expect(f.game).toHaveFocus());
     expect(within(f.card).getByText(t("ui.keys.saveCancel"))).not.toBeVisible();
-    expect(f.spec.getBoundingClientRect().top, "Win Condition under Game").toBeGreaterThan(f.game.getBoundingClientRect().bottom);
+    expect(f.spec.getBoundingClientRect().top, "Variant under Game").toBeGreaterThan(f.game.getBoundingClientRect().bottom);
     for (const field of [f.game, f.spec, f.target])
       expect(field).toHaveAttribute("enterkeyhint", "next");
     await userEvent.keyboard("{Enter}");

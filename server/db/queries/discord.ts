@@ -271,7 +271,7 @@ export async function findDiscordPostWinnie(winnieId: string): Promise<DiscordPo
  * Reads what a post names of its Challenge, as it stands after the write.
  * @param challengeId the Challenge a write won, or lost
  * @param won whether it must be Won, as for a Won's post; a Loss's post reads it either way
- * @returns its game, Win Condition and Challenge Timer, or undefined when it is gone or, for a Won, no longer Won
+ * @returns its game, Variant and Challenge Timer, or undefined when it is gone or, for a Won, no longer Won
  */
 export async function findDiscordPostChallenge(challengeId: string, won = true) {
   const [found] = await db.select({

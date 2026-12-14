@@ -10,7 +10,7 @@ import { expectError, expectValidationError, NOT_SIGNED_IN, winnieWith } from ".
 
 const PATH = "/api/user/overlay-settings";
 
-// Every field with its default: today's look (spec #477 "Schema"), with Win Conditions and the Pinned marker off as Chris
+// Every field with its default: today's look (spec #477 "Schema"), with Variants and the Pinned marker off as Chris
 // decided on the design (#744), since today's Overlay shows neither.
 const DEFAULTS = {
   showName: true,

@@ -50,14 +50,14 @@ describe("the sample", () => {
     expect(winnie.name).toBe("Kitty vs. the world");
     expect(winnie.createdAt).toBe("2026-10-03T18:00:00.000Z");
     expect(winnie.challenges.map(c => [c.game, c.spec])).toEqual([
-      ["Overwatch", "Quick Play Role Queue, two wins back to back"],
+      ["Overwatch", "Quick Play Role Queue"],
       ["Fortnite", "Ranked Duos"],
-      ["Trackmania Nations Forever", "Beat 5 Fullspeed maps"],
-      ["Dead by Daylight", "Escape with 3+ survivors"],
-      ["Pratfall", "Beat Level 1 and 2"],
-      ["Counter-Strike 2", "Win a Competitive match"],
-      ["Brotato", "Win a run on Danger Nightmare (co-op mod)"],
-      ["Teamfight Tactics", "Top 4 three times, then win a Normal game"],
+      ["Trackmania Nations Forever", "Fullspeed maps"],
+      ["Dead by Daylight", "Survivor, no hooks"],
+      ["Pratfall", "Levels 1 and 2"],
+      ["Counter-Strike 2", "Competitive"],
+      ["Brotato", "Danger Nightmare, co-op mod"],
+      ["Teamfight Tactics", "Normal, top 4 each time"],
     ]);
     expect(wonIds({ winnie, step })).toEqual(["counter-strike-2", "brotato", "teamfight-tactics"]);
     expect(winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["overwatch"]);

@@ -337,9 +337,9 @@ export const SAMPLE_WINNIES: readonly FixtureWinnie[] = [
 
 /** A game of the full 80 characters (frame 12; WW's `LONG_GAME`, one character shorter than the limit allows). */
 export const LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)";
-/** A Win Condition of the full 80 characters. */
+/** A Variant of the full 80 characters. */
 export const LONG_SPEC = "Every boss on Nightmare without upgrades, healing items, summons or a lone death";
-/** A second game of 80 characters, with a Win Condition of 80 (frame 12's Counter row). */
+/** A second game of 80 characters, with a Variant of 80 (frame 12's Counter row). */
 const LONG_GAME_TWO = "Hatsune Miku: Project DIVA Mega Mix+ — Every Song on Extreme with a Perfect Rank";
 const LONG_SPEC_TWO = "Extreme and Extra Extreme, no Help items, no Sudden Death retries allowed at all";
 
@@ -348,7 +348,7 @@ export const LONG_NAME = "The Neverending Soulslike Saga";
 
 /**
  * Frame 12's Challenges (`12-long-content-*.jpg`): the sample's, with the first (Elden Ring, Pinned and running) and the
- * second (Super Mario 64, with its Counter) given games and Win Conditions of 80 characters, as WW's `long` scenario does.
+ * second (Super Mario 64, with its Counter) given games and Variants of 80 characters, as WW's `long` scenario does.
  */
 export const LONG_CHALLENGES: readonly FixtureChallenge[] = SAMPLE_CHALLENGES.map((c, i) => {
   if (i === 0)

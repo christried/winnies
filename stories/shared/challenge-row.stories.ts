@@ -188,7 +188,7 @@ export const Complete: Story = {
   },
 };
 
-// Long content (spec #432): a game and a Win Condition of 80 characters each wrap to two lines and are then cut with an
+// Long content (spec #432): a game and a Variant of 80 characters each wrap to two lines and are then cut with an
 // ellipsis, with no tooltip; the Counter and the Challenge Timer keep their size. The rows are 720px wide, so both texts
 // run past two lines.
 const MARIO = SHARED_SAMPLE.challenges.find(c => c.game === "Super Mario 64")!;

@@ -6,7 +6,7 @@ import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, readChallenges, setExpectedTime, suggestGames, suggestWinConditions, timeChecksOf, uniqueWord, winAndCheck, winnieWith } from "./helpers";
 
-// An Admin merges two Games that are one, or two Win Conditions of a Game (spec #654 stories 14, 23 to 27, 35 and 36,
+// An Admin merges two Games that are one, or two Variants of a Game (spec #654 stories 14, 23 to 27, 35 and 36,
 // #707): what was the merged one's leads to the one kept, which keeps its name, Review and Admin's Expected time, its
 // counted times and given Time checks joining it, and no Challenge's text changes. The Catalog is one for the whole run,
 // so every test plays Games of its own.
@@ -40,7 +40,7 @@ async function fixName(admin: SignedInOwner, what: string, name: string) {
   })).status).toBe(200);
 }
 
-/** A Game's Win Conditions as its page shows them, by name: what a merge keeps of each. */
+/** A Game's Variants as its page shows them, by name: what a merge keeps of each. */
 async function winConditionsOf(admin: SignedInOwner, gameId: string) {
   return (await readAdminGame(admin, gameId)).winConditions.map(({ id, name, review, challengeCount, countedTimeCount, adminExpectedSeconds, expectedSeconds }: AdminWinCondition) => ({
     id,
@@ -147,7 +147,7 @@ describe("merging a Game into another", () => {
     expect(await readAdminGame(admin, kept.gameId)).toMatchObject({ name: `Counter-Strike 2 ${word}`, nameFixed: true });
   });
 
-  it("joins Win Conditions that read the same, the kept Game's keeping its name, Review and Expected time, and brings the others along", async () => {
+  it("joins Variants that read the same, the kept Game's keeping its name, Review and Expected time, and brings the others along", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -271,7 +271,7 @@ describe("merging a Game into another", () => {
   });
 });
 
-describe("merging a Win Condition into another of its Game", () => {
+describe("merging a Variant into another of its Game", () => {
   it("points its Challenges there with their texts unchanged, leads its spelling typed later there, and keeps the other's name, Review and Expected time", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
@@ -320,7 +320,7 @@ describe("merging a Win Condition into another of its Game", () => {
     expect(await suggestWinConditions(owner, game, "no")).toEqual(["Hitless"]);
   });
 
-  it("is refused into itself, into another Game's, with \"no Win Condition\", and for one there is none of", async () => {
+  it("is refused into itself, into another Game's, with \"no Variant\", and for one there is none of", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();

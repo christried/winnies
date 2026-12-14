@@ -19,15 +19,15 @@ import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf
 // it is a `defineAdminEventHandler`.
 
 // How much a Game is played, for its row and its place in the list: its distinct Owners and its Challenges. A Game no
-// Challenge points to anymore is left out of the list and of every count until one points to it again; a Win Condition
+// Challenge points to anymore is left out of the list and of every count until one points to it again; a Variant
 // no Challenge points to is left out of the counts, and its Game's page lists it all the same, with none.
 const ownerCount = sql<number>`count(distinct ${winnie.ownerId})::int`;
 const challengeCount = sql<number>`count(${challenge.id})::int`;
 
-/** Whether a Challenge points to the Win Condition of the query's row. */
+/** Whether a Challenge points to the Variant of the query's row. */
 const winConditionPlayed = exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.winConditionId, winCondition.id)));
 
-// A Game's Unreviewed Win Conditions that a Challenge points to (#703), also while the Game is Rejected: only the nav's
+// A Game's Unreviewed Variants that a Challenge points to (#703), also while the Game is Rejected: only the nav's
 // count leaves those out
 const unreviewedWinConditionCount = sql<number>`(
   select count(*)::int from ${winCondition}
@@ -124,7 +124,7 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
 
 /**
  * A Game as its page in the admin panel shows it (#703): its name and Review; the spellings its Challenges use, trimmed,
- * the most used first; and its Win Conditions, none included and those no Challenge points to anymore too, in the
+ * the most used first; and its Variants, none included and those no Challenge points to anymore too, in the
  * Catalog's relevance order, as the Games, each with its counted times and Expected time (#705).
  * @param gameId the id of the Game to show
  * @returns the Game, or undefined when there is no such Game
@@ -157,8 +157,8 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     .from(used)
     .orderBy(sql`${used.challengeCount} desc`, sql`${used.spelling} collate "und-x-icu"`, sql`${used.spelling} collate "C"`);
 
-  // Later tickets add a Win Condition's fields here, beside its Review. Its counted times and Expected time (#705) are
-  // one row per Win Condition, joined and grouped with it.
+  // Later tickets add a Variant's fields here, beside its Review. Its counted times and Expected time (#705) are
+  // one row per Variant, joined and grouped with it.
   const counting = countingTimes();
   const winConditions: AdminWinCondition[] = await db.select({
     id: winCondition.id,
@@ -188,7 +188,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
 
 /**
  * What waits for an Admin in the Catalog, for the admin panel's nav (spec #654): the Unreviewed Games (#702), the
- * Unreviewed Win Conditions of Games that are not Rejected (#703), each only while a Challenge points to it, and the open
+ * Unreviewed Variants of Games that are not Rejected (#703), each only while a Challenge points to it, and the open
  * Time checks (#705). Of the whole Catalog, or of one Game alone, counted the same way.
  * @param gameId the Game whose share is counted; none counts the whole Catalog
  * @returns each count by its name
@@ -263,11 +263,11 @@ export async function setGameGenres(gameId: string, genres: Genre[] | null): Pro
 }
 
 /**
- * Gives a Win Condition an Admin's Review (#703), any of them, back to Unreviewed too. Approving it approves its Game,
+ * Gives a Variant an Admin's Review (#703), any of them, back to Unreviewed too. Approving it approves its Game,
  * also a Rejected one; any other Review leaves the Game as it is. Its Challenges stay as they are.
- * @param winConditionId the Win Condition to review
+ * @param winConditionId the Variant to review
  * @param review its Review from now on
- * @returns the Win Condition's id and Review and its Game's, or undefined when there is no such Win Condition
+ * @returns the Variant's id and Review and its Game's, or undefined when there is no such Variant
  */
 export async function setWinConditionReview(winConditionId: string, review: Review): Promise<AdminWinConditionReview | undefined> {
   return db.transaction(async (tx) => {
@@ -286,7 +286,7 @@ export async function setWinConditionReview(winConditionId: string, review: Revi
 }
 
 /**
- * Why the admin panel's write on a Game or a Win Condition is refused (#704, #707): the API's code it is answered with,
+ * Why the admin panel's write on a Game or a Variant is refused (#704, #707): the API's code it is answered with,
  * and, for a name taken, the name of the record its key already leads to.
  */
 export interface CatalogRefusal {
@@ -334,12 +334,12 @@ export async function fixGameName(gameId: string, name: string | null): Promise<
 }
 
 /**
- * Fixes a Win Condition's name within its Game, or clears the fix, as a Game's (`fixGameName`): its key is added to the
- * Win Condition's keys within the Game, and one that leads to another Win Condition of the Game refuses the name. "No
- * Win Condition" keeps no name: every Challenge without a Win Condition text is its.
- * @param winConditionId the Win Condition whose name it is
+ * Fixes a Variant's name within its Game, or clears the fix, as a Game's (`fixGameName`): its key is added to the
+ * Variant's keys within the Game, and one that leads to another Variant of the Game refuses the name. "No
+ * Variant" keeps no name: every Challenge without a Variant text is its.
+ * @param winConditionId the Variant whose name it is
  * @param name the Admin's name, trimmed, or null to clear it
- * @returns the Win Condition with its name now, or why it is refused
+ * @returns the Variant with its name now, or why it is refused
  */
 export async function fixWinConditionName(winConditionId: string, name: string | null): Promise<AdminNameFix | CatalogRefusal> {
   return db.transaction(async (tx) => {
@@ -378,11 +378,11 @@ export async function fixWinConditionName(winConditionId: string, name: string |
 }
 
 /**
- * Sets a Win Condition's Expected time, or removes the Admin's with null, which brings the median of its counted times
+ * Sets a Variant's Expected time, or removes the Admin's with null, which brings the median of its counted times
  * back (spec #654, #706). Whatever is counted later, an Admin's time stays the Expected time.
- * @param winConditionId the Win Condition whose Expected time it is
+ * @param winConditionId the Variant whose Expected time it is
  * @param seconds the Admin's Expected time, whole minutes within `MIN_EXPECTED_SECONDS` and `MAX_EXPECTED_SECONDS`, or null
- * @returns the Win Condition's Admin's time, median and Expected time now, or undefined when there is no such Win Condition
+ * @returns the Variant's Admin's time, median and Expected time now, or undefined when there is no such Variant
  */
 export async function setExpectedTime(winConditionId: string, seconds: number | null): Promise<AdminExpectedTime | undefined> {
   return db.transaction(async (tx) => {
@@ -406,21 +406,21 @@ export async function setExpectedTime(winConditionId: string, seconds: number | 
   });
 }
 
-// Merging (spec #654, #707): B, the Game or the Win Condition merged away, into A, the one kept. A keeps its name, Review
+// Merging (spec #654, #707): B, the Game or the Variant merged away, into A, the one kept. A keeps its name, Review
 // and Admin's Expected time; B's keys, Challenges, Time checks and counted times move to A, so what is typed later as B
 // leads to A and no Time check given in B waits again; then B is deleted. No Challenge's text changes, and there is no
 // undo: a slip is repaired by hand in the database, from the admin log's line.
 //
-// The merge locks B's Challenges first and the records after, the Games before the Win Conditions, each in one order, as
+// The merge locks B's Challenges first and the records after, the Games before the Variants, each in one order, as
 // an Owner's write takes a Challenge before it points it (`pointersFor`) and names records (`nameCatalog`): neither waits
 // on the other while the other waits on it. A write that read B's key before the merge and points a Challenge to B after
 // it fails on B's absence rather than pointing anywhere, and the Owner tries again.
 
 /**
  * Keeps the name A shows now (#707): its Admin's, else its majority's becomes its Admin's, so that B's Challenges, more
- * than A's maybe, never rename it. "No Win Condition" keeps none (#704), and every Challenge it has reads empty.
+ * than A's maybe, never rename it. "No Variant" keeps none (#704), and every Challenge it has reads empty.
  * @param tx the merge's transaction
- * @param records the Games or the Win Conditions
+ * @param records the Games or the Variants
  * @param shown the name the record shows (`gameName`, `winConditionName`)
  * @param id A's id
  */
@@ -431,7 +431,7 @@ async function keepName(tx: Tx, records: typeof game | typeof winCondition, show
 }
 
 /**
- * Merges Win Condition B into Win Condition A of a Game, B maybe of another Game merged into A's (`mergeGames`): B's
+ * Merges Variant B into Variant A of a Game, B maybe of another Game merged into A's (`mergeGames`): B's
  * Challenges, Time checks and counted times move to A, its keys lead to A within A's Game, and B goes, recorded as
  * merged into A (`winConditionMerge`). A key A's Game has already leads to A there, and B's own goes with B's Game. A
  * keeps its name.
@@ -464,7 +464,7 @@ async function joinWinCondition(tx: Tx, fromId: string, intoId: string, gameId: 
 }
 
 /**
- * Merges Game B into Game A (#707). B's Win Conditions that read as one of A's, by a key both have, are merged into
+ * Merges Game B into Game A (#707). B's Variants that read as one of A's, by a key both have, are merged into
  * that one, A's kept (`joinWinCondition`); the others become A's as they are, with their names, Reviews and Expected
  * times. Then every Challenge of B is A's, B's keys lead to A, and B is gone from every list and suggestion.
  * @param gameId B, the Game merged away
@@ -481,7 +481,7 @@ export async function mergeGames(gameId: string, intoId: string): Promise<AdminM
       return { refused: "merge-into-itself" };
     await tx.select({ id: winCondition.id }).from(winCondition).where(inArray(winCondition.gameId, [gameId, intoId])).orderBy(winCondition.id).for("update");
 
-    // A Win Condition of B with keys of two of A's (each fixed to the other's spelling) joins the one of its first key
+    // A Variant of B with keys of two of A's (each fixed to the other's spelling) joins the one of its first key
     const theirs = alias(winConditionKey, "merged_key");
     const joins = await tx.selectDistinctOn([theirs.winConditionId], { fromId: theirs.winConditionId, intoId: winConditionKey.winConditionId })
       .from(theirs)
@@ -508,12 +508,12 @@ export async function mergeGames(gameId: string, intoId: string): Promise<AdminM
 }
 
 /**
- * Merges Win Condition B into Win Condition A of the same Game (#707), as `joinWinCondition` does. "No Win Condition"
- * neither merges nor takes another: every Challenge without a Win Condition text is its, and none with one.
- * @param winConditionId B, the Win Condition merged away
- * @param intoId A, the Win Condition kept
- * @returns A's id and the name it keeps, or why the merge is refused: either Win Condition not there, into itself, into
- *   another Game's, or with "no Win Condition"
+ * Merges Variant B into Variant A of the same Game (#707), as `joinWinCondition` does. "No Variant"
+ * neither merges nor takes another: every Challenge without a Variant text is its, and none with one.
+ * @param winConditionId B, the Variant merged away
+ * @param intoId A, the Variant kept
+ * @returns A's id and the name it keeps, or why the merge is refused: either Variant not there, into itself, into
+ *   another Game's, or with "no Variant"
  */
 export async function mergeWinConditions(winConditionId: string, intoId: string): Promise<AdminMerged | CatalogRefusal> {
   return db.transaction(async (tx) => {
