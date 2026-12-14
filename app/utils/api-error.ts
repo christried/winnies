@@ -48,6 +48,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "not-given-up": "errors.notGivenUp",
   "winnie-given-up": "errors.winnieGivenUp",
   "team-full": "errors.teamFull",
+  "no-players": "errors.noPlayers",
   "challenge-won": "errors.challengeWon",
   "no-discord-webhook": "errors.noDiscordWebhook",
   "no-challenges": "errors.noChallenges",

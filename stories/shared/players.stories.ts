@@ -12,6 +12,8 @@ import { rowOf } from "../support/run-rows";
 import { SHARED_PLAYERS, SHARED_SAMPLE, SHARED_TEAM } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
+import { discSlices } from "../support/team";
+import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
@@ -106,6 +108,9 @@ function expectRowChips(canvasElement: HTMLElement) {
   expect(names("Cuphead")).toEqual([
     t("workspace.bench.allName"),
   ]);
+  // All's disc: the team's colours, in the order added (#798)
+  const disc = rowOf(canvasElement, "Cuphead").querySelector("[data-all-disc]")!;
+  expect(discSlices(disc)).toEqual(SHARED_PLAYERS.map(p => colourOf(`--player-${p.colour + 1}`, "backgroundColor")));
   expect(names("Celeste")).toEqual(["Ben Okafor", "Bea Ortiz"]);
   for (const game of ["Dark Souls III", "Hades", "Hollow Knight"])
     expect(names(game), game).toEqual([]);

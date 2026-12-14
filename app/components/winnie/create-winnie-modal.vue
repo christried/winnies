@@ -17,6 +17,11 @@ const props = defineProps<{
   form: CreateWinnieForm;
 }>();
 
+const emit = defineEmits<{
+  /** The dialog has closed, created or cancelled, and its leave has played. */
+  closed: [];
+}>();
+
 // One form per modal for its whole life, so its refs are read once.
 const { name, error, refusals, formError, pending, quota, settings, settingsHeld, surprise } = props.form;
 
@@ -55,6 +60,7 @@ defineExpose({
     sheet
     scrolls
     @action="form.submit()"
+    @closed="emit('closed')"
   >
     <WinnieQuotaNotice
       v-if="quota"

@@ -130,6 +130,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     de: "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
   },
   "team-full": { en: "A Winnie can have 12 Players.", de: "Eine Winnie kann 12 Spieler haben." },
+  "no-players": {
+    en: "This Winnie has no Players yet: add them on the Bench first.",
+    de: "Diese Winnie hat noch keine Spieler: Füge sie zuerst auf der Bank hinzu.",
+  },
   "challenge-won": {
     en: "That Challenge is Won: only Open Challenges take Players.",
     de: "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",

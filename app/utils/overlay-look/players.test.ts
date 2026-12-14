@@ -74,8 +74,11 @@ describe("a row's Players", () => {
     });
   });
 
-  it("are All on a Challenge the whole team plays", () => {
-    expect(overlayTeam(TEAM_WINNIE, ROWS, settings()).get("mario")).toEqual({ all: true, players: [] });
+  it("are All on a Challenge the whole team plays, with the team in the order added for All's disc (#798)", () => {
+    expect(overlayTeam(TEAM_WINNIE, ROWS, settings()).get("mario")).toEqual({
+      all: true,
+      players: [KITTY, LU, MO],
+    });
   });
 
   it("are none on a Won row, nor on a row nobody plays", () => {

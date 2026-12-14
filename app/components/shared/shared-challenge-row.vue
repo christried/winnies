@@ -72,6 +72,8 @@ const props = defineProps<{
   players?: readonly SharedPlayer[];
   /** The whole team plays it (All, #684): the All chip in the Players' place */
   all?: boolean;
+  /** The team's colour indexes, in the order added: All's disc's slices (#798) */
+  allColours?: readonly number[];
   /** A Gauntlet's row (spec #698, #737): the Run's Losses and time, with the totals under them */
   inRun?: boolean;
   /** The row's own Lives, with Lives Per Challenge; none for Shared */
@@ -323,6 +325,7 @@ defineExpose({
           v-if="hasChips"
           :players="players ?? []"
           :all="all"
+          :all-colours="allColours"
           class="justify-end max-sm:col-span-3 max-sm:justify-start"
         />
 

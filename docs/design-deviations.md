@@ -1645,6 +1645,19 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **What the handoff needs to take it in.** In 26e and 26e-phone, draw Gone's link chip, the empty state with its icon, and Loading. Then this entry goes.
 
+## 2026-12-14 · #798 · All's disc in the team's colours, and All's Put on… as radios under the one-Challenge rule
+
+**What changed.** All (frames 29e, 30a–30d and 30g) differs from the hand-off in these points:
+
+- All's icon is a filled disc of equal slices, one per Player in their colour, in the team's order, clockwise from the top; one Player fills it whole (`UiAllDisc`). The hand-off's `all-chip` draws a dot of all twelve Player colours. On a row, on the Shared View and on the Overlay it is the pill's dot before the word, 18px or 22px; on the Overlay its slices take the chips' deepened fills. On a Bench seat the disc is the chip itself, 36px (44px on a phone) with the Player ring and the control's lip, where 30b draws a round raised chip with the dot inside it.
+- Without "several at once" All's Put on… lists its places as radios, as a Player's does, where 30c and 30d draw check boxes for All whatever the setting: All stands on one Challenge there. With "several at once" they stay check boxes.
+- The disc can be greyed (no colour, 60% opacity), for All among a Won Challenge's Winners (#799); no frame draws it.
+  This is a component change, not a token block.
+
+**Why.** Spec #791, stories 25–30 and the grilling's decisions 9 and 10: the ring in a ring did not match the Players' filled chips, and without "several at once" All puts every Player on its one Challenge.
+
+**What the handoff needs to take it in.** In `03-components.md` (`all-chip`) and frames 29e, 30a–30d and 30g: All's disc in the team's colours, the seat's disc as its chip, All's radios without "several at once", and the greyed disc. Then this entry goes.
+
 ## 2026-12-14 · #800 · The Gauntlet's total Losses line stands clear of the Loss button
 
 **What changed.** Under a Gauntlet's Loss button on the Workspace, the line with the total Losses ("9 in total") stands 6px under the button, not the kit's 3px (`.gnum`'s gap, frame 25d): a component change, not a token block.
@@ -1673,6 +1686,14 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #794 of spec #791 (2.0.0 review, stories 6 to 9): "Win Condition" read as a rule for winning, where a Challenge's text can name a mode, a format or a category just as well.
 
 **What the handoff needs to take it in.** Rename Win Condition to Variant (Siegbedingung to Variante) in every frame, board and copy file that names it, and use mixed examples in the Challenge fields' copy. Then this entry goes.
+
+## 2026-12-14 · #793 · The welcome hands over to Create Winnie
+
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without the three numbered steps and with only the lead's first sentence ("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play."), without "Name your first one.". Its Create Winnie creates nothing itself: it opens the Create Winnie dialog (frame 13a) with the field's name, also an empty one, and a cancelled dialog gives its last name back to the field. So the welcome shows no field message, counter refusal or Quota state of its own any more: the dialog shows them. Winniebert above the title is the boopable one (`UiWinniebertButton`, S02), where the frame draws him as a picture. This amends the #399 entry's steps and Quota state. This is a component change, not a token block.
+
+**Why.** Ticket #793 of spec #791 (2.0.0 review, stories 1 to 5): a new Owner should see every choice Create Winnie offers before the first Winnie is made, the steps said what nobody needs, and Winniebert should behave the same on every surface.
+
+**What the handoff needs to take it in.** Frame 02 and 02-phone without the steps and with the one-sentence lead, a note that its Create Winnie opens 13a with the typed name, and Winniebert drawn as the boopable one. Then this entry and the #399 entry's steps go.
 
 ## 2026-12-14 · #802 · The Briefing's pill says Expand and Collapse
 

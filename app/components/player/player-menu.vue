@@ -13,8 +13,9 @@ import type { PlaceChange, PlaceTarget, PlayerPlace } from "~/utils/players";
 //
 // "Several at once" (#684, frame 30d-phone): the places are check boxes, ticked where the Player stands, under the line
 // "{name} can be on several Challenges at once.". Ticking one adds the Player there, unticking takes them off it alone;
-// the Bench reads "Off every Challenge" and takes them off every one. All's menu (`all`) holds Put on… only, always
-// with check boxes, as All goes on any number of Challenges whatever the setting.
+// the Bench reads "Off every Challenge" and takes them off every one. All's menu (`all`) holds Put on… only, without
+// the line. All follows the setting too (#798): with "several at once" it goes on any number of Challenges, so its
+// places are check boxes; under the one-Challenge rule it stands on one, so they are radios.
 //
 // Presentational: the caller draws the trigger (a Bench seat or a row's chip) and does what is asked.
 
@@ -27,7 +28,7 @@ const props = withDefaults(defineProps<{
   at: readonly string[];
   /** "A Player can be on several Challenges at once": the places are check boxes. */
   several?: boolean;
-  /** All's menu: Put on… alone, with check boxes. */
+  /** All's menu: Put on… alone. */
   all?: boolean;
   /** Every item is off: the Winnie is Given up, or the server has not named the Player yet. */
   disabled?: boolean;
@@ -84,8 +85,8 @@ function onToggle(open: boolean) {
     view.value = "main";
 }
 
-// Check boxes where any number of places can be ticked: "several at once", and All always.
-const checks = computed(() => props.several || props.all);
+// Check boxes where any number of places can be ticked: "several at once", for a Player and All alike.
+const checks = computed(() => props.several);
 
 /**
  * A place was chosen. A radio puts the Player there unless they stand there alone already; a check box adds them, or
