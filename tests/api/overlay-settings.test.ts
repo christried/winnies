@@ -37,6 +37,7 @@ const DEFAULTS = {
   accent: null,
   motion: "full",
   confetti: true,
+  look: "kawaii",
 };
 
 function read(owner: SignedInOwner | undefined): Promise<Response> {
@@ -121,6 +122,7 @@ describe("writing the Overlay settings", () => {
       accent: "#7C3AED",
       motion: "calm",
       confetti: false,
+      look: "minimal",
     };
 
     const response = await write(owner, everyField);
@@ -157,6 +159,8 @@ describe("writing the Overlay settings", () => {
     ["motion", "wild"],
     ["showName", "yes"],
     ["confetti", null],
+    ["look", "cute"],
+    ["look", null],
   ])("refuses %s %j and changes nothing", async (field, value) => {
     const owner = await signInAsOwner();
     await write(owner, { perPage: 4 });
@@ -185,6 +189,47 @@ describe("writing the Overlay settings", () => {
   });
 });
 
+// The Overlay's own Look (spec #653 stories 39–52, #720): Minimal hides the Faces, Winniebert and the confetti on the
+// Overlay, but never writes their switches, so Kawaii brings them back as they were.
+describe("the Overlay's Look", () => {
+  it("a write of the Look changes only the Look", async () => {
+    const owner = await signInAsOwner();
+    await write(owner, { palette: "sky" });
+
+    const response = await write(owner, { look: "minimal" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, palette: "sky", look: "minimal" });
+  });
+
+  it("the Faces, Winniebert and confetti keep their values through Minimal and back", async () => {
+    const owner = await signInAsOwner();
+    await write(owner, { showFaces: false, showWinniebert: true, confetti: false });
+
+    await write(owner, { look: "minimal" });
+    const back = await write(owner, { look: "kawaii" });
+
+    expect(await back.json()).toEqual({
+      ...DEFAULTS,
+      showFaces: false,
+      showWinniebert: true,
+      confetti: false,
+    });
+  });
+
+  it("the Overlay's snapshot carries the Look", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+    await write(owner, { look: "minimal" });
+
+    const body = await (await api(overlayApiPath(winnie))).json();
+
+    expect(body.overlaySettings.look).toBe("minimal");
+  });
+});
+
 describe("reset to default", () => {
   it("brings back every default", async () => {
     const owner = await signInAsOwner();
@@ -194,6 +239,7 @@ describe("reset to default", () => {
       won: "hidden",
       palette: "sky",
       accent: "#E0245E",
+      look: "minimal",
     });
 
     const response = await reset(owner);
