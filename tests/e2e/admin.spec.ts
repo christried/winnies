@@ -328,8 +328,8 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   await expect(globalElite.locator("[data-admin-expected]")).toHaveText(time);
   await expect(ownerPage.locator("[data-admin-name-fixed]").first()).toBeVisible();
 
-  // An Owner typing "cs" in the add row is suggested Counter-Strike 2 alone: CS2 leads there, with both Win
-  // Conditions. Their own Challenges still read as they typed them.
+  // An Owner typing "cs" in the add row is suggested Counter-Strike 2 alone: CS2 leads there, with both Variants.
+  // Their own Challenges still read as they typed them.
   const otherPage = await otherContext.newPage();
   await visit(otherPage, "/");
   await expect(otherPage.getByRole("listitem").filter({ hasText: gone })).toHaveCount(2);

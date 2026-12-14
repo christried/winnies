@@ -36,8 +36,8 @@ tableColumns => [
 ]);
 
 // The keys that lead to a Variant within its Game: a Challenge of the Game whose Variant text has one of
-// them as its key (`catalogKey`) is that Variant's. A key leads to one Variant per Game; the empty Win
-// Condition's is the empty key.
+// them as its key (`catalogKey`) is that Variant's. A key leads to one Variant per Game; the empty Variant's
+// is the empty key.
 export const winConditionKey = pgTable("win_condition_key", {
   gameId: uuid().notNull().references(() => game.id),
   key: text().notNull(),

@@ -113,8 +113,8 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
 ];
 
 /**
- * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Win
- * Condition; for a Time check, its Challenge Won with a minute's time, and its Variant; for a merge, a Game or a
+ * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Variant;
+ * for a Time check, its Challenge Won with a minute's time, and its Variant; for a merge, a Game or a
  * Variant of its own and the one to merge it into: no other test's.
  * @param target what the route acts on
  * @returns its id, and its Variant's or the one's it merges into

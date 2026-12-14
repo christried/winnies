@@ -338,8 +338,8 @@ export const Default: Story = {
   },
 };
 
-// Fixed names (#704): the Game's says it holds, a Variant's is marked, and each can be cleared; "no Win
-// Condition" has no name to fix.
+// Fixed names (#704): the Game's says it holds, a Variant's is marked, and each can be cleared; "no Variant"
+// has no name to fix.
 export const NameFixed: Story = {
   render: () => () => adminPage(h(Harness, { game: FIXED })),
   async play({ canvasElement }) {
@@ -378,8 +378,8 @@ export const NameFixed: Story = {
   },
 };
 
-// Merge into… (#707): on the Game, and on a Variant with a name while the Game has another with one; "no Win
-// Condition" neither merges nor takes another. Each asks the page for the one to merge into.
+// Merge into… (#707): on the Game, and on a Variant with a name while the Game has another with one; "no Variant"
+// neither merges nor takes another. Each asks the page for the one to merge into.
 export const Merge: Story = {
   render: () => () => adminPage(h(Harness, { game: GAME })),
   async play({ canvasElement }) {

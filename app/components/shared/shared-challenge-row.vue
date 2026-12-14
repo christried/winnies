@@ -38,8 +38,8 @@ import { STATE_TONES } from "~/utils/state-pill";
 // the row; the travel to a new Group (#439) finds the row's parts by their data attributes (`data-mid`,
 // `data-sticker`, `data-tape`, `data-count`).
 //
-// Below 640px (17b-phone, D52 and D53; #672) the row has two parts: the Face beside the game (18px) and the Win
-// Condition (14px), each wrapping onto as many lines as it needs and never cut (spec #165 "The Shared View's lines on a
+// Below 640px (17b-phone, D52 and D53; #672) the row has two parts: the Face beside the game (18px) and the Variant
+// (14px), each wrapping onto as many lines as it needs and never cut (spec #165 "The Shared View's lines on a
 // phone"); then one wrapping line of chips, the status (Running, Paused or Won with its icon, `statusChip`; a visible
 // word the Challenge Timer's spoken state already says), the Losses pill with its word, the Counter and the Note button
 // (44px), with the Challenge Timer at the right. The Note opens inside the row under its chips, with a 44px close; Esc,

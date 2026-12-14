@@ -7,8 +7,8 @@ import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { MAX_SUGGESTIONS } from "#shared/constants";
 
-// A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its Win
-// Conditions' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
+// A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its
+// Variants' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
 // Admin, the API's own guard, and a refused read, or a Game that is not there, is the 404 page. Every write goes to the
 // admin API and then reads the Game and the counts again, so the page shows what the server stored, with approving a
 // Variant approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704), and so is a Variant's Expected time (#706).

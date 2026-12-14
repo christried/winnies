@@ -5,8 +5,8 @@ import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): a Review filter, or the Games that fit no Genre (#712),
-// a search, and each Game with its name, which opens its page (#703), Review, Owners, Challenges, Unreviewed Win
-// Conditions and Genres (spec #655, #711) or that it fits none, the most played first, with Approve and Reject, one click
+// a search, and each Game with its name, which opens its page (#703), Review, Owners, Challenges, Unreviewed Variants
+// and Genres (spec #655, #711) or that it fits none, the most played first, with Approve and Reject, one click
 // each. A drawing only: the page fetches, searches, writes and
 // loads the next part. The same card and table as the list of Owners
 // (`admin-owners.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).

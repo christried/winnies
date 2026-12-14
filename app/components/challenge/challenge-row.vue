@@ -16,8 +16,8 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // no Nuxt app; `WorkspaceChallengeRow` is its container.
 //
 // On a phone (#673, frame 04-phone, 03-components.md December 2026 `challenge-row`) the row has up to three lines, its
-// parts always in the same places: (1) the grip (30 × 44, always in sight), the Face at 44px, the game and the Win
-// Condition (each one line, cut), the Note button and the menu; (2) the play bar: the Challenge Timer on the left and, on
+// parts always in the same places: (1) the grip (30 × 44, always in sight), the Face at 44px, the game and the Variant
+// (each one line, cut), the Note button and the menu; (2) the play bar: the Challenge Timer on the left and, on
 // the right where the thumb is, the Loss button, start or pause and Win (48px each); (3) only with a Counter, the
 // Counter, centred. The parts keep the desktop's order in the page, so the keyboard's order is the same; the grid places
 // them, with the text's boxes as `contents` below 640px.

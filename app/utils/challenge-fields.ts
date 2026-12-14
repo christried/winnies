@@ -7,8 +7,8 @@ import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH } from "../../shared/constan
 import { targetSchema } from "../../shared/schemas/challenge";
 import { apiErrorData, fieldErrorMessage, serverFieldError } from "./api-error";
 
-// The fields a Challenge is written with, as the add row (#414) and the edit card (#419) both hold them: Game, Win
-// Condition and Target, a message on each, the last refusal and the busy state. Each form keeps what is its own: the
+// The fields a Challenge is written with, as the add row (#414) and the edit card (#419) both hold them: Game, Variant
+// and Target, a message on each, the last refusal and the busy state. Each form keeps what is its own: the
 // add row its empty-game message, its Counter switch and the Challenge Quota; the edit card its message, its Note
 // (#581) and its nothing-changed Save.
 

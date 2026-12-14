@@ -22,8 +22,8 @@ interface PoolRow extends SurpriseCandidate {
 }
 
 /**
- * The pool's Variants (spec #655): Approved ones of Approved Games that have an Expected time. A Game or a Win
- * Condition merged away is no longer there. Each with its Expected time, its distinct Owners, its Game's Genres and the
+ * The pool's Variants (spec #655): Approved ones of Approved Games that have an Expected time. A Game or a Variant
+ * merged away is no longer there. Each with its Expected time, its distinct Owners, its Game's Genres and the
  * names the Catalog shows.
  * @param within the transaction to read in, or the database
  * @param where which of the pool

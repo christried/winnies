@@ -261,8 +261,8 @@ export async function suggestGames(text: string): Promise<string[]> {
 /**
  * Variant suggestions for a Challenge's game and what an Owner has typed in its Variant field (spec #213,
  * #701): the Variants of the Game the game text's key leads to, none for an unknown game, a key of which matches
- * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the Win
- * Condition, then by those Challenges, then by name, as the Games. The empty Variant, and one no Challenge points
+ * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the
+ * Variant, then by those Challenges, then by name, as the Games. The empty Variant, and one no Challenge points
  * to, is never suggested, nor a Rejected one (#703), nor any of a Rejected Game (#702), whatever its own Review. Names
  * only, an Admin's fix where there is one (#704), never who played them.
  * @param gameText the game in the Challenge's game field

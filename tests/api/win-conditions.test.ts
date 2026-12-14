@@ -8,8 +8,8 @@ import { copyApiPath } from "../support/share-address";
 import { api } from "./api";
 import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, KEYED_TEXTS, patchChallenge, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
-// Every Challenge points to a Variant of its Game (ADR 0012, spec #654, #701): one per Game and key of the Win
-// Condition's text, none included, across all Owners, named after the spelling most of its Challenges use. Nothing an
+// Every Challenge points to a Variant of its Game (ADR 0012, spec #654, #701): one per Game and key of the Variant's
+// text, none included, across all Owners, named after the spelling most of its Challenges use. Nothing an
 // Owner or a Viewer sees changes.
 
 const { pool } = createTestDb();

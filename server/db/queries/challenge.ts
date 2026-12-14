@@ -49,8 +49,8 @@ export type ChallengeEdit = Partial<Pick<InsertChallenge, "game" | "spec" | "not
  * Counter's target change has. A Target that is the stored one changes nothing, so an edit that sends
  * a Won Challenge's fields back as they are leaves it Won. A win made here is a Won like any other
  * and may complete the Winnie. Inside a write that is already open: the Owner's (`writeToRun`), or the admin edit (#585),
- * which sets Won in the same transaction. A changed game or Variant points the Challenge to the Game and the Win
- * Condition of its new texts, and names the ones it left and the ones it points to again (#701).
+ * which sets Won in the same transaction. A changed game or Variant points the Challenge to the Game and the Variant
+ * of its new texts, and names the ones it left and the ones it points to again (#701).
  * @param tx The open transaction.
  * @param challengeId The Challenge being edited.
  * @param inputValues The validated body; a `target` of null removes the Counter, one left out keeps it.

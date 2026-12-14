@@ -22,8 +22,8 @@ import { gameName, winConditionName } from "./catalog";
 const challengeTime = sql<number>`greatest(${challenge.accumulatedSeconds} - ${challenge.runStartSeconds}, 0)`;
 
 /**
- * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, neither its Game nor its Win
- * Condition is Rejected, and it has no check given for its time in its Variant. The query joins the Challenge's
+ * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, neither its Game nor its Variant
+ * is Rejected, and it has no check given for its time in its Variant. The query joins the Challenge's
  * Game and Variant.
  */
 const waits = and(

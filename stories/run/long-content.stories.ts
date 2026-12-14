@@ -40,8 +40,8 @@ export const Frame12LongContent: Story = {
     expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(summary.getBoundingClientRect().right);
     expect(summary.scrollWidth).toBeLessThanOrEqual(summary.clientWidth);
 
-    // The 80-character texts stay on one line each. The games, in Mochiy at 19px, are cut in both rows; Elden Ring's Win
-    // Condition, in 14px with no Counter beside it, still fits the row's 632px.
+    // The 80-character texts stay on one line each. The games, in Mochiy at 19px, are cut in both rows; Elden Ring's
+    // Variant, in 14px with no Counter beside it, still fits the row's 632px.
     expect(LONG_GAME).toHaveLength(80);
     expect(LONG_SPEC).toHaveLength(80);
     const row = rowOf(canvasElement, LONG_GAME);
