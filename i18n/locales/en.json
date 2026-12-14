@@ -302,7 +302,7 @@
       "gameSuggestions": "Game suggestions",
       "winCondition": "Variant",
       "winConditionOptional": "Variant (optional)",
-      "winConditionExample": "e.g. No deaths",
+      "winConditionExample": "e.g. ARAM or No deaths",
       "winConditionSuggestions": "Variant suggestions",
       "target": "Target",
       "counter": "Counter",

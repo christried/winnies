@@ -174,7 +174,7 @@ export const Open: Story = {
     expect([typed.selectionStart, typed.selectionEnd]).toEqual([0, "Cuphead".length]);
     expect(f.game).toHaveValue("Cuphead");
     expect(f.spec).toHaveValue("Expert, every boss");
-    expect(f.spec).toHaveAttribute("placeholder", "e.g. No deaths");
+    expect(f.spec).toHaveAttribute("placeholder", t("workspace.fields.winConditionExample"));
     expect(f.target).toHaveValue(19);
     // The Target's explanation lives in the info popover beside its label, not under the field (spec #629).
     expect(f.target).not.toHaveAccessibleDescription();

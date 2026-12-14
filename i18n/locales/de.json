@@ -302,7 +302,7 @@
       "gameSuggestions": "Spielvorschläge",
       "winCondition": "Variante",
       "winConditionOptional": "Variante (optional)",
-      "winConditionExample": "z. B. Ohne Tode",
+      "winConditionExample": "z. B. ARAM oder Ohne Tode",
       "winConditionSuggestions": "Vorschläge für die Variante",
       "target": "Ziel",
       "counter": "Zähler",
