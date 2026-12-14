@@ -33,6 +33,8 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   const dialog = ownerPage.getByRole("dialog", { name: "Winnie erstellen" });
   await expect(dialog.getByRole("textbox", { name: "Name der Winnie" })).toHaveValue(NAME);
   await dialog.getByRole("button", { name: "Winnie erstellen" }).click();
+  // Until its leave has played the dialog is still modal and the page under it inert: a fill there types nowhere.
+  await expect(dialog).toBeHidden();
 
   // The Winnie card and the empty list, the name as typed.
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
