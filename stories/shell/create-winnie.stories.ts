@@ -34,6 +34,9 @@ type Create = (name: string, settings: WinnieSettings, discord: DiscordDraft | n
 /** What the Surprise's draw and reroll answer, unless a story says otherwise: six, and Hades for a reroll (27c). */
 type SurpriseAnswers = Pick<SurpriseFormDeps, "draw" | "reroll">;
 
+/** How often the modal said it had closed: `WorkspaceCreateWinnieModal` hands the open's outcome back on it (#793). */
+let closings = 0;
+
 /**
  * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
  * on success, as `WorkspaceCreateWinnieModal` does.
@@ -76,6 +79,9 @@ function harness(create: Create, answers: Partial<SurpriseAnswers>) {
           modal = instance as ModalApi | null;
         },
         form,
+        onClosed: () => {
+          closings += 1;
+        },
       });
     },
   });
@@ -172,6 +178,59 @@ export const Default: Story = {
     ]);
     await parkPointer();
     await finish(canvasElement);
+  },
+};
+
+/**
+ * Cancels the open dialog and opens it again while its leave plays, as the nav's Create Winnie may while the welcome's
+ * dialog is going, then lets every animation end.
+ * @param trigger the page's button that opened it
+ * @param dialog the open dialog
+ */
+async function reopenDuringLeave(trigger: HTMLElement, dialog: HTMLElement) {
+  closings = 0;
+  await userEvent.click(within(dialog).getByRole("button", {
+    name: t("ui.modal.cancel"),
+  }));
+  // Its leave is playing: the dialog is still up, its content going.
+  expect(dialog.closest("dialog") ?? dialog).toHaveAttribute("open");
+  // The page under the leaving dialog is inert to the pointer: the open comes as the button's own click.
+  trigger.click();
+  await settled();
+}
+
+// Opened again while its leave plays, the dialog stays open and says nothing of having closed: the container would
+// otherwise hand the new open's name back while it is still open (#793).
+export const ReopenedDuringLeave: Story = {
+  name: "13a Create Winnie, opened again while it closes",
+  render: frame("Create Winnie", created),
+  async play({ canvasElement }) {
+    const trigger = triggerOf(canvasElement);
+    const dialog = await open(canvasElement);
+    await userEvent.type(fieldOf(dialog), NAME);
+    await reopenDuringLeave(trigger, dialog);
+
+    expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
+    expect(closings).toBe(0);
+
+    await userEvent.keyboard("{Escape}");
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(closings).toBe(1);
+  },
+};
+
+export const ReopenedDuringLeavePhone: Story = {
+  name: "13a Create Winnie, opened again while it closes, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, on a phone", created),
+  async play({ canvasElement }) {
+    const trigger = triggerOf(canvasElement);
+    const dialog = await open(canvasElement);
+    await expectSheet(dialog);
+    await reopenDuringLeave(trigger, dialog);
+
+    expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
+    expect(closings).toBe(0);
   },
 };
 
