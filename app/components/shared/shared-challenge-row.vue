@@ -359,7 +359,7 @@ defineExpose({
           >
             <span
               data-losses-pill
-              class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800]"
+              class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800] minimal:[box-shadow:inset_0_0_0_1px_var(--color-danger)]"
             >
               <UiIcon
                 name="heart_broken"

@@ -1098,7 +1098,13 @@ const SHARED_NOT_STARTED: SharedWinnie = {
   ...SHARED_SAMPLE,
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
-  challenges: SHARED_SAMPLE.challenges.map(c => ({ ...c, status: "todo", accumulatedSeconds: 0, runningSince: null, count: 0 })),
+  challenges: SHARED_SAMPLE.challenges.map(c => ({
+    ...c,
+    status: "todo",
+    accumulatedSeconds: 0,
+    runningSince: null,
+    count: 0,
+  })),
 };
 
 /**
@@ -1127,7 +1133,9 @@ const surfaceOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-mi
  */
 function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
   expectMinimal(canvasElement);
-  expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.running")]);
+  expect(shownSummaryPills(canvasElement)).toEqual([
+    t("profile.winnies.state.running"),
+  ]);
   const marks = stateMarksOf(canvasElement);
   expect(marks).toEqual(SHARED_SAMPLE.challenges.map(c => c.status === "won"
     ? "won"
@@ -1150,7 +1158,9 @@ function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
   // The running row is its 2px ring alone, with no lip and no drop under it; a Won row its 1px line.
   expect(getComputedStyle(surfaceOf(rowOf(canvasElement, "Elden Ring"))).boxShadow).toMatch(/^rgb\([^)]*\) 0px 0px 0px 2px$/);
   expect(getComputedStyle(surfaceOf(rowOf(canvasElement, "Hollow Knight"))).boxShadow).toMatch(/^rgb\([^)]*\) 0px 0px 0px 1px$/);
-  expect(canvas(canvasElement).queryByRole("button", { name: t("common.boopWinniebert") })).toBeNull();
+  expect(canvas(canvasElement).queryByRole("button", {
+    name: t("common.boopWinniebert"),
+  })).toBeNull();
 }
 
 export const MinimalMidRun: Story = {
@@ -1202,7 +1212,9 @@ export const MinimalNotStarted: Story = {
   async play({ canvasElement }) {
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_NOT_STARTED.challenges.length));
     expectMinimal(canvasElement);
-    expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.notStarted")]);
+    expect(shownSummaryPills(canvasElement)).toEqual([
+      t("profile.winnies.state.notStarted"),
+    ]);
     expect(stateMarksOf(canvasElement).every(mark => mark === "")).toBe(true);
     for (const li of canvas(canvasElement).getAllByRole("listitem"))
       expect(li.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.notStarted"));
@@ -1220,7 +1232,9 @@ export const MinimalPaused: Story = {
   async play({ canvasElement }) {
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_PAUSED.challenges.length));
     expectMinimal(canvasElement);
-    expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.paused")]);
+    expect(shownSummaryPills(canvasElement)).toEqual([
+      t("profile.winnies.state.paused"),
+    ]);
     expect(stateMarksOf(canvasElement).filter(mark => mark === "running")).toHaveLength(0);
     await parkPointer();
     holdStill(canvasElement);
@@ -1236,7 +1250,9 @@ export const MinimalPaused: Story = {
  */
 function checkMinimalComplete(canvasElement: HTMLElement, radius: string) {
   expectMinimal(canvasElement);
-  expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.complete")]);
+  expect(shownSummaryPills(canvasElement)).toEqual([
+    t("profile.winnies.state.complete"),
+  ]);
   const region = canvas(canvasElement).getByRole("region", {
     name: t("workspace.complete.label"),
   });
@@ -1294,7 +1310,10 @@ export const MinimalNoChallenges: Story = {
     expectMinimal(canvasElement);
     expect(shownSummaryPills(canvasElement)).toEqual([]);
     const empty = canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!;
-    expect(within(empty).getByRole("heading", { level: 3, name: t("shared.empty.title") })).toBeVisible();
+    expect(within(empty).getByRole("heading", {
+      level: 3,
+      name: t("shared.empty.title"),
+    })).toBeVisible();
     expect(empty.querySelector("[data-empty-icon]")).not.toBeNull();
     await parkPointer();
     holdStill(canvasElement);
