@@ -24,6 +24,9 @@ import { assignment, challenge, player, winner, winnie } from "../schema";
 // every other Challenge and All off every other one, and a single Player put on a Challenge takes All off wherever it
 // is. All and single Players exclude each other on a Challenge, a Winnie without Players takes no All, and a Won ends
 // All after it has recorded every Player as a winner.
+//
+// The Winners (spec #791, #799): the reads carry each Won Challenge's record of winners (`winnersOf`) while the Winnie
+// has Players on, so a Won Challenge shows who won it.
 
 /** A Player as the API sends them: the name, the colour index (0–11) and the initials their chip shows. */
 export interface PlayerView {
@@ -144,6 +147,44 @@ export function assignmentsOf(within: Tx | typeof db, winnieId: string): Promise
     .innerJoin(challenge, eq(assignment.challengeId, challenge.id))
     .where(eq(challenge.winnieId, winnieId))
     .orderBy(asc(assignment.assignedAt), asc(assignment.playerId));
+}
+
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): a row of its record of winners (spec #481),
+ * with the name they had at the Won and its initials, their Player while on the team (null once removed), and whether
+ * the Challenge was Won with All.
+ */
+export interface WinnerView {
+  challengeId: string;
+  playerId: string | null;
+  name: string;
+  initials: string;
+  all: boolean;
+}
+
+/**
+ * The Winners of a Winnie's Won Challenges (spec #791, #799), as its record of winners keeps them: the Challenges in the
+ * list's order, each one's Winners in its record's order (the chips' order at the Won, or the team's for All). A rename
+ * changes none of them, a removed Player's stays without the Player; an un-win and a Reset have deleted theirs.
+ * @param within the transaction to read in, or the database
+ * @param winnieId whose Challenges they are
+ * @returns its Winners
+ */
+export async function winnersOf(within: Tx | typeof db, winnieId: string): Promise<WinnerView[]> {
+  const rows = await within.select({
+    challengeId: winner.challengeId,
+    playerId: winner.playerId,
+    name: winner.name,
+    all: winner.viaAll,
+  })
+    .from(winner)
+    .innerJoin(challenge, eq(winner.challengeId, challenge.id))
+    .where(and(eq(challenge.winnieId, winnieId), eq(challenge.status, "won")))
+    .orderBy(asc(challenge.position), asc(winner.position), asc(winner.id));
+  return rows.map(row => ({
+    ...row,
+    initials: initials(row.name),
+  }));
 }
 
 /** Who plays what on a Winnie, as an assign answers it: its assignments, and the Challenges that have All (#684). */

@@ -618,8 +618,8 @@ export async function assignAnswer(owner: SignedInOwner, winnieId: string, playe
 }
 
 /**
- * Who won a Challenge, as the database keeps it (spec #481): the Players on it at its Won, with their names then. No
- * answer of the API carries it yet (#478, #686).
+ * Who won a Challenge, as the database keeps it (spec #481): the Players on it at its Won, with their names then. The
+ * reads carry it as the Winners (#799, `winners.test.ts`) only while Players is on; this reads it whatever the switch.
  * @param db the test file's database (`createTestDb`)
  * @param challengeId the Challenge
  * @returns each winner's Player (null once removed) and name, by name

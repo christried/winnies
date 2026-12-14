@@ -9,7 +9,7 @@ import { CHALLENGE_RUN_AT_START, isGauntlet, livesFloor, livesRefusal, playsInOr
 import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, user, winnie } from "../schema";
 import { deletingChallengesOf, nameCatalog } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
-import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
+import { assignmentsOf, playerView, TEAM_ORDER, winnersOf } from "./players";
 import { claimQuota, lockCreations } from "./quota";
 import { deleteRuns, findLastReset } from "./runs";
 import { stillInPool } from "./surprise";
@@ -73,10 +73,12 @@ export async function findStoredWinnie(winnieId: string, within: Tx | typeof db 
 /**
  * The Owner's read of one Winnie (the Workspace's, and the `winnie` of a write's answer), by its Game Mode
  * (`readByGameMode`): a Gauntlet's with its last Reset, so its note under the card survives a reload (#736); a Standard
- * Winnie's with nothing of the Game Mode but the mode itself.
+ * Winnie's with nothing of the Game Mode but the mode itself. It carries each Won Challenge's Winners while Players is
+ * on, none while it is off (spec #791, #799): unlike the team, which the Owner's switch only hides.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
- * @returns As `findStoredWinnie`, shaped by the Game Mode, or undefined if none exists with the param ID.
+ * @returns As `findStoredWinnie`, shaped by the Game Mode, with its Winners, or undefined if none exists with the param
+ *   ID.
  */
 export async function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
   const found = await findStoredWinnie(winnieId, within);
@@ -84,7 +86,10 @@ export async function findWinnieWithChallenges(winnieId: string, within: Tx | ty
     return undefined;
   const { challenges, ...stored } = found;
   const read = await readByGameMode(within, winnieId, stored, challenges);
-  return { ...read.winnie, challenges: read.challenges };
+  const winners = stored.playersOn
+    ? await winnersOf(within, winnieId)
+    : [];
+  return { ...read.winnie, challenges: read.challenges, winners };
 }
 
 // How often a Winnie's insert draws a share code before it gives up. One draw meets a taken code about once in
@@ -305,8 +310,10 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const read = await readByGameMode(tx, copy.id, {
       ...copy,
       players,
-      // Everybody on the Bench (spec #481): a Copy carries no assignments
+      // Everybody on the Bench (spec #481): a Copy carries no assignments, and its Challenges are Open, without Winners
+      // (#799)
       assignments: [],
+      winners: [],
       // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
       discord: null,
     }, challenges.sort((a, b) => a.position - b.position));
@@ -543,7 +550,8 @@ export async function findWinnieByShareCode(shareCode: string) {
     };
   }
   // Players on (#685): the team as the legend and the chips show it (no creation time, no Winnie), who plays what, and
-  // All. Neither switch is named: the Owner's settings are not the Viewers' business.
+  // All, and each Won Challenge's Winners (spec #791, #799). Neither switch is named: the Owner's settings are not the
+  // Viewers' business.
   return {
     winnie: {
       ...shared,
@@ -553,6 +561,7 @@ export async function findWinnieByShareCode(shareCode: string) {
         return { id: playerId, name, colour, initials };
       }),
       assignments: await assignmentsOf(db, id),
+      winners: await winnersOf(db, id),
     },
     ownerLanguage: owner.language,
   };
