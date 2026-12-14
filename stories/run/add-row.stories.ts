@@ -7,6 +7,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, atChallengeQuota } from "../support/run-fixtures";
 import { pageWithoutCaret } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // The add row (#414, 03-components.md `add-challenge-row`): each story ends in one of its states, reached the way an
 // Owner reaches it. The form is the product's (`addChallengeForm`); its request is a fixture that records what was sent.
@@ -48,7 +49,9 @@ function fieldsOf(canvasElement: HTMLElement) {
   return {
     form,
     game: scope.getByRole("combobox", { name: "Game" }),
-    spec: scope.getByRole("combobox", { name: "Variant" }),
+    spec: scope.getByRole("combobox", {
+      name: t("workspace.fields.winCondition"),
+    }),
     counter: scope.getByRole("switch", { name: "Counter" }),
     target: () => scope.queryByRole("spinbutton", { name: "Target" }),
     add: scope.getByRole("button", { name: "Add Challenge" }),
@@ -61,7 +64,7 @@ export const Empty: Story = {
     const spy = (args as unknown as Spied).onAdd;
     const f = fieldsOf(canvasElement);
     expect(f.game).toHaveAttribute("placeholder", "Game");
-    expect(f.spec).toHaveAttribute("placeholder", "Variant (optional)");
+    expect(f.spec).toHaveAttribute("placeholder", t("workspace.fields.winConditionOptional"));
     expect(f.counter).toHaveAttribute("aria-checked", "false");
     expect(f.target()).toBeNull();
     // With the Counter off no room is held for Target: Variant runs up to the switch, 12px from it.

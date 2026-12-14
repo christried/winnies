@@ -121,7 +121,9 @@ function fieldsOf(canvasElement: HTMLElement) {
   return {
     card,
     game: scope.getByRole("combobox", { name: "Game" }),
-    spec: scope.getByRole("combobox", { name: "Variant (optional)" }),
+    spec: scope.getByRole("combobox", {
+      name: t("workspace.fields.winConditionOptional"),
+    }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
     targetInfo: scope.getByRole("button", {
       name: t("common.aboutField", {
