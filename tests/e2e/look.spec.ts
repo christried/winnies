@@ -71,7 +71,7 @@ test("with the Preference on Minimal, the Landing still shows Winniebert, and it
   await expect(ownerPage.locator("html")).not.toHaveAttribute("data-look");
   await expect(ownerPage.locator("[data-winniebert]").first()).toBeVisible();
 
-  // The cog has the Look, Minimal chosen, with the line tied to it; a choice is saved and the page does not change.
+  // The cog has the Look, Minimal chosen, with its ⓘ tied to it (#796); a choice is saved and the page does not change.
   const popover = await openSettingsPopover(ownerPage);
   const looks = popover.getByRole("radiogroup", { name: "Look" });
   await expect(looks.getByRole("radio", { name: "Minimal" })).toBeChecked();

@@ -319,11 +319,6 @@
       "quota": "Du kannst {limit} Challenges pro Tag erstellen."
     },
     "heading": "Challenges",
-    "inOrder": {
-      "chip": "Der Reihe nach",
-      "free": "Von oben nach unten. Du kannst umsortieren, bis der Run gespielt wird.",
-      "locked": "Reihenfolge fest bis zum Reset"
-    },
     "empty": {
       "title": "Erstell deine erste Challenge",
       "lead": "Tipp oben ein Spiel ein. Füg eine Variante hinzu, wenn du magst, etwa „ARAM“ oder „Ohne Tode“. Jede Challenge bekommt ihren eigenen Timer.",
@@ -502,8 +497,7 @@
         "description": "Fügt über deinen Challenges eine Bank hinzu: Stell dort dein Team zusammen und setz es auf die Challenges, die es spielt. Standardmäßig aus."
       },
       "severalAtOnce": {
-        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein",
-        "description": "Aus: Setzt du einen Spieler auf eine Challenge, geht er von der bisherigen runter."
+        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein"
       },
       "discord": {
         "title": "Discord-Benachrichtigungen",
@@ -672,7 +666,7 @@
       "winnieDeleted": "Diese Winnie wurde auf einem anderen Gerät gelöscht."
     },
     "losses": {
-      "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
+      "recorded": "Niederlage gezählt. {game} steht bei {count} Niederlage. | Niederlage gezählt. {game} steht bei {count} Niederlagen.",
       "gauntletRecorded": "Niederlage bei {game}. Noch {left} von {lives} Leben. | Niederlage bei {game}. Noch {left} von {lives} Leben.",
       "undo": "Rückgängig"
     },
@@ -681,19 +675,6 @@
         "title": "Das letzte Leben verlieren?",
         "body": "Das beendet Run {run} und setzt alles zurück.",
         "undoable": "Das lässt sich nicht rückgängig machen.",
-        "resets": "Wird zurückgesetzt",
-        "stays": "Bleibt",
-        "reopensOne": "{game} ist wieder offen",
-        "reopens": "{count} gewonnene Challenge ist wieder offen | {count} gewonnene Challenges sind wieder offen",
-        "counters": "Zähler gehen auf null",
-        "timers": "Challenge-Timer pausieren",
-        "livesAgain": "Wieder {lives} Leben, Run {run} beginnt | Wieder {lives} Leben, Run {run} beginnt",
-        "livesAgainPerChallenge": "Wieder {lives} Leben pro Challenge, Run {run} beginnt | Wieder {lives} Leben pro Challenge, Run {run} beginnt",
-        "totals": "Gesamtzeit und Niederlagen jeder Challenge",
-        "totalTimerRunning": "Der Gesamt-Timer, er läuft weiter",
-        "totalTimer": "Der Gesamt-Timer und seine Zeit",
-        "order": "Notizen, Angepinntes und die Reihenfolge",
-        "players": "Spieler, wo sie stehen",
         "action": "Run {run} beenden"
       },
       "note": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
@@ -739,7 +720,7 @@
     },
     "outcome": {
       "won": "Gewonnen",
-      "ended": "Hat ihn beendet",
+      "lastLife": "Letztes Leben",
       "open": "Offen"
     },
     "part": "Zeit {time} · 1 Niederlage | Zeit {time} · {losses} Niederlagen",
@@ -833,7 +814,7 @@
   },
   "briefing": {
     "title": "Briefing",
-    "read": "Lesen",
+    "read": "Ausklappen",
     "fold": "Einklappen",
     "edit": "Briefing bearbeiten",
     "newTab": "(öffnet in neuem Tab)"

@@ -2,7 +2,7 @@
 import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { catalogKey } from "#shared/utils/catalog-key";
-import { orderLocked, playsInOrder } from "#shared/utils/gauntlet";
+import { orderLocked } from "#shared/utils/gauntlet";
 import { winnieState } from "#shared/utils/winnie-state";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
@@ -130,8 +130,7 @@ const full = computed(() => totalCount.value >= MAX_CHALLENGES_PER_WINNIE);
 // A Given up Winnie takes no new Challenge either (spec #165): the row is locked and says why.
 const givenUp = computed(() => currentWinnie.value !== null && winnieState(currentWinnie.value) === "given-up");
 
-// In order (#739): the heading says so, and once the Run is played the order is locked until the Reset.
-const inOrder = computed(() => currentWinnie.value !== null && playsInOrder(currentWinnie.value));
+// In order (#739): once the Run is played the order is locked until the Reset.
 const locked = computed(() => currentWinnie.value !== null && orderLocked(currentWinnie.value));
 
 // Another Winnie gets an empty row: half-typed text belongs to the Winnie it was typed for.
@@ -210,10 +209,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     />
   </template>
 
-  <ChallengeHeading
-    v-if="currentWinnie"
-    :order="inOrder ? (locked ? 'locked' : 'free') : null"
-  />
+  <ChallengeHeading v-if="currentWinnie" />
 
   <ChallengeEmpty
     v-if="currentWinnie && totalCount === 0"

@@ -95,7 +95,6 @@ const held = defineModel<boolean>("held", { default: false });
           icon="control_point_duplicate"
           tone="plain"
           :title="$t('workspace.winnieSettings.severalAtOnce.title')"
-          :description="$t('workspace.winnieSettings.severalAtOnce.description')"
           :model-value="settings.severalAtOnce"
           :disabled="disabled"
           data-several-at-once

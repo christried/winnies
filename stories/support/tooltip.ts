@@ -1,6 +1,6 @@
 // What a control's tooltip shows (#510): its words on hover and on keyboard focus, and whether a screen reader hears them
 // as the control's description. The bubble is the trigger's next sibling (`UiTooltip` never teleports it).
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /** P, the popover beside the trigger, or null when the tooltip is off. */
 export function tooltipOf(trigger: HTMLElement) {
@@ -92,4 +92,40 @@ export async function expectNoTooltip(trigger: HTMLElement) {
   await new Promise(resolve => setTimeout(resolve, 600));
   expect(document.querySelector("[role=tooltip]:popover-open")).toBeNull();
   await userEvent.unhover(trigger);
+}
+
+/**
+ * A tap on a touch screen: down and up of a finger, which a phone follows with a click.
+ * @param target what the finger touches
+ */
+export async function tap(target: Element) {
+  await userEvent.pointer([
+    { keys: "[TouchA]", target },
+  ]);
+}
+
+/**
+ * Checks an explanation behind the kit's info popover (spec #629, #796): the button is described by it, the page does not
+ * show it until it is opened, and a resting mouse and a tap each open it; a second tap closes it.
+ * @param button the info popover's button
+ * @param text the explanation
+ */
+export async function expectInfoPopover(button: HTMLElement, text: string) {
+  // In view, as what a person points at or taps is: a tap's focus would scroll a cut-off button into view, and any scroll
+  // closes a bubble (`UiTooltip`), so the check would race the scroll.
+  button.scrollIntoView({ block: "center" });
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  expect(button).toHaveAccessibleDescription(text);
+  expect(isShown(button)).toBe(false);
+  expect(within(tooltipOf(button)!).getByText(text)).not.toBeVisible();
+
+  await userEvent.hover(button);
+  await expectShown(button);
+  await userEvent.unhover(button);
+  await expectHidden(button);
+
+  await tap(button);
+  await expectShown(button);
+  await tap(button);
+  await expectHidden(button);
 }
