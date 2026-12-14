@@ -192,7 +192,7 @@ A Challenge's mark that the whole team plays it, in place of single Players: it 
 _Avoid_: everyone, team (as a name)
 
 **Winners**:
-The Players who stood on a Challenge the moment it was Won, or its All: they stay on it, greyed out and no longer movable, while the Players themselves go back to the Bench. They follow a Player's new name and go with a Player removed from the Bench; un-winning the Challenge, a Reset and switching Players off clear them, and a Copy has none. Viewers see them.
+The Players who stood on a Challenge the moment it was Won, or its All, each with the name they had then: they stay on it, greyed out and no longer movable, while the Players themselves go back to the Bench. A later rename changes none of them, and removing a Player leaves them. Un-winning the Challenge and a Reset forget them; switching Players off hides them with the rest of the team, and switching it on shows them again. A Copy has none. Viewers see them.
 _Avoid_: winning team, played by, history
 
 **Preference**:
