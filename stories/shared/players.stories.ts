@@ -9,7 +9,7 @@ import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { rowOf } from "../support/run-rows";
-import { SHARED_PLAYERS, SHARED_SAMPLE, SHARED_TEAM } from "../support/shared-fixtures";
+import { SHARED_PLAYERS, SHARED_SAMPLE, SHARED_TEAM, SHARED_WINNERS } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
 import { discSlices } from "../support/team";
@@ -19,7 +19,9 @@ import { t } from "../support/words";
 
 // The Players on the Shared View (spec #481, #685; frames 30g and 30g-phone): each row's chips or All, read-only, and
 // one legend of the team between the summary and the list. With Players off the snapshot carries no team and the page
-// is 17b as before. A change of Players comes with the next poll and gets no change highlight.
+// is 17b as before. A change of Players comes with the next poll and gets no change highlight. A Won row shows its
+// Winners (#799): greyed chips by the names of the Won, or the greyed All, read-only; they come and go with a Won and an
+// un-win, with the next poll too.
 
 const meta = {
   title: "Shared/Players",
@@ -197,6 +199,201 @@ export const Frame30gPlayersPhone: Story = {
       // Side by side, 8px apart: no overlap on a phone.
       expect(chips[1]!.left - chips[0]!.right).toBe(8);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * A row's Winners (#799), the group named "Winners".
+ * @param row the row
+ * @returns the group, or null for none
+ */
+function winnersIn(row: HTMLElement) {
+  return within(row).queryByRole("group", {
+    name: t("workspace.bench.winners"),
+  });
+}
+
+/**
+ * The names a row's Winners say, in their order.
+ * @param canvasElement the story's canvas
+ * @param game the row's game
+ * @returns each picture's name; none without Winners
+ */
+function winnerNames(canvasElement: HTMLElement, game: string): string[] {
+  const group = winnersIn(rowOf(canvasElement, game));
+  return group
+    ? within(group).getAllByRole("img").map(img => img.getAttribute("aria-label") ?? "")
+    : [];
+}
+
+/**
+ * Checks the Won rows' Winners: greyed, in the record's order, by the names of the Won, All's disc in the colours of the
+ * Winners still on the team, and nothing to press, focus or hover; the Open rows keep their live chips.
+ * @param canvasElement the story's canvas
+ */
+function expectWinners(canvasElement: HTMLElement) {
+  expectRowChips(canvasElement);
+  expect(winnerNames(canvasElement, "Hollow Knight")).toEqual([
+    "Lars",
+    "Tom",
+    "Ömer",
+  ]);
+  // All won Hades: the greyed pill, not Chris's stale assignment.
+  expect(winnerNames(canvasElement, "Hades")).toEqual([
+    t("workspace.bench.allName"),
+  ]);
+  expect(winnerNames(canvasElement, "Tetris Effect")).toEqual([
+    "Chris",
+    "Big Tom",
+    "Steffi",
+    "Mia Sophie",
+    "Max",
+    "Lars",
+  ]);
+  for (const game of [
+    "Elden Ring",
+    "Super Mario 64",
+    "Cuphead",
+    "Celeste",
+    "Dark Souls III",
+  ])
+    expect(winnersIn(rowOf(canvasElement, game)), game).toBeNull();
+  // Greyed: the sunken well's fill and the muted ink, not the Player's colour.
+  const hollow = [
+    ...winnersIn(rowOf(canvasElement, "Hollow Knight"))!.querySelectorAll<HTMLElement>("[data-player-chip]"),
+  ];
+  expect(hollow.map(chip => chip.textContent.trim())).toEqual(["L", "T", "Ö"]);
+  for (const chip of hollow) {
+    expect(chip).toHaveAttribute("data-greyed");
+    expect(getComputedStyle(chip).backgroundColor).toBe(colourOf("--color-surface-sunken", "backgroundColor"));
+    expect(getComputedStyle(chip).color).toBe(colourOf("--color-text-muted"));
+  }
+  // All's greyed disc: Chris, Lars and Big Tom, still on the team; removed Ömer's slice is gone.
+  const pill = winnersIn(rowOf(canvasElement, "Hades"))!.querySelector("[data-all-chip]")!;
+  expect(pill).toHaveAttribute("data-greyed");
+  const disc = pill.querySelector("[data-all-disc]")!;
+  expect(disc).toHaveAttribute("data-greyed");
+  expect(discSlices(disc)).toEqual(SHARED_PLAYERS.slice(0, 3).map(p => colourOf(`--player-${p.colour + 1}`, "backgroundColor")));
+  // Read-only: no control, no tooltip.
+  for (const part of canvasElement.querySelectorAll("[data-winners] *")) {
+    expect(part.closest("button")).toBeNull();
+    expect(part.getAttribute("title")).toBeNull();
+    expect(part.getAttribute("tabindex")).toBeNull();
+  }
+}
+
+export const Frame30gWinners: Story = {
+  name: "30g Won rows with their Winners",
+  render: sharedFrame(() => SHARED_WINNERS),
+  async play({ canvasElement, step }) {
+    await step("each Won row shows its Winners, greyed, read-only, by the names of the Won", () => {
+      expectWinners(canvasElement);
+    });
+
+    await step("desktop: on the game's line before the Counter, 30px each, overlapping from the sixth", () => {
+      const row = rowOf(canvasElement, "Tetris Effect");
+      const chips = within(winnersIn(row)!).getAllByRole("img").map(chip => chip.getBoundingClientRect());
+      const counter = row.querySelector("[data-counter]")!.getBoundingClientRect();
+      const game = row.querySelector("[data-name]")!.getBoundingClientRect();
+      for (const chip of chips) {
+        expect(chip.height).toBe(30);
+        expect(chip.right).toBeLessThan(counter.left);
+        expect(chip.left).toBeGreaterThan(game.left);
+      }
+      expect(chips[1]!.left).toBeLessThan(chips[0]!.right);
+      const [lars, tom] = within(winnersIn(rowOf(canvasElement, "Hollow Knight"))!).getAllByRole("img").map(chip => chip.getBoundingClientRect());
+      expect(tom!.left - lars!.right).toBe(6);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame30gWinnersPhone: Story = {
+  name: "30g Won rows with their Winners, phone",
+  parameters: PHONE,
+  render: sharedFrame(() => SHARED_WINNERS),
+  async play({ canvasElement, step }) {
+    expectPhoneWidth();
+
+    await step("the Winners get a line of their own under the game, above the status, 8px apart", () => {
+      expectWinners(canvasElement);
+      const row = rowOf(canvasElement, "Tetris Effect");
+      const chips = within(winnersIn(row)!).getAllByRole("img").map(chip => chip.getBoundingClientRect());
+      const game = row.querySelector("[data-spec]")!.getBoundingClientRect();
+      const status = row.querySelector("[data-status-chip]")!.getBoundingClientRect();
+      for (const chip of chips) {
+        expect(chip.height).toBe(30);
+        expect(chip.top).toBeGreaterThan(game.bottom);
+        expect(chip.bottom).toBeLessThan(status.top);
+      }
+      expect(chips[1]!.left - chips[0]!.right).toBe(8);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+const winning = shallowRef<SharedWinnie>(SHARED_TEAM);
+
+export const WinnersArrive: Story = {
+  name: "30g A Won and an un-win arrive: the Winners follow",
+  render: () => {
+    winning.value = SHARED_TEAM;
+    return sharedFrame(() => winning.value)();
+  },
+  async play({ canvasElement, step }) {
+    const souls = SHARED_TEAM.challenges.find(c => c.game === "Dark Souls III")!;
+    const status = (next: "won" | "active") => SHARED_TEAM.challenges.map(c => c.id === souls.id
+      ? { ...c, status: next }
+      : c);
+    await step("Dark Souls III is Won by Ben and Bea: the next poll brings its Winners", async () => {
+      await withMotion("reduce", async () => {
+        expect(winnersIn(rowOf(canvasElement, "Dark Souls III"))).toBeNull();
+        winning.value = {
+          ...SHARED_TEAM,
+          challenges: status("won"),
+          winners: [
+            {
+              challengeId: souls.id,
+              playerId: "p-ben",
+              name: "Ben Okafor",
+              initials: "BO",
+              all: false,
+            },
+            {
+              challengeId: souls.id,
+              playerId: "p-bea",
+              name: "Bea Ortiz",
+              initials: "BO",
+              all: false,
+            },
+          ],
+        };
+        await frames();
+        await waitFor(() => expect(winnerNames(canvasElement, "Dark Souls III")).toEqual(["Ben Okafor", "Bea Ortiz"]));
+      });
+    });
+    await step("it is un-won: the next poll takes them away", async () => {
+      await withMotion("reduce", async () => {
+        winning.value = {
+          ...SHARED_TEAM,
+          challenges: status("active"),
+          winners: [],
+        };
+        await frames();
+        await waitFor(() => expect(winnersIn(rowOf(canvasElement, "Dark Souls III"))).toBeNull());
+      });
     });
 
     await parkPointer();
