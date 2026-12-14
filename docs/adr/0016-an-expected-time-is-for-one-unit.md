@@ -2,7 +2,7 @@
 
 From 2.0.0 a Variant's Expected time is the time of one Unit, not of a whole Challenge. A Unit is one step of a Counter; a Won Challenge without a Counter is one Unit, and one with a Counter is as many as its Counter stood at, Overshoot included. A Time check that Counts divides its time by its Units, and an Admin can correct both in the Time check without changing the Challenge. A Variant is Countable when an Admin marks it so; until then when any of its Challenges whose time counts had a Counter. For a Variant that isn't Countable, a Unit is the whole Challenge, as before.
 
-"Wins" in Mystery Heroes is played with a Target of 1, 2 or 3, and "Stars" in a Mario game with 120: as one Expected time per Variant, these Challenges pulled its median apart. Per Unit, they agree, and the Surprise can stretch a Countable Variant to fit the hours an Owner has: it gives it a Counter with as many Units as fit in two hours, at least one.
+"Wins" in Mystery Heroes is played with a Target of 1, 2 or 3, and "Stars" in a Mario game with 120: as one Expected time per Variant, these Challenges pulled its median apart. Per Unit, they agree, and the Surprise can stretch a Countable Variant to fit the hours an Owner has: it gives it a Counter with at most as many Units as fit in two hours, and at least one.
 
 Rejected: one Expected time per Variant and Target (most Targets would never have enough counted times); a separate Variant per Target ("2 Wins", "3 Wins": the Catalog would fill with near-duplicates for an Admin to merge).
 

@@ -23,7 +23,7 @@ Every Game, and every Variant played in it, that any Owner but a dev Owner has p
 _Avoid_: library, database, suggestions (what the Catalog offers, not the Catalog)
 
 **Surprise**:
-The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Variants of Approved Games that have an Expected time, each Game once, and never shows a time. It may give a Countable Variant a Counter, with a Target of as many Units as fit in two hours by its Expected time, at least one. The Winnie it makes is like any other, with no tie to the Catalog.
+The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Variants of Approved Games that have an Expected time, each Game once, and never shows a time. It may give a Countable Variant a Counter, with a Target of at most as many Units as fit in two hours by its Expected time, and at least one. The Winnie it makes is like any other, with no tie to the Catalog.
 _Avoid_: mix, random Winnie, generated Winnie
 
 **Variant**:
