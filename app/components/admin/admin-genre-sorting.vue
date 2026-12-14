@@ -80,7 +80,7 @@ const SUMMARY = "m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-m
         size="sm"
         class="flex-none"
       />
-      {{ $t("admin.catalog.genreSorting.result", { ...result }) }}
+      {{ $t("admin.catalog.genreSorting.result", { ...result }, result.fitNoGenre) }}
     </p>
   </section>
 </template>

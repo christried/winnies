@@ -1421,7 +1421,7 @@
         "gamesToSort": "No Approved Game waits to be sorted. | {count} Approved Game waits to be sorted. | {count} Approved Games wait to be sorted.",
         "sort": "Sort into Genres",
         "sorting": "Sorting…",
-        "result": "Done: {sorted} sorted, {fitNoGenre} fit no Genre, {failed} failed, {left} left.",
+        "result": "Done: {sorted} sorted, {fitNoGenre} fits no Genre, {failed} failed, {left} left. | Done: {sorted} sorted, {fitNoGenre} fit no Genre, {failed} failed, {left} left.",
         "off": "Sorting is off: the server has no key for Claude (ANTHROPIC_API_KEY)."
       }
     },

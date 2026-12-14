@@ -1421,7 +1421,7 @@
         "gamesToSort": "Kein freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebene Spiele warten aufs Sortieren.",
         "sort": "In Genres sortieren",
         "sorting": "Sortiere…",
-        "result": "Fertig: {sorted} sortiert, {fitNoGenre} passen in kein Genre, {failed} fehlgeschlagen, {left} übrig.",
+        "result": "Fertig: {sorted} sortiert, {fitNoGenre} passt in kein Genre, {failed} fehlgeschlagen, {left} übrig. | Fertig: {sorted} sortiert, {fitNoGenre} passen in kein Genre, {failed} fehlgeschlagen, {left} übrig.",
         "off": "Das Sortieren ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY)."
       }
     },

@@ -494,7 +494,7 @@ export const GenreSorting: Story = {
       fitNoGenre: 6,
       failed: 3,
       left: 45,
-    }));
+    }, 6));
     expect(part).toHaveTextContent(t("admin.catalog.genreSorting.gamesToSort", { count: 45 }, 45));
 
     await expectInsideTheLayout(canvasElement);
