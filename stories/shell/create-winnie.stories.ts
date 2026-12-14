@@ -208,14 +208,17 @@ export const ReopenedDuringLeave: Story = {
     const trigger = triggerOf(canvasElement);
     const dialog = await open(canvasElement);
     await userEvent.type(fieldOf(dialog), NAME);
-    await reopenDuringLeave(trigger, dialog);
+    // Without a leave (reduced motion) the dialog closes at once and there is nothing to open again.
+    await withMotion("full", async () => {
+      await reopenDuringLeave(trigger, dialog);
 
-    expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
-    expect(closings).toBe(0);
+      expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
+      expect(closings).toBe(0);
 
-    await userEvent.keyboard("{Escape}");
-    await expectDialogClosed(canvasElement, triggerOf);
-    expect(closings).toBe(1);
+      await userEvent.keyboard("{Escape}");
+      await expectDialogClosed(canvasElement, triggerOf);
+      expect(closings).toBe(1);
+    });
   },
 };
 
@@ -227,10 +230,13 @@ export const ReopenedDuringLeavePhone: Story = {
     const trigger = triggerOf(canvasElement);
     const dialog = await open(canvasElement);
     await expectSheet(dialog);
-    await reopenDuringLeave(trigger, dialog);
+    // Without a leave (reduced motion) the dialog closes at once and there is nothing to open again.
+    await withMotion("full", async () => {
+      await reopenDuringLeave(trigger, dialog);
 
-    expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
-    expect(closings).toBe(0);
+      expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
+      expect(closings).toBe(0);
+    });
   },
 };
 
