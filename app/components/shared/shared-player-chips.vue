@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SharedPlayer } from "~/utils/shared-view";
+import { chipsOverlap } from "~/utils/players";
 
 // A Shared View row's Players (spec #481, #685; frames 30g and 30g-phone, 03-components.md `player-chips`): the chips
 // of the Players on its Challenge in the order they were put on, or the one All chip, All's disc in the team's colours
@@ -17,7 +18,7 @@ const props = defineProps<{
 }>();
 
 // From the sixth chip on, they all overlap (desktop).
-const overlap = computed(() => !props.all && props.players.length >= 6);
+const overlap = computed(() => chipsOverlap(props.all, props.players.length));
 </script>
 
 <template>

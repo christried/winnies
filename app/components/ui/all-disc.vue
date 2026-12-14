@@ -1,6 +1,6 @@
 <!-- app/components/ui/all-disc.vue -->
 <script setup lang="ts">
-import { allDiscFill } from "~/utils/all-disc";
+import { ALL_CHIP_SHADOW, allDiscFill } from "~/utils/all-disc";
 
 // All's disc (#798, spec #791 story 29): the whole team as one filled disc, as a Player's chip is one: equal slices, one
 // per Player in their colour, in the team's order, clockwise from the top (`allDiscFill`); one Player fills it whole.
@@ -36,7 +36,7 @@ const background = computed(() => allDiscFill(props.colours, props.fill));
     class="relative box-border inline-block flex-none rounded-full"
     :class="[
       props.lip
-        ? 'shadow-[0_0_0_2px_var(--color-player-ring),0_4px_0_0_var(--color-control-lip),inset_0_2px_3px_rgba(255,255,255,.25)]'
+        ? ALL_CHIP_SHADOW
         : 'shadow-[0_0_0_2px_var(--color-player-ring)]',
       props.greyed && 'opacity-60 grayscale',
     ]"

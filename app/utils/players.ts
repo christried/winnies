@@ -47,6 +47,17 @@ export type PlaceTarget = string | "bench";
 export const ALL = "all";
 
 /**
+ * Whether a row's chips overlap (#481, #743): from the sixth chip on they all do, on the Workspace, the Shared View and
+ * the Overlay alike, live or as Winners. All is one chip, so it never overlaps.
+ * @param all whether the row shows the All chip
+ * @param count how many Player chips the row shows
+ * @returns whether they overlap
+ */
+export function chipsOverlap(all: boolean | undefined, count: number): boolean {
+  return !all && count >= 6;
+}
+
+/**
  * What a put asks (the assign's body without whom, #684): where to, how (`add`, `move` from a Challenge, or `remove` from
  * the target), and the Challenge a move leaves.
  */

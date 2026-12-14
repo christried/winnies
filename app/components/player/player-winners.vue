@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RowWinners } from "~/utils/players";
+import { chipsOverlap } from "~/utils/players";
 
 // A Won Challenge's Winners on its row (spec #791 stories 31–36, #799): who stood on it at the Won, by the names they had
 // then, as greyed Player chips in the record's order, or the greyed All chip when All won it, whose disc keeps the
@@ -14,7 +15,7 @@ const props = defineProps<{
 }>();
 
 // From the sixth chip on, they all overlap (desktop).
-const overlap = computed(() => !props.winners.all && props.winners.players.length >= 6);
+const overlap = computed(() => chipsOverlap(props.winners.all, props.winners.players.length));
 </script>
 
 <template>

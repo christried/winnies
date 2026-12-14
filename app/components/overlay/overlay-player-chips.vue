@@ -2,6 +2,7 @@
 import type { Language } from "#shared/constants";
 import type { OverlayRowTeam } from "~/utils/overlay-look/players";
 import { overlayPlayerFill } from "~/utils/overlay-look/players";
+import { chipsOverlap } from "~/utils/players";
 
 // A row's Players on the Overlay (#695, spec #477 story 24; frame 29e, the kit's `.ov-players`): under the game and its
 // Variant, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
@@ -26,8 +27,8 @@ const props = defineProps<{
 
 const t = useTranslateIn(() => props.language);
 const overlap = computed(() => props.team.winners
-  ? !props.team.winners.all && props.team.winners.players.length >= 6
-  : !props.team.all && props.team.players.length >= 6);
+  ? chipsOverlap(props.team.winners.all, props.team.winners.players.length)
+  : chipsOverlap(props.team.all, props.team.players.length));
 const teamColours = computed(() => props.team.players.map(p => p.colour));
 </script>
 

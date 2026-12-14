@@ -1,5 +1,7 @@
 <!-- app/components/ui/all-chip.vue -->
 <script setup lang="ts">
+import { ALL_CHIP_SHADOW } from "~/utils/all-disc";
+
 // The All chip (spec #481, #684, 03-components.md `all-chip`, frame 30a): the whole team at once. A pill on the raised
 // surface with All's disc (#798: equal slices in the Players' colours, in the team's order, `UiAllDisc`) and the word
 // "All" / „Alle“, with a player chip's ring and a lip in the control's lip colour. On a Bench seat it is All's disc
@@ -52,7 +54,7 @@ const PILLS = {
       PILLS[props.size],
       props.greyed
         ? 'bg-surface-sunken text-text-muted shadow-[0_0_0_2px_var(--color-player-ring)] grayscale'
-        : 'bg-surface-raised text-text shadow-[0_0_0_2px_var(--color-player-ring),0_4px_0_0_var(--color-control-lip),inset_0_2px_3px_rgba(255,255,255,.25)]',
+        : `bg-surface-raised text-text ${ALL_CHIP_SHADOW}`,
     ]"
   >
     <UiAllDisc
