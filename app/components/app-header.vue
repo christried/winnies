@@ -21,16 +21,23 @@ const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
 const { signingInWith, signIn } = useSignIn();
 
-// An Owner with no Winnie gets no picker, no Share and no Create Winnie: the welcome creates the first one (#399, #326).
+// An Owner with no Winnie gets no picker, no Share and no Create Winnie: the welcome opens it for the first one (#399, #326,
+// #793).
 const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
 
 const shareUrl = computed(() => currentWinnie.value
   ? shareLinks(requestUrl.origin, currentWinnie.value).view
   : "");
 
-// The full add row's "start a new Winnie" opens the same Create Winnie as the nav (#415); the page passes it on.
+// The full add row's "start a new Winnie" opens the same Create Winnie as the nav (#415), and the welcome opens it with
+// its name (#793); the page passes them on.
 defineExpose({
-  openCreateWinnie: () => createWinnie.value?.open(),
+  /**
+   * Opens Create Winnie.
+   * @param name what its field starts with; none when left out
+   * @returns the dialog's last name once it is cancelled, null once it created the Winnie (or with no dialog)
+   */
+  openCreateWinnie: async (name?: string): Promise<string | null> => await createWinnie.value?.open(name) ?? null,
 });
 </script>
 
