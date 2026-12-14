@@ -466,6 +466,22 @@
 }
 [data-ov-palette="winnies"][data-theme="dark"] { --ov-run-ink: var(--p-night-run-text); --ov-accent-ink: var(--p-cocoa-900); }
 
+/* The Overlay's Winnies palette in Minimal (spec #653, #720; 02-tokens.md "The Overlay's Winnies palette in Minimal"):
+   Minimal's own neutral card and rose ring, every text at 7:1 (app/assets/css/overlay-palettes.test.ts). The other five
+   palettes and an own accent keep their colours in Minimal. The Overlay's Look is `data-look` on <html> on the Overlay,
+   and on the part that holds the settings page's preview; a part kept Kawaii inside a Minimal page stops it.
+   `.pal-winnies` is the hand-off frames' name for the palette (frames 26), which read this file's copy. */
+[data-look="minimal"] :is([data-ov-palette="winnies"], .pal-winnies)[data-theme="light"]:not(:where([data-look="kawaii"] *)) {
+  --ov-card: #FFFFFF; --ov-row: #FFFFFF; --ov-well: #F0EEEB; --ov-lip: #E3E0DC; --ov-row-lip: #E3E0DC; --ov-border: #DAD6D2;
+  --ov-ink: #1F1C1B; --ov-soft: #4A4542; --ov-ring: #B34A74; --ov-run: #FBEFF3; --ov-run-ink: #6E1E40; --ov-prog: #A8D5B5;
+  --ov-prog-ink: #1F1C1B; --ov-dot: #A9A39F; --ov-keyline: #1F1C1B; --ov-accent: #B34A74; --ov-accent-ink: #FFFFFF;
+}
+[data-look="minimal"] :is([data-ov-palette="winnies"], .pal-winnies)[data-theme="dark"]:not(:where([data-look="kawaii"] *)) {
+  --ov-card: #1E1D1C; --ov-row: #282726; --ov-well: #121110; --ov-lip: #000000; --ov-row-lip: #000000; --ov-border: #3A3735;
+  --ov-ink: #F4F2F0; --ov-soft: #D6D1CD; --ov-ring: #E8A3BC; --ov-run: #36222B; --ov-run-ink: #F8CFDD; --ov-prog: #A8D5B5;
+  --ov-prog-ink: #1F1C1B; --ov-dot: #8C8580; --ov-keyline: #000000; --ov-outer: #8C8580; --ov-accent: #E8A3BC; --ov-accent-ink: #1F1C1B;
+}
+
 /* ---------- MINIMAL · the second Look (spec #653, #717; 02-tokens.md "Minimal", frames 26a–26j) ----------
    Kawaii has no attribute and keeps every value above. Minimal is `data-look="minimal"` on <html>, beside
    `data-theme`: the same semantic names with other values, one block for both themes and one per theme, over layers

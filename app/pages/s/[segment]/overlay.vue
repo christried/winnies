@@ -5,6 +5,7 @@ import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { overlayPath } from "#shared/utils/share-links";
 import { textTags } from "#shared/utils/text-tags";
+import { overlayInLook } from "~/utils/overlay-look/in-look";
 import { overlayMotion } from "~/utils/overlay-look/motion";
 import { overlayPaging } from "~/utils/overlay-look/paging";
 import { overlayShowsPlayers } from "~/utils/overlay-look/players";
@@ -55,9 +56,6 @@ useHead({
 });
 // The Overlay speaks Broadcast like the Shared View (spec #257 § 5).
 useDialect("broadcast");
-// Kawaii whatever the Preference of whoever opens it (spec #653): OBS has no Preference. The Owner's Overlay settings
-// choose its Look with the Overlay's own ticket.
-provideLook("kawaii");
 
 const clock = useServerClock();
 watch(shared, (value) => {
@@ -104,7 +102,12 @@ watch(() => gone.value ? DEFAULT_LANGUAGE : shared.value?.language, async (next)
 
 // The Owner's Overlay settings (#688, spec #477), which every poll brings: a change shows within the poll's wait, without
 // anyone touching OBS. Today's look until the first snapshot.
-const settings = computed(() => shared.value?.overlaySettings ?? OVERLAY_SETTINGS_DEFAULTS);
+// In Minimal the Faces, Winniebert and the confetti are off whatever their switches say (`overlayInLook`).
+const settings = computed(() => overlayInLook(shared.value?.overlaySettings ?? OVERLAY_SETTINGS_DEFAULTS));
+// The Overlay's own Look (spec #653, #720), from its Owner's Overlay settings, whatever the Preference of whoever opens
+// it (OBS has none) or its Owner's own Look in the app; a change shows with the poll that brings it. Kawaii until the
+// first snapshot, and on Gone after a load that had none.
+provideLook(() => settings.value.look);
 // How much it moves (#693, Part 9): Full or Calm, and the confetti, on <body>, above the layout's root that holds the
 // surface. The token file turns them into the motion knobs there, past the Dialect on the same element, and the engine
 // reads Calm from there; a change from a poll restarts or stops the loops at once. The server renders them too, so a
