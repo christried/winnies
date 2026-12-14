@@ -1658,13 +1658,19 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **What the handoff needs to take it in.** In `03-components.md` (`all-chip`) and frames 29e, 30a–30d and 30g: All's disc in the team's colours, the seat's disc as its chip, All's radios without "several at once", and the greyed disc. Then this entry goes.
 
-## 2026-12-14 · #800 · The Gauntlet's total Losses line stands clear of the Loss button
+## 2026-12-14 · #800 · The Gauntlet: the Losses line clear of the Loss button, nothing about the order above the list, a plainer last-Life dialog, Runs' Last Life, the Loss toast
 
-**What changed.** Under a Gauntlet's Loss button on the Workspace, the line with the total Losses ("9 in total") stands 6px under the button, not the kit's 3px (`.gnum`'s gap, frame 25d): a component change, not a token block.
+**What changed.** Five places of the Gauntlet differ from the hand-off: component and copy changes, not a token block.
 
-**Why.** Spec #791, story 38: at 3px the line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it.
+- Under a Gauntlet's Loss button on the Workspace, the line with the total Losses ("9 in total") stands 6px under the button, not the kit's 3px (`.gnum`'s gap, frame 25d).
+- Above a Gauntlet's list of Challenges there is no "In order" chip, no "Order locked until the Reset" chip and no line about reordering until the Run is played (25a, 25e and their phones, `03-components.md`'s In order). "Up now" stays on the playable row, and the locked rows are as drawn.
+- The last-Life dialog has no Resets and Stays panels and their texts (25b, 25f and their phones, `03-components.md`'s Last-Life dialog): the Lives line, the title, the sentence and the held End Run N are as drawn.
+- In Runs, a Challenge whose Run ended on it says "Last Life" („Letztes Leben“) with the cherry broken heart, in a chip that fits its cell, where 25g, 25g-phone, 26a and the Design System say "Ended it"; the Losses column's header never breaks.
+- The Loss toast names the unit, "Loss recorded. Cuphead is at 32 Losses." („Niederlage gezählt. Cuphead steht bei 32 Niederlagen.“, one Loss in the singular), without "It happens.", where 11-phone draws "Loss recorded. Cuphead is at 32. It happens.".
 
-**What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear. Then this entry goes.
+**Why.** Spec #791, stories 37 to 40, 44 and 45: at 3px the Losses line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it; only "Up now" should stay above the list; the dialog should ask its question and nothing more; "Last Life" with the heart names what ended the Run, and the chip and the header must not clip or break; and the number should read as Losses.
+
+**What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear; 25a and 25e without the order chips and the line; 25b and 25f without the Resets and Stays panels; "Last Life" in 25g, 25g-phone, 26a and the Design System; the toast's text in 11-phone. Then this entry goes.
 
 ## 2026-12-14 · #796 · Explanations behind the ⓘ; the picked Game Mode's ring all round; the Gauntlet chip centred
 
