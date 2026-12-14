@@ -27,7 +27,9 @@ export function gameModeSummaryWords(settings: WinnieSettings, t: Translate): st
  * @returns the line
  */
 export function lossesSummaryWords(settings: WinnieSettings, t: Translate): string {
-  return t(lossesTracked(settings) ? "workspace.winnieSettings.on" : "workspace.winnieSettings.off");
+  return t(lossesTracked(settings)
+    ? "workspace.winnieSettings.on"
+    : "workspace.winnieSettings.off");
 }
 
 /**
@@ -57,7 +59,7 @@ export interface DiscordSummaryFacts {
  * How many of Discord's switches post: the Loss only while Losses are tracked, the Reset only in a Gauntlet.
  * @param summary the saved webhook's switches, null without one
  * @param facts what decides which switches can post
- * @returns the count
+ * @returns how many of them post
  */
 export function discordOnCount(summary: DiscordSummaryRow | null, facts: DiscordSummaryFacts): number {
   return Number(summary?.notifyWon ?? false)

@@ -1,14 +1,17 @@
 <script setup lang="ts">
-// One group of the Winnie settings (#727), the hand-off's `settings-group` (`phone-part7.md`, frames 20a and 13a): its
-// heading, one line and an optional status on the left, 220px wide, its settings on the right, 32px apart. Groups stack,
-// each but the first under a 2px line, 24px above and below. The columns need the room of the 800px Winnie settings
-// dialog: where the groups have less, as in Create Winnie's 520px dialog and on a phone, the parts stack. A later group
-// (Players, #682) is added the same way. The group is a region named by its heading.
+// One group of the Winnie settings (#727), the hand-off's `settings-group` (`phone-part7.md`, frames 20a and 13a). Each
+// group folds on its own (#797), folded whenever the dialog opens (the dialog mounts its body anew each time): its
+// heading is the fold's head (`UiFoldHead`), with a one-line summary of the group's state while folded. Open, its one
+// line and an optional status sit on the left, 220px wide, its settings on the right, 32px apart. Groups stack, each but
+// the first under a 2px line, 24px above and below. The columns need the room of the 800px dialog: where the groups have
+// less, as on a phone, the parts stack. The group is a region named by its heading.
 defineProps<{
   /** The group's heading. */
   title: string;
   /** Its one line, under the heading. */
   description: string;
+  /** What the group holds, in one line, shown while it is folded. */
+  summary: string;
 }>();
 
 defineSlots<{
@@ -19,24 +22,41 @@ defineSlots<{
 }>();
 
 const headingId = useId();
+const bodyId = useId();
+const open = ref(false);
 </script>
 
 <template>
   <section
     :aria-labelledby="headingId"
-    class="grid gap-x-8 gap-y-4 border-t-2 border-border py-6 first:border-t-0 @min-[600px]:grid-cols-[220px_minmax(0,1fr)]"
+    data-settings-group
+    :data-open="open ? '' : undefined"
+    class="flex flex-col border-t-2 border-border py-5 first:border-t-0"
   >
-    <div class="flex min-w-0 flex-col items-start gap-2">
-      <h3 :id="headingId" class="m-0 [font-family:var(--font-display)] text-[22px] leading-[1.3] [font-weight:var(--font-weight-display)] text-text">
-        {{ title }}
-      </h3>
-      <p class="m-0 text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted">
-        {{ description }}
-      </p>
-      <slot name="status" />
-    </div>
-    <div class="flex min-w-0 flex-col gap-3.5">
-      <slot />
+    <h3 class="m-0">
+      <UiFoldHead
+        :title="title"
+        :summary="summary"
+        :open="open"
+        :controls="bodyId"
+        :title-id="headingId"
+        @toggle="open = !open"
+      />
+    </h3>
+    <div
+      v-show="open"
+      :id="bodyId"
+      class="grid gap-x-8 gap-y-4 pt-3 @min-[600px]:grid-cols-[220px_minmax(0,1fr)]"
+    >
+      <div class="flex min-w-0 flex-col items-start gap-2">
+        <p class="m-0 text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted">
+          {{ description }}
+        </p>
+        <slot name="status" />
+      </div>
+      <div class="flex min-w-0 flex-col gap-3.5">
+        <slot />
+      </div>
     </div>
   </section>
 </template>

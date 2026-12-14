@@ -11,7 +11,10 @@ const en = translatorFor("en");
 const de = translatorFor("de");
 
 function settings(changes: Partial<WinnieSettings> = {}): WinnieSettings {
-  return { ...defaultWinnieSettings(), ...changes };
+  return {
+    ...defaultWinnieSettings(),
+    ...changes,
+  };
 }
 
 function discord(changes: Partial<DiscordSummaryRow> = {}): DiscordSummaryRow {
