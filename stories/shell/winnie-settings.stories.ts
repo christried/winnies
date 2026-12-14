@@ -397,7 +397,8 @@ export const Players: Story = {
     // On, "A Player can be on several Challenges at once" follows it, off, and saves on its own (#684)
     const several = severalSwitch(group)!;
     expect(several).toHaveAttribute("aria-checked", "false");
-    expect(several).toHaveAccessibleDescription(t("workspace.winnieSettings.severalAtOnce.description"));
+    // Its title says it all: no "Off: …" line under it (#796).
+    expect(several).not.toHaveAccessibleDescription();
     expect(players.compareDocumentPosition(several) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(several);
     expect(several).toHaveAttribute("aria-checked", "true");
