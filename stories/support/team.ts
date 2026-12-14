@@ -44,7 +44,7 @@ export function wonBy(challengeId: string, who: readonly (readonly [string, stri
  */
 export function winnersIn(row: HTMLElement): HTMLElement | null {
   return within(row).queryByRole("group", {
-    name: t("workspace.bench.winners"),
+    name: t("common.winners"),
   });
 }
 

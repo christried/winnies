@@ -270,7 +270,7 @@ function expectWinnersOnRows(canvasElement: HTMLElement) {
   const en = speaking("en");
   const hollow = rowOf(canvasElement, "Hollow Knight");
   const group = within(hollow).getByRole("group", {
-    name: en("workspace.bench.winners"),
+    name: en("common.winners"),
   });
   expect(chipNames(hollow)).toEqual(["Lu", "Al"]);
   const chips = [
@@ -291,7 +291,7 @@ function expectWinnersOnRows(canvasElement: HTMLElement) {
   // Hades: All's greyed pill, named for the whole team; Al's slice is gone with him
   const hades = rowOf(canvasElement, "Hades");
   within(hades).getByRole("group", {
-    name: en("workspace.bench.winners"),
+    name: en("common.winners"),
   });
   expect(chipNames(hades)).toEqual([
     en("workspace.bench.allName"),

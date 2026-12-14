@@ -10,6 +10,7 @@
     "tabTitleComplete": "✿ Complete · {name}",
     "tabTitleGivenUp": "⚑ Given up · {name}",
     "givenUp": "Given up",
+    "winners": "Winners",
     "genres": {
       "action": "Action",
       "adventure": "Adventure",
@@ -437,7 +438,6 @@
       "backToBench": "Back to the Bench",
       "all": "All",
       "allName": "All Players",
-      "winners": "Winners",
       "offEveryChallenge": "Off every Challenge",
       "severalNote": "{name} can be on several Challenges at once."
     },

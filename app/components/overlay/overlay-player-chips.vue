@@ -37,7 +37,7 @@ const teamColours = computed(() => props.team.players.map(p => p.colour));
     data-overlay-players
     data-winners
     role="group"
-    :aria-label="t('workspace.bench.winners')"
+    :aria-label="t('common.winners')"
     class="mt-1 flex min-w-0 items-center"
     :class="overlap ? undefined : 'gap-1.5'"
   >

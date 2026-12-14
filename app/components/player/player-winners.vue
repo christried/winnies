@@ -21,7 +21,7 @@ const overlap = computed(() => !props.winners.all && props.winners.players.lengt
   <div
     data-winners
     role="group"
-    :aria-label="$t('workspace.bench.winners')"
+    :aria-label="$t('common.winners')"
     class="flex min-w-0 items-center max-sm:flex-wrap max-sm:gap-2"
     :class="overlap ? undefined : 'sm:gap-1.5'"
   >

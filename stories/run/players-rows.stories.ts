@@ -870,7 +870,7 @@ const WINNERS: Winner[] = [
  */
 function winnersOf(canvasElement: HTMLElement, game: string) {
   return within(rowOf(canvasElement, game)).getByRole("group", {
-    name: t("workspace.bench.winners"),
+    name: t("common.winners"),
   });
 }
 

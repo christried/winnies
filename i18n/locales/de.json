@@ -10,6 +10,7 @@
     "tabTitleComplete": "✿ Fertig · {name}",
     "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
     "givenUp": "Aufgegeben",
+    "winners": "Sieger",
     "genres": {
       "action": "Action",
       "adventure": "Abenteuer",
@@ -437,7 +438,6 @@
       "backToBench": "Zurück auf die Bank",
       "all": "Alle",
       "allName": "Alle Spieler",
-      "winners": "Sieger",
       "offEveryChallenge": "Von allen Challenges runter",
       "severalNote": "{name} kann auf mehreren Challenges gleichzeitig sein."
     },
