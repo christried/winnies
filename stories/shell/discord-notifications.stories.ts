@@ -357,7 +357,9 @@ export const LossSwitch: Story = {
     const needsTracking = t("workspace.winnieSettings.discord.events.loss.needsTracking");
     // Why is the ⓘ beside the switch's title (#796), not a line in the row; it describes the switch too.
     const aboutLoss = () => within(section).queryByRole("button", {
-      name: t("common.aboutField", { name: t("workspace.winnieSettings.discord.events.loss.title") }),
+      name: t("common.aboutField", {
+        name: t("workspace.winnieSettings.discord.events.loss.title"),
+      }),
     });
     expect(aboutLoss()).toBeNull();
     await userEvent.click(trackLosses);
