@@ -72,7 +72,7 @@ function page(winnieCount: number, admin = false) {
 
 const meta = {
   title: "Profile/Delete account",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

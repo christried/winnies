@@ -20,7 +20,7 @@ const TWITCH = { id: "00000000-0000-4000-8000-000000000002", providerId: "twitch
 
 const meta = {
   title: "Profile/Accounts",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   args: {
     onLink: fn(),

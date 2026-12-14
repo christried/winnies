@@ -15,7 +15,8 @@ import { profileDates, profileWinnieState } from "~/utils/profile-winnies";
 // Winnie's card is Mist with a 2px Mist ring and no lip, since it stands still (frame 23f). A press opens the Winnie in the Workspace through its address (#490), a
 // whole page load, so the Workspace selects it whether or not it has loaded before. Without Winnies the empty state
 // offers Create Winnie. A drawing only: the page fetches and opens Create Winnie. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is
-// built from the kit in the Workspace's look (`docs/design-deviations.md`).
+// built from the kit in the Workspace's look (`docs/design-deviations.md`). In Minimal (spec #653, frames 26d and
+// 26d-phone) the cards take 16px corners and "No Winnies match" the empty state's icon in place of Winniebert asleep.
 const props = defineProps<{
   /** The Owner's Winnies, in any order: the part sorts them. */
   winnies: readonly ProfileWinnie[];
@@ -100,6 +101,7 @@ function showAll() {
 
 // The cards that stay glide to their new place when the sort or the chips change, the list's reorder (FLIP, R13–R21):
 // their places are taken before the DOM changes, and the move plays after it.
+const look = useLook();
 const m = useWinniesMotion();
 const list = useTemplateRef<HTMLElement>("list");
 /**
@@ -198,7 +200,12 @@ function dates(winnie: ProfileWinnie) {
       data-profile-no-match
       class="flex flex-col items-center gap-2.5 px-5 pt-7.5 pb-8.5 text-center"
     >
-      <UiWinniebert mood="snooze" :size="110" />
+      <UiWinniebert
+        v-if="look === 'kawaii'"
+        mood="snooze"
+        :size="110"
+      />
+      <UiEmptyIcon v-else icon="filter_alt_off" />
       <h3 class="m-0 mt-1 [font-family:var(--font-display)] text-[22px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text">
         {{ $t("profile.winnies.noMatch.title") }}
       </h3>
@@ -225,7 +232,7 @@ function dates(winnie: ProfileWinnie) {
         data-profile-winnie
         :data-id="winnie.id"
         :data-state="state"
-        class="relative flex min-w-0 flex-col gap-3.5 rounded-[22px] px-5 py-4.5 max-sm:gap-3 max-sm:rounded-[26px] max-sm:px-4 max-sm:pt-4 max-sm:pb-4.5"
+        class="relative flex min-w-0 flex-col gap-3.5 rounded-[22px] px-5 py-4.5 max-sm:gap-3 max-sm:rounded-[26px] max-sm:px-4 max-sm:pt-4 max-sm:pb-4.5 minimal:rounded-2xl"
         :class="state === 'given-up'
           ? 'bg-gone-surface shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
           : 'bg-surface-raised shadow-raised transition-shadow duration-(--dur-fast) hover:shadow-raised-hover'"
@@ -249,7 +256,7 @@ function dates(winnie: ProfileWinnie) {
                  is the link's name. The ring is drawn round the card. -->
             <a
               :href
-              class="text-text no-underline outline-none after:absolute after:inset-0 after:z-1 after:rounded-[22px] after:content-[''] hover:underline hover:decoration-2 hover:underline-offset-4 focus-visible:after:shadow-[0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:after:outline-[length:var(--focus-width)] focus-visible:after:outline-offset-[var(--focus-offset)] focus-visible:after:[outline-color:var(--focus-ring)] focus-visible:after:outline-solid"
+              class="text-text no-underline outline-none after:absolute after:inset-0 after:z-1 after:rounded-[22px] after:content-[''] minimal:after:rounded-2xl hover:underline hover:decoration-2 hover:underline-offset-4 focus-visible:after:shadow-[0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:after:outline-[length:var(--focus-width)] focus-visible:after:outline-offset-[var(--focus-offset)] focus-visible:after:[outline-color:var(--focus-ring)] focus-visible:after:outline-solid"
             >{{ winnie.name }}</a>
           </h3>
           <span
