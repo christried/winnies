@@ -67,7 +67,7 @@ export interface CreateWinnieForm {
    */
   settingsHeld: Ref<boolean>;
   /**
-   * The Discord notifications under Advanced settings (#623): a pasted webhook is checked and kept, with its switches,
+   * The Discord notifications in Create Winnie (#623): a pasted webhook is checked and kept, with its switches,
    * until Create sends them; the test message sends it along.
    */
   discord: DiscordSettingsForm;

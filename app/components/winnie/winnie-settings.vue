@@ -7,7 +7,7 @@ import { lossesTracked } from "#shared/utils/gauntlet";
 import { lossesSummaryWords, playersSummaryWords } from "~/utils/settings-summaries";
 
 // The Winnie settings (#618, spec #603): one component for both places they are set. The Create Winnie dialog shows it
-// under Advanced settings and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
+// under the name and Surprise me (#797) and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
 // on its own. The settings sit in groups with a heading (#727, `WinnieSettingsGroup`): Losses, with Track losses, then
 // the Discord notifications (#623), whose form the caller hands in: it keeps them for Create in the one dialog and saves
 // each action in the other. The last group is Players (#682, frame 30f): its switch and the sentence that Viewers see
