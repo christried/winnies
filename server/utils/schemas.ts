@@ -163,7 +163,7 @@ export const genresBodySchema = z.object({
     .nullable(),
 });
 
-// The Surprise (spec #655, #713). The hours it is drawn for: whole ones from 1 to 24. The modal's stepper sends no
+// The Surprise (spec #655, #713). The hours it is drawn for: whole ones from 6 to 99. The modal's stepper sends no
 // other, so a refusal is `invalid`.
 const surpriseHoursSchema = z.number().int().min(MIN_SURPRISE_HOURS).max(MAX_SURPRISE_HOURS);
 

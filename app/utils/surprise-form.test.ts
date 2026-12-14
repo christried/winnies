@@ -3,7 +3,7 @@ import type { SurpriseFormDeps } from "./surprise-form";
 import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../../tests/support/deferred";
 import { translatorFor } from "../../tests/support/translator";
-import { surpriseForm } from "./surprise-form";
+import { SURPRISE_PICK_WORDS, SURPRISE_PICKS, surpriseForm } from "./surprise-form";
 
 // The Surprise in Create Winnie (spec #655 stories 16–24, 30–32, 35–37, 42, 51; #714): what an Owner chooses, what
 // Winnies drew for it and what a screen reader hears. The draw and the reroll are the test's own, in the shapes
@@ -51,34 +51,47 @@ function form(more: Partial<SurpriseFormDeps> = {}, language: "en" | "de" = "en"
 }
 
 describe("surpriseForm", () => {
-  it("opens at An evening's 3 h with no Genres and nothing drawn", () => {
+  it("opens at Half a day's 6 h with no Genres and nothing drawn", () => {
     const { f } = form();
 
-    expect(f.hours.value).toBe(3);
-    expect(f.pick.value).toBe("evening");
+    expect(f.hours.value).toBe(6);
+    expect(f.pick.value).toBe("halfDay");
     expect(f.genres.value).toEqual([]);
     expect(f.drawn.value).toBeNull();
     expect(f.chosen()).toBeNull();
     expect(f.defaultName.value).toBeNull();
   });
 
-  it("takes whole hours from 1 to 24, and a quick pick only where its hours are the hours", () => {
+  it("offers Half a day, A day and A marathon, in that order", () => {
+    expect(SURPRISE_PICKS).toEqual([
+      { key: "halfDay", hours: 6 },
+      { key: "day", hours: 12 },
+      { key: "marathon", hours: 24 },
+    ]);
+    const t = translatorFor("de");
+    expect(SURPRISE_PICKS.map(one => t(SURPRISE_PICK_WORDS[one.key]))).toEqual(["Ein halber Tag", "Ein Tag", "Ein Marathon"]);
+  });
+
+  it("takes whole hours from 6 to 99, and a quick pick only where its hours are the hours", () => {
     const { f } = form();
 
-    f.setHours(10);
+    f.setHours(12);
     expect(f.pick.value).toBe("day");
     f.setHours(7);
     expect(f.pick.value).toBeNull();
+    f.setHours(5);
+    expect(f.hours.value).toBe(6);
+    expect(f.pick.value).toBe("halfDay");
     f.setHours(0);
-    expect(f.hours.value).toBe(1);
-    f.setHours(99);
+    expect(f.hours.value).toBe(6);
+    f.setHours(100);
+    expect(f.hours.value).toBe(99);
+    expect(f.pick.value).toBeNull();
+    f.setHours(23.6);
     expect(f.hours.value).toBe(24);
     expect(f.pick.value).toBe("marathon");
-    f.setHours(4.6);
-    expect(f.hours.value).toBe(5);
-    expect(f.pick.value).toBe("afternoon");
     f.setHours(Number.NaN);
-    expect(f.hours.value).toBe(5);
+    expect(f.hours.value).toBe(24);
   });
 
   it("turns Genres on and off, in the list's order", () => {
@@ -170,7 +183,7 @@ describe("surpriseForm", () => {
     f.setHours(10);
     await f.draw();
 
-    f.setHours(5);
+    f.setHours(8);
     f.toggleGenre("horror");
     expect(f.drawn.value?.hours).toBe(10);
     expect(f.chosen()).toEqual({
@@ -183,9 +196,9 @@ describe("surpriseForm", () => {
       short: false,
     });
     await f.draw();
-    expect(draw).toHaveBeenLastCalledWith(5, ["horror"]);
+    expect(draw).toHaveBeenLastCalledWith(8, ["horror"]);
     expect(f.chosen()).toEqual({
-      hours: 5,
+      hours: 8,
       winConditionIds: ["a4"],
     });
   });
@@ -195,7 +208,7 @@ describe("surpriseForm", () => {
     f.setHours(10);
     f.toggleGenre("puzzle");
     await f.draw();
-    f.setHours(3);
+    f.setHours(7);
 
     await f.rerollAll();
 
@@ -281,7 +294,7 @@ describe("surpriseForm", () => {
     f.remove("a1");
     expect(f.announcement.value).toEqual(["Removed Elden Ring, No hits."]);
     expect(f.chosen()).toEqual({
-      hours: 3,
+      hours: 6,
       winConditionIds: ["a2", "a3"],
     });
 
@@ -325,7 +338,7 @@ describe("surpriseForm", () => {
 
     f.reset();
 
-    expect(f.hours.value).toBe(3);
+    expect(f.hours.value).toBe(6);
     expect(f.genres.value).toEqual([]);
     expect(f.drawn.value).toBeNull();
     expect(f.announcement.value).toEqual([]);

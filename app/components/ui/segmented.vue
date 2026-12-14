@@ -8,9 +8,10 @@ import { stepIndex } from "~/utils/radiogroup";
 // chosen one the raised control on its lip. `block` stretches it over its row, as Size and Motion have it; on a phone
 // every one does. A radiogroup: the arrows move and choose, as in `UiChoiceGroup`. It holds no state: the parent takes
 // the value. No transition on any state, as the theme switch.
-// Surprise me's quick picks (`seg--picks`, frames 27b and 27g; #714) give each choice a `detail` under its word ("3 h"),
-// 52px tall, and lay them out as a 2 × 2 `grid` (`seg--grid`). Their value can be none of the choices: then none is on,
-// and the first takes the Tab.
+// Surprise me's quick picks (`seg--picks`, frames 27b and 27g; #714) give each choice a `detail` under its word ("6 h"),
+// 52px tall, three over the row (#795; the frames' 2 × 2 `seg--grid` held four). On a phone they keep 44px and their
+// padding shrinks, and a word too long for its third of a narrow row wraps rather than leave it. Their value can be
+// none of the choices: then none is on, and the first takes the Tab.
 
 /** One choice of the group. */
 interface SegmentOption<Value> {
@@ -35,8 +36,6 @@ const props = defineProps<{
   label: string;
   /** Over the whole row, each choice as wide as the next. */
   block?: boolean;
-  /** Two choices to a row, each as wide as the next (#714). */
-  grid?: boolean;
   /** No choice takes a press. */
   disabled?: boolean;
 }>();
@@ -83,8 +82,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
     role="radiogroup"
     :aria-label="label"
     data-segmented
-    class="gap-1 bg-surface-sunken p-1 shadow-well"
-    :class="grid ? 'grid w-full grid-cols-2 rounded-[26px]' : ['rounded-pill max-sm:flex max-sm:w-full', block ? 'flex w-full' : 'inline-flex']"
+    class="gap-1 rounded-pill bg-surface-sunken p-1 shadow-well max-sm:flex max-sm:w-full"
+    :class="block ? 'flex w-full' : 'inline-flex'"
   >
     <button
       v-for="(option, index) in options"
@@ -96,12 +95,12 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :aria-checked="modelValue === option.value ? 'true' : 'false'"
       :tabindex="index === tabStop ? 0 : -1"
       :disabled="disabled"
-      class="inline-flex min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45 max-sm:px-2"
+      class="inline-flex min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45"
       :class="[
         modelValue === option.value
           ? `bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)] ${CONTROL_EDGE} minimal:[--focus-lip:0px]`
           : 'bg-transparent',
-        option.detail ? 'h-[52px] flex-col gap-1 max-sm:h-11 max-sm:gap-0.5' : 'h-10',
+        option.detail ? 'h-[52px] flex-col gap-1 max-sm:h-auto max-sm:min-h-11 max-sm:gap-0.5 max-sm:px-1 max-sm:py-1 max-sm:text-center max-sm:whitespace-normal' : 'h-10 max-sm:px-2',
       ]"
       @click="choose(option.value)"
       @keydown="onKeydown($event, index)"
