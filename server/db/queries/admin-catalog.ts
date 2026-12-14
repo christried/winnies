@@ -9,7 +9,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { inGenreOrder } from "../../../shared/utils/genres";
+import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
 import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
 import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
@@ -37,6 +37,28 @@ const unreviewedWinConditionCount = sql<number>`(
 export const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
 
 /**
+ * Whether Winnies found no Genre of today's list for the query's Game (#712). One marked against another list is not:
+ * the next sorting takes it.
+ * @returns the condition, true or false
+ */
+function fitsNoGenre() {
+  return sql<boolean>`coalesce(${game.fitsNoGenreFingerprint} = ${genreListFingerprint()}, false)`;
+}
+
+/**
+ * The Games a filter of the list keeps.
+ * @param filter a Review, all, or the Games that fit no Genre
+ * @returns the condition, none for all
+ */
+function gameFilter(filter: GameFilter): SQL | undefined {
+  if (filter === "all")
+    return undefined;
+  if (filter === "fits-no-genre")
+    return fitsNoGenre();
+  return eq(game.review, filter);
+}
+
+/**
  * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
  * @param where which Games
@@ -52,6 +74,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     challengeCount,
     unreviewedWinConditionCount,
     genres: genreKeys,
+    fitsNoGenre: fitsNoGenre(),
   })
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
@@ -63,10 +86,11 @@ function playedGames(where: SQL | undefined, after?: SQL) {
 }
 
 /**
- * A part of the admin panel's list of Games (#702): those with the Review asked for, or all, a key of which matches the
- * searched text as the suggestions match it, in relevance order, `ADMIN_PART_SIZE` at a time.
+ * A part of the admin panel's list of Games (#702): those with the Review asked for, or all, or those that fit no Genre
+ * (#712), a key of which matches the searched text as the suggestions match it, in relevance order, `ADMIN_PART_SIZE` at
+ * a time.
  * @param query what the list shows
- * @param query.review the Review of the Games listed, or `all`
+ * @param query.review the Review of the Games listed, or `all`, or `fits-no-genre` (#712)
  * @param query.text the search; a text without a key's word searches nothing
  * @param query.after the Game the part starts after, by its place in the order now, whatever its Review: the last row
  *   the Admin was shown. A Game gone since (merged away, or no Challenge points to it now) starts the list again.
@@ -80,9 +104,7 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
 
   const rows = await playedGames(
     and(
-      review === "all"
-        ? undefined
-        : eq(game.review, review),
+      gameFilter(review),
       words.length === 0
         ? undefined
         : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
@@ -117,6 +139,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     review: game.review,
     genres: genreKeys,
     genresSetBy: game.genresSetBy,
+    fitsNoGenre: fitsNoGenre(),
   })
     .from(game)
     .where(eq(game.id, gameId));

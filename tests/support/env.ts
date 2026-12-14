@@ -24,6 +24,7 @@ const testEnvSchema = z.object({
   NUXT_PUBLIC_APP_URL: z.url(),
   NUXT_APP_SECRET: z.string().min(32),
   DISCORD_WEBHOOK_KEY: z.string().refine(isWebhookKey),
+  ANTHROPIC_API_KEY: z.string().min(1),
 });
 
 /**
@@ -88,7 +89,7 @@ export function readTestEnv(): TestEnv {
  * `.env` (which holds a real database) is never what the server runs with.
  *
  * @param env the validated test environment
- * @returns the ten variables `server/utils/env.ts` validates
+ * @returns the variables `server/utils/env.ts` validates
  */
 export function serverEnv(env: TestEnv): Record<string, string> {
   const { TEST_DATABASE_URL, ...rest } = env;

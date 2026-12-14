@@ -59,4 +59,12 @@ describe("the admin write's log line", () => {
 
     expect(lines).toEqual([`[admin] ${ADMIN_ID} ${action} ${MERGED_ID} into ${KEPT_ID}`]);
   });
+
+  it("names a write of the whole Catalog without a target: Sort into Genres (#712)", () => {
+    const lines: string[] = [];
+
+    logAdminWrite({ adminId: ADMIN_ID, action: "catalog.genres.sort" }, line => lines.push(line));
+
+    expect(lines).toEqual([`[admin] ${ADMIN_ID} catalog.genres.sort`]);
+  });
 });

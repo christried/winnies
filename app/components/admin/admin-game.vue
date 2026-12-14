@@ -18,8 +18,8 @@ import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
 // having none (#704). A Win Condition's Expected time is the Admin's own when they set it (#706), with the median of its
 // counted times beside it, set and removed by the buttons in its row's actions. "Merge into…" (#707) sits beside Fix name
 // for the Game, and in a Win Condition's row actions where the Game has another with a name: "no Win Condition" neither
-// merges nor takes another. Under the Review, the Game's Genres (spec #655, #711) and who set them, with "Set Genres" and,
-// once an Admin set them, "Hand back to Winnies".
+// merges nor takes another. Under the Review, the Game's Genres (spec #655, #711) and who set them, or that it fits no
+// Genre (#712), with "Set Genres" and, once an Admin set them, "Hand back to Winnies".
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
@@ -208,7 +208,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
           :none="$t('admin.catalog.gameList.noGenres')"
         />
         <p :class="SUMMARY">
-          {{ $t(GENRES_SET_BY_WORDS[game.genresSetBy]) }}
+          {{ $t(game.fitsNoGenre ? "admin.catalog.game.fitsNoGenre" : GENRES_SET_BY_WORDS[game.genresSetBy]) }}
         </p>
         <div class="flex flex-wrap gap-2">
           <UiButton

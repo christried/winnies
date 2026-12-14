@@ -18,6 +18,9 @@ const envSchema = z.object({
   NUXT_APP_SECRET: z.string().min(32, "NUXT_APP_SECRET must be at least 32 characters"),
   // The key the Discord notifications' webhooks are encrypted with (#623): 32 random bytes in base64. Read at run time.
   DISCORD_WEBHOOK_KEY: z.string().refine(isWebhookKey, "DISCORD_WEBHOOK_KEY must be 32 bytes in base64 (openssl rand -base64 32)"),
+  // The Claude API key Winnies sorts Games into Genres with (spec #655, #712). Optional: without it, empty included,
+  // sorting is off and the admin panel says why. Read at run time.
+  ANTHROPIC_API_KEY: z.string().optional().transform(key => key?.trim() || undefined),
 });
 
 /**

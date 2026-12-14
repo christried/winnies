@@ -201,6 +201,7 @@
     "challengeNotCreated": "The Challenge could not be created.",
     "challengeNotUpdated": "The Challenge could not be updated.",
     "challengeNotDuplicated": "The Challenge could not be duplicated.",
+    "noClaudeKey": "Sorting into Genres is off: the server has no key for Claude (ANTHROPIC_API_KEY).",
     "retry": {
       "minutes": "Try again in {minutes} min.",
       "hours": "Try again in {hours} h.",
@@ -1285,7 +1286,7 @@
       "gameList": {
         "heading": "Games",
         "summary": "Every Game Owners have typed, the most played first. A Rejected Game is no longer suggested; its Challenges stay as their Owners typed them.",
-        "filter": "Review",
+        "filter": "Show",
         "search": "Search Games",
         "empty": "No Games here.",
         "columns": {
@@ -1301,7 +1302,8 @@
         "approveLabel": "Approve, {name}",
         "reject": "Reject",
         "rejectLabel": "Reject, {name}",
-        "noGenres": "None"
+        "noGenres": "None",
+        "fitsNoGenre": "Fits no Genre"
       },
       "game": {
         "back": "All Games",
@@ -1346,6 +1348,7 @@
         "noGenres": "No Genres yet. Winnies sorts it into Genres when an Admin asks.",
         "genresByWinnies": "Set by Winnies.",
         "genresByAdmin": "Set by an Admin: no sorting changes them.",
+        "fitsNoGenre": "Fits no Genre: Winnies found none on the list for it, and sorts it again once the list changes.",
         "setGenres": "Set Genres",
         "handBack": "Hand back to Winnies"
       },
@@ -1411,6 +1414,15 @@
         "hint": "Pick one to three from Winnies’ list. They are an Admin’s from then on, and no sorting changes them.",
         "action": "Save Genres",
         "busy": "Saving…"
+      },
+      "genreSorting": {
+        "heading": "Genres",
+        "summary": "Claude sorts up to {max} Approved Games a press into Genres of Winnies’ list.",
+        "gamesToSort": "No Approved Game waits to be sorted. | {count} Approved Game waits to be sorted. | {count} Approved Games wait to be sorted.",
+        "sort": "Sort into Genres",
+        "sorting": "Sorting…",
+        "result": "Done: {sorted} sorted, {fitNoGenre} fit no Genre, {failed} failed, {left} left.",
+        "off": "Sorting is off: the server has no key for Claude (ANTHROPIC_API_KEY)."
       }
     },
     "deleteOwner": {

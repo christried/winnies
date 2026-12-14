@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { Review, TimeCheckResult } from "../../shared/constants";
 import type { AdminGame, AdminTimeCheck, GameFilter } from "../../shared/utils/admin-catalog";
+import type { GenreSortingResult, GenreSortingState } from "../../shared/utils/genre-sorting";
 import { expect, userEvent, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import AdminCatalogTabs from "../../app/components/admin/admin-catalog-tabs.vue";
 import AdminGames from "../../app/components/admin/admin-games.vue";
+import AdminGenreSorting from "../../app/components/admin/admin-genre-sorting.vue";
 import AdminNav from "../../app/components/admin/admin-nav.vue";
 import AdminTimeChecks from "../../app/components/admin/admin-time-checks.vue";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
@@ -14,9 +16,10 @@ import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
 // The admin panel's Catalog (spec #654, #702, #703, #705): the nav with the count of what waits, the switch between the
-// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered. Small
-// harnesses play the page: they take a Review or a Time check at once, and filter the Games they were given by the
-// Review and the search. The hand-off has no admin panel: it is built from the kit in the Workspace's look
+// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered, and Sort
+// into Genres above the Games (spec #655, #712). Small harnesses play the page: they take a Review, a Time check or a
+// press of Sort into Genres at once, and filter the Games they were given by the Review, or whether they fit no Genre,
+// and the search. The hand-off has no admin panel: it is built from the kit in the Workspace's look
 // (`docs/design-deviations.md`). Every name here is made up.
 
 const meta = {
@@ -37,6 +40,7 @@ const GAMES: AdminGame[] = [
     challengeCount: 118,
     unreviewedWinConditionCount: 4,
     genres: ["action", "rpg", "soulslike"],
+    fitsNoGenre: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000c2",
@@ -46,6 +50,7 @@ const GAMES: AdminGame[] = [
     challengeCount: 30,
     unreviewedWinConditionCount: 0,
     genres: ["shooter"],
+    fitsNoGenre: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000c3",
@@ -55,6 +60,7 @@ const GAMES: AdminGame[] = [
     challengeCount: 2,
     unreviewedWinConditionCount: 0,
     genres: [],
+    fitsNoGenre: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000c4",
@@ -64,6 +70,18 @@ const GAMES: AdminGame[] = [
     challengeCount: 1,
     unreviewedWinConditionCount: 1,
     genres: [],
+    fitsNoGenre: false,
+  },
+  // Approved, and Winnies found no Genre of the list for it (#712)
+  {
+    id: "00000000-0000-4000-8000-0000000000c5",
+    name: "Desert Bus",
+    review: "approved",
+    ownerCount: 1,
+    challengeCount: 1,
+    unreviewedWinConditionCount: 0,
+    genres: [],
+    fitsNoGenre: true,
   },
 ];
 
@@ -92,8 +110,11 @@ const Harness = defineComponent({
     const moreAsked = ref(0);
 
     function shown() {
-      return games.value.filter(game => (filter.value === "all" || game.review === filter.value)
-        && game.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+      const kept = (game: AdminGame) => filter.value === "all"
+        || (filter.value === "fits-no-genre"
+          ? game.fitsNoGenre
+          : game.review === filter.value);
+      return games.value.filter(game => kept(game) && game.name.toLowerCase().includes(search.value.trim().toLowerCase()));
     }
 
     function setReview(game: AdminGame, review: Review) {
@@ -218,14 +239,48 @@ const TimeChecksHarness = defineComponent({
   },
 });
 
+// What a press of Sort into Genres answers in these stories, as the server would for 142 Games to sort
+const SORTED: GenreSortingResult = {
+  sorted: 91,
+  fitNoGenre: 6,
+  failed: 3,
+  left: 45,
+};
+
+const SortingHarness = defineComponent({
+  name: "AdminGenreSortingHarness",
+  props: {
+    state: { type: Object as () => GenreSortingState, required: true },
+    sorting: { type: Boolean, default: false },
+  },
+  setup(props) {
+    const state = ref({ ...props.state });
+    const result = ref<GenreSortingResult>();
+
+    // As the page: the press's counts under the button, and how many are left read again
+    function sort() {
+      result.value = SORTED;
+      state.value = { ...state.value, gamesToSort: SORTED.left };
+    }
+
+    return () => h(AdminGenreSorting, {
+      state: state.value,
+      sorting: props.sorting,
+      result: result.value,
+      onSort: sort,
+    });
+  },
+});
+
 /**
  * The Catalog page as the admin layout shows it: the panel's nav over the Catalog's switch and its list, at a width.
  *
  * @param list the list shown
  * @param width the page's width
+ * @param sorting Sort into Genres, over the list of Games
  * @returns the page
  */
-function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH) {
+function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH, sorting?: ReturnType<typeof h>) {
   return h("div", { style: `box-sizing:border-box;width:100%;max-width:${width};padding:16px;display:flex;flex-direction:column;gap:8px` }, [
     h(AdminNav, {
       current: "catalog",
@@ -238,6 +293,7 @@ function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH) {
           : "games",
         counts: { "games": 23, "time-checks": 4 },
       }),
+      sorting,
       list,
     ]),
   ]);
@@ -287,7 +343,7 @@ export const Default: Story = {
 
     // Each Game with its Review, Owners and Challenges, in the order given.
     const rows = rowsOf(canvasElement);
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
     const texts = (row: HTMLElement) => [
       ...row.querySelectorAll("th, td"),
     ].slice(0, 5).map(cell => cell.textContent?.trim());
@@ -318,6 +374,8 @@ export const Default: Story = {
       t("common.genres.shooter"),
     ]);
     expect(rows[2]!.querySelector("[data-admin-genres][data-none]")).toHaveTextContent(t("admin.catalog.gameList.noGenres"));
+    // A Game Winnies found no Genre for says so in place of none (#712)
+    expect(rows[4]!.querySelector("[data-admin-genres][data-none]")).toHaveTextContent(t("admin.catalog.gameList.fitsNoGenre"));
     // A Game's name opens its page (#703).
     expect(within(rows[0]!).getByRole("link", { name: "Elden Ring" })).toHaveAttribute("href", `/admin/catalog/games/${GAMES[0]!.id}`);
 
@@ -375,6 +433,122 @@ export const Filtered: Story = {
     expect(canvas.queryByRole("button", {
       name: t("admin.catalog.showMore"),
     })).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Games Winnies found no Genre of the list for (#712): a filter of their own beside the Reviews'.
+export const FitsNoGenre: Story = {
+  render: () => () => page(h(Harness, { games: GAMES, filter: "unreviewed" })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const filter = canvas.getByRole("radiogroup", {
+      name: t("admin.catalog.gameList.filter"),
+    });
+
+    await userEvent.click(within(filter).getByRole("radio", {
+      name: t("admin.catalog.gameList.fitsNoGenre"),
+    }));
+    expect(namesOf(canvasElement)).toEqual(["Desert Bus"]);
+    expect(rowsOf(canvasElement)[0]!.querySelector("[data-admin-genres][data-none]")).toHaveTextContent(t("admin.catalog.gameList.fitsNoGenre"));
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The part of the page with Sort into Genres.
+ * @param canvasElement the story's canvas
+ * @returns the part, and its button
+ */
+function sortingPart(canvasElement: HTMLElement) {
+  const part = within(canvasElement).getByRole("region", {
+    name: t("admin.catalog.genreSorting.heading"),
+  });
+  return {
+    part,
+    button: within(part).getByRole("button"),
+  };
+}
+
+// Sort into Genres (#712): how many Approved Games Winnies may sort beside the button; a press says what it did, as a
+// status, and how many are left.
+export const GenreSorting: Story = {
+  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
+    state: { gamesToSort: 142, available: true },
+  })),
+  async play({ canvasElement }) {
+    const { part, button } = sortingPart(canvasElement);
+    expect(part).toHaveTextContent(t("admin.catalog.genreSorting.gamesToSort", { count: 142 }, 142));
+    expect(button).toHaveAccessibleName(t("admin.catalog.genreSorting.sort"));
+    expect(within(part).queryByRole("status")).toBeNull();
+
+    await userEvent.click(button);
+    expect(within(part).getByRole("status")).toHaveTextContent(t("admin.catalog.genreSorting.result", {
+      sorted: 91,
+      fitNoGenre: 6,
+      failed: 3,
+      left: 45,
+    }));
+    expect(part).toHaveTextContent(t("admin.catalog.genreSorting.gamesToSort", { count: 45 }, 45));
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// While a press is on its way the button says so and takes no other press.
+export const GenreSortingBusy: Story = {
+  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
+    state: { gamesToSort: 142, available: true },
+    sorting: true,
+  })),
+  async play({ canvasElement }) {
+    const { part, button } = sortingPart(canvasElement);
+    expect(button).toHaveAccessibleName(t("admin.catalog.genreSorting.sorting"));
+    expect(button).toHaveAttribute("aria-busy", "true");
+
+    await userEvent.click(button);
+    expect(within(part).queryByRole("status")).toBeNull();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Without a key for Claude the button is off, keeps its focus, and says why.
+export const GenreSortingOff: Story = {
+  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
+    state: { gamesToSort: 142, available: false },
+  })),
+  async play({ canvasElement }) {
+    const { part, button } = sortingPart(canvasElement);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(t("admin.catalog.genreSorting.off"));
+
+    await userEvent.click(button);
+    expect(within(part).queryByRole("status")).toBeNull();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Nothing to sort: the button is off, and the count says so.
+export const GenreSortingNothing: Story = {
+  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), "640px", h(SortingHarness, {
+    state: { gamesToSort: 0, available: true },
+  })),
+  async play({ canvasElement }) {
+    const { part, button } = sortingPart(canvasElement);
+    expect(part).toHaveTextContent(t("admin.catalog.genreSorting.gamesToSort", { count: 0 }, 0));
+    expect(button).toHaveAttribute("aria-disabled", "true");
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();

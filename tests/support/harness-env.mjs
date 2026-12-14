@@ -22,4 +22,7 @@ export const HARNESS_ENV = {
   NUXT_APP_SECRET: "winnies-test-app-secret-not-a-secret-0123456789",
   // 32 bytes in base64, made up for the tests (#623): the Discord webhooks of the test database are sealed with it.
   DISCORD_WEBHOOK_KEY: "d2lubmllcy10ZXN0LWRpc2NvcmQta2V5LTAxMjM0NTY=",
+  // Made up (#712): the server under test sorts Games into Genres with it, and only ever sends it to the Claude stand-in
+  // (`tests/support/claude-stand-in.ts`), which takes any key. Optional in the app; set here so the sorting is on.
+  ANTHROPIC_API_KEY: "winnies-test-anthropic-key-not-a-secret",
 };

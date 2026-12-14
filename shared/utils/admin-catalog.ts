@@ -21,6 +21,8 @@ export interface AdminGame {
   unreviewedWinConditionCount: number;
   /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
   genres: Genre[];
+  /** Whether Winnies found no Genre of today's list for it (#712). */
+  fitsNoGenre: boolean;
 }
 
 /** A spelling the Challenges of a Game use for it, trimmed, and how many use it (#703). */
@@ -69,6 +71,8 @@ export interface AdminGameDetail {
   genres: Genre[];
   /** Who set its Genres: nobody, Winnies' sorting, or an Admin. */
   genresSetBy: GenresSetBy;
+  /** Whether Winnies found no Genre of today's list for it (#712); judged against another list, it is sorted again. */
+  fitsNoGenre: boolean;
   spellings: AdminSpelling[];
   winConditions: AdminWinCondition[];
 }
@@ -152,8 +156,11 @@ export interface AdminPart<Row> {
   more: boolean;
 }
 
-/** What the list of Games is filtered by: one Review, or `all`. Unreviewed is the list's first. */
-export const GAME_FILTERS = [...REVIEWS, "all"] as const;
+/**
+ * What the list of Games is filtered by: one Review, or `all`, or the Games Winnies found no Genre of today's list for
+ * (#712). Unreviewed is the list's first.
+ */
+export const GAME_FILTERS = [...REVIEWS, "all", "fits-no-genre"] as const;
 
 /** A filter of the list of Games. */
 export type GameFilter = typeof GAME_FILTERS[number];

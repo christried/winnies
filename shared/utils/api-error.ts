@@ -121,6 +121,8 @@ export const API_ERROR_STATUS = {
   "challenge-not-updated": 500,
   "challenge-not-duplicated": 500,
   "server-time-unreadable": 500,
+  /** Sort into Genres (spec #655, #712) on a server that has no key for Claude (`ANTHROPIC_API_KEY`): sorting is off. */
+  "no-claude-key": 503,
 } as const;
 
 /** A code the API answers a refusal or an error with. */

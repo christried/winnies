@@ -67,6 +67,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "challenge-not-updated": "errors.challengeNotUpdated",
   "challenge-not-duplicated": "errors.challengeNotDuplicated",
   "server-time-unreadable": null,
+  "no-claude-key": "errors.noClaudeKey",
 };
 
 /** Each field code's sentence. The codes no form can run into say that the field is invalid. */

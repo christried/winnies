@@ -15,12 +15,18 @@ export const CATALOG_LISTS: readonly { list: CatalogList; to: string; label: Mes
 ];
 
 /** The word of each Review, and of the filter for every Review. */
-export const REVIEW_WORDS: Record<GameFilter, MessageKey> = {
+export const REVIEW_WORDS = {
   unreviewed: "admin.catalog.review.unreviewed",
   approved: "admin.catalog.review.approved",
   rejected: "admin.catalog.review.rejected",
   all: "admin.catalog.review.all",
-} satisfies Record<Review | "all", MessageKey>;
+} as const satisfies Record<Review | "all", MessageKey>;
+
+/** The word of each filter of the list of Games: the Reviews', and the Games that fit no Genre (#712). */
+export const GAME_FILTER_WORDS = {
+  ...REVIEW_WORDS,
+  "fits-no-genre": "admin.catalog.gameList.fitsNoGenre",
+} as const satisfies Record<GameFilter, MessageKey>;
 
 /** The name of each Genre (spec #655, #711), in both message files. */
 export const GENRE_WORDS = {

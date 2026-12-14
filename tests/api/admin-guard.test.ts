@@ -10,7 +10,9 @@ import { afterResponse, patchChallenge, timerAt, uniqueWord, winnieWith } from "
 const { db, pool } = createTestDb();
 afterAll(() => pool.end());
 
-// Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here.
+// Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here. Sort into
+// Genres' press (#712) is the one an Admin makes in its own file alone (`adminElsewhere`): a press from here could come
+// between that file telling the Claude stand-in how to answer and its own press, and sort its Games first.
 // A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Win Condition of the Catalog,
 // or on a Won Challenge that waits for its Time check, or merges a Game or a Win Condition into another, gets it from
 // `target`, made fresh for each request; a body that names more of the target is made from what `targetOf` answers.
@@ -20,7 +22,7 @@ interface Made {
   winConditionId?: string;
   intoId?: string;
 }
-const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown | ((made: Made) => unknown) }[] = [
+const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown | ((made: Made) => unknown); adminElsewhere?: true }[] = [
   { method: "GET", path: "/api/admin/winnies" },
   { method: "GET", path: "/api/admin/owners" },
   {
@@ -106,6 +108,8 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     target: "win-condition-merge",
     json: ({ intoId }: Made) => ({ into: intoId }),
   },
+  { method: "GET", path: "/api/admin/catalog/genre-sorting" },
+  { method: "POST", path: "/api/admin/catalog/genre-sorting", adminElsewhere: true },
 ];
 
 /**
@@ -205,7 +209,7 @@ describe("the admin API's guard", () => {
       expect(refused).toEqual(await told(await api(NO_ROUTE, { as: owner, method, json }), NO_ROUTE));
     });
 
-    it("answers an Admin", async () => {
+    it.skipIf(route.adminElsewhere)("answers an Admin", async () => {
       const admin = await signInAsAdmin();
       const { path, json } = await requestOf(route);
 
