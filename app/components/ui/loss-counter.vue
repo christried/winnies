@@ -16,7 +16,8 @@ import { lossCounterView } from "~/utils/loss-counter";
 // counter (R33); an undone one rolls the count down.
 //
 // A Gauntlet's (spec #698, #735, frame 25d) shows the Losses of the current Run, with the total under it, small and muted
-// ("9 in total"), which its name says too; on a phone the row's totals line says the total instead. The counter whose
+// ("9 in total"), which its name says too; on a phone the row's totals line says the total instead. The line stands 6px
+// under the button, not the kit's 3px, clear of its lip and of the Reset's 3px ring (spec #791, docs/design-deviations.md). The counter whose
 // Loss would be the Reset wears a 3px danger ring and is described "This Loss ends Run 4.".
 //
 // On a phone (#673, 03-components.md December 2026 `loss-counter`) it is the broken heart and the count at 16px, at least
@@ -84,7 +85,7 @@ watch(() => props.losses, (now, before) => {
   <span
     ref="frame"
     data-loss-counter
-    class="inline-flex flex-col items-end gap-[3px]"
+    class="inline-flex flex-col items-end gap-1.5"
   >
     <UiTooltip
       v-slot="{ trigger }"

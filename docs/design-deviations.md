@@ -1644,3 +1644,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Gone's link is the spec's (#443) and says which link is gone; the empty state and Loading had to drop the Face and Winniebert like every other Minimal part.
 
 **What the handoff needs to take it in.** In 26e and 26e-phone, draw Gone's link chip, the empty state with its icon, and Loading. Then this entry goes.
+
+## 2026-12-14 · #800 · The Gauntlet's total Losses line stands clear of the Loss button
+
+**What changed.** Under a Gauntlet's Loss button on the Workspace, the line with the total Losses ("9 in total") stands 6px under the button, not the kit's 3px (`.gnum`'s gap, frame 25d): a component change, not a token block.
+
+**Why.** Spec #791, story 38: at 3px the line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it.
+
+**What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear. Then this entry goes.
