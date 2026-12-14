@@ -1681,6 +1681,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #793 of spec #791 (2.0.0 review, stories 1 to 5): a new Owner should see every choice Create Winnie offers before the first Winnie is made, the steps said what nobody needs, and Winniebert should behave the same on every surface.
 
 **What the handoff needs to take it in.** Frame 02 and 02-phone without the steps and with the one-sentence lead, a note that its Create Winnie opens 13a with the typed name, and Winniebert drawn as the boopable one. Then this entry and the #399 entry's steps go.
+
 ## 2026-12-14 · #802 · The Briefing's pill says Expand and Collapse
 
 **What changed.** The Briefing's toggle pill (`ui/briefing.vue`, frames 31a–31f) says "Expand" (German: „Ausklappen“) on a folded Briefing and "Collapse" („Einklappen“) on an open one, where the frames say "Read" and "Fold" („Lesen“, „Einklappen“). The wrapper of the text eases its height with no padding of its own, so the fold ends without a jump; the gap above the text is an inner part's.
