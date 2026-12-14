@@ -1034,7 +1034,8 @@
       "status": {
         "running": "Läuft",
         "paused": "Pausiert",
-        "won": "Gewonnen"
+        "won": "Gewonnen",
+        "notStarted": "Nicht gestartet"
       }
     },
     "empty": {

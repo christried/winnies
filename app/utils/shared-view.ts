@@ -1,4 +1,4 @@
-import type { ChallengeStatus, GameMode } from "../../shared/constants";
+import type { ChallengeStatus, GameMode, Look } from "../../shared/constants";
 import type { TimerStatus } from "../../shared/utils/timer";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { GauntletLine } from "./lives";
@@ -159,19 +159,25 @@ export interface StatusChip {
   word: MessageKey;
   /** Its icon */
   icon: MaterialIconName;
-  /** Its colours: the accent for running, the sunken well for paused, Matcha for Won */
-  tone: "running" | "paused" | "won";
+  /** Its colours: the accent for running, the sunken well for paused and not started, Matcha for Won */
+  tone: "running" | "paused" | "won" | "not-started";
 }
 
 /**
  * The status chip a Shared View row leads its chips with on a phone (17b-phone, D52; #672): Running, Paused or Won,
  * each with its icon, read off the Challenge Timer's state as the row's look gives it. A Challenge never started has
- * none, as the desktop row has no word for it (#435).
+ * none, as the desktop row has no word for it (#435). In Minimal (spec #653, frames 26e and 26e-phone) every row shows
+ * its chip, on a desktop too, and a Challenge never started says Not started with the empty circle.
  * @param timer the row's Challenge Timer state, from `challengeRowLook`
+ * @param look the Look in force; Kawaii when not given
  * @returns the chip, or null
  */
-export function statusChip(timer: TimerState): StatusChip | null {
+export function statusChip(timer: TimerState, look: Look = "kawaii"): StatusChip | null {
   switch (timer) {
+    case "notStarted":
+      return look === "minimal"
+        ? { word: "shared.list.status.notStarted", icon: "radio_button_unchecked", tone: "not-started" }
+        : null;
     case "running":
       return { word: "shared.list.status.running", icon: "timer", tone: "running" };
     case "paused":

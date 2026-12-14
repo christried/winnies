@@ -125,6 +125,16 @@ describe("statusChip", () => {
   it("shows nothing on a row never started", () => {
     expect(statusChip("notStarted")).toBeNull();
   });
+
+  it("says Not started with the empty circle in Minimal, on a desktop as on a phone (frame 26e)", () => {
+    expect(statusChip("notStarted", "minimal")).toEqual({ word: "shared.list.status.notStarted", icon: "radio_button_unchecked", tone: "not-started" });
+  });
+
+  it("says the other states in Minimal as in Kawaii", () => {
+    expect(statusChip("running", "minimal")).toEqual(statusChip("running"));
+    expect(statusChip("complete", "minimal")).toEqual({ word: "shared.list.status.won", icon: "check_circle", tone: "won" });
+    expect(statusChip("givenUp", "minimal")).toBeNull();
+  });
 });
 
 describe("a Gauntlet on the Shared View and the Overlay (spec #698, #737)", () => {

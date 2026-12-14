@@ -53,6 +53,13 @@ import { statusChip } from "~/utils/shared-view";
 // in a timer column of 128px; the Face reads the Run's time, so it is Ready again after a Reset. Lives Per Challenge
 // add the row's own (`UiLifePill`) before the Losses. On a phone the totals take a line under the game, with the Lives
 // pill ("Total 3:12:44 · 9 losses", frame 25h-phone). A Gauntlet always shows its Losses.
+//
+// In Minimal (spec #653, frames 26e and 26e-phone, the kit's `row`) no Face is rendered: the state mark (`UiStateMark`)
+// takes its slot at 24px, a timer while Running and a check while Won, else empty. Every row shows its status chip, on a
+// desktop too, after the Counter and before the Challenge Timer, and a Challenge never started says Not started. No glow
+// round the running ring and no ★ sticker: a Running row is its 2px ring, a Won row its 1px line, the Pinned tape an
+// upright Lilac tab with a pin, and the pills and wells have 1px edges for lips. The corners and the ring are Minimal's
+// (`--row-radius`, `--row-ring` in Broadcast in Minimal), 14px on a phone.
 const props = defineProps<{
   /** The Challenge, as the snapshot carries it */
   challenge: SharedChallenge;
@@ -76,6 +83,9 @@ defineSlots<{
 }>();
 
 const { t } = useI18n();
+const lookInForce = useLook();
+/** Kawaii draws the Face, the running glow and the ★ sticker; Minimal the state mark alone. */
+const kawaii = computed(() => lookInForce.value === "kawaii");
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -104,12 +114,13 @@ const losses = computed(() => props.inRun
 const totalTime = computed(() => props.inRun
   ? formatDuration(elapsedSeconds(props.challenge, clock.now.value))
   : "");
-const chip = computed(() => statusChip(look.value.timer));
+const chip = computed(() => statusChip(look.value.timer, lookInForce.value));
 
 const CHIP_TONES = {
-  running: "bg-accent text-on-accent",
-  paused: "bg-surface-sunken text-text",
-  won: "bg-won text-on-accent",
+  "running": "bg-accent text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-accent-lip)]",
+  "paused": "bg-surface-sunken text-text minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
+  "not-started": "bg-surface-sunken text-text-muted minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
+  "won": "bg-won text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-won-lip)]",
 } as const;
 
 // The phone's Note (D53): open inside the row, said once in the page's polite live region as the popover's is.
@@ -187,9 +198,20 @@ const over = computed(() => overshoot(props.challenge));
 
 const SURFACE_CLASSES = {
   open: "bg-surface shadow-raised",
-  running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)]",
-  won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)]",
+  running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)] minimal:[box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring)]",
+  won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)] minimal:[box-shadow:0_0_0_1px_var(--color-won-surface-lip)]",
 } as const;
+/** The grid's columns: the Face's 44px, or the state mark's 24px in Minimal; a column for the Players' chips when any. */
+const columns = computed(() => {
+  if (kawaii.value) {
+    return hasChips.value
+      ? "grid-cols-[44px_minmax(0,1fr)_auto_auto_140px]"
+      : "grid-cols-[44px_minmax(0,1fr)_auto_140px]";
+  }
+  return hasChips.value
+    ? "grid-cols-[24px_minmax(0,1fr)_auto_auto_140px] max-sm:grid-cols-[24px_minmax(0,1fr)_auto]"
+    : "grid-cols-[24px_minmax(0,1fr)_auto_140px] max-sm:grid-cols-[24px_minmax(0,1fr)_auto]";
+});
 
 // T07, as on the Workspace: on every beat of the surface clock a running Face beats at its Fatigue stage.
 useBeat((beat) => {
@@ -220,13 +242,13 @@ defineExpose({
       class="origin-bottom"
     >
       <div
-        class="relative grid min-h-(--row-h) items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:min-h-0 max-sm:grid-cols-[44px_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:rounded-[30px] max-sm:py-3.5 max-sm:pr-3.5 max-sm:pl-3"
-        :class="[SURFACE_CLASSES[look.state], hasChips ? 'grid-cols-[44px_minmax(0,1fr)_auto_auto_140px]' : 'grid-cols-[44px_minmax(0,1fr)_auto_140px]']"
+        class="relative grid min-h-(--row-h) items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:min-h-0 max-sm:grid-cols-[44px_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:rounded-[30px] max-sm:py-3.5 max-sm:pr-3.5 max-sm:pl-3 max-sm:minimal:rounded-[14px]"
+        :class="[SURFACE_CLASSES[look.state], columns]"
       >
         <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. It
              sits 4px out, a third of the 12px it sat before (#500), and its corners follow the row's. -->
         <span
-          v-if="look.state === 'running'"
+          v-if="look.state === 'running' && kawaii"
           v-loop="'ring'"
           data-ring
           aria-hidden="true"
@@ -238,13 +260,25 @@ defineExpose({
           v-if="look.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-3.5 -left-3.5 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        >{{ $t("shared.list.pinned") }}</span>
+          class="pointer-events-none absolute -top-3.5 -left-3.5 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)] minimal:-top-2.5 minimal:left-[18px] minimal:h-5 minimal:w-auto minimal:[transform:none] minimal:gap-[3px] minimal:rounded-[6px] minimal:pr-2 minimal:pl-[5px] minimal:text-[11.5px] minimal:font-semibold minimal:tracking-normal minimal:opacity-100 minimal:shadow-[inset_0_0_0_1px_var(--color-pinned-lip)] minimal:[background:var(--color-pinned)]"
+        ><UiIcon
+          v-if="!kawaii"
+          name="push_pin"
+          fill
+          :weight="600"
+          style="font-size: 14px"
+        />{{ $t("shared.list.pinned") }}</span>
 
         <UiFace
+          v-if="kawaii"
           ref="face"
           :mood="mood"
           :size="44"
+        />
+        <UiStateMark
+          v-else
+          :state="look.state === 'open' ? undefined : look.state"
+          class="max-sm:mt-0.5"
         />
 
         <div class="flex min-w-0 flex-col gap-px max-sm:col-span-2 max-sm:gap-0.5">
@@ -305,7 +339,7 @@ defineExpose({
             data-status-chip
             :data-tone="chip.tone"
             aria-hidden="true"
-            class="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill px-3 font-body text-[14px] leading-none font-[800] whitespace-nowrap sm:hidden"
+            class="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill px-3 font-body text-[14px] leading-none font-[800] whitespace-nowrap sm:hidden minimal:inline-flex minimal:font-semibold sm:minimal:order-last"
             :class="CHIP_TONES[chip.tone]"
           >
             <UiIcon
@@ -325,7 +359,7 @@ defineExpose({
           >
             <span
               data-losses-pill
-              class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800]"
+              class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800]"
             >
               <UiIcon
                 name="heart_broken"
@@ -354,9 +388,9 @@ defineExpose({
               data-counter
               class="relative box-border flex h-10 min-w-[104px] flex-none items-center justify-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[18px] leading-none whitespace-nowrap max-sm:h-8 max-sm:min-w-0 max-sm:rounded-pill max-sm:px-3 max-sm:text-[16px]"
               :class="over > 0
-                ? 'bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]'
+                ? 'bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)] minimal:shadow-[inset_0_0_0_1px_var(--color-complete-lip)]'
                 : full
-                  ? 'bg-won text-on-accent shadow-[0_4px_0_-1px_var(--color-won-lip)]'
+                  ? 'bg-won text-on-accent shadow-[0_4px_0_-1px_var(--color-won-lip)] minimal:shadow-[inset_0_0_0_1px_var(--color-won-lip)]'
                   : 'bg-surface-sunken text-text shadow-well'"
             >
               <!-- The space between the two reads "87 / 120"; a flex box draws no space of its own, so the gap stays. -->
@@ -401,7 +435,7 @@ defineExpose({
           ref="notePanel"
           role="note"
           data-note-inline
-          class="col-span-3 flex items-center gap-2 rounded-[22px] bg-surface-raised py-2 pr-1.5 pl-4 text-text shadow-[0_0_0_3px_var(--color-keyline),0_5px_0_0_var(--color-keyline)] sm:hidden"
+          class="col-span-3 flex items-center gap-2 rounded-[22px] bg-surface-raised py-2 pr-1.5 pl-4 text-text shadow-[0_0_0_3px_var(--color-keyline),0_5px_0_0_var(--color-keyline)] sm:hidden minimal:shadow-[0_0_0_1px_var(--color-border)]"
         >
           <span class="min-w-0 flex-1 py-1.5 font-body text-[15px] leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] [overflow-wrap:anywhere] whitespace-pre-line">{{ challenge.note }}</span>
           <UiIconButton
@@ -416,7 +450,7 @@ defineExpose({
 
         <!-- A09: the Won row's ★ sticker on the Face's corner, wobbling while Won. -->
         <span
-          v-if="look.state === 'won'"
+          v-if="look.state === 'won' && kawaii"
           v-loop="'stick'"
           data-sticker
           aria-hidden="true"

@@ -11,12 +11,13 @@ import { reconnectBanner } from "../../app/utils/reconnect-banner";
 import { cheerClockKey } from "../../app/utils/winniebert";
 import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { createFakeClock } from "../support/fake-clock";
+import { expectMinimal, MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { noteShown } from "../support/note-checks";
 import { PHONE } from "../support/phone";
 import { moodOf, rowOf } from "../support/run-rows";
-import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_LOSSES, SHARED_LOSSES_OFF, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_LOSSES, SHARED_LOSSES_OFF, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedFrame, sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
@@ -1081,6 +1082,220 @@ export const Frame17hNoChallengesPhone: Story = {
       name: t("shared.empty.title"),
     })).toBeVisible();
     expectPhoneFloor(canvasElement);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// The Shared View in Minimal (spec #653, #718; frames 26e and 26e-phone): the Viewer's own Look, whatever the Owner chose.
+// Broadcast's overrides sit on Minimal's values: no Winniebert and no Face; the summary's pill says where the Winnie
+// stands; each row's Face slot holds its state mark, and every row says its state on a chip, on a desktop too; Complete
+// is the calm `done` card.
+
+/** The sample Winnie never started: every Challenge at 00:00, none Won. */
+const SHARED_NOT_STARTED: SharedWinnie = {
+  ...SHARED_SAMPLE,
+  totalAccumulatedSeconds: 0,
+  totalRunningSince: null,
+  challenges: SHARED_SAMPLE.challenges.map(c => ({ ...c, status: "todo", accumulatedSeconds: 0, runningSince: null, count: 0 })),
+};
+
+/**
+ * The summary's state pills that show.
+ * @param canvasElement the story's canvas
+ * @returns their texts
+ */
+function shownSummaryPills(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-hero] [data-state]:not([role=timer])"),
+  ].filter(pill => pill.checkVisibility()).map(pill => pill.textContent.trim());
+}
+
+/**
+ * The row's own box: its surface, inside its list item.
+ * @param row the list item
+ * @returns the surface
+ */
+const surfaceOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-mid] > div")!;
+
+/**
+ * Checks frame 26e's Mid-run, at either width: Minimal with no Winniebert and no Face, the summary's pill Running,
+ * the rows' marks and chips, no glow and no ★ sticker, Minimal's corners on the rows.
+ * @param canvasElement the story's canvas
+ * @param rowRadius the rows' corners: 16px on a desktop, 14px on a phone
+ */
+function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
+  expectMinimal(canvasElement);
+  expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.running")]);
+  const marks = stateMarksOf(canvasElement);
+  expect(marks).toEqual(SHARED_SAMPLE.challenges.map(c => c.status === "won"
+    ? "won"
+    : c.runningSince
+      ? "running"
+      : ""));
+  for (const mark of canvasElement.querySelectorAll<HTMLElement>("[data-state-mark]"))
+    expect(mark.getBoundingClientRect().width).toBe(24);
+  expect(canvasElement.querySelector("[data-ring]"), "the running row's glow").toBeNull();
+  expect(canvasElement.querySelector("[data-sticker]"), "the Won row's sticker").toBeNull();
+  const chipOf = (game: string) => rowOf(canvasElement, game).querySelector<HTMLElement>("[data-status-chip]")!;
+  expect(chipOf("Elden Ring")).toHaveTextContent(t("shared.list.status.running"));
+  expect(chipOf("Super Mario 64")).toHaveTextContent(t("shared.list.status.paused"));
+  expect(chipOf("Celeste")).toHaveTextContent(t("shared.list.status.notStarted"));
+  expect(chipOf("Hollow Knight")).toHaveTextContent(t("shared.list.status.won"));
+  for (const li of within(canvasElement).getAllByRole("listitem")) {
+    expect(li.querySelector("[data-status-chip]")!.checkVisibility(), "a row without its chip").toBe(true);
+    expect(getComputedStyle(surfaceOf(li)).borderRadius).toBe(rowRadius);
+  }
+  // The running row is its 2px ring alone, with no lip and no drop under it; a Won row its 1px line.
+  expect(getComputedStyle(surfaceOf(rowOf(canvasElement, "Elden Ring"))).boxShadow).toMatch(/^rgb\([^)]*\) 0px 0px 0px 2px$/);
+  expect(getComputedStyle(surfaceOf(rowOf(canvasElement, "Hollow Knight"))).boxShadow).toMatch(/^rgb\([^)]*\) 0px 0px 0px 1px$/);
+  expect(canvas(canvasElement).queryByRole("button", { name: t("common.boopWinniebert") })).toBeNull();
+}
+
+export const MinimalMidRun: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e Mid-run, Minimal",
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    checkMinimalMidRun(canvasElement, "16px");
+    // On a desktop the chip has its own place, after the Counter and before the Challenge Timer.
+    const mario = rowOf(canvasElement, "Super Mario 64");
+    const chip = mario.querySelector<HTMLElement>("[data-status-chip]")!;
+    expect(chip.getBoundingClientRect().left).toBeGreaterThan(mario.querySelector<HTMLElement>("[data-counter]")!.getBoundingClientRect().right);
+    expect(chip.getBoundingClientRect().right).toBeLessThan(within(mario).getByRole("timer").getBoundingClientRect().left);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalMidRunPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e-phone Mid-run, Minimal",
+  parameters: PHONE,
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    expectPhoneFloor(canvasElement);
+    checkMinimalMidRun(canvasElement, "14px");
+    // The pill stands on its own line under the progress line.
+    const pill = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-hero] [data-state]:not([role=timer])"),
+    ].find(p => p.checkVisibility())!;
+    const bar = canvasElement.querySelector<HTMLElement>("[data-hero] [role=progressbar]")!;
+    expect(pill.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalNotStarted: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e Not started, Minimal",
+  render: sharedFrame(SHARED_NOT_STARTED),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_NOT_STARTED.challenges.length));
+    expectMinimal(canvasElement);
+    expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.notStarted")]);
+    expect(stateMarksOf(canvasElement).every(mark => mark === "")).toBe(true);
+    for (const li of canvas(canvasElement).getAllByRole("listitem"))
+      expect(li.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.notStarted"));
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalPaused: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e Paused, Minimal",
+  render: sharedFrame(SHARED_PAUSED),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_PAUSED.challenges.length));
+    expectMinimal(canvasElement);
+    expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.paused")]);
+    expect(stateMarksOf(canvasElement).filter(mark => mark === "running")).toHaveLength(0);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Checks frame 26e's Complete, at either width: the `done` card under the summary, its trophy in a 52px disc that
+ * stands still, the same title and line and a 1px line in the Complete colour; the summary's pill says Complete.
+ * @param canvasElement the story's canvas
+ * @param radius the card's corners: 20px on a desktop, 16px on a phone
+ */
+function checkMinimalComplete(canvasElement: HTMLElement, radius: string) {
+  expectMinimal(canvasElement);
+  expect(shownSummaryPills(canvasElement)).toEqual([t("profile.winnies.state.complete")]);
+  const region = canvas(canvasElement).getByRole("region", {
+    name: t("workspace.complete.label"),
+  });
+  const card = within(region);
+  expect(card.getByRole("heading", {
+    level: 2,
+    name: t("workspace.complete.title"),
+  })).toBeVisible();
+  expect(card.getByText(t("shared.complete.line", { count: 8, time: "14:31:57" }, 8))).toBeVisible();
+  expect(getComputedStyle(region).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+  expect(getComputedStyle(region).borderRadius).toBe(radius);
+  const disc = region.querySelector<HTMLElement>("[aria-hidden=\"true\"]")!;
+  expect(disc.getBoundingClientRect().width).toBe(52);
+  expect(disc.getAnimations(), "the trophy wobbles").toHaveLength(0);
+  expect(card.queryAllByRole("button")).toHaveLength(0);
+  expect(stateMarksOf(canvasElement).every(mark => mark === "won")).toBe(true);
+}
+
+export const MinimalComplete: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e Complete, Minimal",
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
+    checkMinimalComplete(canvasElement, "20px");
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalCompletePhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e-phone Complete, Minimal",
+  parameters: PHONE,
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
+    expectPhoneFloor(canvasElement);
+    checkMinimalComplete(canvasElement, "16px");
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalNoChallenges: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e No Challenges, Minimal",
+  render: sharedFrame(SHARED_EMPTY),
+  async play({ canvasElement }) {
+    expectMinimal(canvasElement);
+    expect(shownSummaryPills(canvasElement)).toEqual([]);
+    const empty = canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!;
+    expect(within(empty).getByRole("heading", { level: 3, name: t("shared.empty.title") })).toBeVisible();
+    expect(empty.querySelector("[data-empty-icon]")).not.toBeNull();
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
