@@ -1652,3 +1652,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #794 of spec #791 (2.0.0 review, stories 6 to 9): "Win Condition" read as a rule for winning, where a Challenge's text can name a mode, a format or a category just as well.
 
 **What the handoff needs to take it in.** Rename Win Condition to Variant (Siegbedingung to Variante) in every frame, board and copy file that names it, and use mixed examples in the Challenge fields' copy. Then this entry goes.
+
+## 2026-12-14 · #793 · The welcome hands over to Create Winnie
+
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without the three numbered steps and with only the lead's first sentence ("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play."), without "Name your first one.". Its Create Winnie creates nothing itself: it opens the Create Winnie dialog (frame 13a) with the field's name, also an empty one, and a cancelled dialog gives its last name back to the field. So the welcome shows no field message, counter refusal or Quota state of its own any more: the dialog shows them. Winniebert above the title is the boopable one (`UiWinniebertButton`, S02), where the frame draws him as a picture. This amends the #399 entry's steps and Quota state. This is a component change, not a token block.
+
+**Why.** Ticket #793 of spec #791 (2.0.0 review, stories 1 to 5): a new Owner should see every choice Create Winnie offers before the first Winnie is made, the steps said what nobody needs, and Winniebert should behave the same on every surface.
+
+**What the handoff needs to take it in.** Frame 02 and 02-phone without the steps and with the one-sentence lead, a note that its Create Winnie opens 13a with the typed name, and Winniebert drawn as the boopable one. Then this entry and the #399 entry's steps go.
