@@ -7,6 +7,9 @@
 // shakes (the prototype's `m.wave` after 380 ms and `m.shake` after 520 ms). The 500 gives him no beat wrapper, so he
 // breathes and does not beat with the clock. Below `sm` the "4·4" is zoomed to 70 %: at the handoff's sizes it is wider
 // than a 390 px phone, and the phone floor allows no sideways scroll (spec #384).
+// In Minimal (spec #653, #719, frames 26f and 26f-phone) there is no Winniebert and no entrance: the 404's code, "404" in
+// small muted letters, and the 500's error chip take his place above the heading, which is the kit's `empty` heading at
+// 24px. The words, the path and the actions stay Kawaii's.
 const props = withDefaults(defineProps<{
   /** The 404 (`not-found`) or the 500 (`server`). */
   kind: "not-found" | "server";
@@ -32,7 +35,17 @@ defineEmits<{
 /** What the 404's two numerals share: Mochiy at 170px. Each has its own tilt, colour and lip. */
 const NUMERAL = "inline-block [font-family:var(--font-display)] text-[170px] leading-[1.2] [font-weight:var(--font-weight-display)]";
 
+/** The shape of the path's or the error's chip. */
+const CHIP = "flex h-11 max-w-full items-center gap-2 rounded-[22px] pr-[18px] pl-3.5 text-[15px] [font-weight:var(--font-weight-strong)] minimal:rounded-pill";
+
 const notFound = computed(() => props.kind === "not-found");
+const { t } = useI18n();
+const look = useLook();
+const label = computed(() => notFound.value
+  ? props.path
+  : props.errorRef
+    ? t("errorPage.server.label", { ref: props.errorRef })
+    : t("errorPage.server.labelWithoutRef"));
 
 const m = useWinniesMotion();
 const vLoop = useLoopDirective();
@@ -40,6 +53,8 @@ const numerals = useTemplateRef<HTMLElement>("numerals");
 const shaker = useTemplateRef<HTMLElement>("shaker");
 let entrance: ReturnType<typeof setTimeout> | undefined;
 onMounted(() => {
+  if (look.value === "minimal")
+    return;
   entrance = notFound.value
     ? setTimeout(() => m.wave(numerals.value?.querySelectorAll("[data-dg]") ?? [], 2.4), 380)
     : setTimeout(() => m.shake(shaker.value), 520);
@@ -53,11 +68,33 @@ const reportHref = computed(() => notFound.value
 <template>
   <section
     aria-labelledby="error-state-title"
-    class="relative flex flex-col items-center gap-4 rounded-(--card-radius) bg-surface px-6 pb-[52px] text-center shadow-raised-lg sm:px-10"
+    class="relative flex flex-col items-center gap-4 rounded-(--card-radius) bg-surface px-6 pb-[52px] text-center shadow-raised-lg sm:px-10 minimal:gap-3.5 minimal:py-12"
     :class="notFound ? 'pt-9' : 'pt-[52px]'"
   >
+    <template v-if="look === 'minimal'">
+      <span
+        v-if="notFound"
+        data-error-code
+        aria-hidden="true"
+        class="text-[15px] leading-none font-medium tracking-[.08em] text-text-muted"
+      >404</span>
+      <span
+        v-else
+        data-error-chip
+        :class="CHIP"
+        class="bg-danger-surface text-danger-text shadow-[inset_0_0_0_1px_var(--color-danger)]"
+      >
+        <UiIcon
+          name="error"
+          fill
+          size="md"
+          class="text-danger-text"
+        />
+        <span class="min-w-0 truncate">{{ label }}</span>
+      </span>
+    </template>
     <div
-      v-if="notFound"
+      v-else-if="notFound"
       ref="numerals"
       aria-hidden="true"
       data-error-numerals
@@ -108,11 +145,11 @@ const reportHref = computed(() => notFound.value
     </div>
     <h1
       id="error-state-title"
-      class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance]"
+      class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance] minimal:text-[24px] minimal:tracking-[-.01em]"
     >
       {{ notFound ? $t("errorPage.notFound.title") : $t("errorPage.server.title") }}
     </h1>
-    <p class="m-0 max-w-[580px] text-lg leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
+    <p class="m-0 max-w-[580px] text-lg leading-[1.55] font-medium [text-wrap:pretty] text-text-muted minimal:max-w-[420px] minimal:text-base minimal:font-normal">
       <template v-if="notFound">
         {{ $t("errorPage.notFound.line") }}
       </template>
@@ -122,7 +159,9 @@ const reportHref = computed(() => notFound.value
     </p>
 
     <span
-      class="flex h-11 max-w-full items-center gap-2 rounded-[22px] bg-surface-sunken pr-[18px] pl-3.5 text-[15px] [font-weight:var(--font-weight-strong)] shadow-well"
+      v-if="notFound || look === 'kawaii'"
+      :class="CHIP"
+      class="bg-surface-sunken shadow-well"
     >
       <UiIcon
         :name="notFound ? 'link_off' : 'error'"
@@ -130,7 +169,7 @@ const reportHref = computed(() => notFound.value
         size="md"
         :class="notFound ? 'text-gone-text' : 'text-danger-text'"
       />
-      <span class="min-w-0 truncate">{{ notFound ? path : errorRef ? $t("errorPage.server.label", { ref: errorRef }) : $t("errorPage.server.labelWithoutRef") }}</span>
+      <span class="min-w-0 truncate">{{ label }}</span>
     </span>
 
     <div class="mt-2.5 flex flex-wrap justify-center gap-3">

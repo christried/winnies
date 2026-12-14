@@ -21,6 +21,7 @@ const { challenges, currentWinnie, totalCount, isComplete, takenBack, changedEls
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
 const { t } = useI18n();
+const look = useLook();
 
 // THE ROWS AND THEIR ORDER (#421)
 
@@ -218,8 +219,14 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     v-if="currentWinnie && totalCount === 0"
     @add="addRow?.focus()"
   >
+    <!-- In Minimal (frame 26b) no Face: the empty state's icon. -->
     <template #face>
-      <UiFace mood="ready" :size="72" />
+      <UiFace
+        v-if="look === 'kawaii'"
+        mood="ready"
+        :size="72"
+      />
+      <UiEmptyIcon v-else icon="playlist_add" />
     </template>
   </ChallengeEmpty>
 

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { LOOKS } from "../../../shared/constants";
 import {
   OVERLAY_SETTINGS_DEFAULTS as DEFAULTS,
   OVERLAY_BACKGROUNDS,
@@ -55,6 +56,9 @@ export const overlaySettings = pgTable("overlay_settings", {
   // Motion (#693)
   motion: text({ enum: OVERLAY_MOTIONS }).notNull().default(DEFAULTS.motion),
   confetti: boolean().notNull().default(DEFAULTS.confetti),
+
+  // The Overlay's own Look (spec #653, #720): Kawaii for every row that was there before it
+  look: text({ enum: LOOKS }).notNull().default(DEFAULTS.look),
 
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow().$onUpdate(() => sql`now()`),

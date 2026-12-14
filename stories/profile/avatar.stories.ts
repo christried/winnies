@@ -18,7 +18,7 @@ import { inLanguage, t } from "../support/words";
 
 const meta = {
   title: "Profile/Avatar",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   args: {
     onSave: fn(),

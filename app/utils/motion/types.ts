@@ -25,6 +25,8 @@ export interface Knobs {
   rate: number;
   particles: number;
   ambientPaused: boolean;
+  /** `--stagger-list` in ms: how far apart a list's rows move (Workspace 40, Minimal 20). */
+  staggerList: number;
 }
 
 /** Durations in milliseconds, easings as CSS strings and the knobs, as read from the tokens. */
@@ -347,6 +349,10 @@ export interface WinniesMotion {
   mute: (el: MaybeEl, on: boolean) => void;
   pageFlipOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
   pageFlipIn: (rows: Iterable<HTMLElement>) => void;
+  /** The Overlay's paging in Minimal (#720): the rows on show fade out together. */
+  pageRiseOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
+  /** The Overlay's paging in Minimal (#720): the next page's rows rise 12px and fade in, 20 ms apart; a fade under Calm. */
+  pageRiseIn: (rows: Iterable<HTMLElement>) => void;
   /** B04's active dot: its fill layer from `from` (0 to 1) to full over `ms`; `ms` 0 plays nothing (#448). */
   dotFill: (el: MaybeEl, from: number, ms: number) => Animation | null;
   cardEnter: (el: MaybeEl) => Animation | null;
@@ -407,6 +413,8 @@ export interface WinniesMotion {
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
   winniebertHop: (el: MaybeEl) => Animation | null;
   unfurl: (el: MaybeEl) => Animation | null;
+  /** Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): the `done` card fades in and rises 8px. */
+  doneRise: (el: MaybeEl) => Animation | null;
   flash: (el: MaybeEl) => Animation | null;
   bannerDrop: (el: MaybeEl) => Animation | null;
 

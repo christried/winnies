@@ -7,6 +7,9 @@ import { LOOK_IN_FORCE } from "~/utils/look-in-force";
 /**
  * The Look in force where a component sits: the one place a component reads the Look from, never the Preference
  * directly. The Preference's on every page but those that set their own: the Showcase layout and the Overlay, Kawaii.
+ *
+ * A component names it `look`; where `look` already names the Preference's Look (a page's or layout's `usePreference()`,
+ * a `look` prop handed on to the cog), it is `lookInForce`.
  * @returns The Look in force; Kawaii where nothing provides one.
  */
 export function useLook(): Readonly<Ref<Look>> {

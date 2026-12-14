@@ -9,6 +9,7 @@ import { unseenReleases } from "../../shared/utils/release-seen";
 import { RELEASES } from "../support/changelog-fixtures";
 import { expectHalo, expectHaloUnclipped, expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { inLanguage, t } from "../support/words";
@@ -293,6 +294,49 @@ export const ThreeReleasesPhone: Story = {
     expect(gotIt.getBoundingClientRect().bottom).toBeLessThanOrEqual(card.getBoundingClientRect().bottom);
     const root = document.documentElement;
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * What's new in Minimal (spec #653, frame 26g): no Winniebert; the head's disc, 44px and sunken, carries the campaign
+ * icon; the card has 20px corners.
+ * @param dialog the open dialog
+ */
+async function checkMinimalWhatsNew(dialog: HTMLElement) {
+  expectMinimal();
+  const disc = dialog.querySelector<HTMLElement>("[data-modal-disc]")!;
+  // Once the dialog has risen to its full size
+  await waitFor(() => expect(disc.getBoundingClientRect().width).toBe(44));
+  expect(disc.querySelector("svg")).not.toBeNull();
+}
+
+export const MinimalOneRelease: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "one Release, Minimal",
+  render: frame(ONE),
+  async play({ canvasElement }) {
+    const dialog = await openDialog(canvasElement);
+    await checkMinimalWhatsNew(dialog);
+    expect(getComputedStyle(dialog.querySelector<HTMLElement>("[data-card]")!).borderRadius).toBe("20px");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalOneReleasePhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "one Release, phone, Minimal",
+  parameters: PHONE,
+  render: frame(ONE),
+  async play({ canvasElement }) {
+    const dialog = await openDialog(canvasElement);
+    const card = await expectSheet(dialog);
+    await checkMinimalWhatsNew(dialog);
+    expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
     await parkPointer();
     await finish(canvasElement);
   },

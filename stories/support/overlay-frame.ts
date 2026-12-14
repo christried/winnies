@@ -18,6 +18,7 @@ import OverlayCompleteBanner from "../../app/components/overlay/overlay-complete
 import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
 import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue";
 import { gameplay } from "../../app/utils/gameplay";
+import { overlayInLook } from "../../app/utils/overlay-look/in-look";
 import { overlayPaging } from "../../app/utils/overlay-look/paging";
 import { overlayShowsPlayers } from "../../app/utils/overlay-look/players";
 import { pageCount, pagedRows, pageOf, pageRowCount, shownRows } from "../../app/utils/overlay-paging";
@@ -221,11 +222,14 @@ const FIRST_PAGE: OverlayFramePaging = {
  * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
  * @param slots what the card's slots hold, such as the offline chip (#451)
  * @param language the language the card, its banner and its stamp speak, as the page hands them its Owner's (#545)
- * @param settings the Owner's Overlay settings, which the card applies and the pages follow (#688); today's by default
+ * @param chosen the Owner's Overlay settings, which the card applies in their Look and the pages follow (#688, #720); today's by default
  * @param over what the page lays over the whole source, such as a Gauntlet's Reset card (#737)
  * @returns the render function
  */
-export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", settings: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS, over?: () => VNode | null): () => VNode {
+export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", chosen: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS, over?: () => VNode | null): () => VNode {
+  // As the page reads them: in its Look, so Minimal shows no Faces, Winniebert or confetti, and no banner or stamp (#720).
+  const settings = overlayInLook(chosen);
+  const kawaii = settings.look === "kawaii";
   // A Gauntlet (#737), as the page reads it: its line and rows' Lives, and its rows as they stand in the Run
   const gauntlet = snapshot && "gameMode" in snapshot
     ? sharedGauntlet(snapshot)
@@ -265,14 +269,14 @@ export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | nul
         fill,
         won: on?.id ?? null,
       }, {
-        above: () => complete
+        above: () => complete && kawaii
           ? h(OverlayCompleteBanner, {
               language,
               won: shown.length,
               total: shown.length,
             })
           : null,
-        over: () => on
+        over: () => on && kawaii
           ? h(OverlayWonStamp, {
               key: on.id,
               language,

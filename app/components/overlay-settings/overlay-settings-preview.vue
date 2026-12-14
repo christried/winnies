@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { PreviewChoice, PreviewWinnie } from "~/utils/overlay-settings/preview";
+import { overlayInLook } from "~/utils/overlay-look/in-look";
 import { overlayMotion } from "~/utils/overlay-look/motion";
 import { previewDescription } from "~/utils/overlay-settings/describe";
 
@@ -11,6 +12,9 @@ import { previewDescription } from "~/utils/overlay-settings/describe";
 // Presentational: the page hands it the Winnie on show, which it picks by the picker's `pick`. The part that holds the
 // Overlay carries the motion settings (#693), as the Overlay's <body> does: Calm and the confetti show here at once.
 // The Overlay itself is inert and hidden from a screen reader; a sentence says its look instead (story 58).
+// The page follows the Owner's Look; the Overlay in the preview shows the Overlay's own, the one in hand (spec #653,
+// #719, #720), on the part that holds it, with its settings as that Look draws them (`overlayInLook`: no Faces, Winniebert
+// or confetti in Minimal). In Minimal the box has the kit's 16px corners (`pv`).
 const props = defineProps<{
   /** The settings in hand */
   settings: OverlaySettings;
@@ -49,6 +53,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 
+/** The settings in hand as the Overlay's Look draws them. */
+const drawn = computed(() => overlayInLook(props.settings));
 const name = computed(() => props.winnie?.name ?? props.chosen?.name ?? "");
 const description = computed(() => previewDescription(props.settings, t));
 /**
@@ -63,7 +69,7 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
   <aside
     data-overlay-preview
     :aria-label="t('overlaySettings.preview.picker', { winnie: name })"
-    class="sticky top-6 z-3 box-border flex min-w-0 flex-col gap-3.5 rounded-[38px] bg-surface px-4.5 pt-4.5 pb-5 shadow-raised max-lg:top-0 max-sm:gap-2.5 max-sm:rounded-[28px] max-sm:px-3 max-sm:pt-3 max-sm:pb-3.5"
+    class="sticky top-6 z-3 box-border flex min-w-0 flex-col gap-3.5 rounded-[38px] bg-surface px-4.5 pt-4.5 pb-5 shadow-raised max-lg:top-0 max-sm:gap-2.5 max-sm:rounded-[28px] max-sm:px-3 max-sm:pt-3 max-sm:pb-3.5 minimal:rounded-2xl"
   >
     <div class="flex min-w-0 items-center gap-2.5">
       <UiMenu
@@ -126,14 +132,15 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
         <DialectPart
           dialect="broadcast"
           theme="light"
-          v-bind="overlayMotion(settings)"
+          :look="settings.look"
+          v-bind="overlayMotion(drawn)"
           class="size-full font-body text-text"
         >
           <OverlaySettingsPreviewCard
             v-if="winnie"
             :key="chosen?.id ?? 'sample'"
             :winnie="winnie"
-            :settings="settings"
+            :settings="drawn"
             :scale="scale"
           />
         </DialectPart>

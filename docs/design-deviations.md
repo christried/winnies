@@ -1589,3 +1589,58 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The 520px card is the maintainer's decision for 1.7.0; the rest keeps to the app's own parts and to the contrast and screen-reader checks.
 
 **What the handoff needs to take it in.** Frames 27a to 27f at Create Winnie's 520px with the quick picks two by two, 27b-phone with 13a-phone's stacked actions, the rolling row's text in the muted ink, the failure line under Surprise me, and Part 11's moments in `04-motion-and-sound.md` under the six recipes' names. Then this entry goes.
+
+## 2026-12-14 · #717 · Minimal on the Workspace: Reduce motion, the cog's line, the done card on a phone
+
+**What changed.** Three places where the Minimal Look (spec #653) follows the spec over frames 26a–26j; component and engine changes, not a token block.
+
+- Reduce motion on top of Minimal turns all motion off, as it does in Kawaii: the `done` card's rise (`doneRise`), the dialogs' fades and every other recipe create nothing. `04-motion-and-sound.md` Part 15 says "no slides, fades only".
+- The cog menu's line "The Look applies inside the app. This page stays Kawaii." shows on all four Showcase pages: the Landing, the Changelog, the Imprint and the Privacy Policy. Frame 26h draws it on the Landing.
+- On a phone the `done` card's Share the win and Run it again stand one under the other at the card's width; frame 26b-phone draws them side by side. At 390px the German words ("Sieg teilen", "Nochmal spielen") do not fit two to a line.
+- Complete's moment in Minimal, the `done` card fading in and rising 8px, is the engine's recipe `doneRise`: Part 15 gives the moment without a name, where `CODING_STANDARDS.md` § Motion asks for the hand-off's.
+
+**Why.** The spec's stories: Reduce motion stops all motion whatever the Look, and the Look is chosen on every Showcase page, so each says that the page stays Kawaii. The stacked actions keep the page from scrolling sideways in both languages.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions; in Part 15, the name `doneRise` beside Complete's row, or a name of its own the code then takes. Then this entry goes.
+
+## 2026-12-14 · #720 · Minimal on the Overlay and its Look among the Overlay settings
+
+**What changed.** Where the Overlay's Minimal Look (spec #653) differs from frames 26i, 26i-phone and 26j, or has no frame.
+
+- The font stays the Streamer's, Mochiy Pop One by default; the frames draw Lexend (the product owner's answer to the hand-off's open question). With every font but Lexend the timers keep Kawaii's slots (0.7em and 0.36em), as Minimal's are Lexend's.
+- The dark card's outer ring is `--ov-outer` #8C8580, the token table's Overlay column; the `--overlay-shadow` row and `07` say #7A736E.
+- The Look control is the cog's Look switch with its small pictures (`UiLookSwitch`), not the settings' segmented choice; its line under it shows in both Looks, not only with Minimal on.
+- The Calm note stays "Calm: no floating, no flips, no confetti. Things fade instead."; 26i words it for Minimal.
+- Gone in Minimal: its second line is in the Overlay's full ink, not `--ov-soft`, which a Gone card has no palette for; it stays at 7:1.
+- A Won row's green ring lasts as long as Kawaii's WON! stamp would, the paging's own wait; 26j says 2.2 s.
+- The Overlay's paging in Minimal is the engine's recipes `pageRiseOut` (the rows on show fade out together) and `pageRiseIn` (the next page's rows rise 12px and fade in, `--stagger-list` apart), on the Responsive tier, where Kawaii's flip is Ambient: Minimal pauses the ambient loops, and its pages still turn. Part 15 gives the moment without names.
+
+**Why.** The spec: the Overlay's font and its other choices stay the Streamer's (story 45), and Overlay text reads at 7:1. The switch is the app's one Look control, the same in the cog and here. The Calm note is the product owner's (A3). The ring follows the paging so the Complete entrance comes after it, as it does after the stamp.
+
+**What the handoff needs to take it in.** In 26i, the Look switch, its line in both Looks and today's Calm note; in 26j, the Streamer's font, one outer-ring colour and Gone's line in the full ink; in `04` Part 15, the Won ring's length as the stamp's and the names `pageRiseOut` and `pageRiseIn` beside the paging's row, or names of its own the code then takes. Then this entry goes.
+
+## 2026-12-14 · #719 · Minimal on the Profile, the Overlay settings page, the error page and the admin panel
+
+**What changed.** Where the Minimal Look (spec #653) on these pages differs from frames 26d, 26f and 26i, or has no frame; component changes and one rule in the token file's Minimal block, not a deviation block.
+
+- The admin panel has no Minimal frames. It takes Minimal through the tokens and through the kit's Minimal component rules on the shared pieces it is built from (buttons, icon buttons, switches, text inputs, modals, popovers, toasts, the choice group), as the product owner decided on 2026-12-14 when accepting the kit's rules. Its own components have no Minimal look of their own.
+- The 404 keeps the requested path's chip under its line (frame 26f draws none), and the 500's error chip stands only above the heading, not again under the line.
+- On a phone the Profile's filter chips wrap, as they do in Kawaii; 26d-phone has them scroll sideways. The Winnie cards keep their state word and pill and draw no state mark: they had no Face to replace, and 26d draws none either.
+- The Overlay settings' sliders keep their 32px thumb (44px on a phone) with Minimal's 1px edge; the kit's Minimal thumb is 24px.
+- The preview's part carries `data-look="kawaii"`, and the token file gives that attribute Kawaii's shared values again and stops Minimal's nested blocks there, so the Overlay in the preview keeps the Overlay's own Look on a Minimal page.
+
+**Why.** The spec: the admin panel follows "through the tokens alone", and the kit's rules come with its shared pieces. The path chip, the wrapping chips and the thumb are the app's as built: what the page already shows stays, and a 24px thumb is below the phone's touch target. The preview shows the Overlay as it will look on stream.
+
+**What the handoff needs to take it in.** A note in `01-screen-index.md` that the admin panel follows Minimal through the kit; in 26f, the 404's path chip; in 26d-phone, wrapping filter chips; in the kit, Minimal's slider thumb at the app's sizes; in `02-tokens.md` "Minimal", the `data-look="kawaii"` part. Then this entry goes.
+
+## 2026-12-14 · #718 · Minimal on the Shared View: Gone's link, the empty state's icon, the Loading blocks
+
+**What changed.** Three places of the Shared View in Minimal (spec #653) that frames 26e and 26e-phone leave out or draw otherwise.
+
+- Gone keeps its chip with the Share Link that led here, between the line and Make your own Winnie; frame 26e draws the card without it.
+- A Winnie with no Challenges shows "Nothing to watch yet" with `visibility` in the empty state's circle (`UiEmptyIcon`); no 26 frame draws the Shared View's empty state.
+- Loading keeps its skeleton, at Minimal's corners, with no disc for Winniebert and the state mark's 24px slot for each row's first block; no 26 frame draws it.
+
+**Why.** Gone's link is the spec's (#443) and says which link is gone; the empty state and Loading had to drop the Face and Winniebert like every other Minimal part.
+
+**What the handoff needs to take it in.** In 26e and 26e-phone, draw Gone's link chip, the empty state with its icon, and Loading. Then this entry goes.

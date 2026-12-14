@@ -28,7 +28,7 @@ const secondsSpoken = (value: number) => t("overlaySettings.paging.secondsSpoken
     :title="t('overlaySettings.paging.title')"
     :lead="t('overlaySettings.paging.lead')"
   >
-    <div class="flex flex-col gap-3.5 rounded-[26px] bg-surface-raised px-4.5 pt-3.5 pb-2.5 shadow-raised">
+    <div class="flex flex-col gap-3.5 rounded-[26px] bg-surface-raised px-4.5 pt-3.5 pb-2.5 shadow-raised minimal:rounded-xl">
       <UiSlider
         :model-value="settings.perPage"
         :min="OVERLAY_PER_PAGE.min"

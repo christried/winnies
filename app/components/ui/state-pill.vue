@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import type { Language } from "#shared/constants";
 import type { StatePillVariant } from "~/utils/state-pill";
-import { STATE_PILLS } from "~/utils/state-pill";
+import { STATE_PILLS, STATE_TONES } from "~/utils/state-pill";
 
 // The handoff's `state-pill` (03-components.md): one pill that says a state with a colour, an icon and a word, so no
 // state reads by colour alone (07-accessibility.md). The size is the Shared View prototype's, which wins over the
@@ -26,17 +26,6 @@ const { locale } = useI18n();
 const t = useTranslateIn(() => props.language ?? locale.value as Language);
 const pill = computed(() => STATE_PILLS[props.variant]);
 
-// The colours of each variant, tokens only: light, dark and the dialects come with them. The Winnie states are frame
-// 21a-phone's: Running Pink, Complete Butter, Paused and Not started sunken, Not started muted.
-const VARIANT_CLASSES = {
-  "offline": "bg-offline-surface text-offline-text",
-  "not-started": "bg-surface-sunken text-text-muted",
-  "running": "bg-accent text-on-accent",
-  "paused": "bg-surface-sunken text-text",
-  "given-up": "bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]",
-  "complete": "bg-complete text-on-accent",
-} as const satisfies Record<StatePillVariant, string>;
-
 const SIZE_CLASSES = {
   md: "h-[34px] gap-1.5 pr-[15px] pl-2.5 text-sm",
   sm: "h-[30px] gap-1.5 px-3 text-[13px]",
@@ -47,7 +36,7 @@ const SIZE_CLASSES = {
   <span
     :data-state="variant"
     class="inline-flex flex-none items-center rounded-pill font-body leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
-    :class="[VARIANT_CLASSES[variant], SIZE_CLASSES[size]]"
+    :class="[STATE_TONES[variant], SIZE_CLASSES[size]]"
   >
     <UiIcon
       :name="pill.icon"

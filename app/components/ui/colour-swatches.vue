@@ -1,6 +1,6 @@
 <!-- app/components/ui/colour-swatches.vue -->
 <script setup lang="ts">
-import { stepIndex } from "~/utils/theme-switch";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The kit's accent swatches and hex field (`accs`, `acc`, `hex`; frame 29a, `03-components.md` Part 9 "Colours"; #692):
 // a row of round swatches, one of a few colours, each named for a screen reader, then a field for any colour as `#RRGGBB` with a dot of it. The chosen

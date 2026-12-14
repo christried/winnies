@@ -364,6 +364,22 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     ]),
   ],
   [
+    "pageRiseOut",
+    "resp",
+    (h, e) => h.m.pageRiseOut([
+      e,
+      h.el(),
+    ]),
+  ],
+  [
+    "pageRiseIn",
+    "resp",
+    (h, e) => h.m.pageRiseIn([
+      e,
+      h.el(),
+    ]),
+  ],
+  [
     "cardEnter",
     "resp",
     (h, e) => h.m.cardEnter(e),
@@ -882,6 +898,10 @@ describe("what a gated recipe still does", () => {
     [
       "pageFlipOut",
       (h: MotionHarness, e: FakeElement) => h.m.pageFlipOut([e]),
+    ],
+    [
+      "pageRiseOut",
+      (h: MotionHarness, e: FakeElement) => h.m.pageRiseOut([e]),
     ],
   ])("%s still resolves, so a caller can remove its element", async (_name, call) => {
     const h = motionHarness({

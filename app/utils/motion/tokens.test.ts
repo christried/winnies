@@ -122,6 +122,7 @@ describe("defaults (the handoff's D and E tables)", () => {
       rate: 1,
       particles: 24,
       ambientPaused: false,
+      staggerList: 40,
     });
   });
 
@@ -235,11 +236,17 @@ describe("readTokens knobs", () => {
       rate: 1.4,
       particles: 24,
       ambientPaused: false,
+      staggerList: 40,
     });
   });
 
   it("reads a negative px value as a plain number", () => {
     expect(read({ "--tick-hop": "-10px" }).C.hop).toBe(-10);
+  });
+
+  it("reads --stagger-list in ms: Minimal's rows 20 ms apart", () => {
+    expect(read({ "--stagger-list": "20ms" }).C.staggerList).toBe(20);
+    expect(read({ "--stagger-list": "0.03s" }).C.staggerList).toBe(30);
   });
 
   it("rounds the particle count", () => {
@@ -254,6 +261,7 @@ describe("readTokens knobs", () => {
       rate: 1,
       particles: 24,
       ambientPaused: false,
+      staggerList: 40,
     });
   });
 

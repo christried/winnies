@@ -89,14 +89,14 @@ function letGo(event: Event) {
         >
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 top-1/2 -mt-[7px] h-3.5 rounded-pill bg-surface-sunken shadow-well"
+          class="pointer-events-none absolute inset-x-0 top-1/2 -mt-[7px] h-3.5 rounded-pill bg-surface-sunken shadow-well minimal:-mt-[3px] minimal:h-1.5"
         >
           <span class="absolute inset-y-0 left-0 rounded-[inherit] bg-accent" :style="{ width: at }" />
         </span>
         <span
           aria-hidden="true"
           data-slider-thumb
-          class="pointer-events-none absolute top-1/2 -mt-[calc(var(--thumb)/2)] -ml-[calc(var(--thumb)/2)] size-(--thumb) rounded-full bg-control [box-shadow:0_0_0_2px_var(--color-control-lip),0_4px_0_0_var(--color-control-lip)] peer-focus-visible:outline-[length:var(--focus-width)] peer-focus-visible:outline-offset-[var(--focus-offset)] peer-focus-visible:outline-focus peer-focus-visible:outline-solid"
+          class="pointer-events-none absolute top-1/2 -mt-[calc(var(--thumb)/2)] -ml-[calc(var(--thumb)/2)] size-(--thumb) rounded-full bg-control [box-shadow:0_0_0_2px_var(--color-control-lip),0_4px_0_0_var(--color-control-lip)] peer-focus-visible:outline-[length:var(--focus-width)] peer-focus-visible:outline-offset-[var(--focus-offset)] peer-focus-visible:outline-focus peer-focus-visible:outline-solid minimal:[box-shadow:0_0_0_1px_var(--color-control-lip),0_1px_3px_var(--color-drop-strong)]"
           :style="{ left: at }"
         />
       </div>

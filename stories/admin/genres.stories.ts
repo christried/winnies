@@ -74,7 +74,7 @@ function frame(genres: Genre[]) {
 
 const meta = {
   title: "Admin/Genres",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

@@ -117,7 +117,7 @@ function frame(kind: "game" | "win-condition", name: string, choices: CatalogCho
 
 const meta = {
   title: "Admin/Merge",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

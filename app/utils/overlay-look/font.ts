@@ -30,22 +30,43 @@ export function overlayFontStack(font: OverlayFont): string {
   return `'${OVERLAY_FONT_FACES[font].family}', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`;
 }
 
+/** Kawaii's timer slots (`winnies-tokens.css` layer 2), which Minimal narrows to Lexend's. */
+const KAWAII_TIMER_SLOTS = { "--timer-digit-w": "0.7em", "--timer-colon-w": "0.36em" };
+
 /**
  * The Overlay's font (#691): the display face of its names, games, timers, pills, the WON! stamp and the Complete
  * banner, which read `--font-display` and `--font-weight-display`; the Win Conditions keep the body face. Mochiy Pop One,
- * the default, is today's display stack, which the frame leaves as it is.
+ * the default, is today's display stack, which the frame leaves as it is in Kawaii.
+ *
+ * In Minimal (spec #653, #720) the font stays the Streamer's: Minimal's Lexend on <html> is set back on the frame, Mochiy
+ * too, and the timers keep Kawaii's slots for every font but Lexend, whose width Minimal's slots are made for.
  * @param settings the Overlay settings
  * @returns the frame's attributes and custom properties
  */
 export function fontLook(settings: OverlaySettings): OverlayLook {
   const attrs = { "data-ov-font": settings.font };
-  if (settings.font === "mochiy")
-    return { attrs, vars: {} };
+  const minimal = settings.look === "minimal";
+  const slots = minimal && settings.font !== "lexend"
+    ? KAWAII_TIMER_SLOTS
+    : {};
+  if (settings.font === "mochiy") {
+    return {
+      attrs,
+      vars: minimal
+        ? {
+            "--font-display": "var(--p-font-display)",
+            "--font-weight-display": String(OVERLAY_FONT_FACES.mochiy.weight),
+            ...slots,
+          }
+        : {},
+    };
+  }
   return {
     attrs,
     vars: {
       "--font-display": overlayFontStack(settings.font),
       "--font-weight-display": String(OVERLAY_FONT_FACES[settings.font].weight),
+      ...slots,
     },
   };
 }

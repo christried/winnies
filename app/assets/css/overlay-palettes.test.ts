@@ -141,3 +141,64 @@ describe("a Player's fill on the Overlay", () => {
     expect(contrastRatio(fill, "#FFFFFF")).toBeGreaterThanOrEqual(7);
   });
 });
+
+/**
+ * The custom properties of the rules whose selector text contains `part`, later ones winning: for Minimal's rules, whose
+ * selectors carry a `:not(:where(…, …))` the plain split by commas cannot read.
+ * @param part a piece of the selector
+ * @returns each property's value as written
+ */
+function declaredIn(part: string): Map<string, string> {
+  const values = new Map<string, string>();
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selector!.includes(part))
+      continue;
+    for (const [, name, value] of body!.matchAll(/(--[\w-]+):([^;]+);/g))
+      values.set(name!, value!.trim());
+  }
+  return values;
+}
+
+// The Winnies palette in Minimal (spec #653, #720; `02-tokens.md` "The Overlay's Winnies palette in Minimal", `07` "Overlay,
+// Winnies palette in Minimal"): Minimal's own neutral card and rose ring, every text at 7:1 or more. The other five
+// palettes keep their colours, so their tests above hold in Minimal too.
+describe.each(["light", "dark"] as const)("the Winnies palette's %s card in Minimal", (theme) => {
+  const own = new Map([
+    ...frame("winnies", theme),
+    ...declared("[data-look=\"minimal\"]"),
+    ...declaredIn(`[data-look="minimal"] [data-theme="${theme}"]`),
+    ...declaredIn(`[data-look="minimal"] :is([data-ov-palette="winnies"], .pal-winnies)[data-theme="${theme}"]`),
+  ]);
+  const ratio = (ink: string, on: string) => contrastRatio(colour(own, ink), colour(own, on));
+
+  it("is the hand-off's neutral card and rose ring", () => {
+    expect(colour(own, "--ov-card")).toBe(theme === "light"
+      ? "#FFFFFF"
+      : "#1E1D1C");
+    expect(colour(own, "--ov-ring")).toBe(theme === "light"
+      ? "#B34A74"
+      : "#E8A3BC");
+    expect(colour(own, "--ov-ink")).toBe(theme === "light"
+      ? "#1F1C1B"
+      : "#F4F2F0");
+  });
+
+  it.each([
+    "--ov-card",
+    "--ov-row",
+    "--ov-run",
+  ])("reads its ink and soft ink at 7:1 on %s", (on) => {
+    expect(ratio("--ov-ink", on)).toBeGreaterThanOrEqual(7);
+    expect(ratio("--ov-soft", on)).toBeGreaterThanOrEqual(7);
+  });
+
+  it("reads a running Challenge's timer, the progress and a Won row at 7:1", () => {
+    expect(ratio("--ov-run-ink", "--ov-run")).toBeGreaterThanOrEqual(7);
+    expect(ratio("--ov-prog-ink", "--ov-prog")).toBeGreaterThanOrEqual(7);
+    expect(ratio("--ov-ink", "--color-won-surface")).toBeGreaterThanOrEqual(7);
+  });
+
+  it("draws the glyph on the ring at 3:1", () => {
+    expect(ratio("--ov-accent-ink", "--ov-accent")).toBeGreaterThanOrEqual(3);
+  });
+});

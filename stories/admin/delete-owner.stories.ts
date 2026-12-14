@@ -76,7 +76,7 @@ function frame(name: string, winnieCount: number) {
 
 const meta = {
   title: "Admin/Delete Owner",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

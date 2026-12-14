@@ -6,6 +6,7 @@ import AppNav from "../../app/components/app-nav.vue";
 import { shareLinks } from "../../shared/utils/share-links";
 import { addRowHarness } from "../support/add-row-harness";
 import { finish, parkPointer } from "../support/component-checks";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, EMPTY_WINNIE, RUN_WINNIES } from "../support/run-fixtures";
 import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
@@ -95,6 +96,24 @@ export const Frame03NoChallenges: Story = {
 
     await parkPointer();
     holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 03 in Minimal (spec #653, frame 26b): the empty state's icon, a muted 56px sunken circle, in the Face's place,
+// and no state pill while there are no Challenges.
+export const MinimalNoChallenges: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "03 No challenges, Minimal",
+  render: frame,
+  async play({ canvasElement }) {
+    expectMinimal(canvasElement);
+    const icon = canvasElement.querySelector<HTMLElement>("[data-empty-icon]")!;
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon.getBoundingClientRect().width).toBe(56);
+    expect(canvasElement.querySelector("[data-hero] [data-state=\"not-started\"]")).toBeNull();
+    await parkPointer();
     await finish(canvasElement);
   },
 };

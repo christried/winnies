@@ -6,7 +6,9 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import ProfileWinnies from "../../app/components/profile/profile-winnies.vue";
 import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectPhoneWidth } from "../support/phone";
 import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
 
@@ -500,6 +502,133 @@ export const RowPhone: Story = {
     // Last played, oldest first: Paused was played before Running.
     await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual([PAUSED.name, RUNNING.name]));
 
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Minimal (spec #653, #719; frames 26d and 26d-phone): the cards at 16px with a 1px line, the filter chips as the kit's
+// `fchip` (each its own pill with a 1px edge, ink-filled with the surface's colour as its text while on, 40px tall and
+// 44px on a phone, no well round them), and "No Winnies match" with the empty state's icon in place of the sleeping
+// Winniebert. The cards had no Face, so there is no state mark to draw: the pill and the word say the state.
+
+/**
+ * The checks of the chips in Minimal: no well round them, each one a pill of the given height, on ink-filled, off
+ * outlined.
+ * @param canvasElement the story's canvas
+ * @param height the chips' height
+ */
+function checkMinimalChips(canvasElement: HTMLElement, height: string) {
+  const group = within(canvasElement).getByRole("group", {
+    name: t("profile.winnies.filter.label"),
+  });
+  expect(getComputedStyle(group).backgroundColor, "a well round the chips").toBe("rgba(0, 0, 0, 0)");
+  const ink = getComputedStyle(within(canvasElement).getByRole("heading", { level: 2 })).color;
+  for (const button of within(group).getAllByRole("button")) {
+    const style = getComputedStyle(button);
+    expect(style.height).toBe(height);
+    if (button.getAttribute("aria-pressed") === "true") {
+      expect(style.backgroundColor, "an on chip is ink-filled").toBe(ink);
+    }
+    else {
+      expect(style.backgroundColor).not.toBe(ink);
+      expect(style.boxShadow, "an off chip's edge").toMatch(/inset/);
+    }
+  }
+}
+
+/**
+ * The checks of the cards in Minimal: 16px corners and no Face or Winniebert.
+ * @param canvasElement the story's canvas
+ */
+function checkMinimalCards(canvasElement: HTMLElement) {
+  expectMinimal(canvasElement);
+  const cards = cardsOf(canvasElement);
+  expect(cards).toHaveLength(EVERY_STATE.length);
+  for (const card of cards)
+    expect(getComputedStyle(card).borderTopLeftRadius).toBe("16px");
+}
+
+export const MinimalEveryState: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "Every state, Minimal",
+  render: args => page(EVERY_STATE, args),
+  async play({ canvasElement }) {
+    checkMinimalCards(canvasElement);
+    checkMinimalChips(canvasElement, "40px");
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.running")));
+    await waitFor(() => expect(chip(canvasElement, t("profile.winnies.state.running"))).toHaveAttribute("aria-pressed", "true"));
+    checkMinimalChips(canvasElement, "40px");
+    await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(1));
+    await userEvent.click(chip(canvasElement, t("profile.winnies.filter.all")));
+    await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(EVERY_STATE.length));
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalEveryStatePhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "Every state phone, Minimal",
+  parameters: PHONE,
+  render: args => page(EVERY_STATE, args),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    checkMinimalCards(canvasElement);
+    checkMinimalChips(canvasElement, "44px");
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The checks of "No Winnies match" in Minimal: the empty state's icon, 56px, where Kawaii has Winniebert asleep.
+ * @param canvasElement the story's canvas
+ */
+async function expectMinimalNoMatch(canvasElement: HTMLElement) {
+  expectMinimal(canvasElement);
+  await expectNoMatch(canvasElement);
+  const icon = canvasElement.querySelector<HTMLElement>("[data-profile-no-match] [data-empty-icon]")!;
+  expect(icon).toHaveAttribute("aria-hidden", "true");
+  expect(icon.getBoundingClientRect().width).toBe(56);
+}
+
+export const MinimalNoMatch: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "No match, Minimal",
+  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
+    sort: "played-newest",
+    states: ["given-up"],
+  }),
+  async play({ canvasElement }) {
+    await expectMinimalNoMatch(canvasElement);
+    checkMinimalChips(canvasElement, "40px");
+    await userEvent.click(within(canvasElement).getByRole("button", {
+      name: t("profile.winnies.noMatch.showAll"),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(3));
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalNoMatchPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "No match phone, Minimal",
+  parameters: PHONE,
+  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
+    sort: "played-newest",
+    states: ["given-up"],
+  }),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    await expectMinimalNoMatch(canvasElement);
+    checkMinimalChips(canvasElement, "44px");
     await parkPointer();
     await finish(canvasElement);
   },

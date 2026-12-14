@@ -24,7 +24,7 @@ import { t } from "../support/words";
 
 const meta = {
   title: "Admin/Catalog",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
 } satisfies Meta;
 

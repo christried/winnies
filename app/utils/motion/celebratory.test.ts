@@ -210,6 +210,16 @@ describe("the other celebratory recipes", () => {
     expect(h.log[0]?.options).toEqual({ duration: 600 * 1.2, easing: EASE.bouncy });
   });
 
+  it("doneRise: Minimal's Complete card fades in and rises 8px over --dur-land, eased out (04-motion-and-sound.md Part 15)", () => {
+    const h = motionHarness();
+    h.m.doneRise(h.el());
+    expect(h.log[0]?.keyframes).toEqual([
+      { transform: "translateY(8px)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ]);
+    expect(h.log[0]?.options).toEqual({ duration: 600, easing: EASE.out });
+  });
+
   it("flash", () => {
     const h = motionHarness();
     h.m.flash(h.el());
@@ -250,6 +260,7 @@ describe("the other celebratory recipes", () => {
     h.m.winniebertJump(h.el());
     h.m.winniebertHop(h.el());
     h.m.unfurl(h.el());
+    h.m.doneRise(h.el());
     h.m.flash(h.el());
     h.m.bannerDrop(h.el());
     expect(h.log).toEqual([]);

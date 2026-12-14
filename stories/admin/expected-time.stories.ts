@@ -69,7 +69,7 @@ function frame(seconds: number | null) {
 
 const meta = {
   title: "Admin/Expected Time",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

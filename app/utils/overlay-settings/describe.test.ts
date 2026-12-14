@@ -8,7 +8,7 @@ import { previewDescription, SIZE_NAMES } from "./describe";
 describe("the preview's description", () => {
   it("tells today's look", () => {
     expect(previewDescription(OVERLAY_SETTINGS_DEFAULTS, translatorFor("en"))).toBe(
-      "Your Overlay in the preview: Bottom right, width Normal. Size Medium. Font Mochiy Pop One. Background Light card, 100 percent. Motion Full.",
+      "Your Overlay in the preview: Look Kawaii. Bottom right, width Normal. Size Medium. Font Mochiy Pop One. Background Light card, 100 percent. Motion Full.",
     );
   });
 
@@ -21,12 +21,13 @@ describe("the preview's description", () => {
       font: "atkinson",
       background: "transparent",
       motion: "calm",
+      look: "minimal",
     } as const;
     expect(previewDescription(settings, translatorFor("en"))).toBe(
-      "Your Overlay in the preview: Sidebar left, width Wide. Size Extra large. Font Atkinson Hyperlegible. Background Transparent. Motion Calm.",
+      "Your Overlay in the preview: Look Minimal. Sidebar left, width Wide. Size Extra large. Font Atkinson Hyperlegible. Background Transparent. Motion Calm.",
     );
     expect(previewDescription(settings, translatorFor("de"))).toBe(
-      "Dein Overlay in der Vorschau: Seitenleiste links, Breite Breit. Größe Sehr groß. Schrift Atkinson Hyperlegible. Hintergrund Transparent. Bewegung Ruhig.",
+      "Dein Overlay in der Vorschau: Look Minimal. Seitenleiste links, Breite Breit. Größe Sehr groß. Schrift Atkinson Hyperlegible. Hintergrund Transparent. Bewegung Ruhig.",
     );
   });
 

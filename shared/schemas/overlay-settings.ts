@@ -1,5 +1,6 @@
 import type { FieldErrorCode } from "../utils/api-error";
 import { z } from "zod";
+import { DEFAULT_LOOK, LOOKS } from "../constants";
 
 // An Owner's Overlay settings (GLOSSARY.md, spec #477): how their Overlay looks on stream, one look for every Winnie they
 // put on it. Every field of the spec is here from #688 on, with its keys, its range and its default, so the table, the
@@ -126,6 +127,9 @@ export const overlaySettingsSchema = z.strictObject({
   // Motion (#693)
   motion: z.enum(OVERLAY_MOTIONS),
   confetti: z.boolean(),
+  // The Overlay's own Look (spec #653, #720): the app's two, whatever its Owner's own Look in the app. Minimal shows no
+  // Faces, no Winniebert and no confetti, but leaves their switches as they are, so Kawaii shows them again.
+  look: z.enum(LOOKS),
 });
 
 /** An Owner's Overlay settings, every field. */
@@ -167,4 +171,5 @@ export const OVERLAY_SETTINGS_DEFAULTS: Readonly<OverlaySettings> = Object.freez
   accent: null,
   motion: "full",
   confetti: true,
+  look: DEFAULT_LOOK,
 });

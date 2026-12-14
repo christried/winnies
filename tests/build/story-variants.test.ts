@@ -10,7 +10,7 @@ import { contextOptions, DIALECTS, excludedTags, includedTags, runsIn, VARIANTS 
 const ROOT = resolve(import.meta.dirname, "../..");
 
 describe("the story run's variants", () => {
-  it("are light and dark in each of the three Dialects, the run with the browser's reduced motion, and the German run of the frames", () => {
+  it("are light and dark in each of the three Dialects, the run with the browser's reduced motion, the German run of the frames, and Minimal light and dark for the Workspace and Broadcast", () => {
     expect(VARIANTS).toEqual([
       {
         name: "workspace-light",
@@ -19,6 +19,7 @@ describe("the story run's variants", () => {
           dialect: "workspace",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
       },
       {
@@ -28,6 +29,7 @@ describe("the story run's variants", () => {
           dialect: "workspace",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
       },
       {
@@ -37,6 +39,7 @@ describe("the story run's variants", () => {
           dialect: "workspace",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
         emulateReducedMotion: true,
       },
@@ -47,6 +50,7 @@ describe("the story run's variants", () => {
           dialect: "showcase",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
       },
       {
@@ -56,6 +60,7 @@ describe("the story run's variants", () => {
           dialect: "showcase",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
       },
       {
@@ -65,6 +70,7 @@ describe("the story run's variants", () => {
           dialect: "broadcast",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
       },
       {
@@ -74,6 +80,7 @@ describe("the story run's variants", () => {
           dialect: "broadcast",
           motion: "full",
           locale: "en",
+          look: "kawaii",
         },
       },
       {
@@ -83,8 +90,49 @@ describe("the story run's variants", () => {
           dialect: "workspace",
           motion: "full",
           locale: "de",
+          look: "kawaii",
         },
         framesOnly: true,
+      },
+      {
+        name: "workspace-minimal-light",
+        globals: {
+          theme: "light",
+          dialect: "workspace",
+          motion: "full",
+          locale: "en",
+          look: "minimal",
+        },
+      },
+      {
+        name: "workspace-minimal-dark",
+        globals: {
+          theme: "dark",
+          dialect: "workspace",
+          motion: "full",
+          locale: "en",
+          look: "minimal",
+        },
+      },
+      {
+        name: "broadcast-minimal-light",
+        globals: {
+          theme: "light",
+          dialect: "broadcast",
+          motion: "full",
+          locale: "en",
+          look: "minimal",
+        },
+      },
+      {
+        name: "broadcast-minimal-dark",
+        globals: {
+          theme: "dark",
+          dialect: "broadcast",
+          motion: "full",
+          locale: "en",
+          look: "minimal",
+        },
       },
     ]);
   });
@@ -96,8 +144,8 @@ describe("the story run's variants", () => {
 });
 
 describe("which story runs in which variant", () => {
-  const variantsOf = (frame?: "workspace" | "broadcast" | "showcase") =>
-    VARIANTS.filter(variant => runsIn(variant, frame)).map(({ name }) => name);
+  const variantsOf = (frame?: "workspace" | "broadcast" | "showcase", minimal = false) =>
+    VARIANTS.filter(variant => runsIn(variant, frame, minimal)).map(({ name }) => name);
 
   it("runs a component story in all seven English variants, not in the German run", () => {
     expect(variantsOf()).toEqual([
@@ -138,6 +186,49 @@ describe("which story runs in which variant", () => {
     ]);
   });
 
+  // Spec #653: the stories of the components Minimal changes run in both Looks. A story says so with the literal tag
+  // `look:minimal`; the Minimal variants run those only, a frame in its own Dialect's, and Showcase never (it is Kawaii).
+  it("runs a story tagged for Minimal in the Kawaii variants and the four Minimal ones", () => {
+    expect(variantsOf(undefined, true)).toEqual([
+      "workspace-light",
+      "workspace-dark",
+      "browser-prefers-reduced",
+      "showcase-light",
+      "showcase-dark",
+      "broadcast-light",
+      "broadcast-dark",
+      "workspace-minimal-light",
+      "workspace-minimal-dark",
+      "broadcast-minimal-light",
+      "broadcast-minimal-dark",
+    ]);
+  });
+
+  it("runs a Workspace or Broadcast frame tagged for Minimal in its own Dialect's Minimal variants, and a Showcase frame in none", () => {
+    expect(variantsOf("workspace", true)).toEqual([
+      "workspace-light",
+      "workspace-dark",
+      "browser-prefers-reduced",
+      "german",
+      "workspace-minimal-light",
+      "workspace-minimal-dark",
+    ]);
+    expect(variantsOf("broadcast", true)).toEqual([
+      "browser-prefers-reduced",
+      "broadcast-light",
+      "broadcast-dark",
+      "german",
+      "broadcast-minimal-light",
+      "broadcast-minimal-dark",
+    ]);
+    expect(variantsOf("showcase", true)).toEqual([
+      "browser-prefers-reduced",
+      "showcase-light",
+      "showcase-dark",
+      "german",
+    ]);
+  });
+
   it("leaves out of a variant's project the tags of the frame stories that do not run there", () => {
     expect(Object.fromEntries(VARIANTS.map(variant => [
       variant.name,
@@ -151,6 +242,10 @@ describe("which story runs in which variant", () => {
       "broadcast-light": ["frame:workspace", "frame:showcase"],
       "broadcast-dark": ["frame:workspace", "frame:showcase"],
       "german": [],
+      "workspace-minimal-light": ["frame:broadcast", "frame:showcase"],
+      "workspace-minimal-dark": ["frame:broadcast", "frame:showcase"],
+      "broadcast-minimal-light": ["frame:workspace", "frame:showcase"],
+      "broadcast-minimal-dark": ["frame:workspace", "frame:showcase"],
     });
   });
 
@@ -167,6 +262,10 @@ describe("which story runs in which variant", () => {
       "broadcast-light": ["test"],
       "broadcast-dark": ["test"],
       "german": ["frame:workspace", "frame:broadcast", "frame:showcase"],
+      "workspace-minimal-light": ["look:minimal"],
+      "workspace-minimal-dark": ["look:minimal"],
+      "broadcast-minimal-light": ["look:minimal"],
+      "broadcast-minimal-dark": ["look:minimal"],
     });
   });
 
@@ -180,6 +279,11 @@ describe("which story runs in which variant", () => {
   const framesOf = (source: string) => [
     ...source.matchAll(/"frame:([^"]*)"/g),
   ].map(([, dialect = ""]) => dialect);
+
+  it("tags no Showcase frame for Minimal, whose pages stay Kawaii", () => {
+    const showcaseInMinimal = storyFiles.filter(({ source }) => framesOf(source).includes("showcase") && source.includes("\"look:minimal\""));
+    expect(showcaseInMinimal.map(({ file }) => file)).toEqual([]);
+  });
 
   it("knows each Dialect a frame story declares, and every declaration is a literal tag", () => {
     const declared = storyFiles.flatMap(({ file, source }) => framesOf(source).map(dialect => ({ file, dialect })));

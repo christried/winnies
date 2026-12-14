@@ -191,7 +191,7 @@ defineExpose({
           :aria-label="label"
           :aria-labelledby="label ? undefined : titleId"
           tabindex="-1"
-          class="flex max-h-[min(80vh,40rem)] max-w-[calc(100vw-2rem)] flex-col rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none"
+          class="flex max-h-[min(80vh,40rem)] max-w-[calc(100vw-2rem)] flex-col rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none minimal:rounded-[14px]"
           :style="{ transformOrigin: origin }"
           @keydown="onKeydown"
           @focusout="onFocusout"

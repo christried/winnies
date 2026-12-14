@@ -6,6 +6,8 @@ const root = useTemplateRef<HTMLElement>("root");
 const clock = provideSurfaceClock();
 provideWinniesMotion({ root, interval: clock.interval });
 const { toasts, dismiss } = useToast();
+// Minimal draws no particles (spec #653): no layer, so no burst or rain has anywhere to start. The Viewer's own Look.
+const look = useLook();
 const { appVersion } = useRuntimeConfig().public;
 </script>
 
@@ -17,7 +19,7 @@ const { appVersion } = useRuntimeConfig().public;
       <slot />
       <AppFooter :version="appVersion" />
     </div>
-    <ParticleLayer />
+    <ParticleLayer v-if="look === 'kawaii'" />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
     <!-- The Shared View's one polite live region (spec #432): a Won (#439), Complete (#440), Reconnecting and Back live (#441). -->
     <LiveRegion />

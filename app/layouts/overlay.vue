@@ -6,11 +6,18 @@ const root = useTemplateRef<HTMLElement>("root");
 const clock = provideSurfaceClock();
 // Reduced motion plays the calm variants here, not nothing (spec #432): the card's entrance fades in.
 provideWinniesMotion({ root, interval: clock.interval, reducedIsCalm: true });
+// The Overlay's own Look (spec #653, #720), which the page writes from its Owner's settings. Provided here, so the layout
+// sees it as well as the page: Minimal draws no particles, so it renders no layer.
+const look = useOverlayLook();
+provideLook(look);
 </script>
 
 <template>
   <div ref="root">
     <slot />
-    <ParticleLayer />
+    <!-- In the browser only: the server renders this layout before the page has read the Look from its snapshot. -->
+    <ClientOnly>
+      <ParticleLayer v-if="look === 'kawaii'" />
+    </ClientOnly>
   </div>
 </template>

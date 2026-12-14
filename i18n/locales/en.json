@@ -71,6 +71,12 @@
       "dark": "Dark",
       "system": "System"
     },
+    "look": {
+      "label": "Look",
+      "kawaii": "Kawaii",
+      "minimal": "Minimal",
+      "showcaseNote": "The Look applies inside the app. This page stays Kawaii."
+    },
     "reduceMotion": {
       "label": "Reduce motion",
       "deviceHint": "Your device asks for reduced motion."
@@ -875,7 +881,12 @@
     "preview": {
       "picker": "Preview: {winnie}",
       "note": "1920 × 1080 over gameplay. Your Overlay in OBS follows within a few seconds; no need to reload it.",
-      "description": "Your Overlay in the preview: {placement}, width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
+      "description": "Your Overlay in the preview: Look {look}. {placement}, width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
+    },
+    "look": {
+      "title": "Look",
+      "lead": "How the Overlay looks on stream, whatever your own Look in the app.",
+      "keptNote": "Minimal shows no Faces, no Winniebert and no confetti. Your choices for them are kept for Kawaii."
     },
     "shows": {
       "title": "What shows",
@@ -1028,7 +1039,8 @@
       "status": {
         "running": "Running",
         "paused": "Paused",
-        "won": "Won"
+        "won": "Won",
+        "notStarted": "Not started"
       }
     },
     "empty": {

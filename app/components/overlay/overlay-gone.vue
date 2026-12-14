@@ -8,6 +8,9 @@
 // motion), the disc jellies and "(anymore)." waves, at the prototype's 700 and 1100 ms, then the wave comes back every
 // 5 s on the surface's clock. Under reduced motion the engine plays neither, so the disc and the letters stand still.
 // No live region: the Overlay announces nothing (spec #432).
+//
+// Minimal (spec #653, #720; frame 26j): the kit's `ov-done` card in Gone's colours, `link_off` and the two lines, with
+// the keyline; no disc, no jelly and no wave. It enters as the card does.
 
 /** The prototype's `anymore`: the letters that wave one after the other. */
 const ANYMORE = [..."(anymore)."];
@@ -15,6 +18,7 @@ const ANYMORE = [..."(anymore)."];
 const WAVE_EVERY_MS = 5_000;
 
 const m = useWinniesMotion();
+const look = useLook();
 const clock = useSurfaceClock();
 const card = useTemplateRef<HTMLElement>("card");
 const disc = useTemplateRef<HTMLElement>("disc");
@@ -30,6 +34,8 @@ function wave() {
 
 onMounted(() => {
   m.cardEnter(card.value);
+  if (look.value === "minimal")
+    return;
   entrance.push(
     setTimeout(() => m.jelly("resp", disc.value, 1.2), 700),
     setTimeout(() => {
@@ -58,6 +64,33 @@ onBeforeUnmount(() => {
     class="absolute right-(--overlay-safe) bottom-(--overlay-safe) w-(--overlay-card-w)"
   >
     <div
+      v-if="look === 'minimal'"
+      ref="card"
+      data-pose="card-enter"
+      class="relative box-border rounded-[20px] bg-gone-surface text-text [box-shadow:0_0_0_2px_var(--color-keyline),0_16px_32px_rgba(31,28,27,.3)]"
+    >
+      <section
+        aria-labelledby="overlay-gone-title"
+        data-gone
+        class="flex flex-col items-start gap-1.5 rounded-[20px] px-6 py-[22px] [box-shadow:inset_0_0_0_2px_var(--color-gone-border)]"
+      >
+        <h1
+          id="overlay-gone-title"
+          class="m-0 flex items-center gap-2.5 font-display text-[26px]/[1.35] [font-weight:var(--font-weight-display)]"
+        >
+          <UiIcon
+            name="link_off"
+            fill
+            :style="{ fontSize: '30px' }"
+          />This Winnie doesn’t exist (anymore).
+        </h1>
+        <p class="m-0 font-body text-[20px]/[1.4] [text-wrap:pretty] text-text">
+          Streamer: paste a fresh Overlay link into OBS.
+        </p>
+      </section>
+    </div>
+    <div
+      v-else
       ref="card"
       data-pose="card-enter"
       class="relative box-border rounded-(--overlay-radius) bg-gone-surface p-(--overlay-pad) text-text [box-shadow:0_0_0_var(--border-keyline)_var(--color-keyline),0_26px_44px_rgba(0,0,0,.45)]"

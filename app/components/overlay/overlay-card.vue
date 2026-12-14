@@ -7,7 +7,7 @@ import type { SharedGauntlet } from "~/utils/shared-view";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { winnieState } from "#shared/utils/winnie-state";
 import { GLOSS_BAND_WIDTH } from "~/utils/motion/loops";
-import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
+import { overlayCompleteLine, overlayTimerState, wonCountText } from "~/utils/overlay-card";
 import { overlayLook, overlayScale } from "~/utils/overlay-look";
 import { overlayTeam } from "~/utils/overlay-look/players";
 import { pageRowCount } from "~/utils/overlay-paging";
@@ -83,6 +83,14 @@ import { travelRows } from "~/utils/row-travel";
 // A Gauntlet (spec #698, #737; frame 25i) gets its line under the header, the chip, the Run and the Lives
 // (`OverlayGauntletLine`), whatever the Overlay settings say. Its rows, which the page hands in as they stand in the Run,
 // always show their Losses, and Per Challenge each Open row its own Lives.
+//
+// Minimal (spec #653, #720; frame 26j, 04-motion-and-sound.md Part 15): the card's Look is the one in force
+// (`useLook()`: the Overlay's own, from its settings; the preview's part's). A 2px keyline and no lip, flat rows with a
+// 1px line (`overlay-look.css`, "Minimal"), no glow, sparkles or sweep. The page leaves out the stamp and the banner, and
+// the settings in its Look have no Faces, Winniebert or confetti. A Won row wears a 3px green ring while the stamp's time
+// runs, with no hop and no jelly. Complete: the pill reads "Complete!" and a line under the header says so, which fades
+// in and rises on the entrance, with nothing else. Pages: the rows on show fade out and the next ones rise 12px and fade
+// in (`m.pageRiseOut`, `m.pageRiseIn`); Calm fades.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -145,6 +153,8 @@ defineSlots<{
 
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
+const look = useLook();
+const minimal = computed(() => look.value === "minimal");
 const card = useTemplateRef<HTMLElement>("card");
 const t = useTranslateIn(() => props.language);
 
@@ -174,7 +184,7 @@ const totalTimer = computed(() => ({
   runningSince: props.winnie?.totalRunningSince ?? null,
 }));
 /** The card's look by the Owner's settings: its frame's attributes and custom properties. */
-const look = computed(() => overlayLook(props.settings));
+const frameLook = computed(() => overlayLook(props.settings));
 /** The frame's zoom: the rows' travel measures on screen and moves inside it. */
 const zoom = computed(() => overlayScale(props.settings));
 const won = computed(() => props.winnie?.challenges.filter(c => c.status === "won").length ?? 0);
@@ -225,11 +235,14 @@ watch(() => [
   if (flipping)
     return;
   flipping = true;
-  await m.pageFlipOut(rowEls());
+  const turnPage = minimal.value
+    ? { out: m.pageRiseOut, in: m.pageRiseIn }
+    : { out: m.pageFlipOut, in: m.pageFlipIn };
+  await turnPage.out(rowEls());
   // The props as they stand now: a poll may have answered during the flip.
   shown.value = { rows: props.rows, page: props.page, fill: props.fill };
   await nextTick();
-  m.pageFlipIn(rowEls());
+  turnPage.in(rowEls());
   flipping = false;
 });
 
@@ -238,7 +251,8 @@ const wonPill = useTemplateRef<HTMLElement>("wonPill");
 const rowEl = (id: string) => card.value?.querySelector<HTMLElement>(`[data-row="${id}"]`) ?? null;
 
 watch(() => props.won, (id) => {
-  if (!id)
+  // Minimal's Won is the row's ring alone (`justWon`): nothing hops or jellies.
+  if (!id || minimal.value)
     return;
   const row = rowEl(id);
   m.cardHop(card.value);
@@ -267,6 +281,11 @@ const glow = useTemplateRef<HTMLElement>("glow");
 watch(() => props.entrance, (on) => {
   if (!on)
     return;
+  // Minimal's Complete: the line under the header fades in and rises, and nothing else moves.
+  if (minimal.value) {
+    m.doneRise(frame.value?.querySelector<HTMLElement>("[data-complete-line]") ?? null);
+    return;
+  }
   const el = card.value;
   // Under Calm (#693) the entrance fades in: the banner and the keyline fade, and nothing jellies, waves or morphs.
   const calm = m.calm();
@@ -310,9 +329,9 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
     ref="frame"
     data-overlay-card
     :data-complete="complete || undefined"
-    v-bind="look.attrs"
+    v-bind="frameLook.attrs"
     class="absolute w-(--overlay-card-w) [zoom:var(--ov-scale,1)]"
-    :style="look.style"
+    :style="frameLook.style"
   >
     <slot name="above" />
     <div
@@ -321,7 +340,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
       data-ov-plate
       class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--ov-plate) p-(--overlay-pad) text-(--ov-ink) [box-shadow:var(--ov-plate-shadow)]"
     >
-      <template v-if="complete">
+      <template v-if="complete && !minimal">
         <!-- C04: the gold keyline breathes, four sparkles twinkle (none under reduced motion). -->
         <span
           ref="glow"
@@ -379,7 +398,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           <div
             v-for="width in SKELETON_ROWS"
             :key="width"
-            class="box-border flex h-(--overlay-row-h) items-center gap-3.5 rounded-[33px] bg-(--ov-row) pr-[18px] pl-[9px] [box-shadow:0_4px_0_-1px_var(--ov-row-lip),inset_0_0_0_2px_var(--ov-border)]"
+            class="box-border flex h-(--overlay-row-h) items-center gap-3.5 rounded-[33px] bg-(--ov-row) pr-[18px] pl-[9px] [box-shadow:0_4px_0_-1px_var(--ov-row-lip),inset_0_0_0_2px_var(--ov-border)] minimal:rounded-[12px] minimal:[box-shadow:inset_0_0_0_1px_var(--ov-border)]"
           >
             <WinnieSkeletonBlock class="size-12 flex-none rounded-round" />
             <WinnieSkeletonBlock
@@ -423,10 +442,10 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           <span
             v-if="settings.showProgress"
             data-won-pill
-            class="flex h-11 flex-none items-center gap-2 rounded-[22px] pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap"
+            class="flex h-11 flex-none items-center gap-2 rounded-[22px] pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap minimal:rounded-[10px]"
             :class="complete
-              ? 'bg-complete text-on-accent [box-shadow:0_4px_0_-1px_var(--color-complete-lip)]'
-              : 'bg-(--ov-prog) text-(--ov-prog-ink) [box-shadow:0_4px_0_-1px_var(--ov-prog-lip)]'"
+              ? 'bg-complete text-on-accent [box-shadow:0_4px_0_-1px_var(--color-complete-lip)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-complete-lip)]'
+              : 'bg-(--ov-prog) text-(--ov-prog-ink) [box-shadow:0_4px_0_-1px_var(--ov-prog-lip)] minimal:shadow-none'"
           >
             <UiIcon
               :name="complete ? 'emoji_events' : 'check_circle'"
@@ -435,9 +454,22 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             /><span
               ref="wonPill"
               class="inline-block"
-            >{{ wonCountText(t, won, total) }}</span>
+            >{{ complete && minimal ? t("overlay.complete.title") : wonCountText(t, won, total) }}</span>
           </span>
         </div>
+
+        <!-- Minimal's Complete (frame 26j, the kit's `ov-done`): the banner's line under the header, in place of it. -->
+        <p
+          v-if="complete && minimal"
+          data-complete-line
+          class="m-0 flex items-center gap-2.5 rounded-[12px] bg-complete-surface px-3.5 py-2.5 font-display text-[20px]/[1.3] [font-weight:var(--font-weight-display)] text-(--ov-ink) [box-shadow:inset_0_0_0_1px_var(--color-complete-lip)]"
+        >
+          <UiIcon
+            name="emoji_events"
+            fill
+            style="font-size: 24px"
+          />{{ overlayCompleteLine(t, won, total) }}
+        </p>
 
         <!-- A Gauntlet's line (#737, frame 25i): not one of the settings' switches. -->
         <OverlayGauntletLine
@@ -473,6 +505,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :lives="row.status === 'won' ? undefined : gauntlet?.rowLives(row.id)"
             :settings="settings"
             :team="team.get(row.id) ?? null"
+            :just-won="minimal && props.won === row.id"
           />
         </div>
         <p

@@ -11,7 +11,7 @@ import { t } from "../support/words";
 
 const meta = {
   title: "Overlay settings/What shows",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   args: {
     onUpdate: fn(),

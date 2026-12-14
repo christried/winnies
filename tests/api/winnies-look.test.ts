@@ -205,4 +205,18 @@ describe("the Look a page is served in", () => {
     expect(await servedLook(overlayPath(winnie), { cookie: "minimal" })).toBeNull();
     expect(await servedLook(overlayPath(winnie), { as: owner })).toBeNull();
   });
+
+  it("the Overlay carries its own Look from its Overlay settings, whatever its Owner's or the browser's", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner);
+    const written = await api("/api/user/overlay-settings", {
+      as: owner,
+      method: "PATCH",
+      json: { look: "minimal" },
+    });
+    expect(written.status).toBe(200);
+
+    expect(await servedLook(overlayPath(winnie))).toBe("minimal");
+    expect(await servedLook(overlayPath(winnie), { as: owner, cookie: "kawaii" })).toBe("minimal");
+  });
 });

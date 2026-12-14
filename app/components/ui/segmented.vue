@@ -1,7 +1,8 @@
 <!-- app/components/ui/segmented.vue -->
 <script setup lang="ts" generic="T extends string">
 import type { MaterialIconName } from "~/utils/material-icons";
-import { stepIndex } from "~/utils/theme-switch";
+import { CONTROL_EDGE } from "~/utils/clay";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The kit's segmented choice (`seg`, frames 29a and 29a-phone; #688): one of a few, side by side in a sunken well, the
 // chosen one the raised control on its lip. `block` stretches it over its row, as Size and Motion have it; on a phone
@@ -98,7 +99,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       class="inline-flex min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45 max-sm:px-2"
       :class="[
         modelValue === option.value
-          ? 'bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)]'
+          ? `bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)] ${CONTROL_EDGE} minimal:[--focus-lip:0px]`
           : 'bg-transparent',
         option.detail ? 'h-[52px] flex-col gap-1 max-sm:h-11 max-sm:gap-0.5' : 'h-10',
       ]"

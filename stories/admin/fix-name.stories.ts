@@ -79,7 +79,7 @@ function frame(name: string) {
 
 const meta = {
   title: "Admin/Fix Name",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;

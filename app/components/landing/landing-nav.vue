@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { LANDING_SECTIONS, LANDING_TOP, sectionHref } from "~/utils/landing-sections";
@@ -7,7 +7,7 @@ import { LANDING_SECTIONS, LANDING_TOP, sectionHref } from "~/utils/landing-sect
 // The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home (#644: a plain
 // press of it goes to the very top like Home does, and drops the section from the address), the section
 // links (#532: Home, How it works, Example run, Get started, in the prototype's look, the one in view marked), the settings
-// cog (theme, Reduce motion, language), and Sign in, a menu with Discord and Twitch (#575). No Beta chip. It only draws
+// cog (theme, Look, Reduce motion, language), and Sign in, a menu with Discord and Twitch (#575). No Beta chip. It only draws
 // and reports: the Landing's container holds the Preference, the sign-in, the section in view and the scroll a link's
 // press asks for. On a phone (#464) the nav keeps one line: no section links and a smaller wordmark.
 //
@@ -29,11 +29,14 @@ withDefaults(defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks. */
   language: Language;
+  /** The Look chosen in the Preference. */
+  look?: Look;
   /** The provider the browser is leaving for, while a sign-in is under way, from the nav or from the page. */
   signingInWith?: SignInProvider;
   /** The signed-in Owner, for whom the nav shows "My Winnies" and the avatar; `null` for a visitor. */
   user?: NavUser | null;
 }>(), {
+  look: "kawaii",
   user: null,
   signingInWith: undefined,
 });
@@ -45,6 +48,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** The settings controller chose a language. */
   language: [language: Language];
+  /** The settings controller chose a Look: saved, while the Landing stays Kawaii. */
+  look: [look: Look];
   /** A provider was chosen in the Sign in menu. */
   signIn: [provider: SignInProvider];
   /** A section link was pressed, with the id of the place it leads to. */
@@ -105,9 +110,12 @@ function press(event: MouseEvent, anchor: string) {
         :reduce-motion
         :device-reduces-motion
         :language
+        :look
+        showcase
         @change="preference => $emit('theme', preference)"
         @motion="value => $emit('motion', value)"
         @language="value => $emit('language', value)"
+        @look="value => $emit('look', value)"
       />
 
       <template v-if="user">

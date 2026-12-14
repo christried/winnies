@@ -1,7 +1,7 @@
 <!-- app/components/ui/mode-picker.vue -->
 <script setup lang="ts" generic="T extends 'standard' | 'gauntlet'">
 import type { MaterialIconName } from "~/utils/material-icons";
-import { stepIndex } from "~/utils/theme-switch";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The kit's `mode-picker` (spec #698, frames 25a and 25b, 03-components.md Part 10): one Game Mode of a few, each a
 // raised card with its mode disc, its name and its one-line rule, stacked in the dialogs and on a phone. The chosen one

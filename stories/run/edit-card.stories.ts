@@ -10,6 +10,7 @@ import { defineComponent, h, ref, shallowRef } from "vue";
 import { fakeFetchError } from "../../tests/support/fetch-error";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { cardAccentsStarted, editCardSlot } from "../support/edit-card-harness";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { challengeList, sample } from "../support/run-rows";
@@ -424,6 +425,42 @@ export const NoteTooLong: Story = {
     await waitFor(() => expect(f.note).toHaveFocus());
     expect(spied(args).onSave).not.toHaveBeenCalled();
 
+    await picture(canvasElement);
+  },
+};
+
+/**
+ * The edit card in Minimal (spec #653, frame 26c): no Face, so the fields start at the card's edge; a 2px focus ring.
+ * @param canvasElement the story's canvas
+ */
+async function checkMinimalCard(canvasElement: HTMLElement) {
+  expectMinimal(canvasElement);
+  await userEvent.click(within(canvasElement).getByText("Cuphead"));
+  const f = fieldsOf(canvasElement);
+  await waitFor(() => expect(f.game).toHaveFocus());
+  expectMinimal(canvasElement);
+  expect(f.game.getBoundingClientRect().left - f.card.getBoundingClientRect().left).toBeLessThan(50);
+  expect(getComputedStyle(f.card).boxShadow).toMatch(/0px 0px 0px 2px$/);
+}
+
+export const MinimalOpen: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  render: args => editablePage("Edit card in Minimal", args),
+  async play({ canvasElement }) {
+    await checkMinimalCard(canvasElement);
+    await picture(canvasElement);
+  },
+};
+
+export const MinimalOpenPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  parameters: PHONE,
+  render: args => editablePage("Edit card in Minimal on a phone", args),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    await checkMinimalCard(canvasElement);
     await picture(canvasElement);
   },
 };

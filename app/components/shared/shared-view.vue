@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type SharedComplete from "~/components/shared/shared-complete.vue";
 import type SharedSummary from "~/components/shared/shared-summary.vue";
 import type { SharedWinnie } from "~/utils/shared-view";
@@ -58,6 +58,8 @@ const props = defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks */
   language: Language;
+  /** The Look chosen in the Preference */
+  look?: Look;
   /** The content is desaturated while Reconnecting (B02, #441) */
   muted?: boolean;
   /** The page offers Play this myself! (#489): the header shows its button while the Winnie has Challenges */
@@ -71,6 +73,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** A language was chosen */
   language: [language: Language];
+  /** A Look was chosen */
+  look: [look: Look];
   /** Copy link: the clipboard refused */
   copyRefused: [];
   /** "Play this myself!" was pressed */
@@ -173,7 +177,9 @@ const total = computed(() => ({
 }));
 
 const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
-// The rows' Faces, for the give-up moment.
+// The Look in force; `look` is the Preference's, which the cog shows (`SettingsController`).
+const lookInForce = useLook();
+// The rows' Faces, for the give-up moment; Minimal renders none, so its moment is the summary's pill alone.
 const faces = provideGiveUpFaces();
 const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
 
@@ -181,9 +187,14 @@ const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("comple
  * The first Complete of the Winnie, as a snapshot showed it (C05, #440; SharedView.dc.html's `celebrate()`): the
  * Complete card unfurls, the confetti rains from the surface's particle layer, and the summary shows its gold ring while
  * the Total Timer's digits wave. Called after the render that shows the card. Under reduced motion it creates nothing:
- * the resting Complete is what shows.
+ * the resting Complete is what shows. In Minimal (04-motion-and-sound.md Part 15, spec #653) the `done` card fades in and
+ * rises 8px, and that is all: no confetti, no ring and no wave.
  */
 function celebrate() {
+  if (lookInForce.value === "minimal") {
+    m.doneRise(completePart.value?.el());
+    return;
+  }
   m.unfurl(completePart.value?.el());
   m.rain("cel", {
     k: isPhoneWidth()
@@ -221,10 +232,12 @@ defineExpose({
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       :playable="playable && winnie.challenges.length > 0"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
       @language="emit('language', $event)"
+      @look="emit('look', $event)"
       @copy-refused="emit('copyRefused')"
       @play="emit('play')"
     />

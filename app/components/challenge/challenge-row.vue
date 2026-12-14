@@ -77,6 +77,11 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // are off and nothing drags it, and its game opens no edit card. Its Note still opens: the run stands still, but it is
 // still read. The slots' controls are the container's to turn off; the menu still opens, with its items off. Each off
 // control shows the not-allowed cursor, the row the arrow (#726): the add row's line says why.
+//
+// In Minimal (spec #653, frames 26b and 26c, the kit's `row`) no Face is rendered: the state mark (`UiStateMark`) takes its
+// slot at 24px, a timer while Running and a check while Won, else empty. No glow round the running ring and no ★ sticker;
+// a Running row is its 2px ring, a Won row its 1px line, the Pinned tape an upright Lilac tab with a pin, and the row's
+// corners are Minimal's.
 /** A row's own Lives, with Lives Per Challenge (`UiLifePill`). */
 interface RowLives {
   /** The Lives each Challenge has in a Run */
@@ -161,6 +166,9 @@ const slots = defineSlots<{
 }>();
 
 const { t } = useI18n();
+const look = useLook();
+/** Kawaii draws the Face, the running glow and the ★ sticker; Minimal the state mark alone. */
+const kawaii = computed(() => look.value === "kawaii");
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -178,7 +186,7 @@ const sticker = useTemplateRef<HTMLElement>("sticker");
 const timer = computed(() => props.inRun
   ? runTimer(props.challenge, props.challenge.runStartSeconds)
   : props.challenge);
-const look = computed(() => challengeRowLook({
+const rowLook = computed(() => challengeRowLook({
   ...props.challenge,
   ...timer.value,
 }));
@@ -227,14 +235,14 @@ const locked = computed(() => props.lockedBy !== undefined);
 // row's flat Matcha lip, the raised surface otherwise.
 const SURFACE_CLASSES = {
   open: "bg-surface shadow-raised",
-  running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)]",
-  won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)]",
+  running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)] minimal:[box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring)]",
+  won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)] minimal:[box-shadow:0_0_0_1px_var(--color-won-surface-lip)]",
 } as const;
 
 // T07: on every beat of the surface clock a running Face beats at its Fatigue stage, a minute's or an hour's beat with
 // `minuteOnly`, as the prototype's `runTick` does. `useBeat` hears nothing in a hidden tab (#429).
 useBeat((beat) => {
-  if (look.value.state !== "running")
+  if (rowLook.value.state !== "running")
     return;
   const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
   if (stage < 0)
@@ -266,7 +274,7 @@ defineExpose({
 
 <template>
   <div
-    :data-state="look.state"
+    :data-state="rowLook.state"
     class="relative"
   >
     <div
@@ -281,9 +289,9 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] minimal:grid-cols-[22px_24px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] max-sm:minimal:grid-cols-[30px_24px_minmax(0,1fr)_auto_48px_48px] max-sm:minimal:rounded-[14px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
-          SURFACE_CLASSES[look.state],
+          SURFACE_CLASSES[rowLook.state],
           draggable ? 'cursor-grab' : undefined,
           dragging && 'select-none',
           inRun && '[--row-timer-w:128px]',
@@ -294,7 +302,7 @@ defineExpose({
              sits 2px out, a third of the prototype's 6px (#500), and its corners follow the row's. At rest, in reduced
              motion and in the server's render it is the static ring at half opacity. -->
         <span
-          v-if="look.state === 'running'"
+          v-if="rowLook.state === 'running' && kawaii"
           v-loop="'ring'"
           data-ring
           aria-hidden="true"
@@ -303,11 +311,17 @@ defineExpose({
         <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°), with the word
              "Pinned" on it (#500). The word only shows: the visually hidden "Pinned" after the game says it. -->
         <span
-          v-if="look.tape"
+          v-if="rowLook.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-2.5 -left-3 z-1 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        >{{ t("workspace.row.pinned") }}</span>
+          class="pointer-events-none absolute -top-2.5 -left-3 z-1 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)] minimal:left-[18px] minimal:h-5 minimal:w-auto minimal:[transform:none] minimal:gap-[3px] minimal:rounded-[6px] minimal:pr-2 minimal:pl-[5px] minimal:text-[11.5px] minimal:font-semibold minimal:tracking-normal minimal:opacity-100 minimal:shadow-[inset_0_0_0_1px_var(--color-pinned-lip)] minimal:[background:var(--color-pinned)]"
+        ><UiIcon
+          v-if="!kawaii"
+          name="push_pin"
+          fill
+          :weight="600"
+          style="font-size: 14px"
+        />{{ t("workspace.row.pinned") }}</span>
         <!-- In order's "Up now" sticker (the kit's `tag-up`): the accent pill at −4° where the tape sits. Its arrow is
              `arrow_upward` turned round: the app ships no `arrow_downward` (docs/design-deviations.md). -->
         <span
@@ -344,10 +358,16 @@ defineExpose({
 
         <!-- At 44px on a phone: the Face's own 50px drawing, zoomed, keeps its lip and shine in proportion. -->
         <UiFace
+          v-if="kawaii"
           ref="face"
           :mood="mood"
           class="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:[zoom:0.88]"
           :class="locked && 'opacity-62'"
+        />
+        <UiStateMark
+          v-else
+          :state="rowLook.state === 'open' ? undefined : rowLook.state"
+          class="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1"
         />
 
         <div class="flex min-w-0 flex-col gap-0.5 max-sm:contents">
@@ -453,7 +473,7 @@ defineExpose({
             <UiTotalTimer
               variant="row"
               :timer="timer"
-              :state="look.timer"
+              :state="rowLook.timer"
               :label="controlName(t, t('ui.timer.challenge'), game)"
             />
             <!-- A Gauntlet's total under the Run's time; a phone has it on the totals' line -->
@@ -462,8 +482,8 @@ defineExpose({
         </div>
 
         <UiPlayToggle
-          :running="look.state === 'running'"
-          :won="look.state === 'won'"
+          :running="rowLook.state === 'running'"
+          :won="rowLook.state === 'won'"
           :busy="busy"
           :disabled="still"
           :subject="game"
@@ -473,7 +493,7 @@ defineExpose({
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
-          :won="look.state === 'won'"
+          :won="rowLook.state === 'won'"
           :disabled="still || locked"
           :subject="game"
           :counter="challenge.target > 0"
@@ -513,7 +533,7 @@ defineExpose({
 
         <!-- A09: the Won row's ★ sticker on the Face's corner, wobbling while Won. -->
         <span
-          v-if="look.state === 'won'"
+          v-if="rowLook.state === 'won' && kawaii"
           ref="sticker"
           v-loop="'stick'"
           data-sticker

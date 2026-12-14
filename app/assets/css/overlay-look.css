@@ -187,3 +187,32 @@
 [data-motion-preset="calm"] [data-overlay-card] [data-sparkle] {
   display: none;
 }
+
+/* The Overlay in Minimal (spec #653, #720; frame 26j, the kit's "Minimal" `.ov` rules). The Overlay's Look is
+   `data-look` on <html> on the Overlay and on the part that holds the settings page's preview; a part that keeps Kawaii
+   inside a Minimal page stops it (`[data-look="kawaii"]`, #719). The card: a 2px keyline, no lip, 20px corners; the dark
+   card adds the 3px outer ring in its palette's outer colour, outside the keyline. Transparent keeps no plate. The
+   templates' `minimal:` classes draw the rows and pills. */
+[data-look="minimal"] [data-overlay-card]:not(:where([data-look="kawaii"] *)) {
+  --overlay-radius: 20px;
+  --ov-plate-shadow: 0 0 0 2px var(--ov-keyline), 0 16px 32px rgba(31, 28, 27, 0.3);
+}
+[data-look="minimal"] [data-overlay-card][data-ov-background="dark"]:not(:where([data-look="kawaii"] *)) {
+  --ov-plate-shadow: 0 0 0 2px #000000, 0 0 0 5px var(--ov-outer), 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+/* Transparent keeps its white text over Minimal's Winnies palette, which sets its inks on the same frame. */
+[data-look="minimal"]
+  [data-overlay-card][data-ov-palette][data-ov-background="transparent"]:not(:where([data-look="kawaii"] *)) {
+  --ov-ink: #ffffff;
+  --ov-soft: #ffffff;
+  --ov-run-ink: #ffffff;
+  --ov-dot: rgba(255, 255, 255, 0.55);
+  --ov-plate-shadow: none;
+}
+/* A Won row, for the stamp's time after its Won: the 3px green ring, which fades as it leaves (Part 15). */
+[data-look="minimal"] [data-overlay-card]:not(:where([data-look="kawaii"] *)) [data-row] {
+  transition: box-shadow var(--dur-toast) ease-out;
+}
+[data-look="minimal"] [data-overlay-card]:not(:where([data-look="kawaii"] *)) [data-row][data-just-won] {
+  box-shadow: 0 0 0 3px var(--color-won-lip);
+}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { replayButton } from "../support/motion-kit";
 import { clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -95,6 +96,34 @@ export const Default: StoryObj<typeof meta> = {
         await waitFor(() => expect(live()).toHaveLength(0));
         expect(particleCount()).toBe(0);
       });
+    }));
+  },
+};
+
+// The first Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): the `done` card fades in and rises 8px, and
+// that is all; no confetti, no gold ring and no wave of the digits.
+export const Minimal: StoryObj<typeof meta> = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  async play({ canvasElement, step }) {
+    await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
+    expectMinimal(canvasElement);
+
+    await step("under reduced motion it creates nothing", () => withMotion("reduce", async () => {
+      await clickReplay(canvasElement);
+      await frames(3);
+      expect(moved(canvasElement)).toEqual({ card: [], ring: [], digits: [] });
+    }));
+
+    await step("the card rises, and nothing else moves or rains", () => withMotion("full", async () => {
+      await clickReplay(canvasElement);
+      await frames(2);
+      const parts = moved(canvasElement);
+      expect(parts.card.length).toBeGreaterThan(0);
+      expect(parts.ring).toHaveLength(0);
+      expect(parts.digits).toHaveLength(0);
+      await frames(10);
+      expect(particleCount()).toBe(0);
     }));
   },
 };

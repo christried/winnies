@@ -1,6 +1,6 @@
 <!-- app/components/ui/choice-tiles.vue -->
 <script setup lang="ts" generic="T extends string">
-import { stepIndex } from "~/utils/theme-switch";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The kit's choice tiles (`tiles` of `opt`, frame 29a; #690): one of a few, three to a row, each a raised tile with a
 // picture, its name and an optional line under it. The chosen one wears a 3px running-ring outline and a check badge. A
@@ -86,10 +86,10 @@ function onKeydown(event: KeyboardEvent, index: number) {
       role="radio"
       :aria-checked="modelValue === option.value ? 'true' : 'false'"
       :tabindex="modelValue === option.value ? 0 : -1"
-      class="relative box-border flex min-w-0 cursor-pointer appearance-none flex-col gap-2 rounded-[22px] border-0 bg-surface-raised px-2 pt-2 pb-2.5 text-center text-[13.5px] leading-[1.25] [font-weight:var(--font-weight-heavy)] text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      class="relative box-border flex min-w-0 cursor-pointer appearance-none flex-col gap-2 rounded-[22px] border-0 bg-surface-raised px-2 pt-2 pb-2.5 text-center text-[13.5px] leading-[1.25] [font-weight:var(--font-weight-heavy)] text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid minimal:rounded-xl"
       :class="modelValue === option.value
-        ? '[box-shadow:0_4px_0_-1px_var(--color-lip),0_0_0_3px_var(--color-running-ring)]'
-        : '[box-shadow:0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)]'"
+        ? '[box-shadow:0_4px_0_-1px_var(--color-lip),0_0_0_3px_var(--color-running-ring)] minimal:[box-shadow:0_0_0_2px_var(--color-running-ring)]'
+        : '[box-shadow:0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-border)]'"
       @click="choose(option.value)"
       @keydown="onKeydown($event, index)"
     >

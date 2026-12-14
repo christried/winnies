@@ -5,6 +5,7 @@ import UiButton from "../../app/components/ui/button.vue";
 import StillRunningModal from "../../app/components/winnie/still-running-modal.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { t } from "../support/words";
@@ -213,6 +214,49 @@ export const AskedPhone: Story = {
         name: t("workspace.stillRunning.pause"),
       }),
     ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Still running? in Minimal (spec #653, frame 26b): the head's disc is the empty state's, 44px, sunken, its timer muted;
+ * the buttons have no lip.
+ * @param dialog the open dialog
+ */
+async function checkMinimalStillRunning(dialog: HTMLElement) {
+  expectMinimal();
+  const disc = dialog.querySelector<HTMLElement>("[data-modal-disc]")!;
+  // Once the dialog has risen to its full size
+  await waitFor(() => expect(disc.getBoundingClientRect().width).toBe(44));
+  const pause = within(dialog).getByRole("button", {
+    name: t("workspace.stillRunning.pause"),
+  });
+  expect(getComputedStyle(pause).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+}
+
+export const MinimalAsked: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "asked, Minimal",
+  render: () => () => frame(TODAY),
+  async play({ canvasElement }) {
+    await checkMinimalStillRunning(await open(canvasElement));
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalAskedPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "asked, phone, Minimal",
+  parameters: PHONE,
+  render: () => () => frame(TODAY),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await expectSheet(dialog);
+    await checkMinimalStillRunning(dialog);
     await parkPointer();
     await finish(canvasElement);
   },

@@ -1,17 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Language, ThemePreference } from "../../shared/constants";
+import type { Language, Look, ThemePreference } from "../../shared/constants";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import { i18n } from "../../.storybook/i18n";
 import AppNav from "../../app/components/app-nav.vue";
+import LandingNav from "../../app/components/landing/landing-nav.vue";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { revealMark, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The settings popover (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): the nav's
-// cog, named "Settings", opens the Preference's three groups: R2's three-way theme switch, the Reduce motion switch and
-// the language, each language named in itself. A theme pick plays the reveal and the page swaps inside it (the nav
+// cog, named "Settings", opens the Preference's four groups: R2's three-way theme switch, the Look (spec #653, frame
+// 26h: Kawaii or Minimal, under the theme), the Reduce motion switch and the language, each language named in itself.
+// On a Showcase page the Look carries a line that the page stays Kawaii. The stories run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
 // reports the theme then); a language pick turns the page's words in place; the popover stays open through both. It closes on a press outside, on Esc with the focus back
 // on the button, when the focus leaves it, and on a page change, which the container (`app-header.vue`) signals through
 // the nav's exposed `closePopovers()`. The page is the nav as the top of the Workspace, its state held here as the
@@ -19,11 +21,13 @@ import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixt
 
 const meta = {
   title: "Shell/Settings popover",
+  tags: ["look:minimal"],
   decorators: [withMotionSurface],
   args: {
     onTheme: fn(),
     onMotion: fn(),
     onLanguage: fn(),
+    onLook: fn(),
   },
 } satisfies Meta;
 
@@ -31,7 +35,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 type Spy = ReturnType<typeof fn>;
-interface Spied { onTheme: Spy; onMotion: Spy; onLanguage: Spy }
+interface Spied { onTheme: Spy; onMotion: Spy; onLanguage: Spy; onLook: Spy }
 const spied = (args: unknown) => args as Spied;
 
 /** What the page starts with, and what a story's state is put back to. */
@@ -40,6 +44,8 @@ interface Start {
   reduceMotion?: boolean;
   deviceReducesMotion?: boolean;
   language?: Language;
+  /** The Look chosen. */
+  look?: Look;
   /** The nav's form. */
   form?: "owner" | "signed-out";
 }
@@ -62,6 +68,7 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
   // decorator puts it back to the variant's before the next story renders.
   const language = ref<Language>(start.language ?? "en");
   i18n.global.locale.value = language.value;
+  const look = ref<Look>(start.look ?? "kawaii");
   const owner = (start.form ?? "owner") === "owner";
   return () => h("div", {
     "role": "region",
@@ -77,6 +84,7 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
       reduceMotion: reduceMotion.value,
       deviceReducesMotion: start.deviceReducesMotion ?? false,
       language: language.value,
+      look: look.value,
       ...(owner
         ? {
             user: OWNER,
@@ -98,7 +106,46 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
         i18n.global.locale.value = next;
         spied(args).onLanguage(next);
       },
+      onLook: (next: Look) => {
+        look.value = next;
+        spied(args).onLook(next);
+      },
     }),
+  ]);
+}
+
+/**
+ * The top of the Landing, a Showcase page: its nav, holding the Preference as the Landing's container does. The page
+ * stays Kawaii whatever the Look chosen (the story pins the Look in force).
+ *
+ * @param title the landmark's name
+ * @param args the story's spies
+ * @param start the Look chosen
+ * @returns the page
+ */
+function landingTop(title: string, args: unknown, start: Pick<Start, "look"> = {}) {
+  const look = ref<Look>(start.look ?? "kawaii");
+  // The nav is the page's banner, so it stands at the top level, as on the Landing, with the page's heading after it.
+  return () => h("div", {
+    style: "box-sizing:border-box;width:100%;min-height:520px;padding:24px 32px",
+  }, [
+    h(LandingNav, {
+      path: "/",
+      current: null,
+      themePreference: "light",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+      language: "en",
+      look: look.value,
+      onLook: (next: Look) => {
+        look.value = next;
+        spied(args).onLook(next);
+      },
+    }),
+    h("main", [
+      h("h1", { class: "sr-only" }, title),
+    ]),
   ]);
 }
 
@@ -134,16 +181,22 @@ export const Open: Story = {
     expect(trigger).not.toHaveAttribute("aria-haspopup");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-    // Open: the three groups. The theme's three choices with the focus on the checked one, Reduce motion off below
-    // them, and the language, each named in itself.
+    // Open: the four groups in the hand-off's order (26h): the theme's three choices with the focus on the checked one,
+    // the Look under it, Kawaii by default, Reduce motion off, and the language, each named in itself.
     const group = await openSettings(canvasElement);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(within(group).getAllByRole("radiogroup").map(radiogroup => radiogroup.getAttribute("aria-label")))
+      .toEqual(["Theme", "Look", "Language"]);
     const themes = within(group).getByRole("radiogroup", { name: "Theme" });
     const radios = within(themes).getAllByRole("radio");
     expect(radios.map(r => r.textContent?.trim())).toEqual(["Light", "Dark", "System"]);
+    const looks = within(group).getByRole("radiogroup", { name: "Look" });
+    expect(within(looks).getAllByRole("radio").map(r => r.textContent?.trim())).toEqual(["Kawaii", "Minimal"]);
+    // In the app the Look holds on the page, so no line says otherwise.
+    expect(looks).not.toHaveAccessibleDescription();
     const languages = within(group).getByRole("radiogroup", { name: "Language" });
     expect(within(languages).getAllByRole("radio").map(r => r.textContent?.trim())).toEqual(["English", "Deutsch"]);
-    expect(checkedOf(group)).toEqual(["System", "English"]);
+    expect(checkedOf(group)).toEqual(["System", "Kawaii", "English"]);
     expect(within(group).getByRole("radio", { name: "System" })).toHaveFocus();
     const motion = switchOf(group);
     expect(motion).toHaveAttribute("aria-checked", "false");
@@ -155,12 +208,12 @@ export const Open: Story = {
       await userEvent.click(within(group).getByRole("radio", { name: "Dark" }));
       expect(spied(args).onTheme).toHaveBeenLastCalledWith("dark");
       expect(popoverOf(canvasElement)).not.toBeNull();
-      await waitFor(() => expect(checkedOf(group)).toEqual(["Dark", "English"]));
+      await waitFor(() => expect(checkedOf(group)).toEqual(["Dark", "Kawaii", "English"]));
 
       // Arrow keys pick too.
       await userEvent.keyboard("{ArrowRight}");
       expect(spied(args).onTheme).toHaveBeenLastCalledWith("system");
-      await waitFor(() => expect(checkedOf(group)).toEqual(["System", "English"]));
+      await waitFor(() => expect(checkedOf(group)).toEqual(["System", "Kawaii", "English"]));
     });
 
     // Esc closes it, and the focus is back on the button.
@@ -256,6 +309,8 @@ export const ChoosingLanguage: Story = {
         "Hell",
         "Dunkel",
         "System",
+        "Kawaii",
+        "Minimal",
         "English",
         "Deutsch",
       ]);
@@ -285,9 +340,79 @@ export const Deutsch: Story = {
   render: args => workspaceTop("Einstellungen, Deutsch von Anfang an", args, { language: "de", deviceReducesMotion: true }),
   async play({ canvasElement }) {
     const group = await openSettings(canvasElement);
-    expect(checkedOf(group)).toEqual(["System", "Deutsch"]);
+    expect(checkedOf(group)).toEqual(["System", "Kawaii", "Deutsch"]);
+    expect(within(group).getByRole("radiogroup", { name: "Look" })).toBeVisible();
     const motion = within(group).getByRole("switch", { name: "Weniger Bewegung" });
     expect(motion).toHaveAccessibleDescription("Dein Gerät bittet um weniger Bewegung.");
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ChoosingLook: Story = {
+  render: args => workspaceTop("Settings popover, the Look", args),
+  async play({ args, canvasElement }) {
+    const group = await openSettings(canvasElement);
+    const looks = within(group).getByRole("radiogroup", { name: "Look" });
+    const kawaii = within(looks).getByRole("radio", { name: "Kawaii" });
+    const minimal = within(looks).getByRole("radio", { name: "Minimal" });
+    // The checked one does nothing.
+    await userEvent.click(kawaii);
+    expect(spied(args).onLook).not.toHaveBeenCalled();
+
+    // Minimal: reported at once, and the popover stays open.
+    await userEvent.click(minimal);
+    expect(spied(args).onLook).toHaveBeenLastCalledWith("minimal");
+    await waitFor(() => expect(minimal).toHaveAttribute("aria-checked", "true"));
+    expect(popoverOf(canvasElement)).not.toBeNull();
+    expect(checkedOf(group)).toEqual(["System", "Minimal", "English"]);
+
+    // Arrow keys pick too: back to Kawaii.
+    minimal.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(spied(args).onLook).toHaveBeenLastCalledWith("kawaii");
+    await waitFor(() => expect(kawaii).toHaveAttribute("aria-checked", "true"));
+    expect(kawaii).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expectClosed(canvasElement);
+  },
+};
+
+// Frame 26h: Minimal chosen, the page in Minimal, the popover open.
+export const MinimalChosen: Story = {
+  globals: { look: "minimal" },
+  render: args => workspaceTop("Settings popover, Minimal chosen", args, { look: "minimal", theme: "light" }),
+  async play({ canvasElement }) {
+    const group = await openSettings(canvasElement);
+    expect(checkedOf(group)).toEqual(["Light", "Minimal", "English"]);
+    expect(within(group).getByRole("radiogroup", { name: "Look" })).not.toHaveAccessibleDescription();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Frame 26h, on the Landing: the Look is in the cog as everywhere, with the line that the page stays Kawaii, tied to
+// the group. The page itself is Kawaii whatever the variant's Look, as the Showcase layout holds it.
+export const OnShowcasePage: Story = {
+  globals: { look: "kawaii" },
+  render: args => landingTop("Settings popover on the Landing, Minimal chosen", args, { look: "minimal" }),
+  async play({ args, canvasElement }) {
+    const group = await openSettings(canvasElement);
+    const looks = within(group).getByRole("radiogroup", { name: "Look" });
+    expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true");
+    const note = "The Look applies inside the app. This page stays Kawaii.";
+    expect(within(group).getByText(note)).toBeVisible();
+    expect(looks).toHaveAccessibleDescription(note);
+
+    // A choice is reported, as anywhere; the line stays.
+    await userEvent.click(within(looks).getByRole("radio", { name: "Kawaii" }));
+    expect(spied(args).onLook).toHaveBeenLastCalledWith("kawaii");
+    await waitFor(() => expect(within(looks).getByRole("radio", { name: "Kawaii" })).toHaveAttribute("aria-checked", "true"));
+    expect(within(group).getByText(note)).toBeVisible();
+    await userEvent.click(within(looks).getByRole("radio", { name: "Minimal" }));
+    await waitFor(() => expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true"));
 
     await parkPointer();
     await finish(canvasElement);
@@ -327,7 +452,7 @@ export const SignedOut: Story = {
     // A visitor gets the same cog and popover.
     expect(triggerOf(canvasElement)).toHaveAccessibleName("Settings");
     const group = await openSettings(canvasElement);
-    expect(checkedOf(group)).toEqual(["Light", "English"]);
+    expect(checkedOf(group)).toEqual(["Light", "Kawaii", "English"]);
     await withMotion("reduce", async () => {
       await userEvent.click(within(group).getByRole("radio", { name: "Dark" }));
       expect(spied(args).onTheme).toHaveBeenLastCalledWith("dark");

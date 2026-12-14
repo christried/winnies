@@ -18,6 +18,7 @@ const props = defineProps<{
 const { name, error, refusals, formError, pending, quota } = props.form;
 
 const { t } = useI18n();
+const look = useLook();
 
 /** One of the three steps under the form. */
 interface WelcomeStep {
@@ -43,7 +44,8 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
     aria-labelledby="welcome-title"
     class="relative flex flex-col items-center gap-[18px] rounded-(--card-radius) bg-surface px-6 pt-[52px] pb-12 text-center shadow-raised-lg sm:px-10"
   >
-    <div class="relative mb-2">
+    <!-- In Minimal (frame 26b) no Winniebert: the welcome starts with its heading. -->
+    <div v-if="look === 'kawaii'" class="relative mb-2">
       <UiWinniebert mood="ready" />
     </div>
     <h1

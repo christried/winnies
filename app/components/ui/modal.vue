@@ -367,19 +367,20 @@ defineExpose({ open, close, focusAction });
               'gap-x-3 gap-y-4 px-7 pt-6.5 pb-7',
               scrolls && 'max-h-[calc(100dvh-128px)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:max-h-[calc(100dvh-32px)]',
             ]"
-          class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] bg-surface shadow-raised-lg"
+          class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] bg-surface shadow-raised-lg minimal:rounded-[20px] minimal:shadow-popover"
         >
           <div
             class="col-start-1 row-start-1 flex min-w-0 items-start"
             :class="settingsSize ? 'gap-4 pt-7 pb-3 pl-8 max-sm:pl-6' : 'gap-3.5'"
           >
             <!-- The reference's disc: 48px, a lip of 4px. A title of one line sits on its middle, a longer one wraps beside it.
-                 The settings size's is 52px on the sunken surface, without a lip (frame 20a). -->
+                 The settings size's is 52px on the sunken surface, without a lip (frame 20a). In Minimal (frames 26b and 26g)
+                 every disc is 44px, sunken, its icon muted, and the card has 20px corners and the soft shadow. -->
             <span
               v-if="discIcon ?? icon"
               data-modal-disc
               aria-hidden="true"
-              class="flex flex-none items-center justify-center rounded-full"
+              class="flex flex-none items-center justify-center rounded-full minimal:size-11 minimal:bg-surface-sunken minimal:text-text-muted minimal:shadow-well"
               :class="[settingsSize || ready || heavy ? 'size-[52px]' : 'size-12', disc.classes]"
             >
               <UiIcon

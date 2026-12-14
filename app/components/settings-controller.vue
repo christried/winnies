@@ -1,10 +1,12 @@
 <script lang="ts" setup>
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The settings controller (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): a cog
-// named "Settings" opens a popover with the Preference's three groups: R2's three-way theme switch, the Reduce motion
-// switch and the language, each language named in itself. The popover stays open after a pick, also while the page
+// named "Settings" opens a popover with the Preference's four groups: R2's three-way theme switch, the Look (spec #653,
+// frame 26h: Kawaii or Minimal, right under the theme), the Reduce motion switch and the language, each language named
+// in itself. On a Showcase page (`showcase`) the Look carries a line that the page stays Kawaii, tied to its group: the
+// choice is saved, and the page does not change, as the Showcase layout holds Kawaii. The popover stays open after a pick, also while the page
 // changes language around it; it closes on a press outside, on Esc (the focus back on the button), when the focus
 // leaves it, and on a page change through `close()`, which the container calls. It only draws and reports: its caller
 // holds `usePreference()`, so a story renders it without the Nuxt app. The hand-off has Language in the account menu
@@ -20,6 +22,10 @@ const props = defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks. */
   language: Language;
+  /** The Look chosen: the Preference's, also on a page that holds a Look of its own. */
+  look: Look;
+  /** On a Showcase page, which stays Kawaii: the Look says so under its group. */
+  showcase?: boolean;
   /** The cog is 44px below 640px, as the Shared View's header has its controls on a phone (#672). */
   phoneSize?: boolean;
 }>();
@@ -31,10 +37,13 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** A language was chosen. */
   language: [language: Language];
+  /** A Look was chosen. */
+  look: [look: Look];
 }>();
 
 const popover = useTemplateRef("popover");
 const hintId = useId();
+const lookNoteId = useId();
 
 // The radio picked last, until the preference takes it: the reveal swaps the page a frame later, but the radio shows
 // the choice at once.
@@ -92,6 +101,28 @@ defineExpose({
         :swap="swap"
         @update:model-value="value => picked = value"
       />
+
+      <!-- The kit's `cog-group`: the Look's word over its two choices, and on a Showcase page the `cog-note` under them. -->
+      <div class="flex flex-col gap-2">
+        <span aria-hidden="true" class="px-1.5 text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">{{ $t("settings.look.label") }}</span>
+        <UiLookSwitch
+          :model-value="look"
+          :described-by="showcase ? lookNoteId : undefined"
+          @update:model-value="value => emit('look', value)"
+        />
+        <p
+          v-if="showcase"
+          :id="lookNoteId"
+          class="m-0 flex max-w-[280px] items-start gap-2 rounded-[16px] bg-surface-sunken px-3 py-2.5 font-body text-[13px] leading-[1.45] font-bold text-pretty text-text"
+        >
+          <UiIcon
+            name="info"
+            size="sm"
+            fill
+            class="flex-none text-text-muted"
+          /><span>{{ $t("settings.look.showcaseNote") }}</span>
+        </p>
+      </div>
 
       <div class="flex flex-col gap-1.5 px-1.5">
         <div class="flex items-center justify-between gap-4">

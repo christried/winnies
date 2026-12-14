@@ -1,9 +1,11 @@
-import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
+import type { Look } from "../../../shared/constants";
 import type { MaterialIconName } from "../material-icons";
+import type { OverlaySwitch } from "../overlay-look/in-look";
 import type { MessageKey } from "../translate";
+import { lookDraws } from "../overlay-look/in-look";
 
 /** A part of the Overlay that What shows turns on or off: a setting that is a switch. */
-export type OverlayShowField = { [K in keyof OverlaySettings]: OverlaySettings[K] extends boolean ? K : never }[keyof OverlaySettings];
+export type OverlayShowField = OverlaySwitch;
 
 /** One switch of What shows (frame 29a): a row with its icon, its name, a note under it if it has one, and its switch. */
 export interface ShowSwitch {
@@ -62,3 +64,13 @@ export const SHOW_SWITCHES: readonly ShowSwitch[] = [
     note: "overlaySettings.shows.winniebertNote",
   },
 ];
+
+/**
+ * The switches of What shows that the Overlay's Look draws (frame 26i): in Minimal not the Faces' and Winniebert's, which
+ * it never shows. Hidden, not disabled: their values stay, and Kawaii shows them again.
+ * @param look the Overlay's Look in hand
+ * @returns the switches, in their order
+ */
+export function shownSwitches(look: Look): readonly ShowSwitch[] {
+  return SHOW_SWITCHES.filter(part => lookDraws(look, part.field));
+}

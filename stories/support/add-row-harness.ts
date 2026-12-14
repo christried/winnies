@@ -5,14 +5,16 @@
 import type { Catalog } from "../../app/composables/use-catalog";
 import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { FixtureChallenge } from "./run-fixtures";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ChallengeAddRow from "../../app/components/challenge/challenge-add-row.vue";
 import ChallengeEmpty from "../../app/components/challenge/challenge-empty.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
+import UiEmptyIcon from "../../app/components/ui/empty-icon.vue";
 import UiFace from "../../app/components/ui/face.vue";
 import { provideCatalog } from "../../app/composables/use-catalog";
 import { addChallengeForm } from "../../app/utils/add-challenge-form";
+import { LOOK_IN_FORCE } from "../../app/utils/look-in-force";
 import { QUOTA_NOW } from "./run-fixtures";
 
 /** What the add row's container hands out: the focus with the row's nudge. */
@@ -34,6 +36,8 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
   return defineComponent({
     name: "AddRowHarness",
     setup() {
+      // As `ChallengeList` fills the empty state: the Face in Kawaii, the empty state's icon in Minimal (spec #653).
+      const look = inject(LOOK_IN_FORCE, ref("kawaii" as const));
       if (options.catalog)
         provideCatalog(options.catalog);
       const rows = ref<FixtureChallenge[]>([]);
@@ -64,7 +68,9 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
                     h(ChallengeEmpty, {
                       onAdd: () => addRow.value?.focus(),
                     }, {
-                      face: () => h(UiFace, { mood: "ready", size: 72 }),
+                      face: () => look.value === "kawaii"
+                        ? h(UiFace, { mood: "ready", size: 72 })
+                        : h(UiEmptyIcon, { icon: "playlist_add" }),
                     }),
                   ]
                 : [],

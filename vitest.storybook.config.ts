@@ -9,8 +9,8 @@ import { contextOptions, excludedTags, includedTags, VARIANTS } from "./.storybo
 // The story run renders each story, runs its play function and runs axe on it, and takes no picture (ADR-0006).
 
 // One project per variant: Storybook's plugin pins a toolbar global per project (`initialGlobals`), and leaves out the
-// frame stories whose page does not exist in the variant (`excludedTags`). The German run takes the frame stories only
-// (`includedTags`).
+// frame stories whose page does not exist in the variant (`excludedTags`). The German run takes the frame stories only,
+// and a Minimal variant the stories tagged for Minimal (`includedTags`).
 export default defineConfig({
   test: {
     projects: VARIANTS.map(({ name, globals, ...options }) => ({
@@ -32,7 +32,7 @@ export default defineConfig({
           configDir: ".storybook",
           initialGlobals: globals,
           tags: {
-            include: includedTags(options),
+            include: includedTags({ globals, ...options }),
             exclude: excludedTags({ globals, ...options }),
           },
         }),

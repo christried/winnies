@@ -233,6 +233,10 @@ jobs:
           - broadcast-light
           - broadcast-dark
           - german
+          - workspace-minimal-light
+          - workspace-minimal-dark
+          - broadcast-minimal-light
+          - broadcast-minimal-dark
 
     permissions:
       contents: read

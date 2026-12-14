@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The Changelog's header (#465, frame CL-a, #190): the Showcase's raised pill with the 40px wordmark, which leads to
-// the Landing for the person on the page (#533), the settings cog (theme, Reduce motion, language), and Sign in, a
+// the Landing for the person on the page (#533), the settings cog (theme, Look, Reduce motion, language), and Sign in, a
 // menu with Discord and Twitch (#575), for a visitor or one "My Winnies" for an Owner, with no account menu. It shares
 // the Landing's wordmark and Sign in menu (#458, #575). Only a drawing: `changelog-header.vue` reads the session and
 // the Preference and acts on what it emits. The prototype's Changelog and GitHub links and its "Beta" badge are not
@@ -22,6 +22,8 @@ withDefaults(defineProps<{
   deviceReducesMotion?: boolean;
   /** The language the page speaks. */
   language?: Language;
+  /** The Look chosen in the Preference. */
+  look?: Look;
   /** The provider the browser is leaving for, while a sign-in is under way. */
   signingInWith?: SignInProvider;
 }>(), {
@@ -29,6 +31,7 @@ withDefaults(defineProps<{
   reduceMotion: false,
   deviceReducesMotion: false,
   language: "en",
+  look: "kawaii",
   signingInWith: undefined,
 });
 
@@ -39,6 +42,8 @@ defineEmits<{
   motion: [reduceMotion: boolean];
   /** The settings controller chose a language. */
   language: [language: Language];
+  /** The settings controller chose a Look: saved, while the page stays Kawaii. */
+  look: [look: Look];
   /** A provider was chosen in the Sign in menu. */
   signIn: [provider: SignInProvider];
 }>();
@@ -82,9 +87,12 @@ defineExpose({
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
+      showcase
       @change="preference => $emit('theme', preference)"
       @motion="value => $emit('motion', value)"
       @language="value => $emit('language', value)"
+      @look="value => $emit('look', value)"
     />
 
     <MyWinniesButton v-if="owner" />
