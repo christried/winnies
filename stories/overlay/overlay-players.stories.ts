@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
+import type { Winner } from "../../app/utils/players";
 import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
 import type { OverlayFixtureWinnie } from "../support/overlay-frame";
 import { expect, within } from "storybook/test";
@@ -242,34 +243,39 @@ export const SwitchOff: Story = {
 };
 
 /**
+ * One Won Challenge's record of winners, as the snapshot carries it (#799).
+ * @param game the Challenge's game
+ * @param who each Winner's id, or null for a Player since removed, and their name at the Won
+ * @param all whether All won it
+ * @returns the Winners, in the record's order
+ */
+function won(game: string, who: [string | null, string][], all = false): Winner[] {
+  return who.map(([playerId, name]) => ({
+    challengeId: idOf(WINNIE, game),
+    playerId,
+    name,
+    initials: name.slice(0, 1),
+    all,
+  }));
+}
+
+/**
  * The Winnie with its Won rows' Winners (#799): Hollow Knight won by Lu and Al, since removed; Hades by All while the
  * team was Kitty, Lu, Mo and Al.
  */
 const WINNERS_WINNIE: OverlayFixtureWinnie = {
   ...WINNIE,
   winners: [
-    ...[
+    ...won("Hollow Knight", [
       [LU!.id, "Lu"],
       [null, "Al"],
-    ].map(([playerId, name]) => ({
-      challengeId: idOf(WINNIE, "Hollow Knight"),
-      playerId,
-      name: name!,
-      initials: name!.slice(0, 1),
-      all: false,
-    })),
-    ...[
+    ]),
+    ...won("Hades", [
       [KITTY!.id, "Kitty"],
       [LU!.id, "Lu"],
       [MO!.id, "Mo"],
       [null, "Al"],
-    ].map(([playerId, name]) => ({
-      challengeId: idOf(WINNIE, "Hades"),
-      playerId,
-      name: name!,
-      initials: name!.slice(0, 1),
-      all: true,
-    })),
+    ], true),
   ],
 };
 
