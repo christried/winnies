@@ -7,7 +7,7 @@ import { api } from "./api";
 import { createWinnie, expectError, expectValidationError, findChallenge, listWinnies, patchChallenge, readChallenges, readWinnie, setCount, winnieTimer, winnieWith } from "./helpers";
 
 // An Admin repairs Winnies and Challenges of any Owner (#585, spec #566 stories 35 to 43): opens a Winnie, renames and
-// deletes it, edits a Challenge's game, Win Condition, Note, Target and Won, and deletes it. No ownership check and no
+// deletes it, edits a Challenge's game, Variant, Note, Target and Won, and deletes it. No ownership check and no
 // Quota, by design; the same schemas and the same rules as the Owner's own writes.
 
 /**
@@ -50,7 +50,7 @@ async function runTotalTimer(owner: SignedInOwner, winnieId: string) {
 }
 
 describe("an Admin opens a Winnie", () => {
-  it("of another Owner, with its Challenges in the Owner's order: game, Win Condition, Note, Counter, Target and Won", async () => {
+  it("of another Owner, with its Challenges in the Owner's order: game, Variant, Note, Counter, Target and Won", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner("kittyspeedruns");
     const { winnie, challenges: [celeste, hades, tunic] } = await winnieWith(owner, [
@@ -151,7 +151,7 @@ describe("an Admin renames a Winnie", () => {
 });
 
 describe("an Admin edits a Challenge", () => {
-  it("of another Owner: its game, Win Condition, Note and Target, which the Owner and the Share Link show", async () => {
+  it("of another Owner: its game, Variant, Note and Target, which the Owner and the Share Link show", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
     const { winnie, challenges: [challenge] } = await winnieWith(owner, [

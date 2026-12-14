@@ -14,8 +14,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const LONG = "This Challenge already exists in this Winnie, so the game and the win condition together have to differ "
-  + "from the one you already added above.";
+const LONG = "This Challenge already exists in this Winnie, so the game and the variant together have to differ "
+  + "from the one you already added above in this list.";
 
 export const Variants: Story = {
   render: () => () => page(

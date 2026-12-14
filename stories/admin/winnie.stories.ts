@@ -66,7 +66,7 @@ const WINNIE: AdminWinnieDetail = {
   ],
 };
 
-// The longest a name, a game, a Win Condition and a Note can be, some of them one word.
+// The longest a name, a game, a Variant and a Note can be, some of them one word.
 const LONG: AdminWinnieDetail = {
   ...WINNIE,
   name: "W".repeat(30),
@@ -75,7 +75,7 @@ const LONG: AdminWinnieDetail = {
     {
       ...WINNIE.challenges[1]!,
       game: "G".repeat(80),
-      spec: "A Win Condition that somebody typed until the field said stop, and then they stopped",
+      spec: "A Variant that somebody typed until the field said stop, and then they stopped",
       note: `${"N".repeat(120)}\nand a second line with ordinary words in it, long enough to wrap twice over`,
     },
     WINNIE.challenges[2]!,
@@ -157,7 +157,7 @@ export const Default: Story = {
       name: t("admin.winnie.back"),
     })).toHaveAttribute("href", "/admin");
 
-    // The Challenges in the Owner's order: game, Win Condition, Note with its line break, Counter and Won.
+    // The Challenges in the Owner's order: game, Variant, Note with its line break, Counter and Won.
     const rows = rowsOf(canvasElement);
     expect(rows).toHaveLength(3);
     const cells = (row: HTMLElement) => [

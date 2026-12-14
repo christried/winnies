@@ -44,7 +44,7 @@ describe("the dummy set", () => {
     expect(sizes.filter(n => n === 0)).toHaveLength(1);
   });
 
-  it("keeps every name, game and Win Condition inside its cap, and puts one of each exactly on it", () => {
+  it("keeps every name, game and Variant inside its cap, and puts one of each exactly on it", () => {
     for (const w of DUMMY_WINNIES) {
       expect(winnieNameSchema.safeParse(w.name).success, w.name).toBe(true);
     }
@@ -62,7 +62,7 @@ describe("the dummy set", () => {
     expect(allChallenges.some(c => !challengeFields.safeParse({ game: c.game, spec: `${c.spec}x` }).success)).toBe(true);
   });
 
-  it("covers Won, Pinned, Won and Pinned, Counters below and at Target, and Win Conditions with and without", () => {
+  it("covers Won, Pinned, Won and Pinned, Counters below and at Target, and Variants with and without", () => {
     expect(allChallenges.some(c => c.status === "won")).toBe(true);
     expect(allChallenges.some(c => c.pinned)).toBe(true);
     expect(allChallenges.some(c => c.status === "won" && c.pinned)).toBe(true);

@@ -27,7 +27,7 @@ function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", ga
 const ELDEN = "Elden Ring";
 
 describe("addChallengeForm", () => {
-  it("sends the trimmed game and Win Condition without a Counter, hands on the row and clears the row", async () => {
+  it("sends the trimmed game and Variant without a Counter, hands on the row and clears the row", async () => {
     const add = vi.fn(async () => ({ id: "c1", game: ELDEN }));
     const { f, onAdded } = form(add);
 
@@ -87,7 +87,7 @@ describe("addChallengeForm", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("refuses a game or a Win Condition past 80 characters, and an edit takes its message away", async () => {
+  it("refuses a game or a Variant past 80 characters, and an edit takes its message away", async () => {
     const { f, add } = form(vi.fn());
 
     f.input("game", "g".repeat(81));

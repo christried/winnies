@@ -8,7 +8,7 @@ import { rowOf } from "../support/run-rows";
 import { holdStill } from "../support/winniebert-picture";
 
 // Frame 12 of the Workspace (`12-long-content-*.jpg`, #427): a Winnie named with its full 30 characters, and two Challenges
-// whose game and Win Condition have their full 80. The name wraps in the summary; the texts stay on one line and are cut
+// whose game and Variant have their full 80. The name wraps in the summary; the texts stay on one line and are cut
 // with an ellipsis, and the Counter and the Challenge Timer keep their columns. The clock stands still at the fixtures'
 // start. How the cut text brings its tooltip is played in `Run/Challenge row`, `LongContent`.
 

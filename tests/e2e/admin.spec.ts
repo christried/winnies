@@ -11,7 +11,7 @@ import { servedHtml } from "./support/served-html";
 // page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
 // every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
 // each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games and
-// their Win Conditions (#703) they review, whose Won Challenges' times they check (#705) into an Expected time (#706),
+// their Variants (#703) they review, whose Won Challenges' times they check (#705) into an Expected time (#706),
 // and whose Games that are one they merge (#707): the Catalog's journey, end to end (#708).
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
@@ -214,7 +214,7 @@ test("an Admin opens another Owner's Winnie, renames it and deletes it after con
   await otherContext.close();
 });
 
-test("an Admin approves a Win Condition, counts a time, sees the Expected time and merges CS2 into Counter-Strike 2, and an Owner is then suggested only Counter-Strike 2", async ({ browser, clientAddress, owner, ownerPage }) => {
+test("an Admin approves a Variant, counts a time, sees the Expected time and merges CS2 into Counter-Strike 2, and an Owner is then suggested only Counter-Strike 2", async ({ browser, clientAddress, owner, ownerPage }) => {
   await setRole(owner, "admin");
   // The id's start keeps the Games this test's own: the Catalog holds every test's Games.
   const word = owner.user.id.slice(0, 8);
@@ -251,7 +251,7 @@ test("an Admin approves a Win Condition, counts a time, sees the Expected time a
   await search.fill(`counter ${word}`);
   await expect(rows.getByRole("rowheader")).toHaveText([kept]);
 
-  // The Game's page (#703): approving its Win Condition approves the Game.
+  // The Game's page (#703): approving its Variant approves the Game.
   await rows.getByRole("link", { name: kept }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/games\/[\da-f-]+$/);
   const keptPage = ownerPage.url();
@@ -264,7 +264,7 @@ test("an Admin approves a Win Condition, counts a time, sees the Expected time a
   await expect(review.getByRole("radio", { name: "Approved" })).toHaveAttribute("aria-checked", "true");
   await expect(globalElite.getByRole("cell").first()).toHaveText("Approved");
 
-  // The Time checks (#705): the Won Challenge's time, its Win Condition with no Expected time yet; Counts makes it one.
+  // The Time checks (#705): the Won Challenge's time, its Variant with no Expected time yet; Counts makes it one.
   await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: /^Time checks, \d+ waiting$/ }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Time checks" })).toBeVisible();
@@ -317,7 +317,7 @@ test("an Admin approves a Win Condition, counts a time, sees the Expected time a
   await expect(mergeDialog.locator("[data-admin-merge-body]")).toContainText(`${gone} goes.`);
   await hold(mergeDialog.getByRole("button", { name: "Merge" }));
 
-  // On Counter-Strike 2's page: CS2's spelling and Win Conditions joined it, its Global Elite joining the one that
+  // On Counter-Strike 2's page: CS2's spelling and Variants joined it, its Global Elite joining the one that
   // reads the same; it keeps its counted time, and its names, held as fixed from now on.
   await expect(mergeDialog).toBeHidden();
   await expect(ownerPage.getByRole("status").filter({ hasText: `Merged ${gone} into ${kept}.` })).toBeVisible();
@@ -339,8 +339,8 @@ test("an Admin approves a Win Condition, counts a time, sees the Expected time a
   const suggested = otherPage.getByRole("listbox", { name: "Game suggestions" });
   await expect(suggested.getByRole("option")).toHaveText([kept]);
   await suggested.getByRole("option", { name: kept }).click();
-  await addRow.getByRole("combobox", { name: "Win Condition" }).click();
-  await expect(otherPage.getByRole("listbox", { name: "Win Condition suggestions" }).getByRole("option")).toHaveText(["Global Elite", "Faceit level 10"]);
+  await addRow.getByRole("combobox", { name: "Variant" }).click();
+  await expect(otherPage.getByRole("listbox", { name: "Variant suggestions" }).getByRole("option")).toHaveText(["Global Elite", "Faceit level 10"]);
   await otherContext.close();
 });
 

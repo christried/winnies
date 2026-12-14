@@ -7,7 +7,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// The admin panel's Expected time of a Win Condition (spec #654 stories 60 to 62, #706): hours and minutes, whole minutes
+// The admin panel's Expected time of a Variant (spec #654 stories 60 to 62, #706): hours and minutes, whole minutes
 // from 1 minute to 999 hours. A small harness plays the page: it saves what is in range, a moment later, and closes the
 // dialog. A time out of range is refused under the fields before anything is saved. Every name here is made up.
 

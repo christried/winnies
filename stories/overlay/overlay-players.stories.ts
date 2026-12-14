@@ -193,13 +193,13 @@ export const ChipsAndAll: Story = {
 };
 
 export const WithWinConditions: Story = {
-  name: "Chips under the Win Condition",
+  name: "Chips under the Variant",
   render: frame(WINNIE, { showConditions: true }),
   async play({ canvasElement }) {
     await restingCard(canvasElement);
     expectTeamOnRows(canvasElement);
     expectNoneWhenWon(canvasElement);
-    // The chips' line follows the Win Condition's.
+    // The chips' line follows the Variant's.
     const elden = rowOf(canvasElement, "Elden Ring");
     expect(elden.querySelector("[data-overlay-chip]")!.getBoundingClientRect().top)
       .toBeGreaterThanOrEqual(elden.querySelector("[data-condition]")!.getBoundingClientRect().bottom);

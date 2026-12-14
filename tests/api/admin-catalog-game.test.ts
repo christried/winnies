@@ -5,8 +5,8 @@ import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { askReview, catalogCounts, createChallenge, deleteChallenge, expectError, expectValidationError, giveReview, listGames, patchChallenge, readAdminGame, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
-// A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, its Win Conditions with their
-// Review, and the Review an Admin gives a Win Condition, with what it does to the Game, the suggestions and the counts.
+// A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, its Variants with their
+// Review, and the Review an Admin gives a Variant, with what it does to the Game, the suggestions and the counts.
 // The Catalog is one for the whole run, so every test plays Games of its own and reads their counts.
 
 async function listedGame(admin: SignedInOwner, text: string): Promise<AdminGame> {
@@ -16,7 +16,7 @@ async function listedGame(admin: SignedInOwner, text: string): Promise<AdminGame
 }
 
 describe("a Game's page", () => {
-  it("answers its name, Review, spellings with how often, and its Win Conditions, none included, the most played first", async () => {
+  it("answers its name, Review, spellings with how often, and its Variants, none included, the most played first", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const [first, second] = [await signInAsOwner(), await signInAsOwner()];
@@ -85,7 +85,7 @@ describe("a Game's page", () => {
     });
   });
 
-  it("keeps a Win Condition no Challenge points to anymore, played by nobody", async () => {
+  it("keeps a Variant no Challenge points to anymore, played by nobody", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
     const { challenges: [moved] } = await winnieWith(owner, [
@@ -106,7 +106,7 @@ describe("a Game's page", () => {
   });
 });
 
-describe("a Win Condition's Review", () => {
+describe("a Variant's Review", () => {
   it("is set by an Admin, back to Unreviewed too", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -155,15 +155,15 @@ describe("a Win Condition's Review", () => {
     await expectValidationError(await askReview(admin, `win-conditions/${hitless.winConditionId}`, "maybe"), "review", "invalid");
   });
 
-  it("answers the 404 for a Win Condition there is none of", async () => {
+  it("answers the 404 for a Variant there is none of", async () => {
     const admin = await signInAsAdmin();
 
     await expectError(await askReview(admin, `win-conditions/${crypto.randomUUID()}`, "approved"), 404, "win-condition-not-found");
   });
 });
 
-describe("suggestions and a Win Condition's Review", () => {
-  it("leave out a Rejected Win Condition, and bring it back once it is not", async () => {
+describe("suggestions and a Variant's Review", () => {
+  it("leave out a Rejected Variant, and bring it back once it is not", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -180,7 +180,7 @@ describe("suggestions and a Win Condition's Review", () => {
     expect(await suggestWinConditions(owner, `Elden Ring ${word}`)).toEqual(["Hitless", "Load the washing machine"]);
   });
 
-  it("leave out a Rejected Game's Win Conditions, which keep their Reviews and come back as they were with the Game", async () => {
+  it("leave out a Rejected Game's Variants, which keep their Reviews and come back as they were with the Game", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -205,7 +205,7 @@ describe("suggestions and a Win Condition's Review", () => {
   });
 });
 
-describe("the Unreviewed Win Conditions", () => {
+describe("the Unreviewed Variants", () => {
   it("are counted on the Game's row, also while the Game is Rejected", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();

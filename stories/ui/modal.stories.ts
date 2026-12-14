@@ -392,7 +392,7 @@ export const LongContent: Story = {
       busyLabel: "Creating…",
       onAction: spied(args).onAction,
     }, () => [
-      h("p", "A Winnie holds the Challenges of one run. Name it after the run, and give each Challenge a game and a win condition."),
+      h("p", "A Winnie holds the Challenges of one run. Name it after the run, and give each Challenge a game and a variant."),
       h("p", "The Total Timer counts every Challenge you start, and stops when you pause the last one. A Challenge that is won keeps its time."),
       h("p", "Nothing here can be undone once the run is shared, so look at the name twice before you go on."),
       NAME_FIELD({ modelValue: "Kitty vs. the world", error: undefined }),
