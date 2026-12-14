@@ -11,7 +11,7 @@ A named list of Challenges that a Streamer runs as one effort. It has one Total 
 _Avoid_: run, list, session
 
 **Challenge**:
-One game plus an optional Win Condition that has to be won inside a Winnie. It has its own Challenge Timer and an optional Counter.
+One game, in an optional Variant, that has to be won inside a Winnie. It has its own Challenge Timer and an optional Counter.
 _Avoid_: task, entry, item
 
 **Game**:
@@ -19,31 +19,31 @@ One game as the Catalog knows it. Every Challenge whose game reads the same poin
 _Avoid_: title, entry
 
 **Catalog**:
-Every Game, and every Win Condition played in it, that any Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
+Every Game, and every Variant played in it, that any Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
 _Avoid_: library, database, suggestions (what the Catalog offers, not the Catalog)
 
 **Surprise**:
-The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Win Conditions of Approved Games that have an Expected time, each Game once, and never shows a time. The Winnie it makes is like any other, with no tie to the Catalog.
+The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Variants of Approved Games that have an Expected time, each Game once, and never shows a time. The Winnie it makes is like any other, with no tie to the Catalog.
 _Avoid_: mix, random Winnie, generated Winnie
 
-**Win Condition**:
-What winning a Challenge's game means (e.g. "no hits"). A Challenge holds it as text; the Catalog knows each Win Condition played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
-_Avoid_: spec (the code name), rule
+**Variant**:
+Which take on a Challenge's game is played: a mode, a format, a category or a rule that makes it hard (e.g. "ARAM", "3v3", "Any%", "No deaths"). A Challenge holds it as text; the Catalog knows each Variant played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
+_Avoid_: Win Condition (its old name: it read as a rule for winning), spec and winCondition (its code names, the Challenge's and the Catalog's), rule, category (see Genre), mode (see Game Mode)
 
 **Genre**:
 A kind of game from Winnies' own list, which grows over time (e.g. Platformer). An Approved Game has one to three: Winnies sorts it into them when an Admin asks, or an Admin sets them, and an Admin's choice is never overwritten. A Game that fits none is marked so until the list grows.
 _Avoid_: category, tag, type
 
 **Expected time**:
-How long a Win Condition of a Game usually takes: drawn from the times of its Won Challenges that an Admin let count, or set by an Admin. Nobody outside the admin panel ever sees it.
+How long a Variant of a Game usually takes: drawn from the times of its Won Challenges that an Admin let count, or set by an Admin. Nobody outside the admin panel ever sees it.
 _Avoid_: estimate, average time, duration
 
 **Review**:
-An Admin's decision on a Game or on a Win Condition of a Game: **Approved** or **Rejected**; until then it is **Unreviewed**, and an Admin can change it at any time. Rejected is never suggested and its Challenges stay in their Winnies as they are. Approving a Win Condition approves its Game; rejecting a Game takes its Win Conditions out with it.
+An Admin's decision on a Game or on a Variant of a Game: **Approved** or **Rejected**; until then it is **Unreviewed**, and an Admin can change it at any time. Rejected is never suggested and its Challenges stay in their Winnies as they are. Approving a Variant approves its Game; rejecting a Game takes its Variants out with it.
 _Avoid_: moderation, approval (one of its outcomes), vetting
 
 **Time check**:
-An Admin's look at the time of one Won Challenge: it **Counts** towards its Win Condition's Expected time or it **Doesn't count** (a forgotten timer, a test, a joke). A Won Challenge with no time, or whose Game or Win Condition is Rejected, gets none. A Challenge won again with another time, or moved to another Win Condition, is checked again; a time that counts stays counted after its Challenge is deleted.
+An Admin's look at the time of one Won Challenge: it **Counts** towards its Variant's Expected time or it **Doesn't count** (a forgotten timer, a test, a joke). A Won Challenge with no time, or whose Game or Variant is Rejected, gets none. A Challenge won again with another time, or moved to another Variant, is checked again; a time that counts stays counted after its Challenge is deleted.
 _Avoid_: time review, verification
 
 **Note**:
@@ -184,12 +184,16 @@ A named member of the team that plays a Winnie, on a Winnie that has Players swi
 _Avoid_: member, participant, user
 
 **Bench**:
-Where a Winnie's Players stand while they are on no Challenge, and where the Owner adds, renames and removes them. Winning a Challenge sends its Players back to the Bench.
+Where a Winnie's Players stand while they are on no Challenge, and where the Owner adds, renames and removes them. Winning a Challenge sends its Players back to the Bench and leaves them on it as its Winners.
 _Avoid_: pool, lobby, roster
 
 **All**:
-A Challenge's mark that the whole team plays it, in place of single Players: it shows "All" instead of initials and moves no Player off the Bench or another Challenge. Winning the Challenge ends it, as it sends single Players back to the Bench.
+A Challenge's mark that the whole team plays it, in place of single Players: it shows "All" instead of initials. Where a Player can be on several Challenges at once, it moves no Player off the Bench or another Challenge. Where a Player cannot, All puts every Player on that Challenge: it takes them off every other Challenge and All off every other Challenge, and putting a single Player on another Challenge takes All off, the other Players going back to the Bench. It can only be put on a Winnie that has Players. Winning the Challenge ends it, as it sends single Players back to the Bench.
 _Avoid_: everyone, team (as a name)
+
+**Winners**:
+The Players who stood on a Challenge the moment it was Won, or its All, each with the name they had then: they stay on it, greyed out and no longer movable, while the Players themselves go back to the Bench. A later rename changes none of them, and removing a Player leaves them. Un-winning the Challenge and a Reset forget them; switching Players off hides them with the rest of the team, and switching it on shows them again. A Copy has none. Viewers see them.
+_Avoid_: winning team, played by, history
 
 **Preference**:
 A person's choice of theme, of Look, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose is English, whatever the browser lists.
@@ -308,7 +312,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Reset                          | Reset (der Reset), zurückgesetzt                  |
 | In order                       | Der Reihe nach                                    |
 | Runs (the record)              | Runs                                              |
-| Win Condition                  | Siegbedingung                                     |
+| Variant                        | Variante (die Variante)                           |
 | Game                           | Spiel (das Spiel)                                 |
 | Catalog                        | Katalog (der Katalog)                             |
 | Expected time                  | Erwartungszeit                                    |
@@ -336,6 +340,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Player                         | Spieler (der Spieler)                             |
 | Bench                          | Bank (die Bank)                                   |
 | All (on a Challenge)           | Alle                                              |
+| Winners                        | Sieger (die Sieger)                               |
 | Profile                        | Profil (das Profil)                               |
 | Winniebert, Boop               | Winniebert, anstupsen                             |
 | Reduce motion                  | Weniger Bewegung                                  |
