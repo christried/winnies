@@ -1665,3 +1665,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #794 of spec #791 (2.0.0 review, stories 6 to 9): "Win Condition" read as a rule for winning, where a Challenge's text can name a mode, a format or a category just as well.
 
 **What the handoff needs to take it in.** Rename Win Condition to Variant (Siegbedingung to Variante) in every frame, board and copy file that names it, and use mixed examples in the Challenge fields' copy. Then this entry goes.
+
+## 2026-12-14 · #802 · The Briefing's pill says Expand and Collapse
+
+**What changed.** The Briefing's toggle pill (`ui/briefing.vue`, frames 31a–31f) says "Expand" (German: „Ausklappen“) on a folded Briefing and "Collapse" („Einklappen“) on an open one, where the frames say "Read" and "Fold" („Lesen“, „Einklappen“). The wrapper of the text eases its height with no padding of its own, so the fold ends without a jump; the gap above the text is an inner part's.
+
+**Why.** The maintainer's review of 2.0.0 (spec #791, stories 46 and 47): "Read" does not say what the button does, and "Fold" has no pair that reads as its opposite.
+
+**What the handoff needs to take it in.** In 31a–31f, the pill's two words. Then this entry goes.
