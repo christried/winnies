@@ -115,6 +115,7 @@ test("an Owner sets the Overlay's Look to Minimal, and the Overlay shows no Face
   await visit(page, overlayPath(winnie));
   await expect(page.locator("[data-overlay-card] [data-face]").first()).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-look");
+  await expect(page.locator("[data-particle-layer]")).toHaveCount(1);
 
   await visit(ownerPage, "/overlay");
   const look = ownerPage.getByRole("region", { name: "Look" }).getByRole("radiogroup", { name: "Look" });
@@ -131,6 +132,12 @@ test("an Owner sets the Overlay's Look to Minimal, and the Overlay shows no Face
   await expect(page.locator("[data-overlay-card] [data-face]")).toHaveCount(0, { timeout: POLL_WAIT_MS });
   await expect(page.locator("html")).toHaveAttribute("data-look", "minimal");
   await expect(overlayGames(page)).toHaveCount(2);
+  // Minimal draws no particles: the layout's layer is not rendered, at the poll and on a fresh load.
+  await expect(page.locator("[data-particle-layer]")).toHaveCount(0);
+  await page.reload();
+  await expect(overlayGames(page)).toHaveCount(2);
+  await expect(page.locator("html")).toHaveAttribute("data-look", "minimal");
+  await expect(page.locator("[data-particle-layer]")).toHaveCount(0);
 });
 
 test("the Profile links to Overlay settings, and a signed-out visitor is sent to sign in and back", async ({ page, ownerPage }) => {

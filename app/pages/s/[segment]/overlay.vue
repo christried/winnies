@@ -106,8 +106,12 @@ watch(() => gone.value ? DEFAULT_LANGUAGE : shared.value?.language, async (next)
 const settings = computed(() => overlayInLook(shared.value?.overlaySettings ?? OVERLAY_SETTINGS_DEFAULTS));
 // The Overlay's own Look (spec #653, #720), from its Owner's Overlay settings, whatever the Preference of whoever opens
 // it (OBS has none) or its Owner's own Look in the app; a change shows with the poll that brings it. Kawaii until the
-// first snapshot, and on Gone after a load that had none.
-provideLook(() => settings.value.look);
+// first snapshot, and on Gone after a load that had none. The layout provides it (`useOverlayLook`), so its particle
+// layer sees it too.
+const look = useOverlayLook();
+watch(() => settings.value.look, (next) => {
+  look.value = next;
+}, { immediate: true });
 // How much it moves (#693, Part 9): Full or Calm, and the confetti, on <body>, above the layout's root that holds the
 // surface. The token file turns them into the motion knobs there, past the Dialect on the same element, and the engine
 // reads Calm from there; a change from a poll restarts or stops the loops at once. The server renders them too, so a
@@ -201,7 +205,7 @@ const loading = computed(() => waited.value || !!error.value);
            pill and line say Complete (#720). -->
       <template #above>
         <OverlayCompleteBanner
-          v-if="complete && settings.look === 'kawaii'"
+          v-if="complete && look === 'kawaii'"
           :language="language"
           :won="wonCount"
           :total="shown.length"
@@ -211,7 +215,7 @@ const loading = computed(() => waited.value || !!error.value);
         <!-- The WON! stamp (#449); the Complete entrance (#450) plays once the last one has left. Minimal has none: the
              row wears its green ring for the stamp's time (#720). -->
         <OverlayWonStamp
-          v-if="stamp && settings.look === 'kawaii'"
+          v-if="stamp && look === 'kawaii'"
           :key="stamp.id"
           :language="language"
           :game="stampGame"
