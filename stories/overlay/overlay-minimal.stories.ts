@@ -6,7 +6,7 @@ import { expect, waitFor, within } from "storybook/test";
 import { ref } from "vue";
 import { overlayMotion } from "../../app/utils/overlay-look/motion";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
-import { MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
+import { expectMinimal, MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
 import { isLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
@@ -34,10 +34,7 @@ const meta = {
   title: "Overlay/Minimal",
   tags: ["frame:broadcast", "look:minimal"],
   decorators: [withMotionSurface],
-  globals: {
-    ...OVERLAY_GLOBALS,
-    ...MINIMAL_GLOBALS,
-  },
+  globals: OVERLAY_GLOBALS,
   parameters: {
     motion: { rate: 0.000001, reducedIsCalm: true },
   },
@@ -113,10 +110,8 @@ function parts(canvasElement: HTMLElement) {
  * @param canvasElement the story's canvas
  */
 function expectNoKawaii(canvasElement: HTMLElement) {
-  expect(document.documentElement).toHaveAttribute("data-look", "minimal");
+  expectMinimal(canvasElement);
   for (const part of [
-    "[data-face]",
-    "[data-winniebert]",
     "[data-won-stamp]",
     "[data-complete-banner]",
     "[data-sparkle]",
@@ -127,6 +122,7 @@ function expectNoKawaii(canvasElement: HTMLElement) {
 }
 
 export const LightCard: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, light card",
   render: overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", minimal()),
   async play({ canvasElement }) {
@@ -150,6 +146,7 @@ export const LightCard: Story = {
 };
 
 export const DarkCard: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, dark card with its ring",
   render: overlayFrame(LOSSES_OVERLAY_WINNIE, "dark", undefined, {}, "en", minimal({ background: "dark" })),
   async play({ canvasElement }) {
@@ -166,6 +163,7 @@ export const DarkCard: Story = {
 };
 
 export const Transparent: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, transparent",
   render: overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", minimal({ background: "transparent" })),
   async play({ canvasElement }) {
@@ -179,6 +177,7 @@ export const Transparent: Story = {
 };
 
 export const SeeThrough: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, light card at 60 %",
   render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", minimal({ opacity: 60 })),
   async play({ canvasElement }) {
@@ -190,6 +189,7 @@ export const SeeThrough: Story = {
 };
 
 export const SkyPalette: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, the Sky palette keeps its colours",
   render: overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", minimal({ palette: "sky", font: "lexend" })),
   async play({ canvasElement }) {
@@ -262,6 +262,7 @@ function pagingFrame(settings: OverlaySettings) {
 }
 
 export const FullPageChange: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, Full: the next page rises",
   parameters: surface(minimal()),
   render: pagingFrame(minimal()),
@@ -281,6 +282,7 @@ export const FullPageChange: Story = {
 };
 
 export const CalmPageChange: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, Calm: the next page fades",
   parameters: surface(minimal({ motion: "calm" })),
   render: pagingFrame(minimal({ motion: "calm" })),
@@ -303,6 +305,7 @@ export const CalmPageChange: Story = {
 const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 
 export const Won: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, Won: the row's green ring, no stamp",
   render: () => {
     stampPaging.value = STAMP_WAITING;
@@ -322,6 +325,7 @@ export const Won: Story = {
 };
 
 export const Complete: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, Complete",
   render: overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", undefined, {}, "en", minimal()),
   async play({ canvasElement }) {
@@ -339,6 +343,7 @@ export const Complete: Story = {
 };
 
 export const Gone: Story = {
+  globals: MINIMAL_GLOBALS,
   name: "Minimal, Gone",
   render: overlayGoneFrame("busy"),
   async play({ canvasElement }) {
