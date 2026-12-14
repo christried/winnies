@@ -264,11 +264,21 @@ export const CogShowsPreferencesLook: Story = {
   ]),
   async play({ canvasElement }) {
     expect(document.documentElement).not.toHaveAttribute("data-look");
-    await userEvent.click(within(canvasElement).getByRole("button", { name: t("settings.name") }));
-    const group = await within(canvasElement).findByRole("group", { name: t("settings.name") });
-    const looks = within(group).getByRole("radiogroup", { name: t("settings.look.label") });
-    expect(within(looks).getByRole("radio", { name: t("settings.look.minimal") })).toHaveAttribute("aria-checked", "true");
-    expect(within(looks).getByRole("radio", { name: t("settings.look.kawaii") })).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(within(canvasElement).getByRole("button", {
+      name: t("settings.name"),
+    }));
+    const group = await within(canvasElement).findByRole("group", {
+      name: t("settings.name"),
+    });
+    const looks = within(group).getByRole("radiogroup", {
+      name: t("settings.look.label"),
+    });
+    expect(within(looks).getByRole("radio", {
+      name: t("settings.look.minimal"),
+    })).toHaveAttribute("aria-checked", "true");
+    expect(within(looks).getByRole("radio", {
+      name: t("settings.look.kawaii"),
+    })).toHaveAttribute("aria-checked", "false");
     await userEvent.keyboard("{Escape}");
   },
 };

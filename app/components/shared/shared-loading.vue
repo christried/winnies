@@ -102,7 +102,11 @@ const ROW_WIDTHS = [
         <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-[18px] max-sm:flex-none">
           <div class="flex min-w-0 items-center gap-3">
             <!-- Minimal draws no Winniebert (spec #653), so no disc stands in for him: not rendered, not hidden. -->
-            <WinnieSkeletonBlock v-if="lookInForce === 'kawaii'" data-skeleton="winniebert" class="size-20 flex-none rounded-full sm:hidden" />
+            <WinnieSkeletonBlock
+              v-if="lookInForce === 'kawaii'"
+              data-skeleton="winniebert"
+              class="size-20 flex-none rounded-full sm:hidden"
+            />
             <div class="flex min-w-0 flex-1 flex-col gap-[18px] max-sm:gap-2.5">
               <WinnieSkeletonBlock class="h-6 w-[260px] max-w-full rounded-xl" />
               <WinnieSkeletonBlock class="h-[46px] w-[52%] min-w-40 rounded-[23px] max-sm:h-6 max-sm:min-w-0" />
