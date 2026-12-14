@@ -15,7 +15,10 @@ export interface PlannedChallenge {
   note: string | null;
 }
 
-/** A Winnie as the import writes it: Complete when every Challenge is Won, else Paused; nothing runs. */
+/**
+ * A Winnie as the import writes it: Complete when every Challenge is Won, else Given up on the evening it was played,
+ * since the old Winnies are not played any more (#601); nothing runs.
+ */
 export interface PlannedWinnie {
   name: string;
   // The evening it was played: its Last played and its creation

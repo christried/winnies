@@ -50,7 +50,7 @@ if ("problems" in plan) {
 
 const challenges = plan.winnies.reduce((sum, winnie) => sum + winnie.challenges.length, 0);
 const complete = plan.winnies.filter(winnie => winnie.complete).length;
-console.log(`${plan.winnies.length} Winnies (${complete} Complete, ${plan.winnies.length - complete} Paused), ${challenges} Challenges; ${plan.skippedRows} rows marked no.`);
+console.log(`${plan.winnies.length} Winnies (${complete} Complete, ${plan.winnies.length - complete} Given up), ${challenges} Challenges; ${plan.skippedRows} rows marked no.`);
 
 if (!values.write) {
   console.log("Dry run: nothing written. Add --write to write them.");

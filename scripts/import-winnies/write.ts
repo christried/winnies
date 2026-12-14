@@ -51,6 +51,8 @@ export async function writeImport(ownerId: string, planned: readonly PlannedWinn
           trackLosses: plannedWinnie.trackLosses,
           totalAccumulatedSeconds: plannedWinnie.totalAccumulatedSeconds,
           firstCompletedAt: plannedWinnie.complete ? at : null,
+          // Not Complete: Given up that evening, not Paused (#601)
+          givenUpAt: plannedWinnie.complete ? null : at,
           lastPlayedAt: at,
           createdAt: at,
           updatedAt: at,
