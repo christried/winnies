@@ -9,11 +9,12 @@ import { expectPopoverClosed, finish, parkPointer, settled } from "../support/co
 import { revealMark, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
+import { expectInfoPopover } from "../support/tooltip";
 
 // The settings popover (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): the nav's
 // cog, named "Settings", opens the Preference's four groups: R2's three-way theme switch, the Look (spec #653, frame
 // 26h: Kawaii or Minimal, under the theme), the Reduce motion switch and the language, each language named in itself.
-// On a Showcase page the Look carries a line that the page stays Kawaii. The stories run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
+// On a Showcase page the Look's word carries an ⓘ that says the page stays Kawaii (#796). The stories run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
 // reports the theme then); a language pick turns the page's words in place; the popover stays open through both. It closes on a press outside, on Esc with the focus back
 // on the button, when the focus leaves it, and on a page change, which the container (`app-header.vue`) signals through
 // the nav's exposed `closePopovers()`. The page is the nav as the top of the Workspace, its state held here as the
@@ -387,14 +388,16 @@ export const MinimalChosen: Story = {
     const group = await openSettings(canvasElement);
     expect(checkedOf(group)).toEqual(["Light", "Minimal", "English"]);
     expect(within(group).getByRole("radiogroup", { name: "Look" })).not.toHaveAccessibleDescription();
+    // Inside the app the Look needs no note, so it has no ⓘ (#796).
+    expect(within(group).queryByRole("button", { name: "About Look" })).toBeNull();
 
     await parkPointer();
     await finish(canvasElement);
   },
 };
 
-// Frame 26h, on the Landing: the Look is in the cog as everywhere, with the line that the page stays Kawaii, tied to
-// the group. The page itself is Kawaii whatever the variant's Look, as the Showcase layout holds it.
+// Frame 26h, on the Landing: the Look is in the cog as everywhere, with an ⓘ beside its word that says the page stays
+// Kawaii, tied to the group (#796). The page itself is Kawaii whatever the variant's Look, as the Showcase layout holds it.
 export const OnShowcasePage: Story = {
   globals: { look: "kawaii" },
   render: args => landingTop("Settings popover on the Landing, Minimal chosen", args, { look: "minimal" }),
@@ -403,14 +406,16 @@ export const OnShowcasePage: Story = {
     const looks = within(group).getByRole("radiogroup", { name: "Look" });
     expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true");
     const note = "The Look applies inside the app. This page stays Kawaii.";
-    expect(within(group).getByText(note)).toBeVisible();
+    // The note is no line in the menu but the ⓘ beside the Look's word (#796), which still describes the choice.
+    const info = within(group).getByRole("button", { name: "About Look" });
     expect(looks).toHaveAccessibleDescription(note);
+    await expectInfoPopover(info, note);
 
-    // A choice is reported, as anywhere; the line stays.
+    // A choice is reported, as anywhere; the ⓘ stays.
     await userEvent.click(within(looks).getByRole("radio", { name: "Kawaii" }));
     expect(spied(args).onLook).toHaveBeenLastCalledWith("kawaii");
     await waitFor(() => expect(within(looks).getByRole("radio", { name: "Kawaii" })).toHaveAttribute("aria-checked", "true"));
-    expect(within(group).getByText(note)).toBeVisible();
+    expect(within(group).getByRole("button", { name: "About Look" })).toBeVisible();
     await userEvent.click(within(looks).getByRole("radio", { name: "Minimal" }));
     await waitFor(() => expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true"));
 
