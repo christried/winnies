@@ -1652,6 +1652,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #791, story 38: at 3px the line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it.
 
 **What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear. Then this entry goes.
+
 ## 2026-12-14 · #794 · The Win Condition is the Variant
 
 **What changed.** Wherever a person reads it, the Challenge's Win Condition is called the Variant (German: die Variante), in the field's label, help and suggestions, the empty Challenge list, the Landing's How it works and Example run, the Shared View, the Overlay settings, the admin panel and the server's words. The frames and `03-components.md` still say Win Condition and Siegbedingung, and their examples ("All stars", "no hits") are rules only: the app's examples mix a mode and a rule ("ARAM", "No deaths"). The Example run's Variants read as modes and rules too. The code keeps `spec` and `winCondition`: an engine change, not a token block.
