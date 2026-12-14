@@ -114,7 +114,7 @@ watch(() => props.open, async (open) => {
         </span>
         <span class="min-w-0 flex-1 font-display text-[22px]/[1.25] max-sm:text-[20px]">{{ $t("briefing.title") }}</span>
         <span aria-hidden="true" class="inline-flex h-10 flex-none items-center gap-0.5 rounded-pill bg-control pr-2.5 pl-4 font-display text-[15px]/none whitespace-nowrap shadow-[0_4px_0_-1px_var(--color-control-lip)] [--icon-sm:20px]">
-          {{ word ? $t("briefing.fold") : $t("briefing.read") }}
+          {{ word ? $t("briefing.collapse") : $t("briefing.expand") }}
           <span
             ref="chevron"
             data-briefing-chevron

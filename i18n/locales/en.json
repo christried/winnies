@@ -819,8 +819,8 @@
   },
   "briefing": {
     "title": "Briefing",
-    "read": "Expand",
-    "fold": "Collapse",
+    "expand": "Expand",
+    "collapse": "Collapse",
     "edit": "Edit Briefing",
     "newTab": "(opens in a new tab)"
   },

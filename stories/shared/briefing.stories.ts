@@ -108,8 +108,8 @@ async function expectOpen(canvasElement: HTMLElement, open: boolean) {
     else
       expect(text).not.toBeVisible();
     expect(head).toHaveTextContent(open
-      ? t("briefing.fold")
-      : t("briefing.read"));
+      ? t("briefing.collapse")
+      : t("briefing.expand"));
   });
 }
 
@@ -211,11 +211,11 @@ export const Motion: Story = {
 
     await step("under reduced motion it folds and opens at once", () => withMotion("reduce", async () => {
       await userEvent.click(headOf(canvasElement));
-      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.read"));
+      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.expand"));
       expect(bodyOf(canvasElement)).not.toBeVisible();
       expect(cardAnimations(canvasElement)).toEqual([]);
       await userEvent.click(headOf(canvasElement));
-      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.fold"));
+      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.collapse"));
       expect(bodyOf(canvasElement)).toBeVisible();
       expect(cardAnimations(canvasElement)).toEqual([]);
     }));
@@ -227,14 +227,14 @@ export const Motion: Story = {
       expect(headOf(canvasElement)).toHaveAttribute("aria-expanded", "false");
       // The text still shows while it eases shut, and the word is still the open card's.
       expect(body).toBeVisible();
-      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.fold"));
+      expect(headOf(canvasElement)).toHaveTextContent(t("briefing.collapse"));
       const ease = body.getAnimations()[0]!;
       const [shutFrom, shutTo] = heightsOf(ease);
       expect(shutFrom).toBeCloseTo(open, 1);
       expect(shutTo).toBe(0);
       const chevron = cardOf(canvasElement).querySelector<HTMLElement>("[data-briefing-chevron]")!;
       expect((chevron.getAnimations()[0]!.effect as KeyframeEffect).getKeyframes().map(k => k.transform)).toEqual(["rotate(180deg)", "none"]);
-      await waitFor(() => expect(headOf(canvasElement)).toHaveTextContent(t("briefing.read")));
+      await waitFor(() => expect(headOf(canvasElement)).toHaveTextContent(t("briefing.expand")));
       await waitFor(() => expect(body).not.toBeVisible());
       expect(cardAnimations(canvasElement)).toEqual([]);
 
