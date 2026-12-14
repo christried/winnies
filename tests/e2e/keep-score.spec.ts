@@ -42,7 +42,7 @@ test("an Owner switches on Track losses, records a Loss, undoes it and records i
   await counter.click();
   await expect(counter).toHaveAccessibleName("1 loss. Record a loss for Elden Ring.");
   await expect(page.locator("[data-live-region]")).toHaveText("Loss recorded for Elden Ring. 1 so far.");
-  const toast = page.getByRole("status").filter({ hasText: "Loss recorded. Elden Ring is at 1. It happens." });
+  const toast = page.getByRole("status").filter({ hasText: "Loss recorded. Elden Ring is at 1 Loss." });
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(counter).toHaveAccessibleName("0 losses. Record a loss for Elden Ring.");
   await expect(page.locator("[data-live-region]")).toHaveText("Loss taken back. Elden Ring is at 0.");

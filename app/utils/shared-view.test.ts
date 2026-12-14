@@ -1,5 +1,6 @@
 import type { SharedChallenge, SharedWinnie } from "./shared-view";
 import { describe, expect, it } from "vitest";
+import { elapsedSeconds } from "../../shared/utils/timer";
 import { translatorFor } from "../../tests/support/translator";
 import { runView, sharedCompleteLine, sharedGauntlet, sharedSummary, statusChip } from "./shared-view";
 
@@ -195,6 +196,14 @@ describe("a Gauntlet on the Shared View and the Overlay (spec #698, #737)", () =
   it("is nothing for a Standard Winnie", () => {
     expect(sharedGauntlet(winnie())).toBeNull();
     expect(sharedGauntlet(winnie({ gameMode: "standard" }))).toBeNull();
+  });
+
+  it("reads the Run's time at 0:00 right after a Reset of a running Total Timer, and runs on (spec #791)", () => {
+    // The Total Timer banked 3600 and runs since AT; the Reset came a minute later, at 3660
+    const run = sharedGauntlet(gauntlet({ runStartSeconds: 3660 }))!.run;
+    const reset = Date.parse(AT) + 60_000;
+    expect(elapsedSeconds(run, reset)).toBe(0);
+    expect(elapsedSeconds(run, reset + 90_000)).toBe(90);
   });
 
   it("shows a Challenge as it stands in the Run: its Losses and its time in the Run, with no totals", () => {

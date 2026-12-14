@@ -27,8 +27,6 @@ const shown = ref<Shown>({
     title: "",
     body: "",
     undoable: "",
-    resets: [],
-    stays: [],
     action: "",
   },
   lives: 1,

@@ -13,10 +13,6 @@ export interface ResetWinnie extends GauntletLives {
   runNumber: number;
   /** The server's word that the Run has been played (In order's lock, #739) */
   runPlayed: boolean;
-  /** Players is on: the Players stay where they stand */
-  playersOn: boolean;
-  /** The Total Timer runs: it runs on through the Reset */
-  totalRunningSince: string | Date | null;
   challenges: (TimerStatus & {
     id: string;
     game: string;
@@ -27,66 +23,30 @@ export interface ResetWinnie extends GauntletLives {
   })[];
 }
 
-/** The last-Life dialog's words (frame 25f). */
+/** The last-Life dialog's words (frame 25f, without its "Resets" and "Stays" cards since spec #791). */
 export interface LastLifeDialog {
   title: string;
   /** "This ends Run 4 and resets everything." */
   body: string;
   /** "This can't be undone.", muted after the body */
   undoable: string;
-  /** What the Reset resets, one line each */
-  resets: string[];
-  /** What stays, one line each */
-  stays: string[];
   /** The held confirm: "End Run 4" */
   action: string;
 }
 
 /**
- * What the last-Life dialog says before the Reset: what resets (the Won Challenges that open again, by name when there
- * is one, the Counters, the Challenge Timers, the Lives and the next Run) and what stays (the totals, the Total Timer,
- * Notes, Pinned and the order, and the Players where they stand while Players is on).
+ * What the last-Life dialog says before the Reset: its question, the Run it ends, and nothing more (spec #791).
  * @param winnie the Gauntlet as it stands before the Loss
+ * @param winnie.runNumber the Run the Reset would end
  * @param t the reader's translate function
  * @returns the dialog's words
  */
-export function lastLifeDialog(winnie: ResetWinnie, t: Translate): LastLifeDialog {
+export function lastLifeDialog(winnie: Pick<ResetWinnie, "runNumber">, t: Translate): LastLifeDialog {
   const run = winnie.runNumber;
-  const next = run + 1;
-  const won = winnie.challenges.filter(c => c.status === "won");
-  const reopens = won.length === 1
-    ? [
-        t("workspace.reset.dialog.reopensOne", { game: won[0]!.game }),
-      ]
-    : won.length > 1
-      ? [
-          t("workspace.reset.dialog.reopens", { count: won.length }, won.length),
-        ]
-      : [];
   return {
     title: t("workspace.reset.dialog.title"),
     body: t("workspace.reset.dialog.body", { run }),
     undoable: t("workspace.reset.dialog.undoable"),
-    resets: [
-      ...reopens,
-      t("workspace.reset.dialog.counters"),
-      t("workspace.reset.dialog.timers"),
-      winnie.livesPerChallenge
-        ? t("workspace.reset.dialog.livesAgainPerChallenge", { lives: winnie.lives, run: next }, winnie.lives)
-        : t("workspace.reset.dialog.livesAgain", { lives: winnie.lives, run: next }, winnie.lives),
-    ],
-    stays: [
-      t("workspace.reset.dialog.totals"),
-      winnie.totalRunningSince === null
-        ? t("workspace.reset.dialog.totalTimer")
-        : t("workspace.reset.dialog.totalTimerRunning"),
-      t("workspace.reset.dialog.order"),
-      ...(winnie.playersOn
-        ? [
-            t("workspace.reset.dialog.players"),
-          ]
-        : []),
-    ],
     action: t("workspace.reset.dialog.action", { run }),
   };
 }

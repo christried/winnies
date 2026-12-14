@@ -5,7 +5,7 @@ import type { ResetNote } from "~/utils/reset";
 // ringed card with the Reset's disc, "Run 4 is over. Elden Ring took the last Life." and what was reset, and Dismiss. It
 // stays until dismissed or the next Run is played (the container's call). Screen readers hear it through the Workspace's
 // polite live region when it comes, so the note itself is no live region of its own. Its Runs button opens Runs (#736).
-// It only draws.
+// It stands 20px under the card, as the add row does, the frame's gap (spec #791). It only draws.
 defineProps<{
   /** What it says, from `resetNote`. */
   note: ResetNote;
@@ -25,7 +25,7 @@ const { t } = useI18n();
   <section
     data-reset-note
     :aria-label="note.title"
-    class="flex items-center gap-3.5 rounded-[30px] bg-surface py-3 pr-3 pl-3.5 shadow-[var(--shadow-raised),inset_0_0_0_3px_var(--color-text)] max-sm:flex-wrap max-sm:items-start max-sm:rounded-[26px] max-sm:p-3"
+    class="mt-3 flex items-center gap-3.5 rounded-[30px] bg-surface py-3 pr-3 pl-3.5 shadow-[var(--shadow-raised),inset_0_0_0_3px_var(--color-text)] max-sm:flex-wrap max-sm:items-start max-sm:rounded-[26px] max-sm:p-3"
   >
     <span
       aria-hidden="true"

@@ -320,11 +320,6 @@
       "quota": "You can create {limit} Challenges per day."
     },
     "heading": "Challenges",
-    "inOrder": {
-      "chip": "In order",
-      "free": "Top to bottom. You can reorder until the Run is played.",
-      "locked": "Order locked until the Reset"
-    },
     "empty": {
       "title": "Create your first Challenge",
       "lead": "Type a game in the field above. Add a Variant if you like, such as “ARAM” or “No deaths”. Every Challenge gets its own timer.",
@@ -678,7 +673,7 @@
       "winnieDeleted": "This Winnie was deleted on another device."
     },
     "losses": {
-      "recorded": "Loss recorded. {game} is at {count}. It happens.",
+      "recorded": "Loss recorded. {game} is at {count} Loss. | Loss recorded. {game} is at {count} Losses.",
       "gauntletRecorded": "Loss on {game}. {left} of {lives} Life left. | Loss on {game}. {left} of {lives} Lives left.",
       "undo": "Undo"
     },
@@ -687,19 +682,6 @@
         "title": "Lose the last Life?",
         "body": "This ends Run {run} and resets everything.",
         "undoable": "This can’t be undone.",
-        "resets": "Resets",
-        "stays": "Stays",
-        "reopensOne": "{game} is Open again",
-        "reopens": "{count} Won Challenge is Open again | {count} Won Challenges are Open again",
-        "counters": "Counters go back to zero",
-        "timers": "Challenge Timers pause",
-        "livesAgain": "{lives} Life again, Run {run} begins | {lives} Lives again, Run {run} begins",
-        "livesAgainPerChallenge": "{lives} Life each again, Run {run} begins | {lives} Lives each again, Run {run} begins",
-        "totals": "Each Challenge’s total time and Losses",
-        "totalTimerRunning": "The Total Timer, still running",
-        "totalTimer": "The Total Timer and its time",
-        "order": "Notes, Pinned and the order",
-        "players": "Players where they stand",
         "action": "End Run {run}"
       },
       "note": "Run {run} is over. {game} took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
@@ -745,7 +727,7 @@
     },
     "outcome": {
       "won": "Won",
-      "ended": "Ended it",
+      "lastLife": "Last Life",
       "open": "Open"
     },
     "part": "Time {time} · 1 Loss | Time {time} · {losses} Losses",
