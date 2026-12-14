@@ -11,7 +11,7 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 
 // The Challenge row (#416): the handoff's `challenge-row` (03-components.md), drawn on the prototype's grid
-// (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Win Condition · Counter ·
+// (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Variant · Counter ·
 // Challenge Timer · play toggle · Win toggle · menu. Presentational: props in, emits out, no store, so its stories need
 // no Nuxt app; `WorkspaceChallengeRow` is its container.
 //
@@ -28,7 +28,7 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // say them too, and a visually hidden "Pinned" after the game says the pin, which the tape and the menu's "Unpin" only
 // show. Every control carries the game in its accessible name (#326).
 //
-// Long content (#427, frame 12): the game and the Win Condition each stay on one line and are cut with an ellipsis
+// Long content (#427, frame 12): the game and the Variant each stay on one line and are cut with an ellipsis
 // (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
 // the Counter and the Challenge Timer are `auto` and 112px and neither shrinks: only the text's `minmax(0, 1fr)` does.
 //

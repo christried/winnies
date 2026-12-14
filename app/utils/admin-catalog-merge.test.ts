@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { mergeableWinCondition, winConditionChoices } from "./admin-catalog-merge";
 
 /**
- * A Win Condition as the Game's page has it, with only what a merge's choice reads.
+ * A Variant as the Game's page has it, with only what a merge's choice reads.
  * @param id what the choice picks it by
- * @param name its name, empty for "No Win Condition"
- * @returns the Win Condition, played once by one Owner, with nothing counted
+ * @param name its name, empty for "No Variant"
+ * @returns the Variant, played once by one Owner, with nothing counted
  */
 function row(id: string, name: string): AdminWinCondition {
   return {
@@ -32,7 +32,7 @@ describe("winConditionChoices", () => {
     row("bosses-hitless", "Bosses, hitless"),
   ];
 
-  it("offers the Game's other Win Conditions with a name, in the page's order", () => {
+  it("offers the Game's other Variants with a name, in the page's order", () => {
     expect(winConditionChoices(ROWS, "no-hit", "")).toEqual([
       { id: "hitless", name: "Hitless" },
       { id: "all-bosses", name: "All bosses" },

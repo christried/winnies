@@ -16,7 +16,7 @@ import type { MaterialIconName } from "~/utils/material-icons";
 //
 // An item can lead to more items inside the same menu (`submenu`, a Player's Put on…, #683): it says so with
 // `aria-haspopup` and a trailing chevron, and its click leaves the menu open (`stay`, which a Back item has too). A
-// `detail` is a second, muted line under the label: a Challenge's Win Condition in Put on…; the item grows to hold it.
+// `detail` is a second, muted line under the label: a Challenge's Variant in Put on…; the item grows to hold it.
 // The label alone names the item, and the detail describes it. A check box item (`checkbox`, Put on… with "several at
 // once", #684) looks as a radio item does: ticked, the sunken fill and the trailing check.
 const props = withDefaults(defineProps<{

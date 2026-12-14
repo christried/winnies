@@ -8,39 +8,39 @@ import { formatChallengeDuration } from "#shared/utils/timer";
 import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
 
 // A Game's page in the admin panel (spec #654 stories 15 to 17 and 28 to 33, #703): its name, its Review, which the
-// Admin changes, back to Unreviewed too, the spellings its Challenges use with how often, and its Win Conditions, "no
-// Win Condition" among them, each with its name, Review, Owners, Challenges, counted times and Expected time (#705), with
+// Admin changes, back to Unreviewed too, the spellings its Challenges use with how often, and its Variants, "no
+// Variant" among them, each with its name, Review, Owners, Challenges, counted times and Expected time (#705), with
 // Approve and Reject, one click each.
 // A drawing only: the page fetches and writes. The same card and tables as the list of Games (`admin-games.vue`); the
 // hand-off has no admin panel (`docs/design-deviations.md`).
 //
-// Fixing and clearing the Game's name sit under the heading, a Win Condition's in its row's actions, "no Win Condition"
-// having none (#704). A Win Condition's Expected time is the Admin's own when they set it (#706), with the median of its
+// Fixing and clearing the Game's name sit under the heading, a Variant's in its row's actions, "no Variant"
+// having none (#704). A Variant's Expected time is the Admin's own when they set it (#706), with the median of its
 // counted times beside it, set and removed by the buttons in its row's actions. "Merge into…" (#707) sits beside Fix name
-// for the Game, and in a Win Condition's row actions where the Game has another with a name: "no Win Condition" neither
+// for the Game, and in a Variant's row actions where the Game has another with a name: "no Variant" neither
 // merges nor takes another. Under the Review, the Game's Genres (spec #655, #711) and who set them, or that it fits no
 // Genre (#712), with "Set Genres" and, once an Admin set them, "Hand back to Winnies".
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
-  /** The Game's id or Win Conditions' ids whose Review or name is being written: their controls wait. */
+  /** The Game's id or Variants' ids whose Review or name is being written: their controls wait. */
   pending?: readonly string[];
 }>();
 
 const emit = defineEmits<{
   /** Another Review was chosen for the Game. It shows once the page has written it. */
   reviewGame: [review: Review];
-  /** Approve or Reject was pressed on a Win Condition. The row changes only once the page has written it. */
+  /** Approve or Reject was pressed on a Variant. The row changes only once the page has written it. */
   reviewWinCondition: [winCondition: AdminWinCondition, review: Review];
-  /** Fix name was pressed, on the Game or a Win Condition (#704): the page asks for the name. */
+  /** Fix name was pressed, on the Game or a Variant (#704): the page asks for the name. */
   fixName: [target: CatalogTarget];
   /** Clear fixed name was pressed (#704). It shows once the page has written it. */
   clearName: [target: CatalogTarget];
-  /** Set Expected time was pressed on a Win Condition (#706): the page asks for the time. */
+  /** Set Expected time was pressed on a Variant (#706): the page asks for the time. */
   setExpectedTime: [target: ExpectedTimeTarget];
   /** Remove Expected time was pressed (#706), which brings the median back. It shows once the page has written it. */
   removeExpectedTime: [target: ExpectedTimeTarget];
-  /** Merge into… was pressed, on the Game or a Win Condition (#707): the page asks for the one to merge it into. */
+  /** Merge into… was pressed, on the Game or a Variant (#707): the page asks for the one to merge it into. */
   merge: [target: CatalogTarget];
   /** Set Genres was pressed (#711): the page asks for them. */
   setGenres: [];
@@ -55,8 +55,8 @@ const reviews = computed(() => REVIEWS.map(value => ({
 })));
 
 /**
- * A Win Condition's name as the page shows it and names its buttons with: the empty one is "No Win Condition".
- * @param winCondition the row's Win Condition
+ * A Variant's name as the page shows it and names its buttons with: the empty one is "No Variant".
+ * @param winCondition the row's Variant
  * @returns its name, or the words for none
  */
 function nameOf(winCondition: AdminWinCondition): string {
@@ -67,8 +67,8 @@ function nameOf(winCondition: AdminWinCondition): string {
 const gameTarget = computed<CatalogTarget>(() => ({ kind: "game", id: props.game.id, name: props.game.name }));
 
 /**
- * A Win Condition as a name's target (#704).
- * @param winCondition the row's Win Condition
+ * A Variant as a name's target (#704).
+ * @param winCondition the row's Variant
  * @returns what Fix name and Clear fixed name of its row act on
  */
 function winConditionTarget(winCondition: AdminWinCondition): CatalogTarget {
@@ -76,8 +76,8 @@ function winConditionTarget(winCondition: AdminWinCondition): CatalogTarget {
 }
 
 /**
- * A Win Condition as an Expected time's target (#706).
- * @param winCondition the row's Win Condition
+ * A Variant as an Expected time's target (#706).
+ * @param winCondition the row's Variant
  * @returns what Set Expected time and Remove Expected time of its cell act on
  */
 function expectedTimeTarget(winCondition: AdminWinCondition): ExpectedTimeTarget {
@@ -90,7 +90,7 @@ function expectedTimeTarget(winCondition: AdminWinCondition): ExpectedTimeTarget
 
 /**
  * What the Expected time's cell says of the Admin's time: that it is theirs, and the median beside it.
- * @param winCondition the row's Win Condition
+ * @param winCondition the row's Variant
  * @returns the sentence of the note, in the Admin's language
  */
 function adminTimeNote(winCondition: AdminWinCondition): string {
@@ -308,7 +308,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
             data-admin-win-condition
             class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
           >
-            <!-- A Win Condition's name is what Owners typed: never translated; none has the words for it -->
+            <!-- A Variant's name is what Owners typed: never translated; none has the words for it -->
             <th
               scope="row"
               class="max-w-[360px] text-left [overflow-wrap:anywhere]"
@@ -381,7 +381,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
                   :disabled="pending?.includes(winCondition.id)"
                   @click="emit('removeExpectedTime', expectedTimeTarget(winCondition))"
                 />
-                <!-- "No Win Condition" keeps no name: every Challenge without a Win Condition text is its (#704) -->
+                <!-- "No Variant" keeps no name: every Challenge without a Variant text is its (#704) -->
                 <template v-if="winCondition.name">
                   <UiIconButton
                     size="sm"

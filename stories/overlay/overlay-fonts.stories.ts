@@ -11,7 +11,7 @@ import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 
 // The Overlay's six fonts (#691, spec #477 stories 34 to 36; frame 29d): a 1920 × 1080 browser source with the card in
 // each font, over a long German Winnie name and game with an emoji. The font draws the display face (the name, the
-// games, the pills and the timers); the Win Conditions stay in M PLUS Rounded 1c; the umlauts come from the font, and
+// games, the pills and the timers); the Variants stay in M PLUS Rounded 1c; the umlauts come from the font, and
 // the emoji from the device's emoji font (docs/design-deviations.md, #691). Light and Broadcast, as every Overlay story.
 
 const meta = {
@@ -119,7 +119,7 @@ function inFont(font: OverlayFont): Story {
       const faces = [...document.fonts].filter(face => face.family.replace(/["']/g, "") === family && face.status === "loaded");
       expect(faces.length).toBeGreaterThan(0);
 
-      // The Win Conditions keep the body face.
+      // The Variants keep the body face.
       for (const condition of card.querySelectorAll<HTMLElement>("[data-condition]"))
         expect(families(condition).slice(0, 2)).toEqual(["Winnies Ellipsis", "M PLUS Rounded 1c"]);
 

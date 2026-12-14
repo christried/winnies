@@ -9,7 +9,7 @@ import { OVERLAY_SIZE_SCALE } from "../../../shared/schemas/overlay-settings";
 // taken on one line: a page of games long enough to wrap can still run past the top margin.
 //
 // The parts each later ticket builds are in it already, from the hand-off: the rows that tighten without their
-// Challenge Timers (#689), the Win Condition's line (#689), the sidebar's two-line rows (#690), the size (#690),
+// Challenge Timers (#689), the Variant's line (#689), the sidebar's two-line rows (#690), the size (#690),
 // Winniebert in the header (#694) and the Players' chips under the game (#695).
 
 /** The source's height less the two 48 px safe margins. */
@@ -39,7 +39,7 @@ const M = {
   rowGap: { normal: 10, tight: 8 },
   /** The game on one line (`.ov-title`: 26 px at 1.4) */
   game: 26 * 1.4,
-  /** The Win Condition's line and the 2 px above it (`.ov-cond`: 17 px at 1.35, `.ov-game`'s gap) */
+  /** The Variant's line and the 2 px above it (`.ov-cond`: 17 px at 1.35, `.ov-game`'s gap) */
   condition: 2 + 17 * 1.35,
   /** The Players' chips and the 6 px above them (`.ov-players`: 34 px chips, 4 px margin, `.ov-game`'s gap) */
   players: 2 + 4 + 34,

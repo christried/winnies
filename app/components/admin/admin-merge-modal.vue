@@ -2,18 +2,18 @@
 import type { CatalogChoice } from "~/utils/admin-catalog-merge";
 
 // The admin panel's merge (spec #654 stories 23, 24 and 35, #707): a Game into another Game, found by a search of the
-// Catalog's Games, or a Win Condition into another of its Game, chosen among them; then the merge is held for a second,
+// Catalog's Games, or a Variant into another of its Game, chosen among them; then the merge is held for a second,
 // as the panel's delete of an Owner (#507, `admin-delete-owner-modal.vue`). The field is the kit's combobox, the add
 // row's, listing what can be merged into; once one is picked, the body says what the merge does to both. Built from the
 // kit on the app's modal; the hand-off has no admin panel (`docs/design-deviations.md`). Presentational: the page finds
 // the choices, merges, says whether it is `pending`, and words a refusal into `error`.
 const props = defineProps<{
-  /** What is merged: a Game, or a Win Condition of the Game. */
+  /** What is merged: a Game, or a Variant of the Game. */
   kind: "game" | "win-condition";
   /** The name of the one merged away, in the title and the body. */
   name: string;
   /**
-   * What it can be merged into for a typed text, the best first, at most eight. A Win Condition's are asked for with no
+   * What it can be merged into for a typed text, the best first, at most eight. A Variant's are asked for with no
    * text too, as the field takes the focus.
    */
   choices: (text: string, signal: AbortSignal) => Promise<CatalogChoice[]>;

@@ -5,7 +5,7 @@
 import type { SurpriseFormDeps } from "../../app/utils/surprise-form";
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
 
-/** Frame 27c's six: an 80-character game, one without a Win Condition. */
+/** Frame 27c's six: an 80-character game, one without a Variant. */
 export const SIX: SurpriseEntry[] = [
   {
     id: "00000000-0000-4000-8000-000000000001",
@@ -59,7 +59,7 @@ export const FIFTY: SurpriseEntry[] = Array.from({ length: 50 }, (_, i) => ({
   game: `Marathon game ${i + 1}`,
   winCondition: i % 7 === 3
     ? ""
-    : `Win Condition ${i + 1}`,
+    : `Variant ${i + 1}`,
   genres: [],
 }));
 

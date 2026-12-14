@@ -7,7 +7,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// The admin panel's fix of a Game's or a Win Condition's name (spec #654 stories 18, 21, 22 and 34, #704): one field,
+// The admin panel's fix of a Game's or a Variant's name (spec #654 stories 18, 21, 22 and 34, #704): one field,
 // filled with the name shown now. A small harness plays the page: a name whose key another Game already has is refused
 // with the advice to merge, and stays in the dialog; any other is saved and the dialog closes. Every name here is made
 // up.

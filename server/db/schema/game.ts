@@ -20,7 +20,7 @@ export const game = pgTable("game", {
   // An Admin's fix of the name (#704), none at first: shown in place of the majority's (`gameName`), which `name` keeps
   adminName: text(),
 
-  // An Admin's verdict (#702): a Rejected Game and its Win Conditions are never suggested; its Challenges stay as typed
+  // An Admin's verdict (#702): a Rejected Game and its Variants are never suggested; its Challenges stay as typed
   review: review().notNull().default("unreviewed"),
 
   // Who set its Genres (spec #655, #711): nobody (none yet, or an Admin handed it back to Winnies), Winnies' sorting

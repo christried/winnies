@@ -87,8 +87,8 @@ export const gameSuggestionsQuerySchema = z.object({
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
 });
 
-// Win Condition suggestions (spec #213, #680): the game in the Challenge's game field and, once the Owner types in the
-// Win Condition field, what they typed there; each as long as its field may be.
+// Variant suggestions (spec #213, #680): the game in the Challenge's game field and, once the Owner types in the
+// Variant field, what they typed there; each as long as its field may be.
 export const winConditionSuggestionsQuerySchema = z.object({
   game: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, SPEC_TOO_LONG).optional(),
@@ -119,30 +119,30 @@ export const adminTimeChecksQuerySchema = z.object({
 });
 
 // An Admin's Time check (#705): Counts or Doesn't count, for the time (whole seconds, more than 0, as a database integer)
-// and the Win Condition the Admin saw.
+// and the Variant the Admin saw.
 export const timeCheckBodySchema = z.object({
   result: z.enum(TIME_CHECK_RESULTS),
   seconds: z.number().int().min(1).max(2_147_483_647),
   winConditionId: z.uuid(INVALID_ID),
 });
 
-// An Admin's Review of a Game (#702) or of a Win Condition (#703): any of them, back to Unreviewed too.
+// An Admin's Review of a Game (#702) or of a Variant (#703): any of them, back to Unreviewed too.
 export const reviewBodySchema = z.object({
   review: z.enum(REVIEWS),
 });
 
-// An Admin's fix of a Game's or a Win Condition's name (#704): trimmed, 1 to 80 characters like a Challenge's text; null
+// An Admin's fix of a Game's or a Variant's name (#704): trimmed, 1 to 80 characters like a Challenge's text; null
 // clears it.
 export const catalogNameBodySchema = z.object({
   name: z.string().trim().min(1, NAME_REQUIRED).max(MAX_CHALLENGE_TEXT_LENGTH, NAME_TOO_LONG).nullable(),
 });
 
-// An Admin's merge of a Game or a Win Condition (#707): the one it is merged into, which is kept.
+// An Admin's merge of a Game or a Variant (#707): the one it is merged into, which is kept.
 export const catalogMergeBodySchema = z.object({
   into: z.uuid(INVALID_ID),
 });
 
-// An Admin's Expected time of a Win Condition (#706): whole minutes from 1 minute to 999 hours, in seconds; null removes
+// An Admin's Expected time of a Variant (#706): whole minutes from 1 minute to 999 hours, in seconds; null removes
 // it, which brings the median of the counted times back.
 export const expectedTimeBodySchema = z.object({
   seconds: z.number(EXPECTED_TIME_OUT_OF_RANGE)
@@ -172,7 +172,7 @@ const surpriseGenresSchema = z.array(z.enum(GENRES))
   .refine(eachOnce, LISTED_TWICE)
   .default([]);
 
-// Win Conditions of a Surprise's list: 1 to 50, each once.
+// Variants of a Surprise's list: 1 to 50, each once.
 const surpriseListSchema = z.array(z.uuid(INVALID_ID))
   .min(1)
   .max(MAX_SURPRISE_CHALLENGES)
@@ -184,7 +184,7 @@ export const surpriseDrawBodySchema = z.object({
   genres: surpriseGenresSchema,
 });
 
-// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Win Conditions and the one to replace.
+// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Variants and the one to replace.
 export const surpriseRerollBodySchema = z.object({
   hours: surpriseHoursSchema,
   genres: surpriseGenresSchema,

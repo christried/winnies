@@ -4,7 +4,7 @@ import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createChallenge, expectError, expectValidationError, readAdminGame, readChallenges, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
-// An Admin fixes a Game's or a Win Condition's name (spec #654 stories 18 to 22, 34 and 40, #704): the name holds
+// An Admin fixes a Game's or a Variant's name (spec #654 stories 18 to 22, 34 and 40, #704): the name holds
 // against the majority, is what the Catalog answers, leads what is typed later to its record, and can be cleared. No
 // Challenge's text changes. The Catalog is one for the whole run, so every test plays Games of its own.
 
@@ -75,7 +75,7 @@ describe("a fixed Game's spelling", () => {
   });
 });
 
-describe("fixing a Win Condition's name", () => {
+describe("fixing a Variant's name", () => {
   it("holds against a new majority, is what the suggestions answer, and clears back to the majority's", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
@@ -117,7 +117,7 @@ describe("fixing a Win Condition's name", () => {
     const later = await createChallenge(owner, winnie.id, { game, spec: "hitless" });
     expect(later.winConditionId).toBe(typo.winConditionId);
 
-    // The same spelling in another Game is another Win Condition's: no conflict
+    // The same spelling in another Game is another Variant's: no conflict
     const { challenges: [elsewhere] } = await winnieWith(owner, [
       { game: `Silksong ${word}`, spec: "Hitless run" },
     ]);

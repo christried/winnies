@@ -9,7 +9,7 @@ import { hasStarted } from "#shared/utils/timer";
 export interface SnapshotChallenge {
   id: string;
   game: string;
-  /** The Win Condition. */
+  /** The Variant. */
   spec: string;
   /** The Owner's Note, null for none (#581). */
   note: string | null;
@@ -38,7 +38,7 @@ export interface Snapshot {
 }
 
 /**
- * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Win Condition,
+ * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Variant,
  * the Target or the Note (#582): it gets the highlight and no chip.
  */
 export type SnapshotChange

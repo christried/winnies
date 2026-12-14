@@ -45,7 +45,7 @@ async function singlePage(canvasElement: HTMLElement) {
     "won",
     "won",
   ]);
-  // No Win Condition and no Pinned word: Elden Ring is Pinned and its row says neither.
+  // No Variant and no Pinned word: Elden Ring is Pinned and its row says neither.
   expect(canvas.queryByText("Malenia, no summons")).toBeNull();
   expect(canvas.queryByText("Pinned")).toBeNull();
   // The running row's ring and Fatigue Face, the paused rows' Snooze, the Won rows' Won Faces and badges.

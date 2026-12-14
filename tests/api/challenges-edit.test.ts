@@ -135,7 +135,7 @@ describe("editing a Challenge", () => {
 });
 
 describe("editing a Challenge in one write", () => {
-  it("an edit of the game, of the Win Condition or of the Target alone leaves the other two", async () => {
+  it("an edit of the game, of the Variant or of the Target alone leaves the other two", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
@@ -193,7 +193,7 @@ describe("editing a Challenge in one write", () => {
     expect(await editOk(owner, winnie.id, challenge.id, { target: 1 })).toMatchObject({ target: 1, count: 0, status: "todo" });
   });
 
-  it("a refused game leaves the Win Condition and the Target unchanged", async () => {
+  it("a refused game leaves the Variant and the Target unchanged", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
@@ -215,7 +215,7 @@ describe("editing a Challenge in one write", () => {
     });
   });
 
-  it("a refused Win Condition leaves the game and the Target unchanged", async () => {
+  it("a refused Variant leaves the game and the Target unchanged", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
@@ -236,7 +236,7 @@ describe("editing a Challenge in one write", () => {
     });
   });
 
-  it("a refused Target leaves the game and the Win Condition unchanged", async () => {
+  it("a refused Target leaves the game and the Variant unchanged", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });

@@ -5,7 +5,7 @@ import { drawSurprise, rerollSurprise } from "./surprise";
 const HOUR = 3600;
 
 /**
- * A Win Condition of the pool, its own Game unless given one.
+ * A Variant of the pool, its own Game unless given one.
  * @param id its id
  * @param expectedSeconds its Expected time
  * @param more its Game, Genres and distinct Owners
@@ -69,8 +69,8 @@ describe("drawSurprise", () => {
     }
   });
 
-  it("takes each Game once, whichever of its Win Conditions comes", () => {
-    // Three Win Conditions of each of ten Games, an hour each: 11 hours take every Game, and one of each
+  it("takes each Game once, whichever of its Variants comes", () => {
+    // Three Variants of each of ten Games, an hour each: 11 hours take every Game, and one of each
     const pool = Array.from({ length: 30 }, (_, i) => wc(`w${i}`, HOUR, { gameId: `game-${i % 10}` }));
 
     for (const seed of [1, 7, 99]) {
@@ -190,7 +190,7 @@ describe("drawSurprise", () => {
     ]);
   });
 
-  it("picks the Win Conditions more Owners play more often", () => {
+  it("picks the Variants more Owners play more often", () => {
     const pool = [
       wc("popular", HOUR, { owners: 9 }),
       wc("rare", HOUR, { owners: 1 }),
@@ -218,7 +218,7 @@ describe("drawSurprise", () => {
     expect(popular).toBeLessThan(950);
   });
 
-  it("never goes over 110 % of the hours, leaving out a Win Condition too long to fit", () => {
+  it("never goes over 110 % of the hours, leaving out a Variant too long to fit", () => {
     const pool = [
       wc("long", 3 * HOUR),
       wc("short", 0.95 * HOUR),

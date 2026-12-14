@@ -4,7 +4,7 @@ import type { ChallengeField } from "~/utils/challenge-fields";
 import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
-// The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Win Condition, the Counter
+// The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Variant, the Counter
 // switch with Target to its left, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
 // draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a story
 // renders every state from fixtures. Hiding it on Complete is #424's.
@@ -16,22 +16,22 @@ import { softCounter } from "~/utils/winnie-name";
 // none. The Challenge Quota never locks the row: its refusal is the row's message under the fields, and the typed text
 // stays.
 //
-// Target (#502, #638): it is there only while the Counter is on, so with the Counter off Game and Win Condition fill the
-// row up to the switch. Switching the Counter on brings the Target in between Win Condition and the switch, taking its room
+// Target (#502, #638): it is there only while the Counter is on, so with the Counter off Game and Variant fill the
+// row up to the switch. Switching the Counter on brings the Target in between Variant and the switch, taking its room
 // from them: its well is two digits wide and grows with the number, its gaps on both sides stay the row's, and the switch
 // stays put either way. The gap above the row clears the Winnie card's lip (12px).
 //
 // Given up (spec #165, frame 23c, `phone-part5.md` `add-challenge-row`): the row is locked and draws no field, only
 // `lock` and the line that says how to add Challenges again. What was typed before stays in the form.
 //
-// On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Win Condition stand one
+// On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Variant stand one
 // under the other, the Counter switch with its Target on the next line, and Add Challenge on its own line at the full
-// width. The keyboard's Next in Game goes to the Win Condition and its Done adds; with the keyboard up the page scrolls
+// width. The keyboard's Next in Game goes to the Variant and its Done adds; with the keyboard up the page scrolls
 // the row to the top of what is left.
 //
 // Game is a combobox (spec #213, #679, board 24a): the Catalog's games for what is typed open under it. Enter with an
-// option highlighted picks it; with none it adds, as before. Win Condition is one too (#680, board 24b): once the game
-// matches a Game, that Game's Win Conditions open as the field takes the focus, and typing filters them.
+// option highlighted picks it; with none it adds, as before. Variant is one too (#680, board 24b): once the game
+// matches a Game, that Game's Variants open as the field takes the focus, and typing filters them.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
@@ -60,7 +60,7 @@ const phone = usePhone();
 const catalog = useCatalog(game);
 
 /**
- * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Win Condition instead of adding.
+ * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Variant instead of adding.
  * @param event the key pressed in Game
  */
 function onGameKeydown(event: KeyboardEvent) {

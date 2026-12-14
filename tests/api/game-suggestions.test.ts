@@ -75,7 +75,7 @@ describe("game suggestions", () => {
     ]);
   });
 
-  it("break the last tie alphabetically as a person reads it, whatever the case and the spaces, as the Win Conditions do", async () => {
+  it("break the last tie alphabetically as a person reads it, whatever the case and the spaces, as the Variants do", async () => {
     const word = uniqueWord();
     const owner = await signInAsOwner();
     await winnieWith(owner, ["Zelda", "apex", "ab c", "a bd"].map(name => ({ game: `${word} ${name}` })));

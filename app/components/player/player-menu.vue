@@ -6,7 +6,7 @@ import type { PlaceChange, PlaceTarget, PlayerPlace } from "~/utils/players";
 // the Player's full name as its head, then Put on…, Rename and Remove. Remove acts at once.
 //
 // Put on… (#683) shows the menu's second list in its place: "Put {name} on…" as the head, a Back item, the Open
-// Challenges in the list's order with their Win Conditions, and the Bench last. The one-Challenge rule makes them radios:
+// Challenges in the list's order with their Variants, and the Bench last. The one-Challenge rule makes them radios:
 // the place the Player stands on is checked, and choosing another moves them there. ArrowRight on Put on… opens the list,
 // ArrowLeft in it goes back; Esc closes the whole menu, as everywhere. On a phone the sheet shows the same two lists.
 // Choosing where the Player already stands changes nothing and says nothing.

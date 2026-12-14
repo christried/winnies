@@ -217,7 +217,7 @@ const TimeChecksHarness = defineComponent({
     const given = ref<Record<string, TimeCheckResult>>({});
     const moreAsked = ref(0);
 
-    // As the server: Counts adds the time to its Win Condition's counted times, the first one its Expected time
+    // As the server: Counts adds the time to its Variant's counted times, the first one its Expected time
     function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {
       given.value = { ...given.value, [timeCheck.id]: result };
       if (result === "counts") {
@@ -604,7 +604,7 @@ function lines(row: HTMLElement) {
   ].slice(0, 6).map(cell => [...cell.childNodes].map(node => node.textContent?.trim()).filter(Boolean).join(" · "));
 }
 
-// The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Win Condition's
+// The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Variant's
 // Expected time and counted times, a link to the Winnie, and Counts and Doesn't count.
 export const TimeChecks: Story = {
   render: () => () => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS, more: true })),
@@ -668,7 +668,7 @@ export const TimeChecks: Story = {
       name: t("admin.catalog.timeCheckList.openWinnieLabel", named),
     })).toHaveAttribute("href", `/admin/winnies/${TIME_CHECKS[2]!.winnieId}`);
 
-    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Win Condition.
+    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Variant.
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.countsLabel", named),
     }));

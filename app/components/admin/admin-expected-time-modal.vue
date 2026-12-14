@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { expectedTimeSeconds, HOURS_DIGITS, MAX_HOURS, MINUTES_DIGITS, splitExpectedTime } from "~/utils/admin-expected-time";
 
-// The admin panel's Expected time of a Win Condition (spec #654 stories 60 to 62, #706): hours and minutes, whole
+// The admin panel's Expected time of a Variant (spec #654 stories 60 to 62, #706): hours and minutes, whole
 // minutes from 1 minute to 999 hours, opening with the time an Admin set now. Built from the kit on the app's modal, as
 // the fix of a name (`admin-fix-name-modal.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 // Presentational: a time out of range is refused here, under the fields, and the page writes, says whether it is
 // `pending`, and words the server's refusal into `error`.
 const props = defineProps<{
-  /** The Game's and the Win Condition's name, in the title. */
+  /** The Game's and the Variant's name, in the title. */
   name: string;
   /** The Admin's time now in seconds, what the fields open with; none opens them empty. */
   seconds: number | null;

@@ -35,7 +35,7 @@ const KAWAII_TIMER_SLOTS = { "--timer-digit-w": "0.7em", "--timer-colon-w": "0.3
 
 /**
  * The Overlay's font (#691): the display face of its names, games, timers, pills, the WON! stamp and the Complete
- * banner, which read `--font-display` and `--font-weight-display`; the Win Conditions keep the body face. Mochiy Pop One,
+ * banner, which read `--font-display` and `--font-weight-display`; the Variants keep the body face. Mochiy Pop One,
  * the default, is today's display stack, which the frame leaves as it is in Kawaii.
  *
  * In Minimal (spec #653, #720) the font stays the Streamer's: Minimal's Lexend on <html> is set back on the frame, Mochiy

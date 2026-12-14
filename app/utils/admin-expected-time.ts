@@ -1,11 +1,11 @@
 import { MAX_EXPECTED_SECONDS, MIN_EXPECTED_SECONDS } from "../../shared/constants";
 
-// An Admin's Expected time of a Win Condition, set in hours and minutes on the Game's page (spec #654, #706).
+// An Admin's Expected time of a Variant, set in hours and minutes on the Game's page (spec #654, #706).
 
-/** What an Expected time is set on: a Win Condition, by the words that name it, with the time an Admin set now. */
+/** What an Expected time is set on: a Variant, by the words that name it, with the time an Admin set now. */
 export interface ExpectedTimeTarget {
   id: string;
-  /** The Game's and the Win Condition's name, for the dialog's title. */
+  /** The Game's and the Variant's name, for the dialog's title. */
   name: string;
   /** The Admin's time in seconds now, none when it is not set. */
   seconds: number | null;

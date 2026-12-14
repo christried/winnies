@@ -81,7 +81,7 @@ test("the prompt says what comes along, refuses a bad name as Create Winnie does
   await expect(dialog.getByText("19 / 30")).toBeVisible();
   const keeps = dialog.getByRole("region", { name: "Comes with you" });
   await expect(keeps.getByRole("listitem")).toHaveText([
-    /3 Challenges\s*Games and Win Conditions/,
+    /3 Challenges\s*Games and Variants/,
     /Their order/,
     /1 Pin\s*Still on top/,
     /1 counter target\s*Like 0 \/ 120/,
