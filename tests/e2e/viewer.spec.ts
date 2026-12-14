@@ -14,7 +14,7 @@ import { expect, test, visit } from "./fixtures";
 // Changed on purpose by #499 (spec #494): no state pill and no "created"; a row's Challenge Timer says running or Won.
 
 const NAME = "Viewer test Winnie";
-// One Challenge with a counter, one with a Win Condition and no counter, one with neither.
+// One Challenge with a counter, one with a Variant and no counter, one with neither.
 const CHALLENGES = [
   { game: "Speedrun", spec: "Under an hour" },
   { game: "Collect stars", spec: "All of them", target: 3 },

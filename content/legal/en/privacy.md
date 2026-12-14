@@ -47,13 +47,13 @@ When you start a sign-in, your browser notes the provider you chose in its sessi
 
 ## 8. Content you create
 
-Within the application you create content: “Winnies” (named challenge lists) with individual challenges (game name and win condition), their timer times and counters. This content is stored linked to your account (Art. 6(1)(b) GDPR) and remains until you delete it or your account.
+Within the application you create content: “Winnies” (named challenge lists) with individual challenges (game name and variant), their timer times and counters. This content is stored linked to your account (Art. 6(1)(b) GDPR) and remains until you delete it or your account.
 
 ## 9. Share links
 
 You can create a permanent, read-only share link for a Winnie. Anyone who knows this link can view the content of that Winnie (challenges, times, counters). Your identity, in particular your name and email address, is not disclosed through the share link. The legal basis is Art. 6(1)(f) GDPR; the publication happens at your request.
 
-Signed-in people who know the link can also create their own copy of the Winnie in their account. What is copied is the challenges (game name, win condition, counter target, order and pinning) and, unless the person copying changes it, the Winnie’s name; times, counter values and information about you are not copied. The copy belongs to the account that created it and remains even if you delete your Winnie or your account.
+Signed-in people who know the link can also create their own copy of the Winnie in their account. What is copied is the challenges (game name, variant, counter target, order and pinning) and, unless the person copying changes it, the Winnie’s name; times, counter values and information about you are not copied. The copy belongs to the account that created it and remains even if you delete your Winnie or your account.
 
 ## 10. Fonts, icons and tracking
 

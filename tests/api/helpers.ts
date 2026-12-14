@@ -445,7 +445,7 @@ export async function storedDiscordRow(db: ReturnType<typeof createTestDb>["db"]
   return row;
 }
 
-// Texts that differ only where the key does not look, and texts that have to stay a Game or a Win Condition of their
+// Texts that differ only where the key does not look, and texts that have to stay a Game or a Variant of their
 // own: the migrations' SQL (`catalog_key()`) has to make the same keys as `catalogKey` for all of them.
 export const KEYED_TEXTS = [
   "Pokémon",
@@ -472,7 +472,7 @@ export const KEYED_TEXTS = [
 ];
 
 /**
- * A word no other test's game or Win Condition has, of letters only, so it is one word of a key: the Catalog is one
+ * A word no other test's game or Variant has, of letters only, so it is one word of a key: the Catalog is one
  * for the whole run.
  * @returns a word of lower-case letters
  */
@@ -494,12 +494,12 @@ export async function suggestGames(owner: SignedInOwner, text: string): Promise<
 }
 
 /**
- * The Win Condition suggestions for a game and a typed text, as an Owner asks for them (spec #213, #680): the names of
- * the Win Conditions of the Game the game's key leads to, the most played first.
+ * The Variant suggestions for a game and a typed text, as an Owner asks for them (spec #213, #680): the names of
+ * the Variants of the Game the game's key leads to, the most played first.
  * @param owner the Owner who types
  * @param game the game in the Challenge's game field
- * @param text what they typed in the Win Condition field; none asks for the Game's top ones
- * @returns the Win Conditions' names, in the order the server answers them
+ * @param text what they typed in the Variant field; none asks for the Game's top ones
+ * @returns the Variants' names, in the order the server answers them
  */
 export async function suggestWinConditions(owner: SignedInOwner, game: string, text?: string): Promise<string[]> {
   const query = new URLSearchParams({
@@ -748,7 +748,7 @@ export async function totalRunningAt(db: ReturnType<typeof createTestDb>["db"], 
  * A Game as its page in the admin panel reads it (#703).
  * @param admin the Admin who reads it
  * @param gameId the Game
- * @returns the Game, its spellings and its Win Conditions
+ * @returns the Game, its spellings and its Variants
  */
 export async function readAdminGame(admin: SignedInOwner, gameId: string): Promise<AdminGameDetail> {
   const response = await api(`/api/admin/catalog/games/${gameId}`, { as: admin });
@@ -757,12 +757,12 @@ export async function readAdminGame(admin: SignedInOwner, gameId: string): Promi
 }
 
 /**
- * A Win Condition as its Game's page shows it (#703).
+ * A Variant as its Game's page shows it (#703).
  * @param admin the Admin who reads it
- * @param seen a Challenge of it: its Game's and its Win Condition's ids
+ * @param seen a Challenge of it: its Game's and its Variant's ids
  * @param seen.gameId its Game
- * @param seen.winConditionId the Win Condition
- * @returns the Win Condition's row
+ * @param seen.winConditionId the Variant
+ * @returns the Variant's row
  */
 export async function winConditionOf(admin: SignedInOwner, { gameId, winConditionId }: { gameId: string; winConditionId: string }): Promise<AdminWinCondition> {
   return (await readAdminGame(admin, gameId)).winConditions.find(one => one.id === winConditionId)!;
@@ -808,9 +808,9 @@ export async function catalogCounts(admin: SignedInOwner, gameId: string): Promi
 }
 
 /**
- * Asks to give a Game or a Win Condition a Review, as an Admin (#702, #703).
+ * Asks to give a Game or a Variant a Review, as an Admin (#702, #703).
  * @param admin the Admin
- * @param what the Game's or the Win Condition's address in the admin API, with its id
+ * @param what the Game's or the Variant's address in the admin API, with its id
  * @param review the Review, or whatever is to be refused
  * @returns the answer
  */
@@ -823,9 +823,9 @@ export function askReview(admin: SignedInOwner, what: string, review: unknown): 
 }
 
 /**
- * Gives a Game or a Win Condition a Review, as an Admin, and checks it is given (#702, #703).
+ * Gives a Game or a Variant a Review, as an Admin, and checks it is given (#702, #703).
  * @param admin the Admin
- * @param what the Game's or the Win Condition's address in the admin API, with its id
+ * @param what the Game's or the Variant's address in the admin API, with its id
  * @param given the Review
  * @returns the answer's body
  */
@@ -836,9 +836,9 @@ export async function giveReview(admin: SignedInOwner, what: string, given: Revi
 }
 
 /**
- * Sets or removes a Win Condition's Expected time as an Admin (#706).
+ * Sets or removes a Variant's Expected time as an Admin (#706).
  * @param admin the Admin
- * @param winConditionId the Win Condition
+ * @param winConditionId the Variant
  * @param seconds the time, null to remove it, or whatever is to be refused
  * @returns the answer
  */
@@ -911,7 +911,7 @@ export async function timeChecksOf(admin: SignedInOwner, word: string): Promise<
 }
 
 /**
- * Gives a Time check, for the time and Win Condition the Admin saw.
+ * Gives a Time check, for the time and Variant the Admin saw.
  * @param admin the Admin
  * @param seen the Time check as the list showed it
  * @param result Counts or Doesn't count

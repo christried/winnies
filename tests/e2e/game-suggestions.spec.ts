@@ -3,10 +3,10 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // Game suggestions (spec #213, #679, #680): what other Owners played is suggested under the add row's game field, and
-// once the game is a known one, that Game's Win Conditions under the Win Condition field; picking both adds the Challenge
-// with the Game's name and the Win Condition.
+// once the game is a known one, that Game's Variants under the Variant field; picking both adds the Challenge
+// with the Game's name and the Variant.
 
-test("an Owner picks a game and a Win Condition another Owner played and adds the Challenge with both", async ({ browser, clientAddress, owner, ownerPage }) => {
+test("an Owner picks a game and a Variant another Owner played and adds the Challenge with both", async ({ browser, clientAddress, owner, ownerPage }) => {
   // A word of this test's own: the Catalog holds every test's games
   const word = `Zq${owner.user.id.replace(/[^a-f]/g, "").slice(0, 6)}`;
   const game = `The Legend of ${word}: Tears`;
@@ -37,9 +37,9 @@ test("an Owner picks a game and a Win Condition another Owner played and adds th
   await expect(list).toHaveCount(0);
   await expect(field).toHaveValue(game);
 
-  const spec = addRow.getByRole("combobox", { name: "Win Condition" });
+  const spec = addRow.getByRole("combobox", { name: "Variant" });
   await spec.click();
-  const conditions = ownerPage.getByRole("listbox", { name: "Win Condition suggestions" });
+  const conditions = ownerPage.getByRole("listbox", { name: "Variant suggestions" });
   await expect(conditions.getByRole("option")).toHaveText(["All shrines", "No paraglider"]);
   await expect(spec).toHaveAttribute("aria-expanded", "true");
   await conditions.getByRole("option", { name: "All shrines" }).click();

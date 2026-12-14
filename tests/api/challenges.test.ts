@@ -31,7 +31,7 @@ describe("adding a Challenge", () => {
     expect(challenges.map(c => c.id)).toEqual([challenge.id]);
   });
 
-  it("an Owner adds a Challenge with a Win Condition", async () => {
+  it("an Owner adds a Challenge with a Variant", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
 

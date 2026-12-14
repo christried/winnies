@@ -259,7 +259,7 @@ describe("suggestions and the Review", () => {
     expect(await suggestGames(first, word)).toEqual([`${word} Joke`, `${word} Wide`, `${word} Narrow`]);
   });
 
-  it("leave out the Win Conditions of a Rejected Game", async () => {
+  it("leave out the Variants of a Rejected Game", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();

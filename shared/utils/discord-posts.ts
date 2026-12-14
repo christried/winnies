@@ -6,11 +6,11 @@ import { formatChallengeDuration, formatDuration } from "./timer";
 // languages. Each post ends with the Share Link on its own line, so that Discord unfolds the Shared View's Preview Card.
 // Names are the Owner's words, never translated; `discordMessage` keeps any mention in them from pinging anyone.
 
-/** A Challenge as a post names it: its game, and its Win Condition when it has one. */
+/** A Challenge as a post names it: its game, and its Variant when it has one. */
 export interface PostedChallenge {
   /** The Challenge's game. */
   game: string;
-  /** Its Win Condition; empty when it has none. */
+  /** Its Variant; empty when it has none. */
   condition: string;
 }
 
@@ -79,7 +79,7 @@ export interface GiveUpPostFacts {
 }
 
 /**
- * A Challenge's name in a post: its game, with its Win Condition in brackets when it has one.
+ * A Challenge's name in a post: its game, with its Variant in brackets when it has one.
  * @param challenge what the post names of it
  * @returns e.g. "Hades (Heat 16 clear)"
  */

@@ -13,7 +13,7 @@ import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
 // The Shared View's change highlight (B01, #438, spec #432): a new snapshot rings each changed and each new row in gold
-// with one chip, "87 → 88", "Reset", "Started", "Paused" or "New", or the ring alone for an edit of the game, the Win Condition
+// with one chip, "87 → 88", "Reset", "Started", "Paused" or "New", or the ring alone for an edit of the game, the Variant
 // or the Target. Both fade over 3 s. A reorder travels with no ring, a deleted row leaves, a snapshot that changes nothing
 // shows nothing. Under reduced motion nothing moves and the highlight stays until the next change, which is the picture.
 // The clock stands still at the fixtures' start.

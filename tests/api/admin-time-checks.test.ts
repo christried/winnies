@@ -8,7 +8,7 @@ import { api } from "./api";
 import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
-// count towards its Win Condition's Expected time or not. The Catalog is one for the whole run, so every test plays
+// count towards its Variant's Expected time or not. The Catalog is one for the whole run, so every test plays
 // Games of its own and reads the rows of its own word out of the whole list, and the counts of its own Games.
 
 const { db, pool } = createTestDb();
@@ -24,11 +24,11 @@ async function unwin(owner: SignedInOwner, challengeId: string) {
 }
 
 /**
- * What a Win Condition's counted times make, as its Game's page shows it.
+ * What a Variant's counted times make, as its Game's page shows it.
  * @param admin the Admin
- * @param seen a Challenge of it: its Game's and its Win Condition's ids
+ * @param seen a Challenge of it: its Game's and its Variant's ids
  * @param seen.gameId its Game
- * @param seen.winConditionId the Win Condition
+ * @param seen.winConditionId the Variant
  * @returns how many count, and the Expected time
  */
 async function expectedOf(admin: SignedInOwner, seen: { gameId: string; winConditionId: string }) {
@@ -65,7 +65,7 @@ describe("the open Time checks", () => {
     ]);
   });
 
-  it("name the Game and the Win Condition by an Admin's fixed names (#704)", async () => {
+  it("name the Game and the Variant by an Admin's fixed names (#704)", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -90,7 +90,7 @@ describe("the open Time checks", () => {
     });
   });
 
-  it("never list one with no time, an Open one, or one of a Rejected Game or Win Condition, until it is approved", async () => {
+  it("never list one with no time, an Open one, or one of a Rejected Game or Variant, until it is approved", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -184,7 +184,7 @@ describe("the open Time checks", () => {
 });
 
 describe("a Time check", () => {
-  it("of Counts lets its time count towards its Win Condition, which has an Expected time from then on, and it waits no more", async () => {
+  it("of Counts lets its time count towards its Variant, which has an Expected time from then on, and it waits no more", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -222,7 +222,7 @@ describe("a Time check", () => {
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
   });
 
-  it("is refused with a conflict when the Challenge no longer waits with the time and Win Condition the Admin saw", async () => {
+  it("is refused with a conflict when the Challenge no longer waits with the time and Variant the Admin saw", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -236,7 +236,7 @@ describe("a Time check", () => {
     await unwin(owner, hitless.id);
     await winWith(db, owner, hitless.id, 700);
     await expectError(await checkTime(admin, seen!, "counts"), 409, "time-check-changed");
-    // Another Win Condition
+    // Another Variant
     await expectError(await checkTime(admin, {
       ...seen!,
       seconds: 700,
@@ -255,7 +255,7 @@ describe("a Time check", () => {
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
   });
 
-  it("is refused for anything but Counts or Doesn't count, a time and a Win Condition", async () => {
+  it("is refused for anything but Counts or Doesn't count, a time and a Variant", async () => {
     const admin = await signInAsAdmin();
     const seen = {
       id: crypto.randomUUID(),
@@ -289,7 +289,7 @@ describe("a Time check", () => {
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 1, expectedSeconds: 900 });
   });
 
-  it("is due again for a Challenge an Owner's edit or an Admin's repair points to another Win Condition", async () => {
+  it("is due again for a Challenge an Owner's edit or an Admin's repair points to another Variant", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();

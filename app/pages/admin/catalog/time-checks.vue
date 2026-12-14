@@ -3,7 +3,7 @@ import type { TimeCheckResult } from "#shared/constants";
 import type { AdminTimeCheck, AdminTimeCheckGiven } from "#shared/utils/admin-catalog";
 
 // The Catalog's list of Time checks (spec #654 stories 44 to 56, #705): every Won Challenge that waits, a part at a
-// time, and the check an Admin gives each with one click, for the time and Win Condition the row shows. Hidden as the
+// time, and the check an Admin gives each with one click, for the time and Variant the row shows. Hidden as the
 // rest of the panel: the middleware for everyone but an Admin, the API's own guard, and a refused read is the 404 page
 // here too.
 definePageMeta({
@@ -26,10 +26,10 @@ const given = ref<Record<string, TimeCheckResult>>({});
 const pending = ref<string[]>([]);
 
 /**
- * Gives a Time check, and shows it in its row once the server has; the rows of its Win Condition show what its counted
+ * Gives a Time check, and shows it in its row once the server has; the rows of its Variant show what its counted
  * times make now. A Challenge that changed meanwhile is refused: a toast says so and the list is read again. Any other
  * refusal is a toast, and the row stays as it was.
- * @param timeCheck the row's Time check, with the time and Win Condition the Admin saw
+ * @param timeCheck the row's Time check, with the time and Variant the Admin saw
  * @param result Counts or Doesn't count
  */
 async function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {

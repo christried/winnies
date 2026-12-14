@@ -143,3 +143,11 @@ What the frames assume where the spec and tickets leave it open (the spec wins; 
 - **A · Snooze** takes Complete's Butter in Minimal (no separate yellow), and Glum (#767) its own grey; neither shows as a Face in Minimal, only in Kawaii.
 - **A · Admin pages** follow the Look through tokens only; no frames.
 - **A · Landing, Changelog, legal pages** stay Kawaii whatever the Look; only the cog's note on the Landing says so.
+
+## The compact Gauntlet card (33a–33c, #791 story 43, #801)
+- **The Total Timer becomes the small one** on a Gauntlet's card only. The Shared View's summary (25h) and the Overlay keep 25c's arrangement, as they are out of scope; if they should follow, that is a new request.
+- **Not started reads 00:00 / “Total 00:00”**, the Standard card's format; a running Run reads h:mm:ss as the rows do. After a Reset the big clock shows 0:00 running (spec story 42).
+- **The phone card is one line taller than a Standard card** (the Lives' own line) and about 60 px shorter than 25c-phone. Putting the Lives beside Winniebert too did not fit at 390 with 5 shields and the number.
+- **A two-line name on a phone** pushes the chips down beside Winniebert; nothing wraps under him. A long name in a narrow desktop card wraps as on a Standard card.
+- **The Minimal phone well** stays content-wide as 26b-phone draws it; Kawaii's is full width as 04-phone's.
+- **No new UI strings and no new tokens.** “Total {time}” is the rows' `workspace.row.timeTotal` (“Gesamt {time}”).

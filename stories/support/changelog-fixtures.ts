@@ -46,7 +46,7 @@ export const RELEASE_FILES: readonly FixtureRelease[] = [
         li(say("Rename inline with a double-click.", "Benenn sie mit einem Doppelklick direkt um.")),
       ),
       h3("Challenges"),
-      ul(li(say("Each ", "Jede "), strong("Challenge"), say(" is a game plus an optional Win Condition.", " ist ein Spiel und eine optionale Siegbedingung."))),
+      ul(li(say("Each ", "Jede "), strong("Challenge"), say(" is a game plus an optional Variant.", " ist ein Spiel und eine optionale Variante."))),
       h3(say("Timers and counters", "Timer und Zähler")),
       ul(li(say("Every Challenge has its own Challenge Timer, in ", "Jede Challenge hat ihren eigenen Challenge-Timer, in "), code("MM:SS"), say(" or ", " oder "), code("H:MM:SS"), ".")),
       h3(say("Sharing", "Teilen")),
