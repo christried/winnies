@@ -235,6 +235,8 @@ describe("the Owner's read", () => {
     "totalRunningSince",
     "trackLosses",
     "updatedAt",
+    // A Won Challenge's Winners (#799), none while Players is off
+    "winners",
   ];
   const STANDARD_CHALLENGE_KEYS = [
     "accumulatedSeconds",
