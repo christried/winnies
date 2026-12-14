@@ -5,7 +5,8 @@ import { stepIndex } from "~/utils/radiogroup";
 
 // The kit's `mode-picker` (spec #698, frames 25a and 25b, 03-components.md Part 10): one Game Mode of a few, each a
 // raised card with its mode disc, its name and its one-line rule, stacked in the dialogs and on a phone. The chosen one
-// wears the running-ring outline and the check badge, as `UiChoiceTiles`. A radiogroup: the arrows move and choose. It
+// wears the running-ring outline and the check badge, as `UiChoiceTiles`; the ring is its top shadow, drawn all the way
+// round, and the lip shows under it (#796, `docs/design-deviations.md`). A radiogroup: the arrows move and choose. It
 // holds no state: the parent takes the value. No transition on any state.
 
 /** One Game Mode of the group. */
@@ -93,7 +94,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       class="relative box-border flex min-h-[76px] min-w-0 appearance-none items-start gap-3 rounded-[26px] border-0 bg-surface-raised px-4 py-3.5 text-left text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
       :class="[
         modelValue === option.value
-          ? '[box-shadow:0_4px_0_-1px_var(--color-lip),0_0_0_3px_var(--color-running-ring)]'
+          ? '[box-shadow:0_0_0_3px_var(--color-running-ring),0_4px_0_2px_var(--color-lip)]'
           : '[box-shadow:0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)]',
         disabled ? 'cursor-default' : 'cursor-pointer',
       ]"

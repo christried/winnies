@@ -11,7 +11,8 @@ import { savedDiscord, storyDiscord } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
-import { t } from "../support/words";
+import { colourOf, ringOf } from "../support/ui-kit";
+import { escapeRegExp, t } from "../support/words";
 
 // The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it, and each change saves on its own.
 // The dialog is the product's (`WinnieSettingsModal`); the save is the stories' own, as the container's is the store's:
@@ -505,6 +506,8 @@ export const GameModeSection: Story = {
     const mode = gameModeOf(dialog);
     await settled();
     expect(mode.gauntlet).toHaveAttribute("aria-checked", "true");
+    // The picked tile's running ring is its top shadow, drawn all the way round over the lip (#796).
+    expect(ringOf(mode.gauntlet)).toMatch(new RegExp(`^${escapeRegExp(colourOf("--color-running-ring"))} 0px 0px 0px 3px, `));
     expect(mode.gauntlet).toHaveFocus();
     expect(mode.lives()).toHaveValue("5");
     expect(trackLosses).toBeDisabled();
