@@ -251,6 +251,73 @@ export const Motion: Story = {
   },
 };
 
+/**
+ * The card's height now.
+ * @param canvasElement the story's root
+ * @returns its height in px
+ */
+const cardHeight = (canvasElement: HTMLElement) => cardOf(canvasElement).getBoundingClientRect().height;
+
+/**
+ * The card's height with its text out: what a folded card stands at.
+ * @param canvasElement the story's root
+ * @returns the height of the card's head and its own padding in px
+ */
+const headHeight = (canvasElement: HTMLElement) => headOf(canvasElement).getBoundingClientRect().height;
+
+export const FoldEnds: Story = {
+  name: "The fold ends where it stops",
+  render: sharedView(NOT_STARTED),
+  async play({ canvasElement, step }) {
+    await expectOpen(canvasElement, true);
+
+    await step("folding with full motion: the card does not jump when the ease ends", () => withMotion("full", async () => {
+      const body = bodyOf(canvasElement);
+      await userEvent.click(headOf(canvasElement));
+      const ease = body.getAnimations()[0]!;
+      // The ease's last frame: held a millisecond before its end.
+      ease.pause();
+      ease.currentTime = Number(ease.effect!.getComputedTiming().endTime) - 1;
+      await frames();
+      const last = cardHeight(canvasElement);
+      ease.play();
+      await waitFor(() => expect(body).not.toBeVisible());
+      await waitFor(() => expect(cardAnimations(canvasElement)).toEqual([]));
+      // The height after the motion is the height its last frame stood at.
+      expect(Math.abs(cardHeight(canvasElement) - last)).toBeLessThan(1);
+    }));
+
+    await step("opening with full motion: the card does not jump when the ease starts or ends", () => withMotion("full", async () => {
+      const body = bodyOf(canvasElement);
+      const folded = cardHeight(canvasElement);
+      await userEvent.click(headOf(canvasElement));
+      const ease = body.getAnimations()[0]!;
+      ease.pause();
+      ease.currentTime = 0;
+      await frames();
+      expect(Math.abs(cardHeight(canvasElement) - folded)).toBeLessThan(1);
+      ease.currentTime = Number(ease.effect!.getComputedTiming().endTime) - 1;
+      await frames();
+      const last = cardHeight(canvasElement);
+      ease.play();
+      await waitFor(() => expect(cardAnimations(canvasElement)).toEqual([]));
+      expect(Math.abs(cardHeight(canvasElement) - last)).toBeLessThan(1);
+    }));
+
+    await step("under reduced motion it folds at once, to the head alone", () => withMotion("reduce", async () => {
+      await userEvent.click(headOf(canvasElement));
+      expect(bodyOf(canvasElement)).not.toBeVisible();
+      expect(cardAnimations(canvasElement)).toEqual([]);
+      const folded = cardHeight(canvasElement);
+      await frames();
+      expect(cardHeight(canvasElement)).toBe(folded);
+      // A card folded the same way after the motion stands as high as one folded at once.
+      expect(folded).toBeLessThan(headHeight(canvasElement) + 40);
+    }));
+    await finish(canvasElement);
+  },
+};
+
 export const StartFolds: Story = {
   name: "Start folds it after its moment",
   render: sharedView(NOT_STARTED),
