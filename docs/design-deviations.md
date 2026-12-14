@@ -1702,3 +1702,15 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The maintainer's review of 2.0.0 (spec #791, stories 46 and 47): "Read" does not say what the button does, and "Fold" has no pair that reads as its opposite.
 
 **What the handoff needs to take it in.** In 31a–31f, the pill's two words. Then this entry goes.
+
+## 2026-12-14 · #797 · The settings groups fold; Create Winnie is the wide dialog; the Lives are tiles
+
+**What changed.** Three places of the settings (spec #791, stories 17 to 19 and 21) differ from the hand-off.
+
+- Each group of the Winnie settings (`winnie/winnie-settings-group.vue`, 20a and 13a's `settings-group`: Game Mode, Losses, Discord notifications, Players) folds on its own, folded whenever its dialog opens. Its heading is the fold's head (`ui/fold-head.vue`), one button across the group's width: the heading's 22px display title, then, folded, a one-line summary of the group's state on the right in the muted ink ("Standard", "Gauntlet · 3 Lives", "Gauntlet · 3 Lives per Challenge", "On", "Off", "On · 4 Players", "Not set up", "Failing", "2 on", "All off"; `utils/settings-summaries.ts`), and a 40px control disc with the chevron, which turns when it opens. Open, the group's line and status stand left and its settings right, as in 20a. The button is named by the title and, folded, a comma and the summary. The fold opens and shuts at once, without the disclosure's height ease, as Advanced settings did. 20a and 13a draw every group open, with no fold.
+- Create Winnie (`winnie/create-winnie-modal.vue`, 13a, 27a–27f) is the Winnie settings' wide dialog (`UiModal`'s `wide-settings`, the #727 entry): 800px, its header with the settings size's 52px sunken disc where 13a has the Pinned 48px one, and the same folded groups under the name and Surprise me, divided from them by a 2px line. Its Advanced settings disclosure and the closed line under it ("Losses off, no Discord, no Players …") are gone. This amends the #727 entry's Advanced settings and the Surprise entry's 520px card; on a phone it stays 13a-phone's sheet.
+- A Gauntlet's Lives, Shared or Per Challenge (`winnie/winnie-game-mode.vue`, 25a and 25b), are two tiles of the Game Mode picker (`ui/mode-picker.vue`), stacked, each with the plain sunken disc, its icon (`group`, `format_list_bulleted`), its name and its line, under the title "Lives are", where 25a draws the kit's segmented control under the row's text and the picked one's line beside it.
+
+**Why.** The maintainer's review of 2.0.0 (spec #791): the settings had grown into one long page, Create Winnie showed them in a narrow column behind a fold of its own, and the Lives' segmented control looked squeezed.
+
+**What the handoff needs to take it in.** In 20a, 20a-phone, 13a and 13a-phone, the groups folded with the head and its summary, and one group open; 13a in the 800px dialog without Advanced settings; in 25a and 25b, the Lives as the picker's two tiles. Then this entry goes.
