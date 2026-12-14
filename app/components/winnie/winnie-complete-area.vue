@@ -10,7 +10,7 @@ import { completeLine } from "~/utils/complete-area";
 //
 // In Minimal (spec #653, frames 26b and 26b-phone, the kit's `done`) it is one calm card: the trophy in a 52px Butter disc
 // beside the same title and line, the same actions at its end, with a 1px line in the Complete colour and no lip; on a
-// phone stacked, the actions sharing the width. Its moment is the engine's `doneRise`, not the unfurl.
+// phone stacked, each action at the card's width, one under the other, so the German words fit at 390px too. Its moment is the engine's `doneRise`, not the unfurl.
 
 const props = defineProps<{
   /** The Won Challenges: all of the Winnie's */
@@ -74,7 +74,7 @@ defineExpose({
         </p>
       </div>
     </div>
-    <div class="ml-auto flex flex-none gap-2.5 max-sm:ml-0 max-sm:[--btn-h:var(--btn-h-lg)] max-sm:*:flex-1">
+    <div class="ml-auto flex flex-none gap-2.5 max-sm:ml-0 max-sm:flex-col max-sm:[--btn-h:var(--btn-h-lg)]">
       <UiButton
         data-share-win
         variant="primary"

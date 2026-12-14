@@ -8,6 +8,7 @@ import WinnieCompleteArea from "../../app/components/winnie/winnie-complete-area
 import { shareLinks } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { finish, parkPointer } from "../support/component-checks";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
@@ -145,5 +146,83 @@ export const Frame10CompletePhone: Story = {
     expect(area.getBoundingClientRect().top, "before the list").toBeLessThan(canvas.getAllByRole("listitem")[0]!.getBoundingClientRect().top);
     expect(share.getBoundingClientRect().bottom, "Share the win on the first screen").toBeLessThanOrEqual(844 + window.scrollY);
     await Frame10Complete.play!(context);
+  },
+};
+
+/**
+ * What Minimal draws of frame 10 (spec #653, frames 26b and 26b-phone): the `done` card in the Complete area's place,
+ * with the trophy's disc, the same title, line and actions and a 1px line in the Complete colour, no lip; the summary's
+ * pill says Complete; no Winniebert and no Face.
+ * @param canvasElement the story's canvas
+ * @param args the story's args, whose spies record the card's two buttons
+ * @returns the card's two buttons
+ */
+async function checkMinimalComplete(canvasElement: HTMLElement, args: unknown) {
+  const spied = args as Spied;
+  expectMinimal(canvasElement);
+  const region = within(canvasElement).getByRole("region", {
+    name: t("workspace.complete.label"),
+  });
+  const card = within(region);
+  expect(card.getByRole("heading", {
+    level: 2,
+    name: t("workspace.complete.title"),
+  })).toBeVisible();
+  expect(card.getByText(t("workspace.complete.line", { n: 8, time: "14:31:57" }, 8))).toBeVisible();
+  expect(getComputedStyle(region).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+  expect(getComputedStyle(region).borderRadius).toBe(document.documentElement.clientWidth < 640
+    ? "16px"
+    : "20px");
+  const disc = region.querySelector<HTMLElement>("[aria-hidden=\"true\"]")!;
+  expect(disc.getBoundingClientRect().width).toBe(52);
+  expect(disc.querySelector("svg")).not.toBeNull();
+  const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+  expect(summary.getAllByText(t("profile.winnies.state.complete")).filter(pill => pill.checkVisibility())).toHaveLength(1);
+  const share = card.getByRole("button", {
+    name: t("workspace.complete.share"),
+  });
+  const again = card.getByRole("button", {
+    name: t("workspace.complete.runAgain"),
+  });
+  await userEvent.click(share);
+  expect(spied.onShare).toHaveBeenCalledTimes(1);
+  await userEvent.click(again);
+  expect(spied.onRunAgain).toHaveBeenCalledTimes(1);
+  return [share, again] as const;
+}
+
+export const MinimalComplete: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "10 Complete, Minimal",
+  render: args => frame(args),
+  async play({ canvasElement, args }) {
+    const [share, again] = await checkMinimalComplete(canvasElement, args);
+    // The actions sit at the card's end, side by side.
+    expect(share.getBoundingClientRect().top).toBe(again.getBoundingClientRect().top);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const MinimalCompletePhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "10-phone Complete, Minimal",
+  parameters: PHONE,
+  render: args => frame(args),
+  async play({ canvasElement, args }) {
+    expectPhoneWidth();
+    const [share, again] = await checkMinimalComplete(canvasElement, args);
+    // Stacked: the actions under the title, one under the other at the same width.
+    const title = within(canvasElement).getByRole("heading", {
+      level: 2,
+      name: t("workspace.complete.title"),
+    });
+    expect(share.getBoundingClientRect().top).toBeGreaterThan(title.getBoundingClientRect().bottom);
+    expect(again.getBoundingClientRect().top).toBeGreaterThan(share.getBoundingClientRect().bottom);
+    expect(share.getBoundingClientRect().width).toBe(again.getBoundingClientRect().width);
+    await parkPointer();
+    await finish(canvasElement);
   },
 };
