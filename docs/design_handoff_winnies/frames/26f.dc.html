@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>26f · Minimal · Error pages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&amp;family=M+PLUS+Rounded+1c:wght@500;600;700;800&amp;family=Lexend:wght@400..700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&amp;display=block">
+<link rel="stylesheet" href="./phone/fonts/ellipsis.css">
+<link rel="stylesheet" href="./phone/winnies-tokens.css">
+<link rel="stylesheet" href="./kit/winnies-kit.css">
+<style id="minimal-tokens">
+/* Minimal (26a, #716, spec #653). Proposed tokens: the build moves them into winnies-tokens.css as Minimal's blocks
+   over layers 1 and 2 (02-tokens.md "Minimal"). Kawaii has no attribute; Minimal is data-look="minimal" on <html>.
+   Every semantic name stays; only values change. The Dialects sit on top. */
+[data-look="minimal"] {
+  /* type: Lexend, one plain face for text and digits (self-hosted, 400–700) */
+  --p-font-minimal: 'Lexend', 'Winnies Ellipsis', 'M PLUS Rounded 1c', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--p-font-minimal); --font-body: var(--p-font-minimal); --timer-font: var(--p-font-minimal);
+  --font-weight-body: 400; --font-weight-strong: 500; --font-weight-heavy: 600; --font-weight-display: 600;
+  --leading-tight: 1.15; --leading-label: 1.3; --leading-body: 1.5;
+  /* radius: smaller, never sharp; pills and circles stay */
+  --radius-xs: 6px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-xl: 14px;
+  --radius-2xl: 16px; --radius-3xl: 18px; --radius-4xl: 20px; --radius-mochi: 50%;
+  /* no lips: an edge is a 1 px line */
+  --lip-xs: 0px; --lip-sm: 0px; --lip-md: 0px; --lip-lg: 0px; --lip-xl: 0px;
+  --border-state: 2px; --border-keyline: 2px;
+  /* textures: none; the progress fill is flat */
+  --texture-grain: none; --texture-fingerprint: none; --texture-fingerprint-mask: none;
+  --texture-gloss: none; --texture-shimmer: none;
+  --texture-stripes-won: linear-gradient(var(--color-won-lip), var(--color-won-lip));
+  /* accents: calmer, the same in light and dark, all under one dark ink (>= 8.3:1) */
+  --color-on-accent: #1F1C1B;
+  --color-accent: #E8A3BC;   --color-accent-lip: #B34A74;
+  --color-won: #A8D5B5;      --color-won-lip: #4F8A61;
+  --color-pinned: #C9BFEA;   --color-pinned-lip: #7466B8;
+  --color-complete: #EBD9A0; --color-complete-lip: #9A8035;
+  --color-ready: #B0D0E6;    --color-ready-lip: #4F7FA2;
+  --color-snooze: #EBD9A0;   --color-snooze-lip: #9A8035;
+  --color-glum: #D9D4D0;     --color-glum-lip: #8C8580;
+  --color-highlight-gold: #D9A93C;
+  --color-tape: #C9BFEA; --color-tape-stripe: #C9BFEA; --color-tape-ink: #1F1C1B;
+  /* motion: the Overlay's Calm values, shorter, no overshoot (04-motion-and-sound.md "Minimal") */
+  --motion-gain: .6; --tick-hop: -2px; --tick-squash: 0; --amb-rate: .5; --particle-count: 0;
+  --ambient-motion: paused;
+  --squash: none; --stretch: none; --hop-total: -3px; --hop-row: -2px; --hop-wordmark: 0px; --lift-hover: 0px; --tilt-hover: 0deg;
+  --ease-spring: cubic-bezier(.2, 0, 0, 1); --ease-hover: cubic-bezier(.2, 0, 0, 1);
+  --spring-snappy: cubic-bezier(.2, 0, 0, 1); --spring-bouncy: cubic-bezier(.2, 0, 0, 1); --spring-soft: cubic-bezier(.2, 0, 0, 1);
+  --dur-hover: 120ms; --dur-toast: 200ms; --dur-flick: 200ms; --dur-modal: 200ms; --dur-page-x: 240ms; --dur-tick: 200ms;
+  --dur-travel: 280ms; --dur-theme: 200ms; --dur-land: 240ms; --dur-jelly: 200ms; --dur-minute: 240ms; --dur-hour: 400ms;
+  --dur-droop: 240ms; --dur-stamp: 240ms; --dur-celebrate: 400ms;
+  --stagger-list: 20ms; --stagger-digit: 0ms; --stagger-menu: 0ms;
+}
+[data-look="minimal"][data-theme="light"], [data-look="minimal"] [data-theme="light"] {
+  --color-page: #F6F5F3; --color-page-pattern: #F6F5F3;
+  --color-surface: #FFFFFF; --color-surface-raised: #FFFFFF; --color-surface-sunken: #F0EEEB;
+  --color-lip: #E3E0DC; --color-border: #E3E0DC;
+  --color-text: #1F1C1B; --color-text-muted: #615B57; --color-text-accent: #9C2F5A;
+  --color-link: #9C2F5A; --color-link-hover: #1F1C1B;
+  --color-control: #FFFFFF; --color-control-lip: #8C8580; --color-control-hover: #F6F5F3;
+  --color-focus: #5B4BB0; --focus-ring: #1F1C1B; --focus-halo: #FFFFFF; --color-player-ring: #FFFFFF;
+  --color-danger: #C0294F; --color-danger-surface: #FCEDF0; --color-danger-text: #9A1C3E;
+  --color-running-surface: #FBEFF3; --color-running-ring: #B34A74; --color-running-lip: #B34A74; --color-running-text: #7A2246;
+  --color-won-surface: #EDF5EF; --color-won-surface-lip: #9CC7A8; --color-won-text: #22553A;
+  --color-pinned-text: #5B4BB0; --color-complete-surface: #FAF4E3;
+  --color-gone-surface: #F2F1EF; --color-gone-border: #8C8580; --color-gone-text: #5F5955;
+  --color-offline-surface: #F2F1EF; --color-offline-text: #5F5955; --color-skeleton: #ECEAE7;
+  --color-scrim: rgba(31, 28, 27, .4); --color-drop: rgba(31, 28, 27, .08); --color-drop-strong: rgba(31, 28, 27, .16);
+  --color-highlight: transparent; --color-shade: transparent; --color-well-shade: transparent; --color-rim: transparent;
+  --color-keyline: #1F1C1B;
+  --shadow-raised: 0 0 0 1px var(--color-border), 0 1px 2px var(--color-drop);
+  --shadow-raised-lg: 0 0 0 1px var(--color-border), 0 2px 6px var(--color-drop);
+  --shadow-raised-hover: 0 0 0 1px var(--color-control-lip), 0 2px 6px var(--color-drop);
+  --shadow-well: inset 0 0 0 1px var(--color-border);
+  --shadow-popover: 0 0 0 1px var(--color-border), 0 16px 36px -10px var(--color-drop-strong);
+  --shadow-sticker: 0 1px 2px var(--color-drop);
+  --backdrop-dots: var(--color-page);
+  --overlay-shadow: 0 0 0 2px var(--color-keyline), 0 16px 32px rgba(31, 28, 27, .3);
+  --shadow-raised-shared: 0 0 0 1px var(--color-border), 0 2px 6px var(--color-drop);
+  --tooltip-bg: #1F1C1B; --tooltip-text: #FFFFFF;
+}
+[data-look="minimal"][data-theme="dark"], [data-look="minimal"] [data-theme="dark"] {
+  --color-page: #161514; --color-page-pattern: #161514;
+  --color-surface: #1E1D1C; --color-surface-raised: #282726; --color-surface-sunken: #121110;
+  --color-lip: #000000; --color-border: #34312F;
+  --color-text: #EEEBE8; --color-text-muted: #ABA5A0; --color-text-accent: #EFA6C0;
+  --color-link: #EFA6C0; --color-link-hover: #EEEBE8;
+  --color-control: #282726; --color-control-lip: #7A736E; --color-control-hover: #302F2D;
+  --color-focus: #B9AEF0; --focus-ring: #EEEBE8; --focus-halo: #000000; --color-player-ring: #ABA5A0;
+  --color-danger: #E0597C; --color-danger-surface: #3A1B24; --color-danger-text: #F4A3B8;
+  --color-running-surface: #36222B; --color-running-ring: #E8A3BC; --color-running-lip: #E8A3BC; --color-running-text: #F4BCD0;
+  --color-won-surface: #1C2B21; --color-won-surface-lip: #3F6A4D; --color-won-text: #ADDCBB;
+  --color-pinned-text: #C9BFEA; --color-complete-surface: #2D281A;
+  --color-gone-surface: #242321; --color-gone-border: #8C8580; --color-gone-text: #B3ADA8;
+  --color-offline-surface: #242321; --color-offline-text: #B3ADA8; --color-skeleton: #2B2A28;
+  --color-scrim: rgba(0, 0, 0, .6); --color-drop: rgba(0, 0, 0, .35); --color-drop-strong: rgba(0, 0, 0, .55);
+  --color-highlight: transparent; --color-shade: transparent; --color-well-shade: transparent; --color-rim: transparent;
+  --color-keyline: #000000;
+  --shadow-raised: 0 0 0 1px var(--color-border);
+  --shadow-raised-lg: 0 0 0 1px var(--color-border), 0 2px 8px var(--color-drop);
+  --shadow-raised-hover: 0 0 0 1px var(--color-control-lip);
+  --shadow-well: inset 0 0 0 1px var(--color-border);
+  --shadow-popover: 0 0 0 1px var(--color-border), 0 16px 36px -10px var(--color-drop-strong);
+  --shadow-sticker: 0 1px 2px var(--color-drop);
+  --backdrop-dots: var(--color-page);
+  --overlay-shadow: 0 0 0 2px var(--color-keyline), 0 0 0 5px #7A736E, 0 16px 32px rgba(0, 0, 0, .5);
+  --shadow-raised-shared: 0 0 0 1px var(--color-border), 0 2px 8px var(--color-drop);
+  --tooltip-bg: #EEEBE8; --tooltip-text: #1F1C1B;
+}
+/* The Overlay's Winnies palette in Minimal: Minimal's own card. Every other palette keeps its colours. */
+[data-look="minimal"] [data-ov-palette="winnies"][data-theme="light"], [data-look="minimal"] .pal-winnies[data-theme="light"] {
+  --ov-card: #FFFFFF; --ov-row: #FFFFFF; --ov-well: #F0EEEB; --ov-lip: #E3E0DC; --ov-row-lip: #E3E0DC; --ov-border: #DAD6D2;
+  --ov-ink: #1F1C1B; --ov-soft: #4A4542; --ov-ring: #B34A74; --ov-run: #FBEFF3; --ov-run-ink: #6E1E40; --ov-prog: #A8D5B5;
+  --ov-prog-ink: #1F1C1B; --ov-dot: #A9A39F; --ov-keyline: #1F1C1B; --ov-accent: #B34A74; --ov-accent-ink: #FFFFFF;
+}
+[data-look="minimal"] [data-ov-palette="winnies"][data-theme="dark"], [data-look="minimal"] .pal-winnies[data-theme="dark"] {
+  --ov-card: #1E1D1C; --ov-row: #282726; --ov-well: #121110; --ov-lip: #000000; --ov-row-lip: #000000; --ov-border: #3A3735;
+  --ov-ink: #F4F2F0; --ov-soft: #D6D1CD; --ov-ring: #E8A3BC; --ov-run: #36222B; --ov-run-ink: #F8CFDD; --ov-prog: #A8D5B5;
+  --ov-prog-ink: #1F1C1B; --ov-dot: #8C8580; --ov-keyline: #000000; --ov-outer: #8C8580; --ov-accent: #E8A3BC; --ov-accent-ink: #1F1C1B;
+}
+</style>
+</helmet>
+<section class="board"><div class="b-head"><div class="b-title"><span class="b-id">26f</span><h1>Minimal · Error pages</h1></div><p class="b-lead">The 404 and the 500 follow the Look. In Minimal there is no Winniebert: the code or the error chip takes his place above the title.</p><ul class="b-notes"><li>Words and actions are Kawaii’s. The nav keeps the wordmark (as text), the settings and the avatar.</li></ul></div><div class="b-section"><h2>1440 · 404</h2><div class="b-row"><div class="b-col"><div class="b-label">Light</div><div class="frame frame--desk" data-look="minimal" data-theme="light" style="height:620px"><div class="screen"><header class="bar"><a class="wm-min" href="#" aria-label="winnies, go to your Workspace">winnies</a><span class="spacer"></span><button type="button" class="ibtn" aria-label="Settings"><span class="ic" aria-hidden="true">settings</span></button><span class="avatar">K</span></header><section class="card card--lg" style="margin:72px auto 0;width:640px"><div class="empty" style="gap:14px;padding:48px 40px"><span class="code">404</span><h2>This page wandered off.</h2><p>There’s nothing at this address. The link might have a typo.</p><div class="line" style="gap:10px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn btn--lg btn--accent"><span class="ic ic--fill" aria-hidden="true">arrow_forward</span>Go to My Winnies</button></div></div></section></div></div></div><div class="b-col"><div class="b-label">Dark</div><div class="frame frame--desk" data-look="minimal" data-theme="dark" style="height:620px"><div class="screen"><header class="bar"><a class="wm-min" href="#" aria-label="winnies, go to your Workspace">winnies</a><span class="spacer"></span><button type="button" class="ibtn" aria-label="Settings"><span class="ic" aria-hidden="true">settings</span></button><span class="avatar">K</span></header><section class="card card--lg" style="margin:72px auto 0;width:640px"><div class="empty" style="gap:14px;padding:48px 40px"><span class="code">404</span><h2>This page wandered off.</h2><p>There’s nothing at this address. The link might have a typo.</p><div class="line" style="gap:10px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn btn--lg btn--accent"><span class="ic ic--fill" aria-hidden="true">arrow_forward</span>Go to My Winnies</button></div></div></section></div></div></div></div></div><div class="b-section"><h2>1440 · 500</h2><div class="b-row"><div class="b-col"><div class="b-label">Light</div><div class="frame frame--desk" data-look="minimal" data-theme="light" style="height:620px"><div class="screen"><header class="bar"><a class="wm-min" href="#" aria-label="winnies, go to your Workspace">winnies</a><span class="spacer"></span><button type="button" class="ibtn" aria-label="Settings"><span class="ic" aria-hidden="true">settings</span></button><span class="avatar">K</span></header><section class="card card--lg" style="margin:72px auto 0;width:640px"><div class="empty" style="gap:14px;padding:48px 40px"><span class="chip chip--md" style="background:var(--color-danger-surface);color:var(--color-danger-text);box-shadow:inset 0 0 0 1px var(--color-danger)"><span class="ic ic--fill ic--600 ic--17" aria-hidden="true">error</span>Error 500 · ref 7F3A-91C2</span><h2>Something broke on our side.</h2><p>Your Winnies and timers are safe. Give it another try, and if it keeps happening, tell us.</p><div class="line" style="gap:10px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn btn--lg btn--accent"><span class="ic ic--fill" aria-hidden="true">refresh</span>Try again</button><button type="button" class="btn btn--lg "><span class="ic" aria-hidden="true">bug_report</span>Report an issue</button></div></div></section></div></div></div><div class="b-col"><div class="b-label">Dark</div><div class="frame frame--desk" data-look="minimal" data-theme="dark" style="height:620px"><div class="screen"><header class="bar"><a class="wm-min" href="#" aria-label="winnies, go to your Workspace">winnies</a><span class="spacer"></span><button type="button" class="ibtn" aria-label="Settings"><span class="ic" aria-hidden="true">settings</span></button><span class="avatar">K</span></header><section class="card card--lg" style="margin:72px auto 0;width:640px"><div class="empty" style="gap:14px;padding:48px 40px"><span class="chip chip--md" style="background:var(--color-danger-surface);color:var(--color-danger-text);box-shadow:inset 0 0 0 1px var(--color-danger)"><span class="ic ic--fill ic--600 ic--17" aria-hidden="true">error</span>Error 500 · ref 7F3A-91C2</span><h2>Something broke on our side.</h2><p>Your Winnies and timers are safe. Give it another try, and if it keeps happening, tell us.</p><div class="line" style="gap:10px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn btn--lg btn--accent"><span class="ic ic--fill" aria-hidden="true">refresh</span>Try again</button><button type="button" class="btn btn--lg "><span class="ic" aria-hidden="true">bug_report</span>Report an issue</button></div></div></section></div></div></div></div></div></section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

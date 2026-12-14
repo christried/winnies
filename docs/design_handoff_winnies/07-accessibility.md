@@ -84,6 +84,42 @@ Ring on its halo (`--focus-halo`), which fills the gap whatever is behind it: li
 
 Notes: Cocoa / Night ink everywhere, far from the running Bubblegum and the Lilac Pinned colour. The ring is drawn outside the flow (an `::after`, or the outline with the halo as a shadow), so focus moves nothing; in a forced-colors mode the halo goes and the ring stays.
 
+## Contrast · Minimal (#716 · frames 26a–26j)
+Computed as above from the 26 pages' `minimal-tokens` block. All pairs pass.
+
+| Foreground on background | Target | Light | Dark |
+|---|---|---|---|
+| `color-text` on surface / page / sunken / raised | 4.5 | **16.93 / 15.54 / 14.62 / 16.93** | **14.17 / 15.36 / 15.88 / 12.56** |
+| `color-text-muted` on surface / page / sunken / raised | 4.5 | **6.68 / 6.13 / 5.77 / 6.68** | **6.91 / 7.49 / 7.74 / 6.12** |
+| `color-text-muted` on running / Won surface | 4.5 | **5.96 / 6.02** | **6.07 / 6.08** |
+| `color-text-accent` (links) on surface / page | 4.5 | **7.08 / 6.49** (#9C2F5A) | **8.72 / 9.45** (#EFA6C0) |
+| `color-running-text` on running surface (AAA rule) | 7 | **8.74** | **9.12** |
+| `color-won-text` on Won surface (AAA rule) | 7 | **7.79** | **9.69** |
+| `color-text` on running / Won / Complete surface | 7 | **15.11 / 15.25 / 15.41** | **12.45 / 12.48 / 12.37** |
+| `color-pinned-text` on surface | 4.5 | **6.82** | **9.72** |
+| `color-danger-text` on danger surface / surface | 4.5 | **7.09 / 8.05** | **7.91 / 8.64** |
+| `color-gone-text` on gone surface | 4.5 | **6.11** | **7.07** |
+| `color-on-accent` (#1F1C1B) on accent / Won / Pinned / Complete / Ready / gold / Glum | 4.5 | **8.38 / 10.36 / 9.78 / 12.07 / 10.49 / 7.81 / 11.51** | same (accents don't change) |
+| `color-control-lip` (control edge) on surface / page | 3 | **3.63 / 3.33** | **3.61 / 3.91** |
+| `color-running-ring` on surface / page | 3 | **5.06 / 4.65** | **8.33 / 9.03** |
+| `color-gone-border` on gone surface | 3 | **3.22** | **4.32** |
+| `color-danger` (ring, icon) on surface | 3 | **5.72** | **4.72** |
+| `focus-ring` (Halo) on surface / page | 4.5 | **16.93 / 15.54** | **14.17 / 15.36** |
+| `color-focus` (drop slot) on page / running / Won | 3 | **6.26 / 6.09 / 6.14** | **9.01 / 7.30 / 7.32** |
+
+**Overlay, Winnies palette in Minimal** (text ≥ 7):
+
+| Pair | Light card | Dark card |
+|---|---|---|
+| `ov-ink` on card / row | **16.93 / 16.93** | **15.07 / 13.35** |
+| `ov-soft` on card / row / running row | **9.45 / 9.45 / 8.44** | **11.11 / 9.84 / 9.76** |
+| `ov-run-ink` on `ov-run` | **9.75** | **10.53** |
+| `ov-prog-ink` on `ov-prog` | **10.36** | **10.36** |
+| `ov-accent-ink` on `ov-accent` (icons in `ov-smark`, `ov-disc`; no text) | **5.06** (3 for graphics) | **8.38** |
+| Card edge over footage | keyline #1F1C1B vs white footage **16.93** | outer ring #7A736E vs black footage **4.50** |
+
+The other palettes and an own accent keep 29d's rule and figures. Notes: accents are never text colours on light surfaces (the accent fills reach 1.4–2.0 against white); they are fills with `--color-on-accent` on them, and every state also has its icon and word (`smark`, pills), so Minimal never tells a state by colour alone. Phone targets stay 44 px.
+
 ## Non-colour cues (every state has a shape/icon/word)
 Idle: raised pill, Ready/Snooze face, `play_arrow`, word “Idle” for screen readers · Running: pink ring + `timer` badge + Running pill + pink timer · Won: Matcha, `check_circle`, filled check, ★ sticker, sorted last, word “Won” · Pinned: tape + `push_pin` + sorted first + “Pinned” · Complete: Butter banner, `emoji_events`, “Complete” · Gone: dashed outline, no lip, `link_off` · Error: Cherry ring + `error` + message · Offline: `cloud_off` + freshness line · Loading: spinner + `aria-busy` + “Loading…”.
 
