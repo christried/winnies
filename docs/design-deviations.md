@@ -1728,6 +1728,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #791, stories 31–36: who won a Challenge stays to be seen after the Won sends the Players back to the Bench. The muted ink on the well keeps axe's contrast, which a faded chip would not.
 
 **What the handoff needs to take it in.** In `03-components.md` (`player-chip`, `player-chips`, `all-chip`) and frames 29e, 30c and 30g: a Won row's Winners, the greyed chip and the greyed All pill, and the disc's colours after a Player's removal. Then this entry goes.
+
 ## 2026-12-14 · #797 · The settings groups fold; Create Winnie is the wide dialog; the Lives are tiles
 
 **What changed.** Three places of the settings (spec #791, stories 17 to 19 and 21) differ from the hand-off.
