@@ -67,6 +67,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "challenge-not-updated": "errors.challengeNotUpdated",
   "challenge-not-duplicated": "errors.challengeNotDuplicated",
   "server-time-unreadable": null,
+  "no-claude-key": "errors.noClaudeKey",
 };
 
 /** Each field code's sentence. The codes no form can run into say that the field is invalid. */
@@ -94,6 +95,7 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   // Shared's wording; the Lives field words Per Challenge's floor itself (`livesFieldMessage`)
   "lives-below-floor": "errors.fields.livesBelowFloor",
   "expected-time-out-of-range": "errors.fields.expectedTimeOutOfRange",
+  "genres-out-of-range": "errors.fields.genresOutOfRange",
 };
 
 /** The values a field's sentence names of its own: the bounds it accepts. */

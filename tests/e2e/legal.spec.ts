@@ -124,6 +124,7 @@ test("the Privacy Policy, opened by its address, shows its sections up to its da
   // A cookie's name is shown as it is set: its two leading underscores are not read as markdown's bold (#535).
   await expect(text.getByText("“__Secure-better-auth.session_token”")).toBeVisible();
   await expect(text.getByText("“winnies-language”")).toBeVisible();
+  await expect(text.getByText("“winnies-look”")).toBeVisible();
   await expect(text.getByText("your colour scheme, “Reduce motion” and your chosen language are also stored in your account")).toBeVisible();
   // Twitch is a sign-in provider beside Discord, with what it passes on (#574).
   await expect(text.getByRole("heading", { level: 2, name: "5. Sign-in with Discord or Twitch" })).toBeVisible();
@@ -163,6 +164,7 @@ test.describe("in a German browser", () => {
     await expect(text.getByRole("heading", { level: 2, name: "15. Stand" })).toBeVisible();
     await expect(text.getByText("„__Secure-better-auth.session_token“")).toBeVisible();
     await expect(text.getByText("„winnies-language“")).toBeVisible();
+    await expect(text.getByText("„winnies-look“")).toBeVisible();
     await expect(text.getByText("Farbschema, „Weniger Bewegung“ und die gewählte Sprache zusätzlich in Ihrem Konto gespeichert")).toBeVisible();
     await expect(text.getByRole("heading", { level: 2, name: "5. Anmeldung über Discord oder Twitch" })).toBeVisible();
     await expect(text.getByText("Twitch (Twitch Interactive, Inc., USA)")).toBeVisible();

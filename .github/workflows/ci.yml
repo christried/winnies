@@ -98,7 +98,7 @@ jobs:
           - 4444:4444
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
-    # reason as in `check`: `nuxt prepare` runs on install and validates all ten app variables. The nine
+    # reason as in `check`: `nuxt prepare` runs on install and validates the app variables. The ten
     # of HARNESS_ENV in tests/support/harness-env.mjs are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
@@ -114,6 +114,7 @@ jobs:
       NUXT_PUBLIC_APP_URL: http://localhost:3101
       NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
       DISCORD_WEBHOOK_KEY: d2lubmllcy10ZXN0LWRpc2NvcmQta2V5LTAxMjM0NTY=
+      ANTHROPIC_API_KEY: winnies-test-anthropic-key-not-a-secret
 
     steps:
       - uses: actions/checkout@v4
@@ -175,6 +176,7 @@ jobs:
       NUXT_PUBLIC_APP_URL: http://localhost:3101
       NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
       DISCORD_WEBHOOK_KEY: d2lubmllcy10ZXN0LWRpc2NvcmQta2V5LTAxMjM0NTY=
+      ANTHROPIC_API_KEY: winnies-test-anthropic-key-not-a-secret
 
     steps:
       - uses: actions/checkout@v4

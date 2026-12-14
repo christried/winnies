@@ -62,3 +62,16 @@ export async function holdCreations(owner: SignedInOwner): Promise<{ waiting: ()
     },
   };
 }
+
+/**
+ * Records creations of an Owner's as made just now, as if they had made them in other requests: fills a Quota without
+ * a request per creation.
+ *
+ * @param owner the Owner whose creations they are
+ * @param kind which Quota's creations
+ * @param amount how many
+ */
+export async function recordCreations(owner: SignedInOwner, kind: CreationKind, amount: number): Promise<void> {
+  testDb ??= createTestDb().db;
+  await testDb.insert(creation).values(Array.from({ length: amount }, () => ({ ownerId: owner.user.id, kind })));
+}

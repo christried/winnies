@@ -2,16 +2,18 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
-import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
+import { avatarChoiceSchema, displayNameSchema, languageSchema, lookSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
+import { GENRES, MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
-import { insertChallengeSchema } from "../db/schema";
+import { MAX_SURPRISE_CHALLENGES, MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surprise";
+import { insertChallengeSchema, insertWinnieSchema, refuseGauntletSettingOnStandard } from "../db/schema";
 
 const INVALID_ID: FieldErrorCode = "invalid-id";
 const INVALID_SHARE_LINK: FieldErrorCode = "invalid-share-link";
@@ -24,6 +26,16 @@ const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
 const NAME_REQUIRED: FieldErrorCode = "name-required";
 const NAME_TOO_LONG: FieldErrorCode = "name-too-long";
 const EXPECTED_TIME_OUT_OF_RANGE: FieldErrorCode = "expected-time-out-of-range";
+const GENRES_OUT_OF_RANGE: FieldErrorCode = "genres-out-of-range";
+
+/**
+ * Whether a list holds each of its values once: a list refused otherwise is `listed-twice`.
+ * @param values the list
+ * @returns true when no value comes twice
+ */
+function eachOnce(values: readonly unknown[]): boolean {
+  return new Set(values).size === values.length;
+}
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -87,8 +99,9 @@ export const roleBodySchema = z.object({
   role: z.enum(ROLES),
 });
 
-// The admin panel's list of Games (spec #654, #702): a Review or all, Unreviewed when none is asked for; a search with
-// the suggestions' matching, as long as a game may be; and the part after the Game with this id, the first without one.
+// The admin panel's list of Games (spec #654, #702): a Review or all, or the Games that fit no Genre (#712), Unreviewed
+// when none is asked for; a search with the suggestions' matching, as long as a game may be; and the part after the Game
+// with this id, the first without one.
 export const adminGamesQuerySchema = z.object({
   review: z.enum(GAME_FILTERS).default("unreviewed"),
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),
@@ -140,6 +153,51 @@ export const expectedTimeBodySchema = z.object({
     .nullable(),
 });
 
+// An Admin's Genres of a Game (spec #655, #711): one to three keys of the list, each once; null hands the Game back to
+// Winnies.
+export const genresBodySchema = z.object({
+  genres: z.array(z.enum(GENRES))
+    .min(MIN_GENRES, GENRES_OUT_OF_RANGE)
+    .max(MAX_GENRES, GENRES_OUT_OF_RANGE)
+    .refine(eachOnce, LISTED_TWICE)
+    .nullable(),
+});
+
+// The Surprise (spec #655, #713). The hours it is drawn for: whole ones from 1 to 24. The modal's stepper sends no
+// other, so a refusal is `invalid`.
+const surpriseHoursSchema = z.number().int().min(MIN_SURPRISE_HOURS).max(MAX_SURPRISE_HOURS);
+
+// The Genres chosen for a Surprise: keys of the list, each once; none for a mix of all.
+const surpriseGenresSchema = z.array(z.enum(GENRES))
+  .refine(eachOnce, LISTED_TWICE)
+  .default([]);
+
+// Win Conditions of a Surprise's list: 1 to 50, each once.
+const surpriseListSchema = z.array(z.uuid(INVALID_ID))
+  .min(1)
+  .max(MAX_SURPRISE_CHALLENGES)
+  .refine(eachOnce, LISTED_TWICE);
+
+// Drawing a Surprise: the hours and the chosen Genres.
+export const surpriseDrawBodySchema = z.object({
+  hours: surpriseHoursSchema,
+  genres: surpriseGenresSchema,
+});
+
+// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Win Conditions and the one to replace.
+export const surpriseRerollBodySchema = z.object({
+  hours: surpriseHoursSchema,
+  genres: surpriseGenresSchema,
+  listed: surpriseListSchema,
+  replace: z.uuid(INVALID_ID),
+});
+
+// Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, and its list in order.
+export const surpriseCreateSchema = z.object({
+  hours: surpriseHoursSchema,
+  winConditionIds: surpriseListSchema,
+});
+
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation
 // of the Reset (#735); any other Loss carries none.
 export const lossBodySchema = z.object({
@@ -170,7 +228,7 @@ export const updateChallengeSchema = insertChallengeSchema
 export const reorderSchema = z.object({
   ids: z.array(z.uuid(INVALID_ID))
     .min(1, NOTHING_TO_REORDER)
-    .refine(ids => new Set(ids).size === ids.length, LISTED_TWICE),
+    .refine(eachOnce, LISTED_TWICE),
 });
 
 export const counterSchema = z.discriminatedUnion("op", [
@@ -202,6 +260,10 @@ export const motionBodySchema = z.object({
 
 export const languageBodySchema = z.object({
   language: languageSchema,
+});
+
+export const lookBodySchema = z.object({
+  look: lookSchema,
 });
 
 // What's new (#631): the version of the newest Release the dialog showed, or the Changelog's newest.
@@ -274,3 +336,23 @@ export const createDiscordSchema = z.object({
   notifyGiveUp: z.boolean().default(false),
   notifyReset: z.boolean().default(false),
 });
+
+// Create Winnie's body. With a Surprise (spec #655, #713) it carries the drawn list, and its name may be empty: the
+// Winnie is then named after the hours. Without one the name is required, as ever. The Discord notifications ride
+// along (#623).
+export const createWinnieBodySchema = insertWinnieSchema.extend({
+  name: z.string().trim().max(MAX_WINNIE_NAME_LENGTH, NAME_TOO_LONG).optional(),
+  discord: createDiscordSchema.optional(),
+  surprise: surpriseCreateSchema.optional(),
+})
+  // A Standard Winnie takes no Lives of its own (spec #698): they belong to a Gauntlet
+  .superRefine(refuseGauntletSettingOnStandard)
+  .superRefine((body, context) => {
+    if (!body.surprise && !body.name) {
+      context.addIssue({
+        code: "custom",
+        path: ["name"],
+        message: NAME_REQUIRED,
+      });
+    }
+  });

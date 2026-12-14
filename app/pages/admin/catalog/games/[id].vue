@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Review } from "#shared/constants";
 import type { AdminGame, AdminGameDetail, AdminMerged, AdminPart, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { Genre } from "#shared/utils/genres";
 import type { CatalogChoice } from "~/utils/admin-catalog-merge";
 import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
@@ -12,7 +13,8 @@ import { MAX_SUGGESTIONS } from "#shared/constants";
 // admin API and then reads the Game and the counts again, so the page shows what the server stored, with approving a
 // Win Condition approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704), and so is a Win Condition's Expected time (#706).
 // A merge (#707) is held in a dialog that keeps a refusal in its error box; a Game merged away opens the page of the one
-// kept.
+// kept. The Game's Genres (spec #655, #711) are set in a dialog that keeps a refusal under its toggles; handing the Game
+// back to Winnies is one press.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
@@ -222,6 +224,71 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
   }
 }
 
+const genresModal = useTemplateRef("genresModal");
+/** Whether the Genres dialog is there (#711). */
+const choosingGenres = ref(false);
+/** The Genres being written. */
+const genresPending = ref(false);
+/** The last refusal of the Genres, worded, under the dialog's toggles. */
+const genresError = ref<string>();
+
+/** Opens the dialog that sets the Game's Genres. */
+async function setGenres() {
+  choosingGenres.value = true;
+  genresError.value = undefined;
+  await nextTick();
+  genresModal.value?.open();
+}
+
+/**
+ * Writes the Game's Genres, or hands it back to Winnies with null, then reads the Game again.
+ * @param genres one to three Genres, or null
+ */
+async function writeGenres(genres: Genre[] | null) {
+  await $fetch(`/api/admin/catalog/games/${id.value}/genres`, {
+    method: "PUT",
+    body: { genres },
+  });
+  await refresh();
+}
+
+/**
+ * Saves the dialog's Genres and closes it. A refusal stays in the dialog.
+ * @param genres one to three Genres
+ */
+async function saveGenres(genres: Genre[]) {
+  if (genresPending.value)
+    return;
+  genresPending.value = true;
+  genresError.value = undefined;
+  try {
+    await writeGenres(genres);
+    genresModal.value?.close();
+  }
+  catch (failure) {
+    genresError.value = serverFieldError(failure, "genres", t) ?? apiErrorMessage(failure, t);
+  }
+  finally {
+    genresPending.value = false;
+  }
+}
+
+/** Hands the Game back to Winnies: no Genres, nobody set them. A refusal is a toast. */
+async function handBack() {
+  if (pending.value.includes(id.value))
+    return;
+  pending.value = [...pending.value, id.value];
+  try {
+    await writeGenres(null);
+  }
+  catch (failure) {
+    toastApiError(failure);
+  }
+  finally {
+    pending.value = pending.value.filter(one => one !== id.value);
+  }
+}
+
 const mergeModal = useTemplateRef("mergeModal");
 /** What the merge dialog merges away: the Game or a Win Condition (#707). */
 const merging = ref<CatalogTarget | null>(null);
@@ -319,6 +386,18 @@ async function confirmMerge(into: CatalogChoice) {
       @set-expected-time="setExpectedTime"
       @remove-expected-time="removeExpectedTime"
       @merge="merge"
+      @set-genres="setGenres"
+      @hand-back="handBack"
+    />
+    <AdminGenresModal
+      v-if="choosingGenres && game"
+      ref="genresModal"
+      :name="game.name"
+      :genres="game.genres"
+      :pending="genresPending"
+      :error="genresError"
+      @save="saveGenres"
+      @closed="choosingGenres = false"
     />
     <AdminFixNameModal
       v-if="naming"

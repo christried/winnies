@@ -18,7 +18,8 @@ import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
 // having none (#704). A Win Condition's Expected time is the Admin's own when they set it (#706), with the median of its
 // counted times beside it, set and removed by the buttons in its row's actions. "Merge into…" (#707) sits beside Fix name
 // for the Game, and in a Win Condition's row actions where the Game has another with a name: "no Win Condition" neither
-// merges nor takes another.
+// merges nor takes another. Under the Review, the Game's Genres (spec #655, #711) and who set them, or that it fits no
+// Genre (#712), with "Set Genres" and, once an Admin set them, "Hand back to Winnies".
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
@@ -41,6 +42,10 @@ const emit = defineEmits<{
   removeExpectedTime: [target: ExpectedTimeTarget];
   /** Merge into… was pressed, on the Game or a Win Condition (#707): the page asks for the one to merge it into. */
   merge: [target: CatalogTarget];
+  /** Set Genres was pressed (#711): the page asks for them. */
+  setGenres: [];
+  /** Hand back to Winnies was pressed (#711). It shows once the page has written it. */
+  handBack: [];
 }>();
 
 const { t } = useI18n();
@@ -188,6 +193,44 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       >
         {{ $t("admin.catalog.game.rejectedNote") }}
       </p>
+      <!-- Its Genres (#711): what they are, who set them, and an Admin's to set or hand back -->
+      <div
+        data-admin-game-genres
+        :data-genres-set-by="game.genresSetBy"
+        class="flex flex-col gap-2"
+      >
+        <h2 id="admin-game-genres" :class="SUBHEADING">
+          {{ $t("admin.catalog.game.genres") }}
+        </h2>
+        <AdminGenreList
+          v-if="game.genres.length > 0"
+          :genres="game.genres"
+        />
+        <p :class="SUMMARY">
+          {{ $t(game.fitsNoGenre ? "admin.catalog.game.fitsNoGenre" : GENRES_SET_BY_WORDS[game.genresSetBy]) }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <UiButton
+            size="sm"
+            variant="secondary"
+            icon="sell"
+            :disabled="pending?.includes(game.id)"
+            @click="emit('setGenres')"
+          >
+            {{ $t("admin.catalog.game.setGenres") }}
+          </UiButton>
+          <UiButton
+            v-if="game.genresSetBy === 'admin'"
+            size="sm"
+            variant="ghost"
+            icon="undo"
+            :disabled="pending?.includes(game.id)"
+            @click="emit('handBack')"
+          >
+            {{ $t("admin.catalog.game.handBack") }}
+          </UiButton>
+        </div>
+      </div>
     </div>
 
     <div class="flex flex-col gap-1.5 px-4">

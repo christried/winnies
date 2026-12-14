@@ -1,15 +1,18 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
+import type { Genre } from "../../../shared/utils/genres";
 import type { Tx } from "./completion";
 import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, countedTime, game, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
+import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
+import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
 import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
+import { genreKeys } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
@@ -32,6 +35,28 @@ const unreviewedWinConditionCount = sql<number>`(
 )`;
 
 /**
+ * Whether Winnies found no Genre of today's list for the query's Game (#712). One marked against another list is not:
+ * the next sorting takes it.
+ * @returns the condition, true or false
+ */
+function fitsNoGenre() {
+  return sql<boolean>`coalesce(${game.fitsNoGenreFingerprint} = ${genreListFingerprint()}, false)`;
+}
+
+/**
+ * The Games a filter of the list keeps.
+ * @param filter a Review, all, or the Games that fit no Genre
+ * @returns the condition, none for all
+ */
+function gameFilter(filter: GameFilter): SQL | undefined {
+  if (filter === "all")
+    return undefined;
+  if (filter === "fits-no-genre")
+    return fitsNoGenre();
+  return eq(game.review, filter);
+}
+
+/**
  * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
  * @param where which Games
@@ -46,6 +71,8 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     ownerCount,
     challengeCount,
     unreviewedWinConditionCount,
+    genres: genreKeys,
+    fitsNoGenre: fitsNoGenre(),
   })
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
@@ -57,10 +84,11 @@ function playedGames(where: SQL | undefined, after?: SQL) {
 }
 
 /**
- * A part of the admin panel's list of Games (#702): those with the Review asked for, or all, a key of which matches the
- * searched text as the suggestions match it, in relevance order, `ADMIN_PART_SIZE` at a time.
+ * A part of the admin panel's list of Games (#702): those with the Review asked for, or all, or those that fit no Genre
+ * (#712), a key of which matches the searched text as the suggestions match it, in relevance order, `ADMIN_PART_SIZE` at
+ * a time.
  * @param query what the list shows
- * @param query.review the Review of the Games listed, or `all`
+ * @param query.review the Review of the Games listed, or `all`, or `fits-no-genre` (#712)
  * @param query.text the search; a text without a key's word searches nothing
  * @param query.after the Game the part starts after, by its place in the order now, whatever its Review: the last row
  *   the Admin was shown. A Game gone since (merged away, or no Challenge points to it now) starts the list again.
@@ -74,9 +102,7 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
 
   const rows = await playedGames(
     and(
-      review === "all"
-        ? undefined
-        : eq(game.review, review),
+      gameFilter(review),
       words.length === 0
         ? undefined
         : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
@@ -88,7 +114,10 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
   ).limit(ADMIN_PART_SIZE + 1);
 
   return {
-    rows: rows.slice(0, ADMIN_PART_SIZE),
+    rows: rows.slice(0, ADMIN_PART_SIZE).map(row => ({
+      ...row,
+      genres: inGenreOrder(row.genres),
+    })),
     more: rows.length > ADMIN_PART_SIZE,
   };
 }
@@ -106,6 +135,9 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     name: gameName,
     nameFixed: sql<boolean>`${game.adminName} is not null`,
     review: game.review,
+    genres: genreKeys,
+    genresSetBy: game.genresSetBy,
+    fitsNoGenre: fitsNoGenre(),
   })
     .from(game)
     .where(eq(game.id, gameId));
@@ -146,7 +178,12 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winConditionName} collate "und-x-icu"`, winCondition.id);
 
-  return { ...found, spellings, winConditions };
+  return {
+    ...found,
+    genres: inGenreOrder(found.genres),
+    spellings,
+    winConditions,
+  };
 }
 
 /**
@@ -190,6 +227,39 @@ export async function setGameReview(gameId: string, review: Review): Promise<{ i
     .where(eq(game.id, gameId))
     .returning({ id: game.id, review: game.review });
   return updated;
+}
+
+/**
+ * Sets a Game's Genres as an Admin's (spec #655, #711), in place of any it had, or hands the Game back to Winnies with
+ * null: no Genres, nobody set them, and the next sorting (#712) takes it. Either way it is no longer marked "fits no
+ * Genre". The Game's row is written first, which holds it against a sorting writing at the same time.
+ * @param gameId the Game whose Genres they are
+ * @param genres one to three Genres of the list, each once, or null
+ * @returns the Game's Genres and who set them now, or undefined when there is no such Game
+ */
+export async function setGameGenres(gameId: string, genres: Genre[] | null): Promise<AdminGenres | undefined> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx.update(game)
+      .set({
+        genresSetBy: genres === null
+          ? "none"
+          : "admin",
+        fitsNoGenreFingerprint: null,
+      })
+      .where(eq(game.id, gameId))
+      .returning({ id: game.id, genresSetBy: game.genresSetBy });
+    if (!updated)
+      return undefined;
+
+    await tx.delete(gameGenre).where(eq(gameGenre.gameId, gameId));
+    if (genres !== null)
+      await tx.insert(gameGenre).values(genres.map(genre => ({ gameId, genre })));
+    return {
+      id: updated.id,
+      genres: inGenreOrder(genres ?? []),
+      genresSetBy: updated.genresSetBy,
+    };
+  });
 }
 
 /**
@@ -362,8 +432,9 @@ async function keepName(tx: Tx, records: typeof game | typeof winCondition, show
 
 /**
  * Merges Win Condition B into Win Condition A of a Game, B maybe of another Game merged into A's (`mergeGames`): B's
- * Challenges, Time checks and counted times move to A, its keys lead to A within A's Game, and B goes. A key A's Game
- * has already leads to A there, and B's own goes with B's Game. A keeps its name.
+ * Challenges, Time checks and counted times move to A, its keys lead to A within A's Game, and B goes, recorded as
+ * merged into A (`winConditionMerge`). A key A's Game has already leads to A there, and B's own goes with B's Game. A
+ * keeps its name.
  * @param tx the merge's transaction, holding both locked
  * @param fromId B's id
  * @param intoId A's id
@@ -382,6 +453,11 @@ async function joinWinCondition(tx: Tx, fromId: string, intoId: string, gameId: 
       .where(and(eq(kept.gameId, gameId), eq(kept.key, winConditionKey.key), ne(kept.gameId, winConditionKey.gameId)))),
   ));
   await tx.update(winConditionKey).set({ gameId, winConditionId: intoId }).where(eq(winConditionKey.winConditionId, fromId));
+
+  // Where B went, for a list that still names it (a Surprise's reroll): B's own record and those that led to B now lead
+  // to A, before B goes
+  await tx.update(winConditionMerge).set({ intoId }).where(eq(winConditionMerge.intoId, fromId));
+  await tx.insert(winConditionMerge).values({ winConditionId: fromId, intoId });
 
   await tx.delete(winCondition).where(eq(winCondition.id, fromId));
   await keepName(tx, winCondition, winConditionName, intoId);

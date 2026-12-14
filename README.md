@@ -66,6 +66,14 @@ unreadable: their Discord notifications stop until the Owner saves the webhook a
 it or rotate its secret, run `bash scripts/twitch-app.sh` from the root of the clone: a wizard through the Twitch
 developer console, your `.env` and the Vercel dashboard. CI gets no secret for them, its jobs use literal placeholders.
 
+`ANTHROPIC_API_KEY` is the Claude API key Winnies sorts Approved Games into Genres with, when an Admin presses "Sort
+into Genres" on the admin panel's Catalog page (spec #655, #712). Create one in the Claude Console
+(console.anthropic.com, API keys). It is optional and read at run time: without it, empty included, the button is off
+and says why, and nothing else changes, so a local `.env` may leave it empty. On the hosting provider production and
+the Preview builds (`staging` and `next`) each get it. The `check` job builds without it and needs no repository
+secret; `api-tests` and `e2e` use the made-up value of `HARNESS_ENV`, which the server under test only ever sends to
+the Claude stand-in (`tests/support/claude-stand-in.ts`), never to Anthropic.
+
 The one exception is `TEST_DATABASE_URL`, which only the API and e2e tests read. It is validated by the
 test harness's own schema in [`tests/support/env.ts`](tests/support/env.ts) (the app's schema runs
 at every build, and the app never needs it). It lives in `.env.example`, `.env.test` and every CI job

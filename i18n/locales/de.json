@@ -9,7 +9,28 @@
     "aboutField": "Info zu {name}",
     "tabTitleComplete": "✿ Fertig · {name}",
     "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
-    "givenUp": "Aufgegeben"
+    "givenUp": "Aufgegeben",
+    "genres": {
+      "action": "Action",
+      "adventure": "Abenteuer",
+      "platformer": "Jump ’n’ Run",
+      "metroidvania": "Metroidvania",
+      "shooter": "Shooter",
+      "fighting": "Kampfspiel",
+      "racing": "Rennspiel",
+      "sports": "Sport",
+      "puzzle": "Puzzle",
+      "strategy": "Strategie",
+      "rpg": "Rollenspiel",
+      "roguelike": "Roguelike",
+      "soulslike": "Soulslike",
+      "horror": "Horror",
+      "survival": "Survival",
+      "simulation": "Simulation",
+      "sandbox": "Sandbox",
+      "rhythm": "Rhythmus",
+      "party": "Party"
+    }
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -60,7 +81,8 @@
     "saveFailed": {
       "theme": "Das Design ließ sich nicht speichern.",
       "reduceMotion": "„Weniger Bewegung“ ließ sich nicht speichern.",
-      "language": "Die Sprache ließ sich nicht speichern."
+      "language": "Die Sprache ließ sich nicht speichern.",
+      "look": "Der Look ließ sich nicht speichern."
     }
   },
   "footer": {
@@ -179,6 +201,7 @@
     "challengeNotCreated": "Die Challenge konnte nicht erstellt werden.",
     "challengeNotUpdated": "Die Challenge konnte nicht geändert werden.",
     "challengeNotDuplicated": "Die Challenge konnte nicht dupliziert werden.",
+    "noClaudeKey": "Das Sortieren in Genres ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY).",
     "retry": {
       "minutes": "Versuch es in {minutes} Min. nochmal.",
       "hours": "Versuch es in {hours} Std. nochmal.",
@@ -201,7 +224,8 @@
       "livesOutOfRange": "Von {min} bis {max}.",
       "livesBelowFloor": "Mindestens {min}: Dieser Run hat {lost} verloren.",
       "livesBelowFloorPerChallenge": "Mindestens {min}: {challenge} hat in diesem Run {lost} verloren.",
-      "expectedTimeOutOfRange": "Nimm eine Zeit von 1 Minute bis 999 Stunden."
+      "expectedTimeOutOfRange": "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
+      "genresOutOfRange": "Wähl ein bis drei Genres."
     }
   },
   "workspace": {
@@ -363,7 +387,43 @@
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
       "advanced": "Erweiterte Einstellungen",
-      "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern."
+      "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern.",
+      "surprise": {
+        "defaultName": "Überraschung · {hours} Std.",
+        "toggle": "Oder lass dich von Winnies überraschen",
+        "toggleHelp": "Sag, wie viel Zeit du hast, und Winnies sucht dir Challenges aus dem Katalog aus.",
+        "hours": "Wie viel Zeit hast du?",
+        "hoursName": "Stunden",
+        "unit": "{hours} Std.",
+        "unitShort": "Std.",
+        "fewer": "Weniger Stunden",
+        "more": "Mehr Stunden",
+        "pick": {
+          "evening": "Ein Abend",
+          "afternoon": "Ein Nachmittag",
+          "day": "Ein Tag",
+          "marathon": "Ein Marathon"
+        },
+        "genres": "Genres",
+        "optional": "optional",
+        "genresNone": "Keins gewählt: eine bunte Mischung.",
+        "genresSome": "Nur aus den Genres, die du gewählt hast.",
+        "go": "Überrasch mich",
+        "head": "für etwa {hours} Std.",
+        "rerollAll": "Alles neu würfeln",
+        "challenge": "{game}, {winCondition}",
+        "reroll": "Neu würfeln, {challenge}",
+        "remove": "Entfernen, {challenge}",
+        "short": "Mehr hat der Katalog dafür noch nicht.",
+        "emptyTitle": "Dazu passt im Katalog noch nichts",
+        "emptyHelp": "Versuch es mit mehr Stunden oder anderen Genres.",
+        "announce": {
+          "drawn": "Gezogen für etwa {hours} Std.",
+          "replaced": "Jetzt {challenge}.",
+          "removed": "{challenge} entfernt.",
+          "nothingToSwap": "Sonst passt nichts, {challenge} bleibt."
+        }
+      }
     },
     "bench": {
       "title": "Bank",
@@ -1226,7 +1286,7 @@
       "gameList": {
         "heading": "Spiele",
         "summary": "Alle Spiele, die Owner eingegeben haben, die meistgespielten zuerst. Ein abgelehntes Spiel wird nicht mehr vorgeschlagen; seine Challenges bleiben, wie ihre Owner sie geschrieben haben.",
-        "filter": "Prüfung",
+        "filter": "Anzeigen",
         "search": "Spiele suchen",
         "empty": "Hier gibt es keine Spiele.",
         "columns": {
@@ -1235,12 +1295,15 @@
           "owners": "Owner",
           "challenges": "Challenges",
           "unreviewedWinConditions": "Ungeprüfte Siegbedingungen",
+          "genres": "Genres",
           "actions": "Aktionen"
         },
         "approve": "Freigeben",
         "approveLabel": "Freigeben, {name}",
         "reject": "Ablehnen",
-        "rejectLabel": "Ablehnen, {name}"
+        "rejectLabel": "Ablehnen, {name}",
+        "noGenres": "Keine",
+        "fitsNoGenre": "Passt in kein Genre"
       },
       "game": {
         "back": "Alle Spiele",
@@ -1280,7 +1343,14 @@
         "setExpectedTimeLabel": "Erwartungszeit setzen, {game}, {winCondition}",
         "removeExpectedTimeLabel": "Erwartungszeit entfernen, {game}, {winCondition}",
         "merge": "Zusammenführen mit…",
-        "mergeWinConditionLabel": "Zusammenführen mit…, {game}, {winCondition}"
+        "mergeWinConditionLabel": "Zusammenführen mit…, {game}, {winCondition}",
+        "genres": "Genres",
+        "noGenres": "Noch keine Genres. Winnies sortiert das Spiel ein, wenn ein Admin darum bittet.",
+        "genresByWinnies": "Von Winnies gesetzt.",
+        "genresByAdmin": "Von einem Admin gesetzt: Kein Sortieren ändert sie.",
+        "fitsNoGenre": "Passt in kein Genre: Winnies hat keins auf der Liste dafür gefunden und sortiert es neu ein, sobald sich die Liste ändert.",
+        "setGenres": "Genres setzen",
+        "handBack": "An Winnies zurückgeben"
       },
       "fixName": {
         "title": "Namen von {name} korrigieren",
@@ -1337,6 +1407,22 @@
         "countsLabel": "Zählt, {game}, {winCondition}",
         "doesntCount": "Zählt nicht",
         "doesntCountLabel": "Zählt nicht, {game}, {winCondition}"
+      },
+      "genres": {
+        "title": "Genres von {name}",
+        "group": "Genres",
+        "hint": "Wähl ein bis drei aus Winnies’ Liste. Ab dann sind es die eines Admins, und kein Sortieren ändert sie.",
+        "action": "Genres speichern",
+        "busy": "Speichert…"
+      },
+      "genreSorting": {
+        "heading": "Genres",
+        "summary": "Claude sortiert pro Klick bis zu {max} freigegebene Spiele in Genres der Liste von Winnies ein.",
+        "gamesToSort": "Kein freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebene Spiele warten aufs Sortieren.",
+        "sort": "In Genres sortieren",
+        "sorting": "Sortiere…",
+        "result": "Fertig: {sorted} sortiert, {fitNoGenre} passt in kein Genre, {failed} fehlgeschlagen, {left} übrig. | Fertig: {sorted} sortiert, {fitNoGenre} passen in kein Genre, {failed} fehlgeschlagen, {left} übrig.",
+        "off": "Das Sortieren ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY)."
       }
     },
     "deleteOwner": {

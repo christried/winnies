@@ -850,6 +850,21 @@ export function setExpectedTime(admin: SignedInOwner, winConditionId: string, se
   });
 }
 
+/**
+ * Sets a Game's Genres as an Admin, or hands the Game back to Winnies with null (spec #655, #711).
+ * @param admin the Admin
+ * @param gameId the Game
+ * @param genres the Genre keys, null to hand it back, or whatever is to be refused
+ * @returns the answer
+ */
+export function setGenres(admin: SignedInOwner, gameId: string, genres: unknown): Promise<Response> {
+  return api(`/api/admin/catalog/games/${gameId}/genres`, {
+    as: admin,
+    method: "PUT",
+    json: { genres },
+  });
+}
+
 // The Time checks (spec #654, #705), as an Owner and an Admin come to them: the Time checks' and the merges' tests (#707).
 
 /**

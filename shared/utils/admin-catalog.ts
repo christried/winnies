@@ -1,4 +1,5 @@
 import type { Review, TimeCheckResult } from "../constants";
+import type { Genre, GenresSetBy } from "./genres";
 import { REVIEWS } from "../constants";
 
 // The admin panel's Catalog (spec #654): what its lists and its nav's count read from the admin API.
@@ -18,6 +19,10 @@ export interface AdminGame {
   challengeCount: number;
   /** Its Unreviewed Win Conditions, also while the Game is Rejected (only the nav's count leaves those out). */
   unreviewedWinConditionCount: number;
+  /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
+  genres: Genre[];
+  /** Whether Winnies found no Genre of today's list for it (#712). */
+  fitsNoGenre: boolean;
 }
 
 /** A spelling the Challenges of a Game use for it, trimmed, and how many use it (#703). */
@@ -62,6 +67,12 @@ export interface AdminGameDetail {
   /** Whether the name is an Admin's fix (#704), which clearing gives back to the majority's. */
   nameFixed: boolean;
   review: Review;
+  /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
+  genres: Genre[];
+  /** Who set its Genres: nobody, Winnies' sorting, or an Admin. */
+  genresSetBy: GenresSetBy;
+  /** Whether Winnies found no Genre of today's list for it (#712); judged against another list, it is sorted again. */
+  fitsNoGenre: boolean;
   spellings: AdminSpelling[];
   winConditions: AdminWinCondition[];
 }
@@ -81,6 +92,9 @@ export interface AdminMerged {
   id: string;
   name: string;
 }
+
+/** What an Admin's Genres of a Game answer, and handing it back to Winnies (#711): its Genres and who set them now. */
+export type AdminGenres = Pick<AdminGameDetail, "id" | "genres" | "genresSetBy">;
 
 /** What an Admin's Expected time of a Win Condition answers, and its removal (#706): what the Expected time is made of now. */
 export type AdminExpectedTime = Pick<AdminWinCondition, "id" | "medianSeconds" | "adminExpectedSeconds" | "expectedSeconds">;
@@ -142,8 +156,11 @@ export interface AdminPart<Row> {
   more: boolean;
 }
 
-/** What the list of Games is filtered by: one Review, or `all`. Unreviewed is the list's first. */
-export const GAME_FILTERS = [...REVIEWS, "all"] as const;
+/**
+ * What the list of Games is filtered by: one Review, or `all`, or the Games Winnies found no Genre of today's list for
+ * (#712). Unreviewed is the list's first.
+ */
+export const GAME_FILTERS = [...REVIEWS, "all", "fits-no-genre"] as const;
 
 /** A filter of the list of Games. */
 export type GameFilter = typeof GAME_FILTERS[number];

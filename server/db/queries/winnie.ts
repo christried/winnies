@@ -4,13 +4,15 @@ import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
+import { DEFAULT_LANGUAGE } from "../../../shared/constants";
 import { CHALLENGE_RUN_AT_START, isGauntlet, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
-import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, winnie } from "../schema";
+import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, user, winnie } from "../schema";
 import { deletingChallengesOf, nameCatalog } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
 import { claimQuota, lockCreations } from "./quota";
 import { deleteRuns, findLastReset } from "./runs";
+import { stillInPool } from "./surprise";
 
 /**
  * Lists every Winnie owned by a specific user, each with its won and total Challenge counts (the Profile's list, #612).
@@ -110,22 +112,56 @@ async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string; br
 }
 
 /**
- * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota.
+ * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota. With a Surprise (spec #655, #713), each of
+ * its Win Conditions still in the pool becomes a Challenge, in the list's order: its Game's and its own name as the
+ * Catalog shows them, pointing to them, with no Counter and no Note; the Challenges count into the Challenge Quota
+ * with the Winnie. A Winnie without a name is named after the Surprise's hours, in the Owner's language.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
+ * @param inputValues.name The Winnie's name; none only with a Surprise.
  * @param inputValues.discord The Discord notifications to store with it, if any (#623): the webhook and its switches.
+ * @param inputValues.surprise The Surprise it is made from, if any: the hours it was drawn for and its list.
  * @returns The created row including all of the db-generated data such as the ID, with the summary of its Discord
  *   notifications; throws a 429 when the Quota is used up.
  */
 export function createWinnie(
-  { discord, ...inputValues }: InsertWinnie & { ownerId: string; discord?: { webhook: DiscordWebhook } & DiscordSwitches },
+  { discord, surprise, name, ...inputValues }: Omit<InsertWinnie, "name"> & {
+    name: string | null;
+    ownerId: string;
+    discord?: { webhook: DiscordWebhook } & DiscordSwitches;
+    surprise?: { hours: number; winConditionIds: string[] };
+  },
 ) {
   return db.transaction(async (tx) => {
-    await claimQuota(tx, inputValues.ownerId, { winnies: 1 });
+    // Before the read: nothing the Owner creates in another request lies between it and the claim
+    await lockCreations(tx, inputValues.ownerId);
+    const drawn = surprise
+      ? await stillInPool(tx, surprise.winConditionIds)
+      : [];
 
-    const newWinnie = await insertWinnie(tx, inputValues);
+    await claimQuota(tx, inputValues.ownerId, { winnies: 1, challenges: drawn.length });
+
+    const newWinnie = await insertWinnie(tx, {
+      ...inputValues,
+      name: name ?? await surpriseName(tx, inputValues.ownerId, surprise!.hours),
+    });
 
     if (!newWinnie)
       throw apiError("winnie-not-created");
+
+    // drizzle rejects an empty `values`
+    if (drawn.length > 0) {
+      const challenges = await tx.insert(challenge)
+        .values(drawn.map((one, position) => ({
+          winnieId: newWinnie.id,
+          game: one.game,
+          gameId: one.gameId,
+          spec: one.winCondition,
+          winConditionId: one.id,
+          position,
+        })))
+        .returning({ gameId: challenge.gameId, winConditionId: challenge.winConditionId });
+      await nameCatalog(tx, challenges);
+    }
 
     // The Discord notifications of the Create Winnie dialog (#623), stored with the Winnie or not at all
     const summary = discord
@@ -140,6 +176,19 @@ export function createWinnie(
 
     return { ...newWinnie, discord: summary };
   });
+}
+
+/**
+ * The name of a Surprise's Winnie the Owner gave none (spec #655): "Surprise · {hours} h" in their language, English
+ * when they chose none. Read from the Owner's row, not the session, which may carry an older choice.
+ * @param tx The creation's transaction.
+ * @param ownerId The Owner whose language names it.
+ * @param hours The hours the Surprise was drawn for.
+ * @returns The Winnie's name.
+ */
+async function surpriseName(tx: Tx, ownerId: string, hours: number): Promise<string> {
+  const [owner] = await tx.select({ language: user.language }).from(user).where(eq(user.id, ownerId));
+  return serverWords(owner?.language ?? DEFAULT_LANGUAGE)("workspace.createModal.surprise.defaultName", { hours });
 }
 
 /**

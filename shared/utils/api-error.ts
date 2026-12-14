@@ -121,6 +121,8 @@ export const API_ERROR_STATUS = {
   "challenge-not-updated": 500,
   "challenge-not-duplicated": 500,
   "server-time-unreadable": 500,
+  /** Sort into Genres (spec #655, #712) on a server that has no key for Claude (`ANTHROPIC_API_KEY`): sorting is off. */
+  "no-claude-key": 503,
 } as const;
 
 /** A code the API answers a refusal or an error with. */
@@ -167,6 +169,8 @@ export const FIELD_ERROR_CODES = [
   "lives-below-floor",
   /** An Admin's Expected time that is not whole minutes from `MIN_EXPECTED_SECONDS` to `MAX_EXPECTED_SECONDS` (#706). */
   "expected-time-out-of-range",
+  /** An Admin's Genres of a Game that are not one to three (`MIN_GENRES`–`MAX_GENRES`, spec #655, #711). */
+  "genres-out-of-range",
 ] as const;
 
 /** A code a field is refused with. */

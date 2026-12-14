@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { DiscordDraft } from "../../app/utils/discord-settings";
+import type { SurpriseChoice, SurpriseFormDeps } from "../../app/utils/surprise-form";
 import type { WinnieSettings } from "../../app/utils/winnie-settings";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
 import type { ModalApi } from "../support/modal-frame";
@@ -8,41 +9,58 @@ import { defineComponent, h } from "vue";
 import { useI18n } from "vue-i18n";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
+import { surpriseForm } from "../../app/utils/surprise-form";
 import { expectDialogClosed, finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { expectPhoneWidth, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
 import { t } from "../support/words";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
 
-/** The server's answer to Create: the name, the Winnie settings and the Discord notifications kept for it (#623). */
-type Create = (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<CreatedRow>;
+/**
+ * The server's answer to Create: the name, the Winnie settings, the Discord notifications kept for it (#623) and the
+ * Surprise's list (#714).
+ */
+type Create = (name: string, settings: WinnieSettings, discord: DiscordDraft | null, surprise: SurpriseChoice | null) => Promise<CreatedRow>;
+
+/** What the Surprise's draw and reroll answer, unless a story says otherwise: six, and Hades for a reroll (27c). */
+type SurpriseAnswers = Pick<SurpriseFormDeps, "draw" | "reroll">;
 
 /**
  * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
  * on success, as `WorkspaceCreateWinnieModal` does.
  * @param create the server's answer
+ * @param answers the Surprise's draw and reroll
  * @returns the component
  */
-function harness(create: Create) {
+function harness(create: Create, answers: Partial<SurpriseAnswers>) {
   return defineComponent({
     name: "CreateWinnieHarness",
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
+      const { t: translate } = useI18n();
+      const surprise = surpriseForm({
+        draw: answers.draw ?? draws(SIX),
+        reroll: answers.reroll ?? rerolls(HADES),
+        failureMessage: () => FAILURE,
+        t: translate,
+      });
       const form = createWinnieForm<CreatedRow>({
         create,
+        surprise,
         testWebhook: async () => ({
           delivery: { delivered: true },
         }),
         onCreated: () => modal?.close(),
         now: () => NOW,
         failureMessage: () => FAILURE,
-        t: useI18n().t,
+        t: translate,
       });
       expose({
         open: () => {
@@ -66,14 +84,15 @@ function harness(create: Create) {
  * @param title the page's heading
  * @param create the server's answer
  * @param trigger the nav button's words, in the story's language
+ * @param answers the Surprise's draw and reroll, where the story's are not the six and Hades
  * @returns the render function
  */
-function frame(title: string, create: Create, trigger = "Create Winnie") {
+function frame(title: string, create: Create, trigger = "Create Winnie", answers: Partial<SurpriseAnswers> = {}) {
   return modalFrame(title, {
     label: () => trigger,
     icon: "add",
     variant: "pinned",
-  }, harness(create));
+  }, harness(create, answers));
 }
 
 const meta = {
@@ -140,6 +159,7 @@ export const Default: Story = {
     // Advanced settings, collapsed; Cancel and Create Winnie, then Close last in the tab order.
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Or let Winnies surprise you",
       "Advanced settings",
       "Cancel",
       "Create Winnie",
@@ -522,6 +542,7 @@ export const DefaultGerman: Story = {
     expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "z. B. Kitty vs. the world");
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Oder lass dich von Winnies überraschen",
       "Erweiterte Einstellungen",
       "Abbrechen",
       "Winnie erstellen",
@@ -850,6 +871,749 @@ export const GameModePhone: Story = {
       name: t("workspace.winnieSettings.gameMode.title"),
     })).gauntlet);
     await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Surprise me (spec #655, #714; frames 27a–27g): under the name, "Or let Winnies surprise you" opens the hours, the
+// quick picks and the Genres; Surprise me draws, and the list's rows reroll and remove; Create sends the list. The
+// draw and the reroll are fixtures (`stories/support/surprise-fixtures.ts`).
+
+/** What the stories' server was sent last, with the Surprise's list. */
+let sentSurprise: { name: string; surprise: SurpriseChoice | null } | null = null;
+
+/**
+ * The server creates the Winnie and the story keeps the name and the Surprise it was sent.
+ * @param name the name the form sends
+ * @param _settings the Winnie settings, not looked at here
+ * @param _discord the Discord notifications, not looked at here
+ * @param surprise the Surprise's list
+ * @returns the created row
+ */
+function recordedSurprise(name: string, _settings: WinnieSettings, _discord: DiscordDraft | null, surprise: SurpriseChoice | null): Promise<CreatedRow> {
+  sentSurprise = { name, surprise };
+  return created(name);
+}
+
+/** The Surprise's words, in the story's language. */
+const sx = {
+  toggle: () => t("workspace.createModal.surprise.toggle"),
+  go: () => t("workspace.createModal.surprise.go"),
+  rerollAll: () => t("workspace.createModal.surprise.rerollAll"),
+  hours: () => t("workspace.createModal.surprise.hoursName"),
+  pick: (key: "evening" | "afternoon" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
+  reroll: (challenge: string) => t("workspace.createModal.surprise.reroll", { challenge }),
+  remove: (challenge: string) => t("workspace.createModal.surprise.remove", { challenge }),
+};
+
+/**
+ * Opens Create Winnie and its Surprise.
+ * @param canvasElement the story's canvas
+ * @returns the dialog and the Surprise's panel
+ */
+async function openSurprise(canvasElement: HTMLElement) {
+  const dialog = await open(canvasElement);
+  await settled();
+  await userEvent.click(within(dialog).getByRole("button", {
+    name: sx.toggle(),
+  }));
+  const panel = within(dialog).getByRole("region", {
+    name: sx.toggle(),
+  });
+  return { dialog, panel };
+}
+
+/**
+ * Draws with Surprise me and waits for the list or the notice.
+ * @param panel the Surprise's panel
+ */
+async function surpriseMe(panel: HTMLElement) {
+  await userEvent.click(within(panel).getByRole("button", {
+    name: sx.go(),
+  }));
+  await waitFor(() => expect(panel.querySelector("[data-surprise-said]")).not.toBeEmptyDOMElement());
+  // The list has risen in.
+  await settled();
+}
+
+/**
+ * What the Surprise's own region says.
+ * @param panel the Surprise's panel
+ * @returns its text
+ */
+function said(panel: HTMLElement) {
+  return panel.querySelector("[data-surprise-said]")!.textContent!.trim();
+}
+
+/**
+ * The drawn list's games, in order.
+ * @param panel the Surprise's panel
+ * @returns the games
+ */
+function gamesOf(panel: HTMLElement) {
+  return within(within(panel).getByRole("list")).getAllByRole("listitem").map(item => item.querySelector("[title]")!.textContent);
+}
+
+export const SurpriseClosed: Story = {
+  name: "27a Create Winnie, Surprise closed",
+  render: frame("Create Winnie, Surprise closed", created),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const disclosure = within(dialog).getByRole("button", {
+      name: sx.toggle(),
+    });
+    // Between the name and Advanced settings, closed, with its one line.
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText(t("workspace.createModal.surprise.toggleHelp"))).toBeVisible());
+    expect(within(dialog).queryByRole("region", {
+      name: sx.toggle(),
+    })).toBeNull();
+    expect(fieldOf(dialog).compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Opened and closed again by keyboard.
+    disclosure.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(disclosure.getAttribute("aria-controls")!)).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseOpen: Story = {
+  name: "27b Create Winnie, Surprise open, a quick pick and Genres",
+  render: frame("Create Winnie, Surprise open", recordedSurprise),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    const field = within(panel).getByRole("spinbutton", {
+      name: sx.hours(),
+    });
+    const fewer = within(panel).getByRole("button", {
+      name: t("workspace.createModal.surprise.fewer"),
+    });
+    const more = within(panel).getByRole("button", {
+      name: t("workspace.createModal.surprise.more"),
+    });
+    const evening = within(panel).getByRole("radio", {
+      name: sx.pick("evening", 3),
+    });
+    const day = within(panel).getByRole("radio", {
+      name: sx.pick("day", 10),
+    });
+
+    // It opens at An evening's 3 h, no Genres, with the line that says so.
+    expect(field).toHaveValue("3");
+    expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 3 }));
+    expect(evening).toHaveAttribute("aria-checked", "true");
+    expect(within(panel).getByText(t("workspace.createModal.surprise.genresNone"))).toBeVisible();
+
+    // A quick pick sets the hours; the stepper's buttons, arrows and pages step them, within 1 to 24.
+    await userEvent.click(day);
+    expect(field).toHaveValue("10");
+    await userEvent.click(more);
+    expect(field).toHaveValue("11");
+    expect(within(panel).getAllByRole("radio").filter(radio => radio.getAttribute("aria-checked") === "true")).toHaveLength(0);
+    // With none on, the first pick takes the Tab.
+    expect(evening).toHaveAttribute("tabindex", "0");
+    field.focus();
+    await userEvent.keyboard("{PageUp}{PageUp}{PageUp}");
+    expect(field).toHaveValue("24");
+    expect(more).toBeDisabled();
+    expect(within(panel).getByRole("radio", {
+      name: sx.pick("marathon", 24),
+    })).toHaveAttribute("aria-checked", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(field).toHaveValue("23");
+    // A typed number counts once it is left; one out of bounds is brought within them.
+    await userEvent.clear(field);
+    await userEvent.type(field, "0{Enter}");
+    expect(field).toHaveValue("1");
+    expect(fewer).toBeDisabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, "7{Enter}");
+    expect(field).toHaveValue("7");
+
+    // Genres toggle, and the line says only those count.
+    for (const genre of ["platformer", "roguelike", "rpg"] as const) {
+      await userEvent.click(within(panel).getByRole("button", {
+        name: t(`common.genres.${genre}`),
+      }));
+    }
+    expect(within(panel).getByRole("button", {
+      name: t("common.genres.rpg"),
+    })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByRole("button", {
+      name: t("common.genres.action"),
+    })).toHaveAttribute("aria-pressed", "false");
+    expect(within(panel).getByText(t("workspace.createModal.surprise.genresSome"))).toBeVisible();
+
+    // Before a draw, Create Winnie creates as ever: a name, no Surprise.
+    await userEvent.type(fieldOf(dialog), NAME);
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise).toEqual({ name: NAME, surprise: null });
+
+    // The frame: A day and three Genres.
+    const again = await openSurprise(canvasElement);
+    await userEvent.click(within(again.panel).getByRole("radio", {
+      name: sx.pick("day", 10),
+    }));
+    for (const genre of ["platformer", "roguelike", "rpg"] as const) {
+      await userEvent.click(within(again.panel).getByRole("button", {
+        name: t(`common.genres.${genre}`),
+      }));
+    }
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseSix: Story = {
+  name: "27c Create Winnie, a Surprise of six, a reroll and a removal",
+  render: frame("Create Winnie, a Surprise of six", recordedSurprise, TITLE, {
+    reroll: rerolls(HADES, null),
+  }),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await userEvent.click(within(panel).getByRole("radio", {
+      name: sx.pick("day", 10),
+    }));
+    await surpriseMe(panel);
+
+    // The list, headed by what it was drawn for, names each Challenge on its buttons; the name's placeholder is the default.
+    const head = within(panel).getByRole("heading", {
+      name: t("workspace.createModal.surprise.head", { hours: 10 }),
+    });
+    expect(within(panel).getByRole("list")).toHaveAccessibleName(head.textContent!.trim());
+    expect(gamesOf(panel)).toEqual(SIX.map(entry => entry.game));
+    expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.drawn", { hours: 10 }));
+    expect(fieldOf(dialog)).toHaveAttribute("placeholder", t("workspace.createModal.surprise.defaultName", { hours: 10 }));
+    expect(within(panel).getByRole("button", {
+      name: sx.reroll("Tetris Effect: Connected"),
+    })).toBeVisible();
+    for (const button of within(panel).getAllByRole("button", { name: /^Reroll, |^Remove, |^Neu würfeln, |^Entfernen, / }))
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+
+    // Changing the hours keeps the list and its heading until Surprise me draws anew.
+    await userEvent.click(within(panel).getByRole("radio", {
+      name: sx.pick("evening", 3),
+    }));
+    expect(head).toBeVisible();
+    expect(gamesOf(panel)).toHaveLength(6);
+
+    // A reroll swaps the Challenge in its place and says so; with nothing else to swap, the row stays and that is said.
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.reroll("Celeste, Every B-side"),
+    }));
+    await waitFor(() => expect(gamesOf(panel)[2]).toBe("Hades"));
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.replaced", { challenge: "Hades, 32 Heat" })));
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.reroll("Elden Ring, No hits"),
+    }));
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.nothingToSwap", { challenge: "Elden Ring, No hits" })));
+    expect(gamesOf(panel)[0]).toBe("Elden Ring");
+
+    // A removal takes the row out, says so, and the focus goes to the next row's reroll.
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.remove("Elden Ring, No hits"),
+    }));
+    await waitFor(() => expect(gamesOf(panel)).toHaveLength(5));
+    expect(within(panel).getByRole("button", {
+      name: sx.reroll(`${SIX[1]!.game}, ${SIX[1]!.winCondition}`),
+    })).toHaveFocus();
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.removed", { challenge: "Elden Ring, No hits" })));
+
+    // Create Winnie, no name typed: the list goes in its order, and the server names it.
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise).toEqual({
+      name: "",
+      surprise: {
+        hours: 10,
+        winConditionIds: [
+          SIX[1]!.id,
+          HADES.id,
+          SIX[3]!.id,
+          SIX[4]!.id,
+          SIX[5]!.id,
+        ],
+      },
+    });
+
+    // The frame: six drawn for A day.
+    const again = await openSurprise(canvasElement);
+    await userEvent.click(within(again.panel).getByRole("radio", {
+      name: sx.pick("day", 10),
+    }));
+    await surpriseMe(again.panel);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The reroll's wait (27c's row 3): the row sinks, its buttons are off and it is busy; its die turns, but under reduced
+// motion. The answer pops in with the gold ring, which goes again.
+const held = heldReroll(HADES, CUPHEAD);
+export const SurpriseRerolling: Story = {
+  name: "27c Create Winnie, a Surprise rerolling",
+  render: frame("Create Winnie, a Surprise rerolling", created, TITLE, { reroll: held.reroll }),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    const rows = () => [
+      ...panel.querySelectorAll<HTMLElement>("[data-surprise-row]"),
+    ];
+    const reroll = within(panel).getByRole("button", {
+      name: sx.reroll("Celeste, Every B-side"),
+    });
+
+    await withMotion("full", async () => {
+      await settled();
+      await userEvent.click(reroll);
+      expect(rows()[2]).toHaveAttribute("aria-busy", "true");
+      expect(reroll).toBeDisabled();
+      expect(within(panel).getByRole("button", {
+        name: sx.remove("Celeste, Every B-side"),
+      })).toBeDisabled();
+      await frames(2);
+      expect(reroll.querySelector("svg")!.getAnimations()).not.toHaveLength(0);
+      held.answer();
+      await waitFor(() => expect(gamesOf(panel)[2]).toBe("Hades"));
+      expect(rows()[2]!.getAnimations({ subtree: true })).not.toHaveLength(0);
+    });
+
+    // Under reduced motion nothing moves: the row sinks and the die stands still, and the ring shows without fading.
+    await withMotion("reduce", async () => {
+      const next = within(panel).getByRole("button", {
+        name: sx.reroll("Hollow Knight, Pantheon of Hallownest"),
+      });
+      await userEvent.click(next);
+      await frames(2);
+      expect(rows()[4]).toHaveAttribute("aria-busy", "true");
+      expect(next.querySelector("svg")!.getAnimations()).toHaveLength(0);
+      held.answer();
+      await waitFor(() => expect(gamesOf(panel)[4]).not.toBe("Hollow Knight"));
+      await frames(2);
+      expect(rows()[4]!.getAnimations({ subtree: true })).toHaveLength(0);
+    });
+
+    // The frame: row 3 rerolling.
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.reroll("Tetris Effect: Connected"),
+    }));
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The list rises in and a removed row slides out, but under reduced motion, where the rows simply change.
+export const SurpriseMotion: Story = {
+  name: "27c Create Winnie, a Surprise's list moving",
+  render: frame("Create Winnie, a Surprise's list moving", created),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    const items = () => [
+      ...within(panel).queryAllByRole("listitem"),
+    ];
+    await withMotion("full", async () => {
+      await settled();
+      await userEvent.click(within(panel).getByRole("button", {
+        name: sx.go(),
+      }));
+      await waitFor(() => expect(items()).toHaveLength(6));
+      await frames(1);
+      expect(items()[0]!.getAnimations()).not.toHaveLength(0);
+      await settled();
+      await userEvent.click(within(panel).getByRole("button", {
+        name: sx.remove("Elden Ring, No hits"),
+      }));
+      await frames(1);
+      expect(items()[0]!.getAnimations()).not.toHaveLength(0);
+      await waitFor(() => expect(items()).toHaveLength(5));
+    });
+    await withMotion("reduce", async () => {
+      await userEvent.click(within(panel).getByRole("button", {
+        name: sx.go(),
+      }));
+      await waitFor(() => expect(items()).toHaveLength(6));
+      await frames(2);
+      expect(panel.getAnimations({ subtree: true })).toHaveLength(0);
+      await userEvent.click(within(panel).getByRole("button", {
+        name: sx.remove("Elden Ring, No hits"),
+      }));
+      await waitFor(() => expect(items()).toHaveLength(5));
+      expect(panel.getAnimations({ subtree: true })).toHaveLength(0);
+    });
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Checks that the list's header sticks under the modal's header once the body has scrolled to the end, and that
+ * Create Winnie stays in reach.
+ * @param dialog the open dialog
+ * @param panel the Surprise's panel
+ */
+async function expectStuckHeadAndCreate(dialog: HTMLElement, panel: HTMLElement) {
+  const head = within(panel).getByRole("heading", {
+    name: t("workspace.createModal.surprise.head", { hours: 24 }),
+  });
+  const last = within(panel).getAllByRole("listitem").at(-1)!;
+  last.scrollIntoView({ block: "end" });
+  await frames(2);
+  const create = within(dialog).getByRole("button", { name: TITLE });
+  const box = create.getBoundingClientRect();
+  expect(box.bottom).toBeLessThanOrEqual(document.documentElement.clientHeight);
+  expect(box.top).toBeGreaterThanOrEqual(0);
+  // The header stays above the last row and in view, with Reroll all.
+  const headBox = head.getBoundingClientRect();
+  expect(headBox.top).toBeGreaterThanOrEqual(0);
+  expect(headBox.bottom).toBeLessThanOrEqual(last.getBoundingClientRect().top);
+  expect(within(panel).getByRole("button", {
+    name: sx.rerollAll(),
+  })).toBeVisible();
+}
+
+export const SurpriseFifty: Story = {
+  name: "27d Create Winnie, a marathon of fifty",
+  render: frame("Create Winnie, a marathon of fifty", recordedSurprise, TITLE, {
+    draw: draws(FIFTY),
+  }),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await userEvent.click(within(panel).getByRole("radio", {
+      name: sx.pick("marathon", 24),
+    }));
+    await surpriseMe(panel);
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(50);
+    await settled();
+    await expectStuckHeadAndCreate(dialog, panel);
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise!.surprise!.winConditionIds).toHaveLength(50);
+
+    const again = await openSurprise(canvasElement);
+    await userEvent.click(within(again.panel).getByRole("radio", {
+      name: sx.pick("marathon", 24),
+    }));
+    await surpriseMe(again.panel);
+    await settled();
+    await expectStuckHeadAndCreate(again.dialog, again.panel);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseShort: Story = {
+  name: "27e Create Winnie, when the Catalog has too little",
+  render: frame("Create Winnie, short", recordedSurprise, TITLE, {
+    draw: draws(SIX.slice(0, 3), true),
+  }),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await userEvent.click(within(panel).getByRole("radio", {
+      name: sx.pick("marathon", 24),
+    }));
+    await surpriseMe(panel);
+    // What it had, and the line that says it is all.
+    expect(gamesOf(panel)).toHaveLength(3);
+    expect(within(panel).getByText(t("workspace.createModal.surprise.short"))).toBeVisible();
+    expect(said(panel)).toContain(t("workspace.createModal.surprise.short"));
+    // It still creates.
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise!.surprise).toEqual({
+      hours: 24,
+      winConditionIds: SIX.slice(0, 3).map(entry => entry.id),
+    });
+
+    const again = await openSurprise(canvasElement);
+    await userEvent.click(within(again.panel).getByRole("radio", {
+      name: sx.pick("marathon", 24),
+    }));
+    await surpriseMe(again.panel);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseNothing: Story = {
+  name: "27e Create Winnie, nothing found",
+  render: frame("Create Winnie, nothing found", recordedSurprise, TITLE, {
+    draw: draws([], true),
+  }),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await userEvent.click(within(panel).getByRole("button", {
+      name: t("common.genres.rhythm"),
+    }));
+    await surpriseMe(panel);
+    // No list, no header, no Reroll all: the notice in their place.
+    expect(within(panel).getByText(t("workspace.createModal.surprise.emptyTitle"))).toBeVisible();
+    expect(within(panel).getByText(t("workspace.createModal.surprise.emptyHelp"))).toBeVisible();
+    expect(within(panel).queryByRole("list")).toBeNull();
+    expect(within(panel).queryByRole("button", {
+      name: sx.rerollAll(),
+    })).toBeNull();
+    expect(fieldOf(dialog)).toHaveAttribute("placeholder", t("workspace.winnieName.placeholder"));
+    // Nothing to create from: a name is needed, as ever.
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(t("workspace.winnieName.empty"));
+    expect(sentSurprise).toBeNull();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseGerman: Story = {
+  name: "27f Create Winnie, Surprise, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Überraschung", created, DE_TITLE, {
+    draw: draws(SIX.slice(0, 4)),
+  }),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await settled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
+    const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
+    await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 10 Std." }));
+    for (const genre of ["Jump ’n’ Run", "Roguelike", "Rollenspiel"])
+      await userEvent.click(within(panel).getByRole("button", { name: genre }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Überrasch mich" }));
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "für etwa 10 Std." })).toBeVisible());
+    await settled();
+    expect(within(panel).getByRole("button", { name: "Alles neu würfeln" })).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Neu würfeln, Elden Ring, No hits" })).toBeVisible();
+    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 10 Std.");
+    await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 10 Std."));
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (27a-phone to 27e-phone): the Surprise fits the sheet, the quick picks two by two, every control at
+// least 44px, nothing sideways, and Create Winnie in reach beside fifty.
+
+/**
+ * Checks that nothing scrolls sideways and the Surprise's controls are at least 44px tall.
+ * @param panel the Surprise's panel
+ */
+function expectPhoneSurprise(panel: HTMLElement) {
+  const root = document.documentElement;
+  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+  expect(panel.scrollWidth, "the Surprise scrolls sideways").toBeLessThanOrEqual(panel.clientWidth);
+  for (const control of [
+    ...within(panel).getAllByRole("button"),
+    ...within(panel).getAllByRole("radio"),
+    within(panel).getByRole("spinbutton"),
+  ])
+    expect(control.getBoundingClientRect().height, control.textContent ?? "").toBeGreaterThanOrEqual(44);
+}
+
+export const SurpriseClosedPhone: Story = {
+  name: "27a Create Winnie, Surprise closed, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, Surprise closed, on a phone", created),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await expectSheet(dialog);
+    const disclosure = within(dialog).getByRole("button", {
+      name: sx.toggle(),
+    });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText(t("workspace.createModal.surprise.toggleHelp"))).toBeVisible());
+    // At the sheet's width, beside Advanced settings' disclosure, and nothing sideways.
+    expect(disclosure.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    expectPhoneWidth();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseOpenPhone: Story = {
+  name: "27b Create Winnie, Surprise open, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, Surprise open, on a phone", created),
+  async play({ canvasElement }) {
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await expectSheet(dialog);
+    await userEvent.click(within(panel).getByRole("radio", {
+      name: sx.pick("day", 10),
+    }));
+    await userEvent.click(within(panel).getByRole("button", {
+      name: t("common.genres.puzzle"),
+    }));
+    await settled();
+    expectPhoneSurprise(panel);
+    // The quick picks two by two.
+    const [evening, afternoon, day] = within(panel).getAllByRole("radio");
+    expect(afternoon!.getBoundingClientRect().top).toBe(evening!.getBoundingClientRect().top);
+    expect(day!.getBoundingClientRect().top).toBeGreaterThan(evening!.getBoundingClientRect().bottom);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseSixPhone: Story = {
+  name: "27c Create Winnie, a Surprise of six, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, a Surprise of six, on a phone", recordedSurprise),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    await settled();
+    expectPhoneSurprise(panel);
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise!.surprise!.winConditionIds).toEqual(SIX.map(entry => entry.id));
+
+    const again = await openSurprise(canvasElement);
+    await surpriseMe(again.panel);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A reroll on a phone: the row's wait, as 27c's row 3 at desktop, ending while it waits.
+const heldPhone = heldReroll(HADES);
+export const SurpriseRerollPhone: Story = {
+  name: "27c Create Winnie, a Surprise rerolling, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, a Surprise rerolling, on a phone", created, TITLE, { reroll: heldPhone.reroll }),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    const reroll = within(panel).getByRole("button", {
+      name: sx.reroll("Celeste, Every B-side"),
+    });
+    await userEvent.click(reroll);
+    expect(panel.querySelectorAll("[data-surprise-row]")[2]).toHaveAttribute("aria-busy", "true");
+    expect(reroll).toBeDisabled();
+    // The answer swaps the row in its place and says so.
+    heldPhone.answer();
+    await waitFor(() => expect(gamesOf(panel)[2]).toBe("Hades"));
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.replaced", { challenge: "Hades, 32 Heat" })));
+    await settled();
+    expectPhoneSurprise(panel);
+
+    // The frame: row 3 rerolling again.
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.reroll("Hades, 32 Heat"),
+    }));
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A removal on a phone: the row goes, that is said, and at the end of the list the focus goes to the row before.
+export const SurpriseRemovalPhone: Story = {
+  name: "27c Create Winnie, a Surprise's removal, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, a Surprise's removal, on a phone", recordedSurprise),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    const last = SIX.at(-1)!;
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.remove(`${last.game}, ${last.winCondition}`),
+    }));
+    await waitFor(() => expect(gamesOf(panel)).toHaveLength(5));
+    expect(within(panel).getByRole("button", {
+      name: sx.reroll(`${SIX[4]!.game}, ${SIX[4]!.winCondition}`),
+    })).toHaveFocus();
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.removed", { challenge: `${last.game}, ${last.winCondition}` })));
+    await settled();
+    expectPhoneSurprise(panel);
+    // Create Winnie sends the five left.
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise!.surprise!.winConditionIds).toEqual(SIX.slice(0, 5).map(entry => entry.id));
+
+    // The frame: a row removed.
+    const again = await openSurprise(canvasElement);
+    await surpriseMe(again.panel);
+    await userEvent.click(within(again.panel).getByRole("button", {
+      name: sx.remove("Celeste, Every B-side"),
+    }));
+    await waitFor(() => expect(gamesOf(again.panel)).toHaveLength(5));
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseFiftyPhone: Story = {
+  name: "27d Create Winnie, a marathon of fifty, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, a marathon of fifty, on a phone", created, TITLE, {
+    draw: draws(FIFTY),
+  }),
+  async play({ canvasElement }) {
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await userEvent.click(within(panel).getByRole("radio", {
+      name: sx.pick("marathon", 24),
+    }));
+    await surpriseMe(panel);
+    await settled();
+    expectPhoneSurprise(panel);
+    await expectStuckHeadAndCreate(dialog, panel);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseShortPhone: Story = {
+  name: "27e Create Winnie, when the Catalog has too little, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, short, on a phone", created, TITLE, {
+    draw: draws(SIX.slice(0, 3), true),
+  }),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    expect(within(panel).getByText(t("workspace.createModal.surprise.short"))).toBeVisible();
+    await settled();
+    expectPhoneSurprise(panel);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseNothingPhone: Story = {
+  name: "27e Create Winnie, nothing found, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, nothing found, on a phone", created, TITLE, {
+    draw: draws([], true),
+  }),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    expect(within(panel).getByText(t("workspace.createModal.surprise.emptyTitle"))).toBeVisible();
+    expect(within(panel).getByText(t("workspace.createModal.surprise.emptyHelp"))).toBeVisible();
+    expect(within(panel).queryByRole("list")).toBeNull();
+    await settled();
+    expectPhoneSurprise(panel);
     await parkPointer();
     await finish(canvasElement);
   },

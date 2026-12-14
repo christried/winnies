@@ -36,6 +36,9 @@ describe("a Game's page", () => {
       name: `Elden Ring ${word}`,
       nameFixed: false,
       review: "unreviewed",
+      genres: [],
+      genresSetBy: "none",
+      fitsNoGenre: false,
       spellings: [
         { spelling: `Elden Ring ${word}`, challengeCount: 4 },
         { spelling: `elden ring ${word}`, challengeCount: 1 },

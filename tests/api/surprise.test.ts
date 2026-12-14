@@ -1,0 +1,487 @@
+import type { Genre } from "../../shared/utils/genres";
+import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
+import type { SignedInOwner } from "../support/owner";
+import { describe, expect, it } from "vitest";
+import { recordCreations } from "../support/creations";
+import { signInAsAdmin, signInAsOwner } from "../support/owner";
+import { api } from "./api";
+import { createWinnie, expectError, expectValidationError, giveReview, listWinnies, postChallenge, postWinnie, readChallenges, setExpectedTime, setGenres, uniqueWord, winnieWith } from "./helpers";
+
+// The Surprise on the server (spec #655 stories 17, 20, 25–31, 33–34 and 39–49, #713): drawn and rerolled from the
+// pool only, never answering a time, a count of Owners or who played what; and Create Winnie with the drawn list. The
+// Catalog is one for the whole run, so each test draws from a Genre no other test file gives a Game, and makes its
+// own Games.
+
+const HOUR = 3600;
+
+/** A Win Condition of the Catalog a test made: its Game's and its own id, and the Game's name. */
+interface Made {
+  gameId: string;
+  winConditionId: string;
+  game: string;
+}
+
+/**
+ * Plays a Win Condition of a fresh Game, and gives it what the test asks of the Catalog as an Admin.
+ * @param admin the Admin
+ * @param game the Game's name, made unique
+ * @param more what the Catalog holds of it
+ * @param more.of a Game made before, whose Win Condition this one is instead of a fresh Game's
+ * @param more.winCondition the Win Condition as played; none unless given
+ * @param more.review the Win Condition's Review, which an Approved one gives its Game too; Approved unless given
+ * @param more.gameReview the Game's Review, given after the Win Condition's; as the Win Condition gives it unless given
+ * @param more.seconds its Expected time; none for null; an hour unless given
+ * @param more.genres its Game's Genres; none unless given
+ * @returns the made records
+ */
+async function catalogued(admin: SignedInOwner, game: string, more: {
+  of?: Made;
+  winCondition?: string;
+  review?: "approved" | "rejected" | "unreviewed";
+  gameReview?: "approved" | "rejected" | "unreviewed";
+  seconds?: number | null;
+  genres?: Genre[];
+} = {}): Promise<Made> {
+  const name = more.of?.game ?? `${game} ${uniqueWord()}`;
+  const { challenges: [played] } = await winnieWith(await signInAsOwner(), [
+    { game: name, spec: more.winCondition ?? "" },
+  ]);
+  const made = { gameId: played.gameId, winConditionId: played.winConditionId, game: name };
+
+  const review = more.review ?? "approved";
+  if (review !== "unreviewed")
+    await giveReview(admin, `win-conditions/${made.winConditionId}`, review);
+  if (more.gameReview)
+    await giveReview(admin, `games/${made.gameId}`, more.gameReview);
+  const seconds = more.seconds === undefined
+    ? HOUR
+    : more.seconds;
+  if (seconds !== null)
+    expect((await setExpectedTime(admin, made.winConditionId, seconds)).status).toBe(200);
+  if (more.genres && !more.of)
+    expect((await setGenres(admin, made.gameId, more.genres)).status).toBe(200);
+  return made;
+}
+
+function askDraw(owner: SignedInOwner | undefined, body: unknown): Promise<Response> {
+  return api("/api/surprise/draw", { as: owner, method: "POST", json: body });
+}
+
+function askReroll(owner: SignedInOwner | undefined, body: unknown): Promise<Response> {
+  return api("/api/surprise/reroll", { as: owner, method: "POST", json: body });
+}
+
+async function draw(owner: SignedInOwner, body: { hours: number; genres?: Genre[] }): Promise<SurpriseDraw> {
+  const response = await askDraw(owner, body);
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+async function reroll(owner: SignedInOwner, body: { hours: number; genres?: Genre[]; listed: string[]; replace: string }): Promise<SurpriseEntry | null> {
+  const response = await askReroll(owner, body);
+  expect(response.status).toBe(200);
+  const answer: SurpriseReroll = await response.json();
+  return answer.entry;
+}
+
+/**
+ * The entries of a test's own Win Conditions, by id.
+ * @param entries what was drawn
+ * @param made the test's own
+ * @returns their ids, sorted
+ */
+function ownIds(entries: SurpriseEntry[], made: Made[]): string[] {
+  const ids = made.map(one => one.winConditionId);
+  return entries.map(entry => entry.id).filter(id => ids.includes(id)).sort();
+}
+
+describe("drawing a Surprise", () => {
+  it("draws only Approved Win Conditions of Approved Games with an Expected time, of the chosen Genres", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const rhythm: Genre[] = ["rhythm"];
+
+    const inPool = await catalogued(admin, "Beat Saber", { winCondition: "Expert+", seconds: 1800, genres: rhythm });
+    const unreviewed = await catalogued(admin, "Osu", {
+      winCondition: "All S",
+      review: "unreviewed",
+      gameReview: "approved",
+      genres: rhythm,
+    });
+    const rejected = await catalogued(admin, "Taiko", {
+      winCondition: "Joke run",
+      review: "rejected",
+      gameReview: "approved",
+      genres: rhythm,
+    });
+    const rejectedGame = await catalogued(admin, "Guitar Hero", { winCondition: "Expert", gameReview: "rejected", genres: rhythm });
+    const unreviewedGame = await catalogued(admin, "Rock Band", { winCondition: "Expert", gameReview: "unreviewed", genres: rhythm });
+    const noTime = await catalogued(admin, "Thumper", { winCondition: "Any%", seconds: null, genres: rhythm });
+    const otherGenre = await catalogued(admin, "FIFA", {
+      winCondition: "Win a cup",
+      genres: ["sports"],
+    });
+
+    // A Win Condition merged away is gone; the one kept is drawn in its place
+    const kept = await catalogued(admin, "Crypt of the NecroDancer", { winCondition: "Cadence", genres: rhythm });
+    const { challenges: [mergedAway] } = await winnieWith(await signInAsOwner(), [
+      { game: kept.game, spec: "Cadence run" },
+    ]);
+    await giveReview(admin, `win-conditions/${mergedAway.winConditionId}`, "approved");
+    expect((await setExpectedTime(admin, mergedAway.winConditionId, HOUR)).status).toBe(200);
+    expect((await api(`/api/admin/catalog/win-conditions/${mergedAway.winConditionId}/merge`, {
+      as: admin,
+      method: "POST",
+      json: { into: kept.winConditionId },
+    })).status).toBe(200);
+    const merged = { ...kept, winConditionId: mergedAway.winConditionId };
+
+    // 24 hours are more than the Genre has: every Game of it is drawn
+    const drawn = await draw(owner, { hours: 24, genres: rhythm });
+
+    const made = [
+      inPool,
+      unreviewed,
+      rejected,
+      rejectedGame,
+      unreviewedGame,
+      noTime,
+      otherGenre,
+      kept,
+      merged,
+    ];
+    expect(ownIds(drawn.entries, made)).toEqual([inPool.winConditionId, kept.winConditionId].sort());
+    expect(drawn.entries.find(entry => entry.id === inPool.winConditionId)).toEqual({
+      id: inPool.winConditionId,
+      game: inPool.game,
+      winCondition: "Expert+",
+      genres: ["rhythm"],
+    } satisfies SurpriseEntry);
+    expect(drawn.short).toBe(true);
+  });
+
+  it("answers only the entries and whether they fall short: never a time, a count of Owners or who played", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    await catalogued(admin, "Just Dance", {
+      winCondition: "Megastar",
+      genres: ["party"],
+    });
+
+    for (const body of [
+      { hours: 3 },
+      {
+        hours: 24,
+        genres: ["party"],
+      },
+    ]) {
+      const response = await askDraw(owner, body);
+      expect(response.status).toBe(200);
+      const answer = await response.json();
+
+      expect(Object.keys(answer).sort()).toEqual(["entries", "short"]);
+      expect(answer.entries.length).toBeGreaterThan(0);
+      for (const entry of answer.entries)
+        expect(Object.keys(entry).sort()).toEqual(["game", "genres", "id", "winCondition"]);
+    }
+  });
+
+  it("draws nothing for Genres with nothing in the pool, and says it falls short", async () => {
+    expect(await draw(await signInAsOwner(), {
+      hours: 5,
+      genres: ["sandbox"],
+    })).toEqual({ entries: [], short: true });
+  });
+
+  it("refuses hours that are not whole from 1 to 24, unknown Genres, and nobody signed in", async () => {
+    const owner = await signInAsOwner();
+
+    for (const hours of [0, 25, 2.5, "3", undefined])
+      await expectValidationError(await askDraw(owner, { hours }), "hours", "invalid");
+    await expectValidationError(await askDraw(owner, {
+      hours: 3,
+      genres: ["polka"],
+    }), "genres", "invalid");
+    await expectError(await askDraw(undefined, { hours: 3 }), 401, "not-signed-in");
+  });
+
+  it("counts against no Quota", async () => {
+    const owner = await signInAsOwner();
+    await recordCreations(owner, "winnie", 10);
+    await recordCreations(owner, "challenge", 200);
+
+    expect((await askDraw(owner, { hours: 3 })).status).toBe(200);
+  });
+});
+
+describe("rerolling one Challenge", () => {
+  it("brings one of a similar Expected time from another Game, else the closest, and then nothing", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const racing: Genre[] = ["racing"];
+    const replaced = await catalogued(admin, "Mario Kart", { winCondition: "150cc cups", seconds: HOUR, genres: racing });
+    const sameGame = await catalogued(admin, "Mario Kart", { of: replaced, winCondition: "200cc", seconds: HOUR });
+    const similar = await catalogued(admin, "F-Zero", { winCondition: "Grand Prix", seconds: 1.2 * HOUR, genres: racing });
+    const far = await catalogued(admin, "Gran Turismo", { winCondition: "Licenses", seconds: 10 * HOUR, genres: racing });
+    // Another Genre is not drawn, however close
+    await catalogued(admin, "Rocket League", {
+      winCondition: "Champion",
+      seconds: HOUR,
+      genres: ["sports"],
+    });
+
+    expect(sameGame.gameId).toBe(replaced.gameId);
+    const listed = [replaced.winConditionId];
+    const first = await reroll(owner, {
+      hours: 3,
+      genres: racing,
+      listed,
+      replace: replaced.winConditionId,
+    });
+    expect(first).toEqual({
+      id: similar.winConditionId,
+      game: similar.game,
+      winCondition: "Grand Prix",
+      genres: ["racing"],
+    } satisfies SurpriseEntry);
+
+    // The replaced one's Game is in the list: its other Win Condition, as close as it is, never comes
+    const second = await reroll(owner, {
+      hours: 3,
+      genres: racing,
+      listed: [...listed, similar.winConditionId],
+      replace: replaced.winConditionId,
+    });
+    expect(second?.id).toBe(far.winConditionId);
+    expect(Object.keys(second!).sort()).toEqual(["game", "genres", "id", "winCondition"]);
+
+    expect(await reroll(owner, {
+      hours: 3,
+      genres: racing,
+      listed: [...listed, similar.winConditionId, far.winConditionId],
+      replace: replaced.winConditionId,
+    })).toBeNull();
+  });
+
+  it("keeps out the Game of a listed Win Condition merged away since, also after a second merge", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const fighting: Genre[] = ["fighting"];
+    const replaced = await catalogued(admin, "Street Fighter", { winCondition: "Arcade", genres: fighting });
+    const listed = await catalogued(admin, "Tekken", { winCondition: "Arcade", genres: fighting });
+    const keptFirst = await catalogued(admin, "Tekken", { of: listed, winCondition: "Story" });
+    const keptLast = await catalogued(admin, "Tekken", { of: listed, winCondition: "Ranked" });
+
+    // The listed one goes into Story, and Story into Ranked: the list still names the first
+    for (const [from, into] of [
+      [listed, keptFirst],
+      [keptFirst, keptLast],
+    ] as const) {
+      expect((await api(`/api/admin/catalog/win-conditions/${from.winConditionId}/merge`, {
+        as: admin,
+        method: "POST",
+        json: { into: into.winConditionId },
+      })).status).toBe(200);
+    }
+
+    // Tekken is in the list all the same: its Ranked, the one Win Condition left of the Genre's other Games, never comes
+    expect(await reroll(owner, {
+      hours: 2,
+      genres: fighting,
+      listed: [replaced.winConditionId, listed.winConditionId],
+      replace: replaced.winConditionId,
+    })).toBeNull();
+
+    // Replacing the merged-away one keeps its Game out too
+    expect(await reroll(owner, {
+      hours: 2,
+      genres: fighting,
+      listed: [replaced.winConditionId, listed.winConditionId],
+      replace: listed.winConditionId,
+    })).toBeNull();
+  });
+
+  it("refuses hours outside 1 to 24, an id that is none, and nobody signed in", async () => {
+    const owner = await signInAsOwner();
+    const id = crypto.randomUUID();
+
+    await expectValidationError(await askReroll(owner, {
+      hours: 0,
+      listed: [id],
+      replace: id,
+    }), "hours", "invalid");
+    await expectValidationError(await askReroll(owner, {
+      hours: 3,
+      listed: ["nope"],
+      replace: id,
+    }), "listed", "invalid-id");
+    await expectError(await askReroll(undefined, {
+      hours: 3,
+      listed: [id],
+      replace: id,
+    }), 401, "not-signed-in");
+  });
+});
+
+describe("creating a Winnie from a Surprise", () => {
+  it("makes a Challenge of each listed Win Condition still in the pool, in order, named as the Catalog names it", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const first = await catalogued(admin, "Hades", { winCondition: "Heat 32" });
+    const left = await catalogued(admin, "Spelunky", { winCondition: "Low%", review: "unreviewed", gameReview: "approved" });
+    const second = await catalogued(admin, "Celeste", { winCondition: "" });
+    // An Admin's fix of the name is the Catalog's name
+    expect((await api(`/api/admin/catalog/games/${first.gameId}/name`, {
+      as: admin,
+      method: "PUT",
+      json: { name: `HADES ${first.game}` },
+    })).status).toBe(200);
+
+    const created = await postWinnie(owner, {
+      name: "Friday",
+      trackLosses: true,
+      surprise: {
+        hours: 3,
+        winConditionIds: [first.winConditionId, left.winConditionId, second.winConditionId],
+      },
+    });
+    expect(created.status).toBe(200);
+    const winnie = await created.json();
+    expect(winnie).toMatchObject({ name: "Friday", trackLosses: true });
+
+    expect((await readChallenges(owner, winnie.id)).map(({ game, spec, gameId, winConditionId, target, count, note, position }) => ({
+      game,
+      spec,
+      gameId,
+      winConditionId,
+      target,
+      count,
+      note,
+      position,
+    }))).toEqual([
+      {
+        game: `HADES ${first.game}`,
+        spec: "Heat 32",
+        gameId: first.gameId,
+        winConditionId: first.winConditionId,
+        target: 0,
+        count: 0,
+        note: null,
+        position: 0,
+      },
+      {
+        game: second.game,
+        spec: "",
+        gameId: second.gameId,
+        winConditionId: second.winConditionId,
+        target: 0,
+        count: 0,
+        note: null,
+        position: 1,
+      },
+    ]);
+  });
+
+  it("names a Winnie without a name after the hours, in the Owner's language", async () => {
+    const admin = await signInAsAdmin();
+    const listed = await catalogued(admin, "Hollow Knight", { winCondition: "Steel Soul" });
+    const surprise = {
+      hours: 10,
+      winConditionIds: [listed.winConditionId],
+    };
+
+    const english = await signInAsOwner();
+    expect(await (await postWinnie(english, { surprise })).json()).toMatchObject({ name: "Surprise · 10 h" });
+    expect(await (await postWinnie(english, { name: "  ", surprise })).json()).toMatchObject({ name: "Surprise · 10 h" });
+
+    const german = await signInAsOwner();
+    expect((await api("/api/user/language", {
+      as: german,
+      method: "PUT",
+      json: { language: "de" },
+    })).status).toBe(200);
+    expect(await (await postWinnie(german, { name: "", surprise })).json()).toMatchObject({ name: "Überraschung · 10 Std." });
+  });
+
+  it("creates the Winnie with no Challenges when none is in the pool any more", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const gone = await catalogued(admin, "Cuphead", { winCondition: "S rank", review: "rejected", gameReview: "approved" });
+
+    const created = await postWinnie(owner, {
+      name: "Thin",
+      surprise: {
+        hours: 1,
+        winConditionIds: [
+          gone.winConditionId,
+          crypto.randomUUID(),
+        ],
+      },
+    });
+
+    expect(created.status).toBe(200);
+    expect(await readChallenges(owner, (await created.json()).id)).toEqual([]);
+  });
+
+  it("counts the Winnie and its Challenges into the Quotas, and is refused as any creation", async () => {
+    const admin = await signInAsAdmin();
+    const listed = await Promise.all(["Ori", "Inside", "Limbo"].map(game => catalogued(admin, game, { winCondition: "Any%" })));
+    const winConditionIds = listed.map(one => one.winConditionId);
+
+    const owner = await signInAsOwner();
+    await recordCreations(owner, "challenge", 198);
+    const refused = await postWinnie(owner, {
+      name: "Too many",
+      surprise: { hours: 3, winConditionIds },
+    });
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: { code: "challenge-quota", left: 2, asked: 3 },
+    });
+    expect(await listWinnies(owner)).toEqual([]);
+
+    expect((await postWinnie(owner, {
+      name: "Fits",
+      surprise: {
+        hours: 3,
+        winConditionIds: winConditionIds.slice(0, 2),
+      },
+    })).status).toBe(200);
+    const { id } = (await listWinnies(owner))[0]!;
+    await expectError(await postChallenge(owner, id, { game: "One more" }), 429, "challenge-quota");
+
+    const full = await signInAsOwner();
+    for (let made = 0; made < 10; made++)
+      await createWinnie(full, `Winnie ${made}`);
+    await expectError(await postWinnie(full, {
+      name: "Eleventh",
+      surprise: { hours: 3, winConditionIds },
+    }), 429, "winnie-quota");
+  });
+
+  it("refuses more than 50 Win Conditions, or none", async () => {
+    const owner = await signInAsOwner();
+    const ids = Array.from({ length: 51 }, () => crypto.randomUUID());
+
+    await expectValidationError(await postWinnie(owner, {
+      name: "Many",
+      surprise: { hours: 24, winConditionIds: ids },
+    }), "surprise", "invalid");
+    await expectValidationError(await postWinnie(owner, {
+      name: "None",
+      surprise: { hours: 24, winConditionIds: [] },
+    }), "surprise", "invalid");
+    await expectValidationError(await postWinnie(owner, {
+      name: "Hours",
+      surprise: {
+        hours: 30,
+        winConditionIds: ids.slice(0, 1),
+      },
+    }), "surprise", "invalid");
+    expect(await listWinnies(owner)).toEqual([]);
+  });
+
+  it("still asks for a name without a Surprise", async () => {
+    await expectValidationError(await postWinnie(await signInAsOwner(), { name: "" }), "name", "name-required");
+  });
+});

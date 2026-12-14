@@ -8,6 +8,9 @@
 // hero's Sign in in its redirecting state is on a phone, would make the page scroll sideways while it plays. `clip`,
 // not `hidden`: it makes no scroll container, so the nav stays sticky.
 useDialect("showcase");
+// Always Kawaii (spec #653): the Landing with its Example run, the Changelog and the legal pages present Winnies in one
+// Look, whatever the Preference says.
+provideLook("kawaii");
 
 const root = useTemplateRef<HTMLElement>("root");
 const clock = provideSurfaceClock();

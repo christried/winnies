@@ -1,0 +1,352 @@
+import type { SurpriseCandidate } from "./surprise";
+import { describe, expect, it } from "vitest";
+import { drawSurprise, rerollSurprise } from "./surprise";
+
+const HOUR = 3600;
+
+/**
+ * A Win Condition of the pool, its own Game unless given one.
+ * @param id its id
+ * @param expectedSeconds its Expected time
+ * @param more its Game, Genres and distinct Owners
+ * @returns the candidate
+ */
+function wc(id: string, expectedSeconds: number, more: Partial<Omit<SurpriseCandidate, "id" | "expectedSeconds">> = {}): SurpriseCandidate {
+  return {
+    id,
+    gameId: `game-${id}`,
+    genres: [],
+    owners: 1,
+    expectedSeconds,
+    ...more,
+  };
+}
+
+/**
+ * A fixed source of randomness: a small linear congruential generator, the same numbers for the same seed.
+ * @param seed where it starts
+ * @returns numbers from 0 up to 1, 1 excluded
+ */
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+}
+
+/**
+ * A source that always gives the first candidate of a pick.
+ * @returns 0, the bottom of every pick
+ */
+const FIRST = () => 0;
+
+/**
+ * The Expected times of a draw added up.
+ * @param picked the drawn candidates
+ * @returns the sum in seconds
+ */
+function sum(picked: readonly SurpriseCandidate[]): number {
+  return picked.reduce((total, one) => total + one.expectedSeconds, 0);
+}
+
+describe("drawSurprise", () => {
+  it("adds up to 90–110 % of the hours when the pool allows", () => {
+    // Forty Games of 20 to 59 minutes: plenty for 5 hours, whatever is drawn
+    const pool = Array.from({ length: 40 }, (_, i) => wc(`w${i}`, (20 + i) * 60));
+
+    for (const seed of [1, 2, 3, 42, 1000]) {
+      const drawn = drawSurprise({
+        pool,
+        hours: 5,
+        genres: [],
+        random: seeded(seed),
+      });
+
+      expect(sum(drawn.picked)).toBeGreaterThanOrEqual(0.9 * 5 * HOUR);
+      expect(sum(drawn.picked)).toBeLessThanOrEqual(1.1 * 5 * HOUR);
+      expect(drawn.short).toBe(false);
+    }
+  });
+
+  it("takes each Game once, whichever of its Win Conditions comes", () => {
+    // Three Win Conditions of each of ten Games, an hour each: 11 hours take every Game, and one of each
+    const pool = Array.from({ length: 30 }, (_, i) => wc(`w${i}`, HOUR, { gameId: `game-${i % 10}` }));
+
+    for (const seed of [1, 7, 99]) {
+      const drawn = drawSurprise({
+        pool,
+        hours: 11,
+        genres: [],
+        random: seeded(seed),
+      });
+      const games = drawn.picked.map(one => one.gameId);
+
+      expect(new Set(games).size).toBe(games.length);
+      expect(games).toHaveLength(10);
+    }
+  });
+
+  it("takes the chosen Genres in turn, in the list's order, and nothing of other Genres", () => {
+    const pool = [
+      wc("rpg-1", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-2", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-3", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-4", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("action-1", HOUR, {
+        genres: ["action"],
+      }),
+      wc("action-2", HOUR, {
+        genres: ["action"],
+      }),
+      wc("horror-1", HOUR, {
+        genres: ["horror"],
+      }),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 4,
+      genres: ["rpg", "action"],
+      random: FIRST,
+    });
+
+    // Action comes before RPG in Winnies' list
+    expect(drawn.picked.map(one => one.id)).toEqual([
+      "action-1",
+      "rpg-1",
+      "action-2",
+      "rpg-2",
+    ]);
+  });
+
+  it("skips a chosen Genre that has nothing left, and goes on with the others", () => {
+    const pool = [
+      wc("action-1", HOUR, {
+        genres: ["action"],
+      }),
+      wc("rpg-1", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-2", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-3", HOUR, {
+        genres: ["rpg"],
+      }),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 4,
+      genres: ["action", "rpg"],
+      random: FIRST,
+    });
+
+    expect(drawn.picked.map(one => one.id)).toEqual(["action-1", "rpg-1", "rpg-2", "rpg-3"]);
+    expect(drawn.short).toBe(false);
+  });
+
+  it("with no Genre chosen, mixes every Genre of the pool, the Games without Genres taking a turn after them", () => {
+    const pool = [
+      wc("none-1", HOUR),
+      wc("none-2", HOUR),
+      wc("rpg-1", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-2", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("action-1", HOUR, {
+        genres: ["action"],
+      }),
+      wc("action-2", HOUR, {
+        genres: ["action"],
+      }),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 6,
+      genres: [],
+      random: FIRST,
+    });
+
+    expect(drawn.picked.map(one => one.id)).toEqual([
+      "action-1",
+      "rpg-1",
+      "none-1",
+      "action-2",
+      "rpg-2",
+      "none-2",
+    ]);
+  });
+
+  it("picks the Win Conditions more Owners play more often", () => {
+    const pool = [
+      wc("popular", HOUR, { owners: 9 }),
+      wc("rare", HOUR, { owners: 1 }),
+    ];
+
+    // The pick lands where the source falls on the weights: nine tenths for the popular one
+    expect(drawSurprise({
+      pool,
+      hours: 1,
+      genres: [],
+      random: () => 0.89,
+    }).picked.map(one => one.id)).toEqual(["popular"]);
+    expect(drawSurprise({
+      pool,
+      hours: 1,
+      genres: [],
+      random: () => 0.91,
+    }).picked.map(one => one.id)).toEqual(["rare"]);
+
+    const random = seeded(5);
+    const popular = Array.from({ length: 1000 }, () => drawSurprise({ pool, hours: 1, genres: [], random }).picked[0]!.id)
+      .filter(id => id === "popular")
+      .length;
+    expect(popular).toBeGreaterThan(850);
+    expect(popular).toBeLessThan(950);
+  });
+
+  it("never goes over 110 % of the hours, leaving out a Win Condition too long to fit", () => {
+    const pool = [
+      wc("long", 3 * HOUR),
+      wc("short", 0.95 * HOUR),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 1,
+      genres: [],
+      random: FIRST,
+    });
+
+    expect(drawn.picked.map(one => one.id)).toEqual(["short"]);
+    expect(drawn.short).toBe(false);
+  });
+
+  it("stops at 50 Challenges", () => {
+    const pool = Array.from({ length: 80 }, (_, i) => wc(`w${i}`, 60));
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 24,
+      genres: [],
+      random: seeded(3),
+    });
+
+    expect(drawn.picked).toHaveLength(50);
+    expect(drawn.short).toBe(true);
+  });
+
+  it("draws what the pool has when it is not enough, and says it falls short", () => {
+    const pool = [
+      wc("one", HOUR),
+      wc("two", HOUR),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 10,
+      genres: [],
+      random: FIRST,
+    });
+
+    expect(drawn.picked.map(one => one.id).sort()).toEqual(["one", "two"]);
+    expect(drawn.short).toBe(true);
+  });
+
+  it("draws nothing from an empty pool, and says it falls short", () => {
+    expect(drawSurprise({
+      pool: [],
+      hours: 3,
+      genres: ["rpg"],
+      random: FIRST,
+    })).toEqual({ picked: [], short: true });
+  });
+});
+
+describe("rerollSurprise", () => {
+  const listedGames = ["game-listed", "game-replaced"];
+
+  it("picks among those within ±25 % of the replaced one's Expected time, weighted by Owners", () => {
+    const pool = [
+      wc("too-short", 0.7 * HOUR, { owners: 50 }),
+      wc("a-bit-short", 0.75 * HOUR),
+      wc("a-bit-long", 1.25 * HOUR, { owners: 3 }),
+      wc("too-long", 1.3 * HOUR, { owners: 50 }),
+    ];
+
+    expect(rerollSurprise({
+      pool,
+      listedGames,
+      expectedSeconds: HOUR,
+      random: () => 0.2,
+    })?.id).toBe("a-bit-short");
+    expect(rerollSurprise({
+      pool,
+      listedGames,
+      expectedSeconds: HOUR,
+      random: () => 0.3,
+    })?.id).toBe("a-bit-long");
+    expect(rerollSurprise({
+      pool,
+      listedGames,
+      expectedSeconds: HOUR,
+      random: () => 0.99,
+    })?.id).toBe("a-bit-long");
+  });
+
+  it("never brings a Game already in the list, the replaced one's included", () => {
+    const pool = [
+      wc("same-game", HOUR, { gameId: "game-replaced" }),
+      wc("listed", HOUR, { gameId: "game-listed" }),
+      wc("other", 2 * HOUR),
+    ];
+
+    expect(rerollSurprise({
+      pool,
+      listedGames,
+      expectedSeconds: HOUR,
+      random: FIRST,
+    })?.id).toBe("other");
+  });
+
+  it("takes the closest one when none is within ±25 %", () => {
+    const pool = [
+      wc("far", 4 * HOUR),
+      wc("closest", 1.4 * HOUR),
+      wc("short", 0.5 * HOUR),
+    ];
+
+    expect(rerollSurprise({
+      pool,
+      listedGames,
+      expectedSeconds: HOUR,
+      random: FIRST,
+    })?.id).toBe("closest");
+  });
+
+  it("has nothing when the pool has nothing left", () => {
+    const pool = [
+      wc("listed", HOUR, { gameId: "game-listed" }),
+    ];
+
+    expect(rerollSurprise({
+      pool,
+      listedGames,
+      expectedSeconds: HOUR,
+      random: FIRST,
+    })).toBeNull();
+  });
+});

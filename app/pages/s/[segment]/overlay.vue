@@ -55,6 +55,9 @@ useHead({
 });
 // The Overlay speaks Broadcast like the Shared View (spec #257 § 5).
 useDialect("broadcast");
+// Kawaii whatever the Preference of whoever opens it (spec #653): OBS has no Preference. The Owner's Overlay settings
+// choose its Look with the Overlay's own ticket.
+provideLook("kawaii");
 
 const clock = useServerClock();
 watch(shared, (value) => {

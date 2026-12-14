@@ -15,7 +15,8 @@ import { t } from "../support/words";
 // A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs and their
 // counted times and Expected time (#705), "no Win Condition" among them, and the spellings its Challenges use. A small
 // harness plays the page: it takes a Review at once, with approving a Win Condition approving the Game, as the server
-// does, and clears a fixed name at once (#704); what Merge into… asks the page for (#707) is kept for the play to look at.
+// does, and clears a fixed name at once (#704) and hands the Game back to Winnies at once (#711); what Merge into… (#707)
+// and Set Genres ask the page for is kept for the play to look at.
 // The hand-off has no admin panel: it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
 
@@ -33,6 +34,9 @@ const GAME: AdminGameDetail = {
   name: "Elden Ring",
   nameFixed: false,
   review: "unreviewed",
+  genres: [],
+  genresSetBy: "none",
+  fitsNoGenre: false,
   spellings: [
     { spelling: "Elden Ring", challengeCount: 96 },
     { spelling: "elden ring", challengeCount: 19 },
@@ -95,6 +99,9 @@ const REJECTED: AdminGameDetail = {
   name: "load the washing machine",
   nameFixed: false,
   review: "rejected",
+  genres: [],
+  genresSetBy: "none",
+  fitsNoGenre: false,
   spellings: [
     { spelling: "load the washing machine", challengeCount: 2 },
   ],
@@ -150,10 +157,26 @@ const TIMED: AdminGameDetail = {
   })),
 };
 
+// A Game Winnies sorted into Genres, and one an Admin set (spec #655, #711).
+const BY_WINNIES: AdminGameDetail = {
+  ...GAME,
+  review: "approved",
+  genres: ["action", "rpg", "soulslike"],
+  genresSetBy: "winnies",
+};
+const BY_ADMIN: AdminGameDetail = {
+  ...GAME,
+  review: "approved",
+  genres: ["soulslike"],
+  genresSetBy: "admin",
+};
+
 /** What Set Expected time was pressed on, for the stories to look at. */
 const emitted: ExpectedTimeTarget[] = [];
 /** What Merge into… was pressed on (#707). */
 const mergeAsked: CatalogTarget[] = [];
+/** How often Set Genres was pressed (#711). */
+let genresAsked = 0;
 
 const Harness = defineComponent({
   name: "AdminGameHarness",
@@ -202,6 +225,9 @@ const Harness = defineComponent({
       onRemoveExpectedTime: removeExpectedTime,
       onSetExpectedTime: (target: ExpectedTimeTarget) => emitted.push(target),
       onMerge: (target: CatalogTarget) => mergeAsked.push(target),
+      onSetGenres: () => genresAsked++,
+      // Handing back to Winnies: no Genres, nobody set them, as the server does (#711)
+      onHandBack: () => game.value = { ...game.value, genres: [], genresSetBy: "none" },
       onReviewGame: (review: Review) => game.value = { ...game.value, review },
       onReviewWinCondition: reviewWinCondition,
     });
@@ -430,6 +456,119 @@ export const AdminTime: Story = {
     expect(canvas.queryByRole("button", {
       name: t("admin.catalog.game.removeExpectedTimeLabel", { game: "Elden Ring", winCondition: "Hitless" }),
     })).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The Genres part of the Game's page (#711): the names it lists and the line that says who set them.
+ * @param canvasElement the story's canvas
+ * @returns the Genres' names and the line
+ */
+function genresPart(canvasElement: HTMLElement) {
+  const part = canvasElement.querySelector<HTMLElement>("[data-admin-game-genres]")!;
+  return {
+    part,
+    names: [
+      ...part.querySelectorAll("[data-admin-genres] li"),
+    ].map(one => one.textContent?.trim()),
+  };
+}
+
+// A Game without Genres (#711): it says Winnies sorts it when an Admin asks, and Set Genres asks the page; there is
+// nothing to hand back.
+export const GenresNone: Story = {
+  render: () => () => adminPage(h(Harness, { game: GAME })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const { part, names } = genresPart(canvasElement);
+    expect(within(part).getByRole("heading", {
+      level: 2,
+      name: t("admin.catalog.game.genres"),
+    })).toBeVisible();
+    expect(names).toEqual([]);
+    expect(part).toHaveTextContent(t("admin.catalog.game.noGenres"));
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.handBack"),
+    })).toBeNull();
+
+    genresAsked = 0;
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.setGenres"),
+    }));
+    expect(genresAsked).toBe(1);
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Genres Winnies set (#711): named in the list's order, said to be Winnies'; an Admin can change them, and there is
+// nothing to hand back.
+export const GenresByWinnies: Story = {
+  render: () => () => adminPage(h(Harness, { game: BY_WINNIES })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const { part, names } = genresPart(canvasElement);
+    expect(names).toEqual([
+      t("common.genres.action"),
+      t("common.genres.rpg"),
+      t("common.genres.soulslike"),
+    ]);
+    expect(part).toHaveTextContent(t("admin.catalog.game.genresByWinnies"));
+    expect(canvas.getByRole("button", {
+      name: t("admin.catalog.game.setGenres"),
+    })).toBeEnabled();
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.handBack"),
+    })).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Genres an Admin set (#711): said to hold against any sorting; handing the Game back to Winnies leaves it none.
+export const GenresByAdmin: Story = {
+  render: () => () => adminPage(h(Harness, { game: BY_ADMIN })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(genresPart(canvasElement).names).toEqual([
+      t("common.genres.soulslike"),
+    ]);
+    expect(genresPart(canvasElement).part).toHaveTextContent(t("admin.catalog.game.genresByAdmin"));
+
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.handBack"),
+    }));
+    expect(genresPart(canvasElement).names).toEqual([]);
+    expect(genresPart(canvasElement).part).toHaveTextContent(t("admin.catalog.game.noGenres"));
+    expect(canvas.queryByRole("button", {
+      name: t("admin.catalog.game.handBack"),
+    })).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A Game Winnies found no Genre of today's list for (#712): it says so, and that a changed list sorts it again, in place
+// of waiting for its first sorting.
+export const FitsNoGenre: Story = {
+  render: () => () => adminPage(h(Harness, {
+    game: { ...GAME, review: "approved", fitsNoGenre: true },
+  })),
+  async play({ canvasElement }) {
+    const { part, names } = genresPart(canvasElement);
+    expect(names).toEqual([]);
+    expect(part).toHaveTextContent(t("admin.catalog.game.fitsNoGenre"));
+    expect(part).not.toHaveTextContent(t("admin.catalog.game.noGenres"));
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();

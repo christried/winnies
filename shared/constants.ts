@@ -89,6 +89,16 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
 
+// The Look (GLOSSARY, spec #653): how loud Winnies looks. Kawaii is today's look and the default.
+export const LOOKS = ["kawaii", "minimal"] as const;
+
+/**
+ * A Look: Kawaii or Minimal.
+ */
+export type Look = typeof LOOKS[number];
+
+export const DEFAULT_LOOK: Look = "kawaii";
+
 // A Review (GLOSSARY.md, spec #654, #702): an Admin's verdict on a Game of the Catalog, and later on a Win Condition.
 // Unreviewed until an Admin approves or rejects it; a Rejected one is never suggested again.
 export const REVIEWS = ["unreviewed", "approved", "rejected"] as const;
@@ -151,6 +161,11 @@ export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const MOTION_COOKIE = "winnies-reduce-motion";
 // 1 year
 export const MOTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+// The Look (#715)
+export const LOOK_COOKIE = "winnies-look";
+// 1 year
+export const LOOK_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 // The languages Winnies speaks (ADR 0008). English is the fallback.
 export const LANGUAGES = ["en", "de"] as const;

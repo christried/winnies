@@ -1,9 +1,13 @@
 import { relations } from "drizzle-orm";
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { GENRES_SET_BY } from "../../../shared/utils/genres";
 
 import { challenge } from "./challenge";
 import { review } from "./review";
 import { winCondition } from "./win-condition";
+
+// Who set a Game's Genres (spec #655, #711)
+export const genresSetBy = pgEnum("genres_set_by", GENRES_SET_BY);
 
 // A Game (GLOSSARY.md, ADR 0011, spec #213): the one record every Challenge whose game reads the same points to,
 // across all Owners. A Game no Challenge points to anymore keeps its last name.
@@ -19,6 +23,15 @@ export const game = pgTable("game", {
   // An Admin's verdict (#702): a Rejected Game and its Win Conditions are never suggested; its Challenges stay as typed
   review: review().notNull().default("unreviewed"),
 
+  // Who set its Genres (spec #655, #711): nobody (none yet, or an Admin handed it back to Winnies), Winnies' sorting
+  // (#712), or an Admin, whose choice no sorting overwrites
+  genresSetBy: genresSetBy().notNull().default("none"),
+
+  // "Fits no Genre" (spec #655, #712): the fingerprint of the list of Genres (`genreListFingerprint`) Winnies judged it
+  // against and found none on; none while it is not so marked. A Game marked against another list than today's is
+  // sorted again.
+  fitsNoGenreFingerprint: text(),
+
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -33,8 +46,22 @@ tableColumns => [
   index().on(tableColumns.gameId),
 ]);
 
+// A Game's Genres (spec #655, #711): one row per Genre key of the list (`GENRES`), one to three per Game, which the
+// writes keep. A key is text, not an enum: the list grows by a code change alone. A Game merged away takes its own along.
+export const gameGenre = pgTable("game_genre", {
+  gameId: uuid().notNull().references(() => game.id, { onDelete: "cascade" }),
+  genre: text().notNull(),
+},
+// indexing
+tableColumns => [
+  primaryKey({
+    columns: [tableColumns.gameId, tableColumns.genre],
+  }),
+]);
+
 export const gameRelations = relations(game, ({ many }) => ({
   challenges: many(challenge),
+  genres: many(gameGenre),
   keys: many(gameKey),
   winConditions: many(winCondition),
 }));
@@ -42,6 +69,13 @@ export const gameRelations = relations(game, ({ many }) => ({
 export const gameKeyRelations = relations(gameKey, ({ one }) => ({
   game: one(game, {
     fields: [gameKey.gameId],
+    references: [game.id],
+  }),
+}));
+
+export const gameGenreRelations = relations(gameGenre, ({ one }) => ({
+  game: one(game, {
+    fields: [gameGenre.gameId],
     references: [game.id],
   }),
 }));

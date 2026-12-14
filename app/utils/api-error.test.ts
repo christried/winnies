@@ -169,6 +169,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     de: "Die Challenge konnte nicht dupliziert werden.",
   },
   "server-time-unreadable": GENERAL,
+  "no-claude-key": {
+    en: "Sorting into Genres is off: the server has no key for Claude (ANTHROPIC_API_KEY).",
+    de: "Das Sortieren in Genres ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY).",
+  },
 };
 
 describe("apiErrorMessage", () => {
@@ -282,6 +286,7 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
       en: "Use a time from 1 minute to 999 hours.",
       de: "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
     },
+    "genres-out-of-range": { en: "Pick one to three Genres.", de: "Wähl ein bis drei Genres." },
   };
 })();
 
