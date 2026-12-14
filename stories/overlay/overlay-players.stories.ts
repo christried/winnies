@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
-import type { Winner } from "../../app/utils/players";
 import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
 import type { OverlayFixtureWinnie } from "../support/overlay-frame";
 import { expect, within } from "storybook/test";
@@ -8,7 +7,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { withMotionSurface } from "../support/motion-surface";
 import { dots, enteredCard, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
-import { discSlices, team } from "../support/team";
+import { discSlices, team, wonBy } from "../support/team";
 import { speaking } from "../support/words";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): a 1920 × 1080 browser source over the busy stand-in,
@@ -243,38 +242,21 @@ export const SwitchOff: Story = {
 };
 
 /**
- * One Won Challenge's record of winners, as the snapshot carries it (#799).
- * @param game the Challenge's game
- * @param who each Winner's id, or null for a Player since removed, and their name at the Won
- * @param all whether All won it
- * @returns the Winners, in the record's order
- */
-function won(game: string, who: [string | null, string][], all = false): Winner[] {
-  return who.map(([playerId, name]) => ({
-    challengeId: idOf(WINNIE, game),
-    playerId,
-    name,
-    initials: name.slice(0, 1),
-    all,
-  }));
-}
-
-/**
  * The Winnie with its Won rows' Winners (#799): Hollow Knight won by Lu and Al, since removed; Hades by All while the
  * team was Kitty, Lu, Mo and Al.
  */
 const WINNERS_WINNIE: OverlayFixtureWinnie = {
   ...WINNIE,
   winners: [
-    ...won("Hollow Knight", [
-      [LU!.id, "Lu"],
-      [null, "Al"],
+    ...wonBy(idOf(WINNIE, "Hollow Knight"), [
+      ["Lu", LU!.id],
+      ["Al", null],
     ]),
-    ...won("Hades", [
-      [KITTY!.id, "Kitty"],
-      [LU!.id, "Lu"],
-      [MO!.id, "Mo"],
-      [null, "Al"],
+    ...wonBy(idOf(WINNIE, "Hades"), [
+      ["Kitty", KITTY!.id],
+      ["Lu", LU!.id],
+      ["Mo", MO!.id],
+      ["Al", null],
     ], true),
   ],
 };

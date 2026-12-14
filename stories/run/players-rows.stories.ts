@@ -13,7 +13,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { expectDockedSheet, expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { challengeRow, rowOf, sample } from "../support/run-rows";
-import { benchOf, discSlices, seatNames, team } from "../support/team";
+import { benchOf, discSlices, seatNames, team, winnerNames, wonBy } from "../support/team";
 import { expectShown, expectTooltip } from "../support/tooltip";
 import { colourOf } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -847,38 +847,19 @@ const WINNER_ROWS: readonly FixtureChallenge[] = [
   TETRIS,
 ];
 
-/**
- * One Challenge's record of winners, as the read sends it.
- * @param challenge the Won Challenge
- * @param who each Winner's name at the Won and their index in the team, or null for a Player since removed
- * @param all whether All won it
- * @returns the Winners, in the record's order
- */
-function won(challenge: FixtureChallenge, who: [string, number | null][], all = false): Winner[] {
-  return who.map(([name, index]) => ({
-    challengeId: challenge.id,
-    playerId: index === null
-      ? null
-      : `player-${index}`,
-    name,
-    initials: initials(name),
-    all,
-  }));
-}
-
 const WINNERS: Winner[] = [
-  ...won(HOLLOW, [
-    ["Lars", 1],
-    ["Tom", 2],
+  ...wonBy(HOLLOW.id, [
+    ["Lars", "player-1"],
+    ["Tom", "player-2"],
     ["Ömer", null],
   ]),
-  ...won(HADES, [
-    ["Chris", 0],
-    ["Lars", 1],
-    ["Tom", 2],
+  ...wonBy(HADES.id, [
+    ["Chris", "player-0"],
+    ["Lars", "player-1"],
+    ["Tom", "player-2"],
     ["Ömer", null],
   ], true),
-  ...won(TETRIS, WINNER_NAMES.map((name, index) => [name, index])),
+  ...wonBy(TETRIS.id, WINNER_NAMES.map((name, index) => [name, `player-${index}`])),
 ];
 
 /**
@@ -891,16 +872,6 @@ function winnersOf(canvasElement: HTMLElement, game: string) {
   return within(rowOf(canvasElement, game)).getByRole("group", {
     name: t("workspace.bench.winners"),
   });
-}
-
-/**
- * The names a row's Winners say, in their order.
- * @param canvasElement the story's canvas
- * @param game the row's game
- * @returns each picture's name
- */
-function winnerNames(canvasElement: HTMLElement, game: string): string[] {
-  return within(winnersOf(canvasElement, game)).getAllByRole("img").map(img => img.getAttribute("aria-label") ?? "");
 }
 
 /**

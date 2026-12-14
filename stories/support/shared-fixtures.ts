@@ -1,10 +1,10 @@
 // What the Shared View's stories render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
 // snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
-import type { Placement, Winner } from "../../app/utils/players";
+import type { Placement } from "../../app/utils/players";
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
-import { initials } from "../../shared/utils/initials";
 import { COMPLETE_WINNIE, GIVEN_UP_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+import { wonBy } from "./team";
 
 /**
  * A Challenge as the snapshot carries it.
@@ -194,22 +194,11 @@ export const SHARED_TEAM: SharedWinnie = {
 };
 
 /**
- * One Won Challenge's record of winners, as the snapshot carries it (#799).
- * @param game the Challenge's game
- * @param who each Winner's name at the Won and their id, or null for a Player since removed
- * @param all whether All won it
- * @returns the Winners, in the record's order
+ * A Challenge's id in the sample.
+ * @param game its game
+ * @returns its id
  */
-function won(game: string, who: [string, string | null][], all = false): Winner[] {
-  const challengeId = SHARED_SAMPLE.challenges.find(c => c.game === game)!.id;
-  return who.map(([name, playerId]) => ({
-    challengeId,
-    playerId,
-    name,
-    initials: initials(name),
-    all,
-  }));
-}
+const idOf = (game: string) => SHARED_SAMPLE.challenges.find(c => c.game === game)!.id;
 
 /**
  * Frame 30g's Winnie with its Won Challenges' Winners (#799): Hollow Knight won by Lars, Big Tom while he was Tom, and
@@ -219,18 +208,18 @@ function won(game: string, who: [string, string | null][], all = false): Winner[
 export const SHARED_WINNERS: SharedWinnie = {
   ...SHARED_TEAM,
   winners: [
-    ...won("Hollow Knight", [
+    ...wonBy(idOf("Hollow Knight"), [
       ["Lars", "p-lars"],
       ["Tom", "p-tom"],
       ["Ömer", null],
     ]),
-    ...won("Hades", [
+    ...wonBy(idOf("Hades"), [
       ["Chris", "p-chris"],
       ["Lars", "p-lars"],
       ["Tom", "p-tom"],
       ["Ömer", null],
     ], true),
-    ...won("Tetris Effect", [
+    ...wonBy(idOf("Tetris Effect"), [
       ["Chris", "p-chris"],
       ["Big Tom", "p-tom"],
       ["Steffi", "p-steffi"],

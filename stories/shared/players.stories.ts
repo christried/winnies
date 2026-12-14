@@ -12,7 +12,7 @@ import { rowOf } from "../support/run-rows";
 import { SHARED_PLAYERS, SHARED_SAMPLE, SHARED_TEAM, SHARED_WINNERS } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
-import { discSlices } from "../support/team";
+import { discSlices, winnerNames, winnersIn } from "../support/team";
 import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -206,30 +206,6 @@ export const Frame30gPlayersPhone: Story = {
     await finish(canvasElement);
   },
 };
-
-/**
- * A row's Winners (#799), the group named "Winners".
- * @param row the row
- * @returns the group, or null for none
- */
-function winnersIn(row: HTMLElement) {
-  return within(row).queryByRole("group", {
-    name: t("workspace.bench.winners"),
-  });
-}
-
-/**
- * The names a row's Winners say, in their order.
- * @param canvasElement the story's canvas
- * @param game the row's game
- * @returns each picture's name; none without Winners
- */
-function winnerNames(canvasElement: HTMLElement, game: string): string[] {
-  const group = winnersIn(rowOf(canvasElement, game));
-  return group
-    ? within(group).getAllByRole("img").map(img => img.getAttribute("aria-label") ?? "")
-    : [];
-}
 
 /**
  * Checks the Won rows' Winners: greyed, in the record's order, by the names of the Won, All's disc in the colours of the
