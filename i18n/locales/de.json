@@ -503,8 +503,7 @@
         "description": "Fügt über deinen Challenges eine Bank hinzu: Stell dort dein Team zusammen und setz es auf die Challenges, die es spielt. Standardmäßig aus."
       },
       "severalAtOnce": {
-        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein",
-        "description": "Aus: Setzt du einen Spieler auf eine Challenge, geht er von der bisherigen runter."
+        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein"
       },
       "discord": {
         "title": "Discord-Benachrichtigungen",

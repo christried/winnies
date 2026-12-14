@@ -11,7 +11,8 @@ import { savedDiscord, storyDiscord } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
-import { t } from "../support/words";
+import { colourOf, ringOf } from "../support/ui-kit";
+import { escapeRegExp, t } from "../support/words";
 
 // The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it, and each change saves on its own.
 // The dialog is the product's (`WinnieSettingsModal`); the save is the stories' own, as the container's is the store's:
@@ -397,7 +398,8 @@ export const Players: Story = {
     // On, "A Player can be on several Challenges at once" follows it, off, and saves on its own (#684)
     const several = severalSwitch(group)!;
     expect(several).toHaveAttribute("aria-checked", "false");
-    expect(several).toHaveAccessibleDescription(t("workspace.winnieSettings.severalAtOnce.description"));
+    // Its title says it all: no "Off: …" line under it (#796).
+    expect(several).not.toHaveAccessibleDescription();
     expect(players.compareDocumentPosition(several) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(several);
     expect(several).toHaveAttribute("aria-checked", "true");
@@ -504,6 +506,8 @@ export const GameModeSection: Story = {
     const mode = gameModeOf(dialog);
     await settled();
     expect(mode.gauntlet).toHaveAttribute("aria-checked", "true");
+    // The picked tile's running ring is its top shadow, drawn all the way round over the lip (#796).
+    expect(ringOf(mode.gauntlet)).toMatch(new RegExp(`^${escapeRegExp(colourOf("--color-running-ring"))} 0px 0px 0px 3px, `));
     expect(mode.gauntlet).toHaveFocus();
     expect(mode.lives()).toHaveValue("5");
     expect(trackLosses).toBeDisabled();

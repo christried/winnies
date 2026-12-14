@@ -4,7 +4,7 @@ import { h } from "vue";
 import UiInfoPopover from "../../app/components/ui/info-popover.vue";
 import { parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectHidden, expectShown, isShown, tooltipOf } from "../support/tooltip";
+import { expectHidden, expectShown, isShown, tap, tooltipOf } from "../support/tooltip";
 import { colourOf, findButton, labelled, page } from "../support/ui-kit";
 
 // The app's own UiInfoPopover (spec #629, #632): the info icon beside a field's label, whose explanation opens on a
@@ -22,16 +22,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * A tap on a touch screen: down and up of a finger, which a phone follows with a click.
- * @param target what the finger touches
- */
-async function tap(target: Element) {
-  await userEvent.pointer([
-    { keys: "[TouchA]", target },
-  ]);
-}
 
 export const Closed: Story = {
   async play({ canvasElement }) {

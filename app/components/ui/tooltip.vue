@@ -36,6 +36,11 @@ const props = withDefaults(defineProps<{
    * a press anywhere outside the trigger closes it.
    */
   pressToggles?: boolean;
+  /**
+   * The bubble's id, for a caller whose other control the bubble describes too: the Look's choice on a Showcase page,
+   * beside its info popover (#796). A fresh one otherwise.
+   */
+  bubbleId?: string;
 }>(), {
   describes: true,
   enabled: true,
@@ -65,7 +70,8 @@ interface Corner {
 }
 
 const m = useWinniesMotion();
-const id = useId();
+const ownId = useId();
+const id = props.bubbleId ?? ownId;
 // An ancestor that switches its tooltips off for a while (a list while a row is dragged, #495): no bubble shows then,
 // and the description stays.
 const off = inject(TOOLTIPS_OFF, null);

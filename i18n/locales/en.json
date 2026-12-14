@@ -503,8 +503,7 @@
         "description": "Adds a Bench to the Workspace: build your team there and put them on the Challenges they play. Off by default."
       },
       "severalAtOnce": {
-        "title": "A Player can be on several Challenges at once",
-        "description": "Off: putting a Player on a Challenge takes them off the one they were on."
+        "title": "A Player can be on several Challenges at once"
       },
       "discord": {
         "title": "Discord notifications",

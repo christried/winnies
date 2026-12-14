@@ -1652,6 +1652,18 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #791, story 38: at 3px the line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it.
 
 **What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear. Then this entry goes.
+## 2026-12-14 · #796 · Explanations behind the ⓘ; the picked Game Mode's ring all round; the Gauntlet chip centred
+
+**What changed.** Four places of the settings (spec #791, stories 20, 22 to 24) differ from the hand-off.
+
+- A setting row's note (`winnie/winnie-setting-row.vue`), as "Turn on Track losses to use this." under Discord's "A Loss is recorded" with Track losses off (20a, the #727 entry), is the kit's ⓘ info popover (`UiInfoPopover`, spec #629) beside the row's title, where the hand-off draws a line with `info` under the description. The ⓘ's explanation still describes the switch, and its press is its own, not the row's.
+- On a Showcase page the Look's `cog-note` (26h, `settings-controller.vue`) is the ⓘ beside the Look's word, where 26h draws a sunken note with `info` under the two choices. Its explanation still describes the choice.
+- The picked Game Mode tile (`ui/mode-picker.vue`, 25a and 25b) draws its 3px running ring as its top shadow, all the way round, and its lip under the ring, 3px below it; built from the kit's outline, the lip covered the ring's bottom edge.
+- The Gauntlet chip beside Discord's "A Run is reset" (25j) sits centred on the title's line, the title, the chip and an ⓘ in one row, where it stood 1px off the baseline and pushed the line taller below it.
+
+**Why.** The maintainer's review of 2.0.0 (spec #791): an explanation of a control is the ⓘ beside its label, never a line with an "i" in the page (`CODING_STANDARDS.md` § Design), so the page shows only what the Owner acts on; and the picked tile and the chip read as cut off or uneven.
+
+**What the handoff needs to take it in.** In 20a and 26h, the ⓘ beside the title or the Look's word in place of the note; in 25a and 25b, the picked tile's ring over the lip; in 25j, the chip centred on the title's line. Then this entry goes.
 
 ## 2026-12-14 · #794 · The Win Condition is the Variant
 
