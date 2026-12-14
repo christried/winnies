@@ -111,6 +111,10 @@ export async function tap(target: Element) {
  * @param text the explanation
  */
 export async function expectInfoPopover(button: HTMLElement, text: string) {
+  // In view, as what a person points at or taps is: a tap's focus would scroll a cut-off button into view, and any scroll
+  // closes a bubble (`UiTooltip`), so the check would race the scroll.
+  button.scrollIntoView({ block: "center" });
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   expect(button).toHaveAccessibleDescription(text);
   expect(isShown(button)).toBe(false);
   expect(within(tooltipOf(button)!).getByText(text)).not.toBeVisible();
