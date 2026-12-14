@@ -1589,3 +1589,16 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The 520px card is the maintainer's decision for 1.7.0; the rest keeps to the app's own parts and to the contrast and screen-reader checks.
 
 **What the handoff needs to take it in.** Frames 27a to 27f at Create Winnie's 520px with the quick picks two by two, 27b-phone with 13a-phone's stacked actions, the rolling row's text in the muted ink, the failure line under Surprise me, and Part 11's moments in `04-motion-and-sound.md` under the six recipes' names. Then this entry goes.
+
+## 2026-12-14 · #717 · Minimal on the Workspace: Reduce motion, the cog's line, the done card on a phone
+
+**What changed.** Three places where the Minimal Look (spec #653) follows the spec over frames 26a–26j; component and engine changes, not a token block.
+
+- Reduce motion on top of Minimal turns all motion off, as it does in Kawaii: the `done` card's rise (`doneRise`), the dialogs' fades and every other recipe create nothing. `04-motion-and-sound.md` Part 15 says "no slides, fades only".
+- The cog menu's line "The Look applies inside the app. This page stays Kawaii." shows on all four Showcase pages: the Landing, the Changelog, the Imprint and the Privacy Policy. Frame 26h draws it on the Landing.
+- On a phone the `done` card's Share the win and Run it again stand one under the other at the card's width; frame 26b-phone draws them side by side. At 390px the German words ("Sieg teilen", "Nochmal spielen") do not fit two to a line.
+
+**Why.** The spec's stories: Reduce motion stops all motion whatever the Look, and the Look is chosen on every Showcase page, so each says that the page stays Kawaii. The stacked actions keep the page from scrolling sideways in both languages.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions. Then this entry goes.
+

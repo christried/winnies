@@ -248,7 +248,7 @@ The picture and text a chat app or social network shows when someone posts a lin
 _Avoid_: OG image, thumbnail, embed
 
 **Look**:
-How loud Winnies looks: **Kawaii** (pastel clay, Winniebert, Faces, confetti; the default) or **Minimal** (calm and plain, none of those). In the app it is a Preference and holds on every surface but the Landing and the Changelog, which stay Kawaii; a Viewer's own Look holds on the Shared View. On the Overlay its Owner's Overlay settings choose it. It sits across the Dialects, which say where a surface is read.
+How loud Winnies looks: **Kawaii** (pastel clay, Winniebert, Faces, confetti; the default) or **Minimal** (calm and plain, none of those). In the app it is a Preference and holds on every surface but the Showcase pages (the Landing, the Changelog, the Imprint and the Privacy Policy), which stay Kawaii; a Viewer's own Look holds on the Shared View. On the Overlay its Owner's Overlay settings choose it. It sits across the Dialects, which say where a surface is read.
 _Avoid_: theme (light or dark), style, skin, Calm (the Overlay's motion), No-Kawaii, Less-Kawaii
 
 **Dialect**:
