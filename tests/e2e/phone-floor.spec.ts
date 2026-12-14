@@ -847,6 +847,10 @@ test("the welcome and its no-winnies nav: every action, without hover", async ({
   await tap(field);
   await field.fill(NAME);
   await tap(welcome.getByRole("button", { name: "Create Winnie" }));
+  // It opens Create Winnie with the name, the phone's sheet, which creates the Winnie (#793).
+  const dialog = phone.getByRole("dialog", { name: "Create Winnie" });
+  await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveValue(NAME);
+  await tap(dialog.getByRole("button", { name: "Create Winnie" }));
   await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(phone);
 });

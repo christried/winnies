@@ -369,14 +369,8 @@
     },
     "welcome": {
       "title": "Willkommen, {name}!",
-      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst. Benenn deine erste.",
-      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world",
-      "creating": "Wird erstellt…",
-      "steps": {
-        "name": "Benenn deine Winnie",
-        "add": "Füg deine Challenges hinzu",
-        "share": "Teil deine Winnie"
-      }
+      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst.",
+      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world"
     },
     "skeleton": {
       "label": "Deine Winnie lädt",
