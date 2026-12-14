@@ -244,3 +244,31 @@ export const Phone: Story = {
     await finish(canvasElement);
   },
 };
+
+// The cog shows the Look of the Preference it is handed, not the Look in force (spec #653, `SettingsController`): here a
+// Kawaii page with Minimal chosen, as a page that holds its own Look would be.
+export const CogShowsPreferencesLook: Story = {
+  globals: { look: "kawaii" },
+  name: "The cog shows the Preference's Look",
+  render: () => () => sharedPage(() => [
+    h(SharedView, {
+      winnie: SHARED_SAMPLE,
+      shareUrl: SHARE_URL,
+      themePreference: "system",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+      language: "en",
+      look: "minimal",
+    }),
+  ]),
+  async play({ canvasElement }) {
+    expect(document.documentElement).not.toHaveAttribute("data-look");
+    await userEvent.click(within(canvasElement).getByRole("button", { name: t("settings.name") }));
+    const group = await within(canvasElement).findByRole("group", { name: t("settings.name") });
+    const looks = within(group).getByRole("radiogroup", { name: t("settings.look.label") });
+    expect(within(looks).getByRole("radio", { name: t("settings.look.minimal") })).toHaveAttribute("aria-checked", "true");
+    expect(within(looks).getByRole("radio", { name: t("settings.look.kawaii") })).toHaveAttribute("aria-checked", "false");
+    await userEvent.keyboard("{Escape}");
+  },
+};

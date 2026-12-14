@@ -177,7 +177,8 @@ const total = computed(() => ({
 }));
 
 const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
-const look = useLook();
+// The Look in force; `look` is the Preference's, which the cog shows (`SettingsController`).
+const lookInForce = useLook();
 // The rows' Faces, for the give-up moment; Minimal renders none, so its moment is the summary's pill alone.
 const faces = provideGiveUpFaces();
 const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
@@ -190,7 +191,7 @@ const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("comple
  * rises 8px, and that is all: no confetti, no ring and no wave.
  */
 function celebrate() {
-  if (look.value === "minimal") {
+  if (lookInForce.value === "minimal") {
     m.doneRise(completePart.value?.el());
     return;
   }

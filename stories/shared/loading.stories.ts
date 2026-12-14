@@ -214,7 +214,8 @@ export const MinimalLoadingPhone: Story = {
   ]),
   async play({ canvasElement }) {
     expectMinimal(canvasElement);
-    expect(canvasElement.querySelector<HTMLElement>("[data-skeleton=winniebert]")!.checkVisibility()).toBe(false);
+    // Not rendered at all, not only hidden (spec #653): Minimal draws no Winniebert, nor his disc.
+    expect(canvasElement.querySelectorAll("[data-skeleton=winniebert]")).toHaveLength(0);
     const faces = [
       ...canvasElement.querySelectorAll<HTMLElement>("[data-skeleton=face]"),
     ];
