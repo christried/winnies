@@ -97,13 +97,22 @@ export function resetRefusal(winnie: GauntletLives, challenges: readonly RunChal
 /**
  * A timer's time in the current Run: its time less what it had when the Run began, running as the timer runs. The
  * Faces, the rows and the card of a Gauntlet read it; a Standard Winnie's Run began at zero, so it is the timer itself.
+ * A timer that ran through the Reset (the Total Timer) began the Run past its banked time: its Run starts later than
+ * the timer did by the difference, so it reads 0:00 at the Reset and runs on from there (spec #791).
  * @param timer a Challenge Timer, or the Total Timer
  * @param runStartSeconds its time when the Run began
  * @returns the timer of the Run, never below zero
  */
 export function runTimer(timer: TimerStatus, runStartSeconds: number): TimerStatus {
+  const beforeStart = runStartSeconds - timer.accumulatedSeconds;
+  if (beforeStart > 0 && timer.runningSince) {
+    return {
+      accumulatedSeconds: 0,
+      runningSince: new Date(new Date(timer.runningSince).getTime() + beforeStart * 1000).toISOString(),
+    };
+  }
   return {
-    accumulatedSeconds: Math.max(0, timer.accumulatedSeconds - runStartSeconds),
+    accumulatedSeconds: Math.max(0, -beforeStart),
     runningSince: timer.runningSince,
   };
 }

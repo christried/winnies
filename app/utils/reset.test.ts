@@ -38,8 +38,6 @@ function gauntlet(fields: Partial<ResetWinnie> = {}): ResetWinnie {
     livesPerChallenge: false,
     runNumber: 4,
     runPlayed: true,
-    playersOn: false,
-    totalRunningSince: "2026-12-11T12:00:00.000Z",
     challenges: [
       challenge("Elden Ring", { runLosses: 2 }),
       challenge("Super Mario 64", { runLosses: 1 }),
@@ -51,80 +49,22 @@ function gauntlet(fields: Partial<ResetWinnie> = {}): ResetWinnie {
 }
 
 describe("lastLifeDialog", () => {
-  it("says frame 25f's dialog with this Winnie's names, in English", () => {
+  it("asks frame 25f's question, without what resets and what stays (spec #791), in English", () => {
     expect(lastLifeDialog(gauntlet(), en)).toEqual({
       title: "Lose the last Life?",
       body: "This ends Run 4 and resets everything.",
       undoable: "This can’t be undone.",
-      resets: [
-        "Cuphead is Open again",
-        "Counters go back to zero",
-        "Challenge Timers pause",
-        "5 Lives again, Run 5 begins",
-      ],
-      stays: [
-        "Each Challenge’s total time and Losses",
-        "The Total Timer, still running",
-        "Notes, Pinned and the order",
-      ],
       action: "End Run 4",
     });
   });
 
-  it("says it in German", () => {
-    expect(lastLifeDialog(gauntlet(), de)).toMatchObject({
+  it("asks it in German", () => {
+    expect(lastLifeDialog(gauntlet(), de)).toEqual({
       title: "Das letzte Leben verlieren?",
       body: "Das beendet Run 4 und setzt alles zurück.",
       undoable: "Das lässt sich nicht rückgängig machen.",
-      resets: [
-        "Cuphead ist wieder offen",
-        "Zähler gehen auf null",
-        "Challenge-Timer pausieren",
-        "Wieder 5 Leben, Run 5 beginnt",
-      ],
-      stays: [
-        "Gesamtzeit und Niederlagen jeder Challenge",
-        "Der Gesamt-Timer, er läuft weiter",
-        "Notizen, Angepinntes und die Reihenfolge",
-      ],
       action: "Run 4 beenden",
     });
-  });
-
-  it("counts the Won Challenges that open again, and names none when none is Won", () => {
-    const twoWon = gauntlet({
-      challenges: [
-        challenge("Elden Ring", { status: "won" }),
-        challenge("Cuphead", { status: "won" }),
-        challenge("Celeste", { runLosses: 4 }),
-      ],
-    });
-    expect(lastLifeDialog(twoWon, en).resets[0]).toBe("2 Won Challenges are Open again");
-    expect(lastLifeDialog(twoWon, de).resets[0]).toBe("2 gewonnene Challenges sind wieder offen");
-
-    const noneWon = gauntlet({
-      challenges: [
-        challenge("Celeste", { runLosses: 4 }),
-      ],
-    });
-    expect(lastLifeDialog(noneWon, en).resets[0]).toBe("Counters go back to zero");
-  });
-
-  it("names each Challenge's Lives Per Challenge, and one Life in the singular", () => {
-    expect(lastLifeDialog(gauntlet({ livesPerChallenge: true, lives: 3 }), en).resets.at(-1)).toBe("3 Lives each again, Run 5 begins");
-    expect(lastLifeDialog(gauntlet({ livesPerChallenge: true, lives: 3 }), de).resets.at(-1)).toBe("Wieder 3 Leben pro Challenge, Run 5 beginnt");
-    expect(lastLifeDialog(gauntlet({ lives: 1 }), en).resets.at(-1)).toBe("1 Life again, Run 5 begins");
-  });
-
-  it("keeps a paused Total Timer as it is, and the Players where they stand while Players is on", () => {
-    const paused = lastLifeDialog(gauntlet({ totalRunningSince: null, playersOn: true }), en);
-    expect(paused.stays).toEqual([
-      "Each Challenge’s total time and Losses",
-      "The Total Timer and its time",
-      "Notes, Pinned and the order",
-      "Players where they stand",
-    ]);
-    expect(lastLifeDialog(gauntlet({ playersOn: true }), de).stays.at(-1)).toBe("Spieler, wo sie stehen");
   });
 });
 

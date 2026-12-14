@@ -110,7 +110,7 @@ export function lossSentences(winnie: LossWinnie, challengeId: string, t: Transl
   if (winnie.gameMode !== "gauntlet") {
     const count = challenge?.losses ?? 0;
     return {
-      recorded: t("workspace.losses.recorded", { game, count }),
+      recorded: t("workspace.losses.recorded", { game, count }, count),
       announced: t("workspace.live.lossRecorded", { game, count }),
       undone: t("workspace.live.lossUndone", { game, count }),
     };

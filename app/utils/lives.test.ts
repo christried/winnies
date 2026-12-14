@@ -65,10 +65,32 @@ describe("lossSentences", () => {
     ];
 
     expect(lossSentences({ ...standard, challenges }, "a", en)).toEqual({
-      recorded: "Loss recorded. Celeste is at 3. It happens.",
+      recorded: "Loss recorded. Celeste is at 3 Losses.",
       announced: "Loss recorded for Celeste. 3 so far.",
       undone: "Loss taken back. Celeste is at 3.",
     });
+  });
+
+  it("names the unit in a Standard Winnie's toast, one Loss in the singular, in both languages (spec #791)", () => {
+    const one = [
+      {
+        id: "a",
+        game: "Celeste",
+        losses: 1,
+        runLosses: 0,
+      },
+    ];
+    const three = [
+      {
+        id: "a",
+        game: "Celeste",
+        losses: 3,
+        runLosses: 0,
+      },
+    ];
+    expect(lossSentences({ ...standard, challenges: one }, "a", en).recorded).toBe("Loss recorded. Celeste is at 1 Loss.");
+    expect(lossSentences({ ...standard, challenges: one }, "a", de).recorded).toBe("Niederlage gezählt. Celeste steht bei 1 Niederlage.");
+    expect(lossSentences({ ...standard, challenges: three }, "a", de).recorded).toBe("Niederlage gezählt. Celeste steht bei 3 Niederlagen.");
   });
 
   it("names a Gauntlet's Lives left, from the Shared pool", () => {

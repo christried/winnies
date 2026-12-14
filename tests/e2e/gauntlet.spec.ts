@@ -47,8 +47,13 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await expect(summary.getByRole("button", { name: "Run 1. Open Runs" })).toBeVisible();
   await expect(summary.getByRole("img", { name: "2 of 2 Lives left" })).toBeVisible();
 
-  // A Win, then a Loss with a Life left
+  // Celeste's timer starts the Total Timer, and Run 1's time runs with it
   const celeste = page.getByRole("listitem").filter({ hasText: "Celeste" });
+  await celeste.getByRole("button", { name: "Start, Celeste" }).click();
+  const runTime = summary.locator("[data-run-well]").getByRole("timer");
+  await expect(runTime).toHaveText(/^0:00:0[3-9]/, { timeout: 10_000 });
+
+  // A Win, then a Loss with a Life left
   await celeste.getByRole("switch", { name: "Mark Won, Celeste" }).click();
   await expect(celeste.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
   const loss = page.getByRole("button", { name: /Record a loss for Elden Ring\.$/ });
@@ -68,13 +73,16 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await expect(summary.getByRole("button", { name: "Run 2. Open Runs" })).toBeVisible();
   await expect(summary.getByRole("img", { name: "2 of 2 Lives left" })).toBeVisible();
   await expect(loss).toHaveAccessibleName("0 losses in this Run, 2 in total. Record a loss for Elden Ring.");
+  // Run 2's time starts at 0:00 and runs on with the Total Timer (spec #791)
+  await expect(runTime).toHaveText(/^0:00:0[0-2]/);
+  await expect(runTime).toHaveText(/^0:00:0[2-9]/, { timeout: 10_000 });
 
   // Runs names the Run that ended and the Challenge that ended it
   await summary.getByRole("button", { name: "Run 2. Open Runs" }).click();
   const runs = page.getByRole("dialog", { name: "Runs" });
   await expect(runs).toBeVisible();
   await expect(runs.getByText(/Ended by Elden Ring · /)).toBeVisible();
-  await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Ended it");
+  await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Last Life");
 
   // A Viewer, signed out, sees Run 2 and the Lives on the Shared View
   const winnies = await ownerRequest<{ name: string; shareCode: string }[]>(page.request, "GET", "/api/winnies");

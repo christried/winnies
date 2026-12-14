@@ -2,6 +2,7 @@ import type { ChallengeStatus } from "../constants";
 import { describe, expect, it } from "vitest";
 import { LIVES_CASES, ORDER_LOCK_CASES, PLAYABLE_CASES, SWITCH_CASES } from "../../tests/support/gauntlet-cases";
 import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, orderLocked, outOfOrder, playedRun, playsInOrder, resetChallenge, resetRefusal, resetWinnie, runIsPlayed, runTimer, switchDrops, switchedGameMode, upNow } from "./gauntlet";
+import { elapsedSeconds } from "./timer";
 
 /**
  * A case's Gauntlet as the rule reads it.
@@ -185,6 +186,15 @@ describe("runTimer", () => {
 
   it("is never below zero", () => {
     expect(runTimer({ accumulatedSeconds: 10, runningSince: null }, 40).accumulatedSeconds).toBe(0);
+  });
+
+  it("starts at zero after a Reset of a running timer, and runs on from there (spec #791)", () => {
+    // The Total Timer banked 1000 and runs since a minute ago; the Reset began the Run at 1060
+    const runningSince = "2026-12-11T11:59:00.000Z";
+    const reset = Date.parse("2026-12-11T12:00:00.000Z");
+    const run = runTimer({ accumulatedSeconds: 1000, runningSince }, 1060);
+    expect(elapsedSeconds(run, reset)).toBe(0);
+    expect(elapsedSeconds(run, reset + 5000)).toBe(5);
   });
 });
 
