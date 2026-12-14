@@ -143,7 +143,9 @@ function landingTop(title: string, args: unknown, start: Pick<Start, "look"> = {
         spied(args).onLook(next);
       },
     }),
-    h("main", [h("h1", { class: "sr-only" }, title)]),
+    h("main", [
+      h("h1", { class: "sr-only" }, title),
+    ]),
   ]);
 }
 

@@ -1601,4 +1601,3 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The spec's stories: Reduce motion stops all motion whatever the Look, and the Look is chosen on every Showcase page, so each says that the page stays Kawaii. The stacked actions keep the page from scrolling sideways in both languages.
 
 **What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions. Then this entry goes.
-
