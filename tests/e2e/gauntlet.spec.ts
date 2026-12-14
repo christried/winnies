@@ -74,7 +74,7 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   const runs = page.getByRole("dialog", { name: "Runs" });
   await expect(runs).toBeVisible();
   await expect(runs.getByText(/Ended by Elden Ring · /)).toBeVisible();
-  await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Ended it");
+  await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Last Life");
 
   // A Viewer, signed out, sees Run 2 and the Lives on the Shared View
   const winnies = await ownerRequest<{ name: string; shareCode: string }[]>(page.request, "GET", "/api/winnies");
