@@ -16,8 +16,8 @@ import { WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
-import { CUPHEAD, draws, drawsInTurn, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
+import { expectPhoneWidth, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
 import { t } from "../support/words";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
@@ -1426,6 +1426,27 @@ function expectPhoneSurprise(panel: HTMLElement) {
     expect(control.getBoundingClientRect().height, control.textContent ?? "").toBeGreaterThanOrEqual(44);
 }
 
+export const SurpriseClosedPhone: Story = {
+  name: "27a Create Winnie, Surprise closed, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, Surprise closed, on a phone", created),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await expectSheet(dialog);
+    const disclosure = within(dialog).getByRole("button", {
+      name: sx.toggle(),
+    });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText(t("workspace.createModal.surprise.toggleHelp"))).toBeVisible());
+    // At the sheet's width, beside Advanced settings' disclosure, and nothing sideways.
+    expect(disclosure.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    expectPhoneWidth();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 export const SurpriseOpenPhone: Story = {
   name: "27b Create Winnie, Surprise open, phone",
   parameters: PHONE,
@@ -1460,24 +1481,82 @@ export const SurpriseSixPhone: Story = {
     await surpriseMe(panel);
     await settled();
     expectPhoneSurprise(panel);
-    await userEvent.click(within(panel).getByRole("button", {
-      name: sx.reroll("Celeste, Every B-side"),
-    }));
-    await waitFor(() => expect(gamesOf(panel)[2]).toBe("Hades"));
-    await userEvent.click(within(panel).getByRole("button", {
-      name: sx.remove("Super Mario Odyssey, Every moon in the Cap Kingdom"),
-    }));
-    await waitFor(() => expect(gamesOf(panel)).toHaveLength(5));
-    // At the end, the focus goes to the row before.
-    expect(within(panel).getByRole("button", {
-      name: sx.reroll("Hollow Knight, Pantheon of Hallownest"),
-    })).toHaveFocus();
     await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
     await expectDialogClosed(canvasElement, triggerOf);
-    expect(sentSurprise!.surprise!.winConditionIds).toHaveLength(5);
+    expect(sentSurprise!.surprise!.winConditionIds).toEqual(SIX.map(entry => entry.id));
 
     const again = await openSurprise(canvasElement);
     await surpriseMe(again.panel);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A reroll on a phone: the row's wait, as 27c's row 3 at desktop, ending while it waits.
+const heldPhone = heldReroll(HADES);
+export const SurpriseRerollPhone: Story = {
+  name: "27c Create Winnie, a Surprise rerolling, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, a Surprise rerolling, on a phone", created, TITLE, { reroll: heldPhone.reroll }),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    const reroll = within(panel).getByRole("button", {
+      name: sx.reroll("Celeste, Every B-side"),
+    });
+    await userEvent.click(reroll);
+    expect(panel.querySelectorAll("[data-surprise-row]")[2]).toHaveAttribute("aria-busy", "true");
+    expect(reroll).toBeDisabled();
+    // The answer swaps the row in its place and says so.
+    heldPhone.answer();
+    await waitFor(() => expect(gamesOf(panel)[2]).toBe("Hades"));
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.replaced", { challenge: "Hades, 32 Heat" })));
+    await settled();
+    expectPhoneSurprise(panel);
+
+    // The frame: row 3 rerolling again.
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.reroll("Hades, 32 Heat"),
+    }));
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A removal on a phone: the row goes, that is said, and at the end of the list the focus goes to the row before.
+export const SurpriseRemovalPhone: Story = {
+  name: "27c Create Winnie, a Surprise's removal, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, a Surprise's removal, on a phone", recordedSurprise),
+  async play({ canvasElement }) {
+    sentSurprise = null;
+    const { dialog, panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
+    const last = SIX.at(-1)!;
+    await userEvent.click(within(panel).getByRole("button", {
+      name: sx.remove(`${last.game}, ${last.winCondition}`),
+    }));
+    await waitFor(() => expect(gamesOf(panel)).toHaveLength(5));
+    expect(within(panel).getByRole("button", {
+      name: sx.reroll(`${SIX[4]!.game}, ${SIX[4]!.winCondition}`),
+    })).toHaveFocus();
+    await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.removed", { challenge: `${last.game}, ${last.winCondition}` })));
+    await settled();
+    expectPhoneSurprise(panel);
+    // Create Winnie sends the five left.
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sentSurprise!.surprise!.winConditionIds).toEqual(SIX.slice(0, 5).map(entry => entry.id));
+
+    // The frame: a row removed.
+    const again = await openSurprise(canvasElement);
+    await surpriseMe(again.panel);
+    await userEvent.click(within(again.panel).getByRole("button", {
+      name: sx.remove("Celeste, Every B-side"),
+    }));
+    await waitFor(() => expect(gamesOf(again.panel)).toHaveLength(5));
     await settled();
     await parkPointer();
     await finish(canvasElement);
@@ -1505,13 +1584,10 @@ export const SurpriseFiftyPhone: Story = {
 };
 
 export const SurpriseShortPhone: Story = {
-  name: "27e Create Winnie, short and nothing found, phone",
+  name: "27e Create Winnie, when the Catalog has too little, phone",
   parameters: PHONE,
-  render: frame("Create Winnie, short and nothing found, on a phone", created, TITLE, {
-    draw: drawsInTurn([
-      SIX.slice(0, 3),
-      true,
-    ], [[], true]),
+  render: frame("Create Winnie, short, on a phone", created, TITLE, {
+    draw: draws(SIX.slice(0, 3), true),
   }),
   async play({ canvasElement }) {
     const { panel } = await openSurprise(canvasElement);
@@ -1519,12 +1595,24 @@ export const SurpriseShortPhone: Story = {
     expect(within(panel).getByText(t("workspace.createModal.surprise.short"))).toBeVisible();
     await settled();
     expectPhoneSurprise(panel);
-    await userEvent.click(within(panel).getByRole("button", {
-      name: sx.go(),
-    }));
-    await within(panel).findByText(t("workspace.createModal.surprise.emptyTitle"));
-    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseNothingPhone: Story = {
+  name: "27e Create Winnie, nothing found, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, nothing found, on a phone", created, TITLE, {
+    draw: draws([], true),
+  }),
+  async play({ canvasElement }) {
+    const { panel } = await openSurprise(canvasElement);
+    await surpriseMe(panel);
     expect(within(panel).getByText(t("workspace.createModal.surprise.emptyTitle"))).toBeVisible();
+    expect(within(panel).getByText(t("workspace.createModal.surprise.emptyHelp"))).toBeVisible();
+    expect(within(panel).queryByRole("list")).toBeNull();
+    await settled();
     expectPhoneSurprise(panel);
     await parkPointer();
     await finish(canvasElement);

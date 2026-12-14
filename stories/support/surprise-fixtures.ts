@@ -74,19 +74,6 @@ export function draws(entries: SurpriseEntry[], short = false): SurpriseFormDeps
 }
 
 /**
- * The draw answers each press with the next of `answers`, the last one again once they are used up.
- * @param answers each draw's list and whether it fell short
- * @returns the draw
- */
-export function drawsInTurn(...answers: [SurpriseEntry[], boolean][]): SurpriseFormDeps["draw"] {
-  let next = 0;
-  return async (): Promise<SurpriseDraw> => {
-    const [entries, short] = answers[Math.min(next++, answers.length - 1)]!;
-    return { entries, short };
-  };
-}
-
-/**
  * The reroll answers each press with the next of `answers`, then with nothing to swap.
  * @param answers what each reroll brings, in turn; null for nothing to swap
  * @returns the reroll
