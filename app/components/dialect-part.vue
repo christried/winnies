@@ -30,8 +30,10 @@ const props = defineProps<{
   dialect: "workspace" | "broadcast";
   /** A theme of its own: the Overlay is light only (#171). Without it the part follows the page's theme. */
   theme?: "light";
-  /** A Look of its own, whatever the page's: the Overlay settings' preview shows the Overlay's. Without it the part
-   * follows the page's Look. */
+  /**
+   * A Look of its own, whatever the page's: the Overlay settings' preview shows the Overlay's. Without it the part
+   * follows the page's Look.
+   */
   look?: Look;
 }>();
 

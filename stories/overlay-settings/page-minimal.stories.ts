@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { Component } from "vue";
 import type { PreviewWinnie } from "../../app/utils/overlay-settings/preview";
 import { expect, fn, within } from "storybook/test";
 import { h } from "vue";
@@ -41,7 +42,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The groups, in the page's order. */
-const GROUPS = [
+const GROUPS: Component[] = [
   OverlaySettingsShows,
   OverlaySettingsPlacement,
   OverlaySettingsFont,
@@ -101,7 +102,9 @@ function checkPage(canvasElement: HTMLElement) {
   ];
   expect(groups).toHaveLength(GROUPS.length);
   expect(getComputedStyle(groups[1]!).boxShadow).toMatch(/0px -1px 0px/);
-  const shows = within(column).getByRole("region", { name: t("overlaySettings.shows.title") });
+  const shows = within(column).getByRole("region", {
+    name: t("overlaySettings.shows.title"),
+  });
   const list = shows.querySelector<HTMLElement>("[data-setting-list]")!;
   expect(getComputedStyle(list).borderTopLeftRadius).toBe("14px");
   expect(getComputedStyle(list.children[0]!).borderBottomWidth).toBe("1px");

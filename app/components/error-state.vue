@@ -39,6 +39,7 @@ const NUMERAL = "inline-block [font-family:var(--font-display)] text-[170px] lea
 const CHIP = "flex h-11 max-w-full items-center gap-2 rounded-[22px] pr-[18px] pl-3.5 text-[15px] [font-weight:var(--font-weight-strong)] minimal:rounded-pill";
 
 const notFound = computed(() => props.kind === "not-found");
+const { t } = useI18n();
 const look = useLook();
 const label = computed(() => notFound.value
   ? props.path
@@ -46,7 +47,6 @@ const label = computed(() => notFound.value
     ? t("errorPage.server.label", { ref: props.errorRef })
     : t("errorPage.server.labelWithoutRef"));
 
-const { t } = useI18n();
 const m = useWinniesMotion();
 const vLoop = useLoopDirective();
 const numerals = useTemplateRef<HTMLElement>("numerals");
