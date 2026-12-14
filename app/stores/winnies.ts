@@ -17,7 +17,7 @@ import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
-import { predictAssign, predictRemovePlayer, predictUnwonPlayers, predictWonPlayers } from "~/utils/players";
+import { predictAssign, predictRemovePlayer, predictWinners } from "~/utils/players";
 import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictPlayed, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
@@ -1138,10 +1138,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     // A Won, by whichever write, took the Challenge's Players off on the server and recorded them as its Winners (#683,
     // #799); an un-win, by the Counter or a Target too, forgot them. Read from the row as it was: the answer's has All
     // ended already.
-    if (currentWinnie.value && row.status === "won")
-      predictWonPlayers(currentWinnie.value, row.id);
-    else if (currentWinnie.value)
-      predictUnwonPlayers(currentWinnie.value, row.id);
+    if (currentWinnie.value)
+      predictWinners(currentWinnie.value, row.id, row.status === "won");
     if (challengeList && index !== -1)
       challengeList[index] = row;
     if (currentWinnie.value && wonNow)
@@ -1329,15 +1327,11 @@ export const useWinnieStore = defineStore("winnies", () => {
       moment?.();
       await optimistic({
         apply: (winnie) => {
+          // A Won sends its Players back to the Bench, kept on it as its Winners (#683, #799); an un-win moves nobody and
+          // forgets them
           predictWin(winnie, challengeId, won, useServerClock().now());
           if (won)
             predictPlayed(winnie);
-          // Its Players go back to the Bench, kept on it as its Winners (#683, #799); an un-win moves nobody and forgets
-          // them
-          if (won)
-            predictWonPlayers(winnie, challengeId);
-          else
-            predictUnwonPlayers(winnie, challengeId);
         },
         // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
         request: () => $fetch<ChallengeRow & Partial<CompletionAnswer>>(`/api/challenges/${challengeId}`, {
@@ -1495,9 +1489,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     const told = tellReset(winnie.id, run, challenge.game);
     return optimistic({
       apply: (shown) => {
+        // Every Challenge is Open again, and who won them is forgotten (#799)
         predictReset(shown, challengeId, run, useServerClock().now());
-        // Every Challenge is Open again: who won them is forgotten (#799)
-        predictUnwonPlayers(shown);
       },
       // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
       request: () => queueLossWrite(challengeId, () => $fetch<ResetAnswer>(`/api/challenges/${challengeId}/loss`, {

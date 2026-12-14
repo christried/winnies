@@ -317,6 +317,22 @@ export function predictWonPlayers(winnie: WinnersWinnie, challengeId: string): v
 }
 
 /**
+ * A Won records the Challenge's Winners and sends its Players back to the Bench (`predictWonPlayers`); an un-win, by
+ * whichever write, forgets them (`predictUnwonPlayers`). The one place a Won's or an un-win's prediction, and the
+ * server's row that replaces it, go through for the Winners. Read it from the Challenge as it was before the change: a
+ * Won's answer has ended its All already.
+ * @param winnie the Winnie that is shown
+ * @param challengeId the Challenge that is Won or Open again
+ * @param won whether it is Won
+ */
+export function predictWinners(winnie: WinnersWinnie, challengeId: string, won: boolean): void {
+  if (won)
+    predictWonPlayers(winnie, challengeId);
+  else
+    predictUnwonPlayers(winnie, challengeId);
+}
+
+/**
  * An un-win forgets who won the Challenge and moves nobody, as the server does (`forgetWinners`); a Reset forgets who won
  * every Challenge.
  * @param winnie the Winnie that is shown
