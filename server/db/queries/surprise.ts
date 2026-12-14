@@ -91,7 +91,7 @@ function entryOf(row: PoolRow): SurpriseEntry {
 
 /**
  * Draws a Surprise for the hours and the chosen Genres (spec #655, Drawing a Surprise).
- * @param hours the hours, whole, 6 to 99
+ * @param hours the hours, whole, `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`
  * @param genres the chosen Genres; none for a mix of all
  * @returns the drawn entries in order, and whether they fall short of the hours
  */
