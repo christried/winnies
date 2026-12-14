@@ -2166,6 +2166,46 @@ describe("putting a Player on a Challenge", () => {
     ]);
   });
 
+  it("a Target the edit card saves that wins a Challenge played by All shows the whole team as its Winners at once", () => {
+    const store = storeShowing(winnie([
+      challenge("a", {
+        allPlayers: true,
+        status: "active",
+        target: 3,
+        count: 2,
+      }),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+    }));
+
+    // The server ended All on the Challenge before it answered
+    store.replaceChallenge(challenge("a", {
+      allPlayers: false,
+      status: "won",
+      target: 2,
+      count: 2,
+    }));
+
+    expect(store.currentWinnie!.winners).toEqual([
+      {
+        challengeId: "a",
+        playerId: "chris",
+        name: "Chris",
+        initials: "C",
+        all: true,
+      },
+      {
+        challengeId: "a",
+        playerId: "lars",
+        name: "Lars",
+        initials: "L",
+        all: true,
+      },
+    ]);
+    expect(store.challenges.find(c => c.id === "a")?.allPlayers).toBe(false);
+  });
+
   it("switching Players on loads the Winnie again, whose read carries its Winners once more (#799)", async () => {
     const store = storeShowing(winnie([
       challenge("a", { status: "won" }),

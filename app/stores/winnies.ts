@@ -1135,16 +1135,17 @@ export const useWinnieStore = defineStore("winnies", () => {
     // A Won the answer brings, as a Target the edit card saved, plays a Gauntlet's Run, as on the server (#739)
     const wonNow = row.status === "won" && index !== -1 && challengeList?.[index]?.status !== "won";
 
-    if (challengeList && index !== -1)
-      challengeList[index] = row;
-    if (currentWinnie.value && wonNow)
-      predictPlayed(currentWinnie.value);
     // A Won, by whichever write, took the Challenge's Players off on the server and recorded them as its Winners (#683,
-    // #799); an un-win, by the Counter or a Target too, forgot them
+    // #799); an un-win, by the Counter or a Target too, forgot them. Read from the row as it was: the answer's has All
+    // ended already.
     if (currentWinnie.value && row.status === "won")
       predictWonPlayers(currentWinnie.value, row.id);
     else if (currentWinnie.value)
       predictUnwonPlayers(currentWinnie.value, row.id);
+    if (challengeList && index !== -1)
+      challengeList[index] = row;
+    if (currentWinnie.value && wonNow)
+      predictPlayed(currentWinnie.value);
 
     if (firstCompletedAt !== undefined && firstCompletedNow !== undefined)
       applyCompletion({ firstCompletedAt, firstCompletedNow });
