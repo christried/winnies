@@ -200,7 +200,13 @@
 [data-look="minimal"] [data-overlay-card][data-ov-background="dark"]:not(:where([data-look="kawaii"] *)) {
   --ov-plate-shadow: 0 0 0 2px #000000, 0 0 0 5px var(--ov-outer), 0 16px 32px rgba(0, 0, 0, 0.5);
 }
-[data-look="minimal"] [data-overlay-card][data-ov-background="transparent"]:not(:where([data-look="kawaii"] *)) {
+/* Transparent keeps its white text over Minimal's Winnies palette, which sets its inks on the same frame. */
+[data-look="minimal"]
+  [data-overlay-card][data-ov-palette][data-ov-background="transparent"]:not(:where([data-look="kawaii"] *)) {
+  --ov-ink: #ffffff;
+  --ov-soft: #ffffff;
+  --ov-run-ink: #ffffff;
+  --ov-dot: rgba(255, 255, 255, 0.55);
   --ov-plate-shadow: none;
 }
 /* A Won row, for the stamp's time after its Won: the 3px green ring, which fades as it leaves (Part 15). */

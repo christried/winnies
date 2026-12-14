@@ -571,6 +571,19 @@ describe("pageRiseOut and pageRiseIn", () => {
     ]));
   });
 
+  it("still plays while the ambient loops are paused, as Minimal pauses them", () => {
+    const h = motionHarness({
+      tokens: withTokens(WORKSPACE, { "--ambient-motion": "paused" }),
+    });
+    h.m.pageRiseIn([
+      h.el(),
+    ]);
+    void h.m.pageRiseOut([
+      h.el(),
+    ]);
+    expect(h.log).toHaveLength(2);
+  });
+
   it("only fades the rows in under calm", () => {
     const h = motionHarness({ calm: true });
     h.m.pageRiseIn([

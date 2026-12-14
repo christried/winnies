@@ -365,7 +365,7 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
   ],
   [
     "pageRiseOut",
-    "amb",
+    "resp",
     (h, e) => h.m.pageRiseOut([
       e,
       h.el(),
@@ -373,7 +373,7 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
   ],
   [
     "pageRiseIn",
-    "amb",
+    "resp",
     (h, e) => h.m.pageRiseIn([
       e,
       h.el(),

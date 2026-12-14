@@ -100,6 +100,39 @@ test("an Owner sets 3 Challenges a page and the Challenge Timers off, the Overla
   expect(await overlayGames(page).count()).toBeGreaterThanOrEqual(3);
 });
 
+// The Overlay's own Look (spec #653 stories 39–52, #720): Minimal on the settings page, and the Overlay in OBS drops its
+// Faces at its next poll and carries Minimal, whatever its viewer's own Look.
+test("an Owner sets the Overlay's Look to Minimal, and the Overlay shows no Faces at its next poll", async ({ page, ownerPage }) => {
+  test.slow();
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: "Overlay Look test Winnie",
+    challenges: [
+      { game: "Game 1" },
+      { game: "Game 2" },
+    ],
+  });
+
+  await visit(page, overlayPath(winnie));
+  await expect(page.locator("[data-overlay-card] [data-face]").first()).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-look");
+
+  await visit(ownerPage, "/overlay");
+  const look = ownerPage.getByRole("region", { name: "Look" }).getByRole("radiogroup", { name: "Look" });
+  await expect(look.getByRole("radio", { name: "Kawaii" })).toBeChecked();
+  const faces = ownerPage.getByRole("switch", { name: "Faces" });
+  await expect(faces).toBeVisible();
+  const write = written(ownerPage, "/api/user/overlay-settings", "PATCH");
+  await look.getByRole("radio", { name: "Minimal" }).click();
+  expect((await write).ok()).toBe(true);
+  // The Faces' switch is hidden, and the preview shows the Overlay in Minimal at once.
+  await expect(faces).toBeHidden();
+  await expect(ownerPage.locator("[data-preview-stage] [data-face]")).toHaveCount(0);
+
+  await expect(page.locator("[data-overlay-card] [data-face]")).toHaveCount(0, { timeout: POLL_WAIT_MS });
+  await expect(page.locator("html")).toHaveAttribute("data-look", "minimal");
+  await expect(overlayGames(page)).toHaveCount(2);
+});
+
 test("the Profile links to Overlay settings, and a signed-out visitor is sent to sign in and back", async ({ page, ownerPage }) => {
   await visit(ownerPage, "/profile");
   await ownerPage.getByRole("link", { name: "Overlay settings" }).click();

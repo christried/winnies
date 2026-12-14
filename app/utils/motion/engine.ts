@@ -1190,15 +1190,16 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   });
   // The Overlay's paging in Minimal (spec #653, #720; Part 15): the rows on show fade out together, and the next page's
   // rise 12px and fade in over --dur-land, 20 ms apart (Minimal's --stagger-list), eased out. Under Calm, and under
-  // reduced motion on the Overlay, both are the calm fade. Ambient, as the Kawaii flip.
-  m.pageRiseOut = rows => Promise.all([...rows].map(el => m.done(fade("amb", el, 1, 0, { fill: "forwards" }))));
+  // reduced motion on the Overlay, both are the calm fade. Responsive, not Ambient as the Kawaii flip: Minimal pauses the
+  // ambient loops, and its pages still move.
+  m.pageRiseOut = rows => Promise.all([...rows].map(el => m.done(fade("resp", el, 1, 0, { fill: "forwards" }))));
   m.pageRiseIn = rows => [...rows].forEach((el, i) => {
     el.getAnimations().forEach(a => a.cancel());
     if (fades()) {
-      fade("amb", el, 0, 1);
+      fade("resp", el, 0, 1);
       return;
     }
-    m.play("amb", el, [
+    m.play("resp", el, [
       { transform: "translateY(12px)", opacity: 0 },
       { transform: "none", opacity: 1 },
     ], {

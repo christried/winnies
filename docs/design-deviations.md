@@ -1602,6 +1602,21 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions. Then this entry goes.
 
+## 2026-12-14 · #720 · Minimal on the Overlay and its Look among the Overlay settings
+
+**What changed.** Where the Overlay's Minimal Look (spec #653) differs from frames 26i, 26i-phone and 26j, or has no frame.
+
+- The font stays the Streamer's, Mochiy Pop One by default; the frames draw Lexend (the product owner's answer to the hand-off's open question). With every font but Lexend the timers keep Kawaii's slots (0.7em and 0.36em), as Minimal's are Lexend's.
+- The dark card's outer ring is `--ov-outer` #8C8580, the token table's Overlay column; the `--overlay-shadow` row and `07` say #7A736E.
+- The Look control is the cog's Look switch with its small pictures (`UiLookSwitch`), not the settings' segmented choice; its line under it shows in both Looks, not only with Minimal on.
+- The Calm note stays "Calm: no floating, no flips, no confetti. Things fade instead."; 26i words it for Minimal.
+- Gone in Minimal: its second line is in the Overlay's full ink, not `--ov-soft`, which a Gone card has no palette for; it stays at 7:1.
+- A Won row's green ring lasts as long as Kawaii's WON! stamp would, the paging's own wait; 26j says 2.2 s.
+
+**Why.** The spec: the Overlay's font and its other choices stay the Streamer's (story 45), and Overlay text reads at 7:1. The switch is the app's one Look control, the same in the cog and here. The Calm note is the product owner's (A3). The ring follows the paging so the Complete entrance comes after it, as it does after the stamp.
+
+**What the handoff needs to take it in.** In 26i, the Look switch, its line in both Looks and today's Calm note; in 26j, the Streamer's font, one outer-ring colour and Gone's line in the full ink; in `04` Part 15, the Won ring's length as the stamp's. Then this entry goes.
+
 ## 2026-12-14 · #719 · Minimal on the Profile, the Overlay settings page, the error page and the admin panel
 
 **What changed.** Where the Minimal Look (spec #653) on these pages differs from frames 26d, 26f and 26i, or has no frame; component changes and one rule in the token file's Minimal block, not a deviation block.

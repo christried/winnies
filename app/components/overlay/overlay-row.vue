@@ -204,6 +204,7 @@ watch(() => props.challenge.losses, (now, before) => {
       ><span
         v-if="mark"
         data-state-mark
+        :data-state="look.state"
         aria-hidden="true"
         class="mr-2 inline-flex size-[28px] items-center justify-center rounded-round align-[-4px]"
         :class="mark.class"
