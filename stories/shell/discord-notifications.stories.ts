@@ -11,12 +11,13 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { BROKEN_WEBHOOK, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectInfoPopover } from "../support/tooltip";
 import { t } from "../support/words";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), frames 02a to 02e: empty, a refused address, an
 // invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner);
-// the Loss switch, shown only while the Winnie tracks Losses (spec #629); a Gauntlet's Reset switch and its post's
-// preview (spec #698, #738, frame 25j). The dialog and the form are the product's
+// the Loss switch, out of reach while the Winnie tracks no Losses, with an ⓘ that says why (spec #629, #727, #796); a
+// Gauntlet's Reset switch and its post's preview (spec #698, #738, frame 25j). The dialog and the form are the product's
 // (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
 
 /**
@@ -354,14 +355,22 @@ export const LossSwitch: Story = {
       name: t("workspace.winnieSettings.trackLosses.title"),
     });
     const needsTracking = t("workspace.winnieSettings.discord.events.loss.needsTracking");
+    // Why is the ⓘ beside the switch's title (#796), not a line in the row; it describes the switch too.
+    const aboutLoss = () => within(section).queryByRole("button", {
+      name: t("common.aboutField", { name: t("workspace.winnieSettings.discord.events.loss.title") }),
+    });
+    expect(aboutLoss()).toBeNull();
     await userEvent.click(trackLosses);
     await waitFor(() => expect(lossSwitch(section)).toBeDisabled());
     expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
     expect(lossSwitch(section)).toHaveAccessibleDescription(expect.stringContaining(needsTracking));
-    expect(within(section).getByText(needsTracking)).toBeVisible();
+    await expectInfoPopover(aboutLoss()!, needsTracking);
+    // The ⓘ's press is its own, not the row's.
+    expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
     expect(countOf(1)).toBeVisible();
     await userEvent.click(trackLosses);
     await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));
+    expect(aboutLoss()).toBeNull();
     expect(countOf(2)).toBeVisible();
     await end(canvasElement);
   },
@@ -396,6 +405,15 @@ export const ResetSwitch: Story = {
     expect(completeSwitch(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.complete.gauntlet"));
     expect(resetSwitch).toHaveAttribute("aria-checked", "false");
     expect(resetSwitch).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.reset.description"));
+    // The Gauntlet chip after the title sits centred on its line, as much space above it as below (#796).
+    const row = resetSwitch.closest<HTMLElement>("[data-setting-row]")!;
+    const middle = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    const titleOf = within(row).getByText(t("workspace.winnieSettings.discord.events.reset.title"));
+    const chip = within(row).getByText(t("workspace.summary.gauntlet.chip"));
+    expect(Math.abs(middle(chip) - middle(titleOf))).toBeLessThanOrEqual(0.5);
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 3 }))).toBeVisible();
     expect(within(section).queryByRole("group", { name: preview })).toBeNull();
 

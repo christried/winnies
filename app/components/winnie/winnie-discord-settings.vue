@@ -465,7 +465,7 @@ async function remove() {
           @update:model-value="discord.changeSwitches({ notifyReset: $event })"
         >
           <template #badge>
-            <span class="ml-1.5 inline-flex h-[22px] items-center gap-1 rounded-full bg-(--mode-gauntlet-disc) pr-2 pl-1.5 align-[1px] text-[11.5px] font-extrabold text-(--mode-gauntlet-ink)">
+            <span class="inline-flex h-[22px] items-center gap-1 rounded-full bg-(--mode-gauntlet-disc) pr-2 pl-1.5 text-[11.5px] font-extrabold text-(--mode-gauntlet-ink)">
               <UiIcon
                 name="local_fire_department"
                 size="sm"
