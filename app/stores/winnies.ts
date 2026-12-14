@@ -1,6 +1,6 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
-import type { AssignmentView, PlayerView } from "~~/server/db/queries/players";
+import type { AssignmentView, PlayerView, WinnerView } from "~~/server/db/queries/players";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { LossStep } from "#shared/utils/losses";
 import type { DiscordSummaryRow } from "~/utils/discord-settings";
@@ -17,7 +17,7 @@ import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
-import { predictAssign, predictRemovePlayer, predictWonPlayers } from "~/utils/players";
+import { predictAssign, predictRemovePlayer, predictUnwonPlayers, predictWonPlayers } from "~/utils/players";
 import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictPlayed, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
@@ -32,6 +32,9 @@ export type PlayerRow = Simplify<Serialize<PlayerView>>;
 
 /** A Player on a Challenge (#683), as it arrives as JSON. */
 export type AssignmentRow = Simplify<Serialize<AssignmentView>>;
+
+/** One of a Won Challenge's Winners (spec #791, #799), as it arrives as JSON. */
+export type WinnerRow = Simplify<Serialize<WinnerView>>;
 
 /** What a write that can complete a Winnie says about its first completed at, as it arrives as JSON. */
 export type CompletionAnswer = Simplify<Serialize<CompletionResult>>;
@@ -50,6 +53,11 @@ export interface WinnieWithChallenges extends WinnieRow {
   players: PlayerRow[];
   /** Who plays what (#683), in the order the Players were put on; a Player on none is on the Bench. */
   assignments: AssignmentRow[];
+  /**
+   * Each Won Challenge's Winners (spec #791, #799), as the read sent them or a Won recorded them. The read sends none
+   * while Players is off, so switching it on loads the Winnie again.
+   */
+  winners: WinnerRow[];
   /** A Gauntlet's last Reset (#736), for its note after a reload; null before one and in Standard. */
   lastReset?: ResetTold | null;
 }
@@ -236,6 +244,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenges: [],
       players: [],
       assignments: [],
+      winners: [],
     };
     currentWinnieId.value = created.id;
   }
@@ -402,7 +411,12 @@ export const useWinnieStore = defineStore("winnies", () => {
         method: "PATCH",
         body: changes,
       }),
-      commit: replaceWinnie,
+      commit: (answer) => {
+        replaceWinnie(answer);
+        // Players on again: the read carries the Winners once more, which it left out while Players was off (#799)
+        if (changes.playersOn)
+          void refreshCurrentWinnie().catch(() => {});
+      },
       failed,
     });
   }
@@ -1125,9 +1139,12 @@ export const useWinnieStore = defineStore("winnies", () => {
       challengeList[index] = row;
     if (currentWinnie.value && wonNow)
       predictPlayed(currentWinnie.value);
-    // A Won, by whichever write, took the Challenge's Players off on the server (#683)
+    // A Won, by whichever write, took the Challenge's Players off on the server and recorded them as its Winners (#683,
+    // #799); an un-win, by the Counter or a Target too, forgot them
     if (currentWinnie.value && row.status === "won")
       predictWonPlayers(currentWinnie.value, row.id);
+    else if (currentWinnie.value)
+      predictUnwonPlayers(currentWinnie.value, row.id);
 
     if (firstCompletedAt !== undefined && firstCompletedNow !== undefined)
       applyCompletion({ firstCompletedAt, firstCompletedNow });
@@ -1314,9 +1331,12 @@ export const useWinnieStore = defineStore("winnies", () => {
           predictWin(winnie, challengeId, won, useServerClock().now());
           if (won)
             predictPlayed(winnie);
-          // Its Players go back to the Bench (#683); an un-win moves nobody
+          // Its Players go back to the Bench, kept on it as its Winners (#683, #799); an un-win moves nobody and forgets
+          // them
           if (won)
             predictWonPlayers(winnie, challengeId);
+          else
+            predictUnwonPlayers(winnie, challengeId);
         },
         // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
         request: () => $fetch<ChallengeRow & Partial<CompletionAnswer>>(`/api/challenges/${challengeId}`, {
@@ -1473,7 +1493,11 @@ export const useWinnieStore = defineStore("winnies", () => {
     const run = winnie.runNumber;
     const told = tellReset(winnie.id, run, challenge.game);
     return optimistic({
-      apply: shown => predictReset(shown, challengeId, run, useServerClock().now()),
+      apply: (shown) => {
+        predictReset(shown, challengeId, run, useServerClock().now());
+        // Every Challenge is Open again: who won them is forgotten (#799)
+        predictUnwonPlayers(shown);
+      },
       // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
       request: () => queueLossWrite(challengeId, () => $fetch<ResetAnswer>(`/api/challenges/${challengeId}/loss`, {
         method: "POST",

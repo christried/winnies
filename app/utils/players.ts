@@ -2,8 +2,10 @@
 // All, worked out from the Winnie's team, its assignments and its Challenges' All, and the changes a write makes before
 // the server answers, by the rules the server applies (`server/db/queries/players.ts`). A Won Challenge shows no chips: the
 // server took its Players off with the Won, whichever write it was (the Win toggle, the Counter, an edit of the Target).
-// Each prediction replaces the assignments with a new list, and sets only the All marks it changes, so the optimistic
-// write can put the old ones back. Explicit imports only, so a node test and a story run it.
+// It shows its Winners instead (spec #791, #799): who stood on it at the Won, or its All, as the server recorded them,
+// which a Won records here too before the answer, and an un-win and a Reset forget. Each prediction replaces the
+// assignments and the Winners with a new list, and sets only the All marks it changes, so the optimistic write can put
+// the old ones back. Explicit imports only, so a node test and a story run it.
 
 import type { AssignMode } from "../../shared/schemas/player";
 
@@ -53,6 +55,31 @@ export interface PlaceChange {
   from?: string;
 }
 
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): the name they had at the Won and its
+ * initials, their Player while on the team (null once removed), and whether the Challenge was Won with All.
+ */
+export interface Winner {
+  challengeId: string;
+  playerId: string | null;
+  name: string;
+  initials: string;
+  all: boolean;
+}
+
+/** A Won Challenge's Winners as its row shows them: greyed, never moved. */
+export interface RowWinners {
+  /** It was Won with All: the greyed All chip stands for them */
+  all: boolean;
+  /** The Winners in the record's order, by the name they had at the Won */
+  players: { name: string; initials: string }[];
+  /**
+   * The greyed All disc's slices: the colours of the Winners still on the team, in the record's order. A removed
+   * Player's colour is gone with them, and a Player added since never won it.
+   */
+  colours: number[];
+}
+
 /** What a Winnie holds of who plays what. */
 export interface TeamWinnie<P extends { id: string } = { id: string }> {
   /** "A Player can be on several Challenges at once" (#684); absent is off */
@@ -62,6 +89,12 @@ export interface TeamWinnie<P extends { id: string } = { id: string }> {
   /** Its Challenges, in the list's order: `allPlayers` is All (#684) */
   challenges: { id: string; status: string; allPlayers?: boolean }[];
   assignments: Placement[];
+}
+
+/** What a Winnie holds of its Winners (#799): its team as the chips show it, and each Won Challenge's Winners. */
+export interface WinnersWinnie extends TeamWinnie<{ id: string; name: string; initials: string; colour: number }> {
+  /** Each Won Challenge's Winners, as the read sent them or a Won recorded them; absent is none */
+  winners?: Winner[];
 }
 
 /**
@@ -222,12 +255,69 @@ export function predictRemovePlayer(winnie: TeamWinnie, playerId: string): void 
 }
 
 /**
- * A Won sends its Challenge's Players back to the Bench and ends its All; nobody else moves.
+ * A Won Challenge's Winners (spec #791, #799): who stood on it at the Won, or its All, in the record's order, by the
+ * names of that moment. An Open Challenge has none, whatever the Workspace still holds.
+ * @param winnie its team, its Challenges and its Winners
+ * @param challengeId which Challenge's row is drawn
+ * @returns its Winners, or null for none
+ */
+export function winnersOn(winnie: Omit<WinnersWinnie, "assignments">, challengeId: string): RowWinners | null {
+  if (winnie.challenges.find(c => c.id === challengeId)?.status !== "won")
+    return null;
+  const mine = (winnie.winners ?? []).filter(w => w.challengeId === challengeId);
+  if (!mine.length)
+    return null;
+  const colours = new Map(winnie.players.map(p => [p.id, p.colour]));
+  return {
+    all: mine.some(w => w.all),
+    players: mine.map(({ name, initials }) => ({ name, initials })),
+    colours: mine.flatMap(w => w.playerId !== null && colours.has(w.playerId)
+      ? [
+          colours.get(w.playerId)!,
+        ]
+      : []),
+  };
+}
+
+/**
+ * A Won sends its Challenge's Players back to the Bench and ends its All, after recording them as its Winners, as the
+ * server does (`recordWinners`): the Players on it in the order they were put on, or with All the whole team in its
+ * order. Nobody else moves. A Challenge whose Players have gone already (the Won's answer after its prediction) keeps
+ * the Winners it has.
  * @param winnie the Winnie that is shown
  * @param challengeId the Challenge that was Won
  */
-export function predictWonPlayers(winnie: TeamWinnie, challengeId: string): void {
+export function predictWonPlayers(winnie: WinnersWinnie, challengeId: string): void {
+  const all = winnie.challenges.find(c => c.id === challengeId)?.allPlayers === true;
+  const byId = new Map(winnie.players.map(p => [p.id, p]));
+  const won = all
+    ? winnie.players
+    : winnie.assignments.filter(a => a.challengeId === challengeId).flatMap(a => byId.get(a.playerId) ?? []);
+  if (won.length) {
+    winnie.winners = [
+      ...(winnie.winners ?? []).filter(w => w.challengeId !== challengeId),
+      ...won.map(({ id, name, initials }) => ({
+        challengeId,
+        playerId: id,
+        name,
+        initials,
+        all,
+      })),
+    ];
+  }
   if (winnie.assignments.some(a => a.challengeId === challengeId))
     winnie.assignments = winnie.assignments.filter(a => a.challengeId !== challengeId);
   markAll(winnie, challengeId, false);
+}
+
+/**
+ * An un-win forgets who won the Challenge and moves nobody, as the server does (`forgetWinners`); a Reset forgets who won
+ * every Challenge.
+ * @param winnie the Winnie that is shown
+ * @param challengeId the Challenge that is Open again; none for a Reset
+ */
+export function predictUnwonPlayers(winnie: Pick<WinnersWinnie, "winners">, challengeId?: string): void {
+  const forgotten = (w: Winner) => challengeId === undefined || w.challengeId === challengeId;
+  if (winnie.winners?.some(forgotten))
+    winnie.winners = winnie.winners.filter(w => !forgotten(w));
 }

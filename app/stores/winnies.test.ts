@@ -101,6 +101,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     challenges,
     players: [],
     assignments: [],
+    winners: [],
     ...fields,
   };
 }
@@ -2032,6 +2033,167 @@ describe("putting a Player on a Challenge", () => {
     expect(store.currentWinnie!.assignments).toEqual([
       { challengeId: "b", playerId: "lars" },
     ]);
+  });
+
+  it("a Won keeps the Challenge's Players on it as its Winners at once, and the server's answer leaves them (#799)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+      assignments: [
+        { challengeId: "a", playerId: "lars" },
+        { challengeId: "a", playerId: "chris" },
+      ],
+    }));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const pressed = store.toggleWin("a");
+
+    const winners = [
+      {
+        challengeId: "a",
+        playerId: "lars",
+        name: "Lars",
+        initials: "L",
+        all: false,
+      },
+      {
+        challengeId: "a",
+        playerId: "chris",
+        name: "Chris",
+        initials: "C",
+        all: false,
+      },
+    ];
+    expect(store.currentWinnie!.winners).toEqual(winners);
+    expect(store.currentWinnie!.assignments).toEqual([]);
+
+    answer.resolve(challenge("a", { status: "won" }));
+    await pressed;
+
+    expect(store.currentWinnie!.winners).toEqual(winners);
+  });
+
+  it("a Won the server refuses takes its Winners back with its Players (#799)", async () => {
+    const before = winnie([
+      challenge("a"),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+      assignments: [
+        { challengeId: "a", playerId: "chris" },
+      ],
+    });
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(refused());
+
+    await store.toggleWin("a");
+
+    expect(store.currentWinnie!.winners).toEqual([]);
+    expect(store.currentWinnie!.assignments).toEqual(before.assignments);
+  });
+
+  it("a Won with All keeps the whole team as its Winners, marked All (#799)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { allPlayers: true }),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+    }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.toggleWin("a");
+
+    expect(store.currentWinnie!.winners).toEqual([
+      {
+        challengeId: "a",
+        playerId: "chris",
+        name: "Chris",
+        initials: "C",
+        all: true,
+      },
+      {
+        challengeId: "a",
+        playerId: "lars",
+        name: "Lars",
+        initials: "L",
+        all: true,
+      },
+    ]);
+  });
+
+  it("an un-win forgets the Challenge's Winners at once, by the Win toggle and by the Counter (#799)", async () => {
+    const won = (challengeId: string) => ({
+      challengeId,
+      playerId: "chris",
+      name: "Chris",
+      initials: "C",
+      all: false,
+    });
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", {
+        position: 1,
+        status: "won",
+        target: 3,
+        count: 3,
+      }),
+      challenge("c", { position: 2, status: "won" }),
+    ], {
+      playersOn: true,
+      players: [CHRIS],
+      winners: [
+        won("a"),
+        won("b"),
+        won("c"),
+      ],
+    }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.toggleWin("a");
+    store.replaceChallenge(challenge("b", {
+      position: 1,
+      status: "active",
+      target: 3,
+      count: 2,
+    }));
+
+    expect(store.currentWinnie!.winners).toEqual([
+      won("c"),
+    ]);
+  });
+
+  it("switching Players on loads the Winnie again, whose read carries its Winners once more (#799)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+    ], {
+      players: [CHRIS],
+    }));
+    api.mockResolvedValue(winnie([], { playersOn: true }));
+    const winners = [
+      {
+        challengeId: "a",
+        playerId: "chris",
+        name: "Chris",
+        initials: "C",
+        all: false,
+      },
+    ];
+    reload.mockResolvedValue(winnie([
+      challenge("a", { status: "won" }),
+    ], {
+      playersOn: true,
+      players: [CHRIS],
+      winners,
+    }));
+
+    expect(await store.saveWinnieSettings({ playersOn: true })).toBe(true);
+
+    await vi.waitFor(() => expect(store.currentWinnie!.winners).toEqual(winners));
+    expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
   });
 
   it("a removed Player leaves the Challenge they were on at once", async () => {
