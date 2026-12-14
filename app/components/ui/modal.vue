@@ -56,6 +56,11 @@ const props = defineProps<{
    */
   size?: "wide-settings";
   /**
+   * The 520px card no taller than the viewport less 64px above and below, its header and actions put and only its body
+   * scrolling between them: Create Winnie's, whose Surprise can list 50 Challenges (#714, frame 27d).
+   */
+  scrolls?: boolean;
+  /**
    * The action button is held for one second instead of clicked (`UiHoldButton`, #507), for an action that is hard to
    * take back. Closing the modal ends a running hold.
    */
@@ -357,7 +362,11 @@ defineExpose({ open, close, focusAction });
           :aria-busy="pending || undefined"
           :class="settingsSize
             ? 'max-h-[calc(100dvh-80px)] max-w-[800px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[48px]'
-            : [heavy ? 'max-w-[600px] rounded-[48px]' : wide ? 'max-w-[660px] rounded-[40px]' : 'max-w-[520px] rounded-[40px]', 'gap-x-3 gap-y-4 px-7 pt-6.5 pb-7']"
+            : [
+              heavy ? 'max-w-[600px] rounded-[48px]' : wide ? 'max-w-[660px] rounded-[40px]' : 'max-w-[520px] rounded-[40px]',
+              'gap-x-3 gap-y-4 px-7 pt-6.5 pb-7',
+              scrolls && 'max-h-[calc(100dvh-128px)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:max-h-[calc(100dvh-32px)]',
+            ]"
           class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] bg-surface shadow-raised-lg"
         >
           <div
@@ -400,7 +409,9 @@ defineExpose({ open, close, focusAction });
           <!-- The settings size's body scrolls between two 2px lines, which stay put with the header and the actions. -->
           <div
             class="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 text-md leading-body [text-wrap:pretty] text-text-muted"
-            :class="settingsSize && 'min-h-0 overflow-y-auto overscroll-contain border-y-2 border-border px-8 max-sm:px-6'"
+            :class="settingsSize
+              ? 'min-h-0 overflow-y-auto overscroll-contain border-y-2 border-border px-8 max-sm:px-6'
+              : scrolls && '-mx-7 -my-1 min-h-0 overflow-y-auto overscroll-contain px-7 py-1'"
           >
             <slot />
           </div>

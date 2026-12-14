@@ -388,7 +388,40 @@
       "advanced": "Erweiterte Einstellungen",
       "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern.",
       "surprise": {
-        "defaultName": "Überraschung · {hours} Std."
+        "defaultName": "Überraschung · {hours} Std.",
+        "toggle": "Oder lass dich von Winnies überraschen",
+        "toggleHelp": "Sag, wie viel Zeit du hast, und Winnies sucht dir Challenges aus dem Katalog aus.",
+        "hours": "Wie viel Zeit hast du?",
+        "hoursName": "Stunden",
+        "unit": "{hours} Std.",
+        "unitShort": "Std.",
+        "fewer": "Weniger Stunden",
+        "more": "Mehr Stunden",
+        "pick": {
+          "evening": "Ein Abend",
+          "afternoon": "Ein Nachmittag",
+          "day": "Ein Tag",
+          "marathon": "Ein Marathon"
+        },
+        "genres": "Genres",
+        "optional": "optional",
+        "genresNone": "Keins gewählt: eine bunte Mischung.",
+        "genresSome": "Nur aus den Genres, die du gewählt hast.",
+        "go": "Überrasch mich",
+        "head": "für etwa {hours} Std.",
+        "rerollAll": "Alles neu würfeln",
+        "challenge": "{game}, {winCondition}",
+        "reroll": "Neu würfeln, {challenge}",
+        "remove": "Entfernen, {challenge}",
+        "short": "Mehr hat der Katalog dafür noch nicht.",
+        "emptyTitle": "Dazu passt im Katalog noch nichts",
+        "emptyHelp": "Versuch es mit mehr Stunden oder anderen Genres.",
+        "announce": {
+          "drawn": "Gezogen für etwa {hours} Std.",
+          "replaced": "Jetzt {challenge}.",
+          "removed": "{challenge} entfernt.",
+          "nothingToSwap": "Sonst passt nichts, {challenge} bleibt."
+        }
       }
     },
     "bench": {

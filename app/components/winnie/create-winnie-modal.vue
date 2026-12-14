@@ -8,6 +8,9 @@ import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 // Collapsed, it says what a new Winnie gets, for as long as that is still so: Standard, Losses off and no Discord. The
 // dialog keeps the kit's 520px, so the groups stack. On a phone it is a sheet, Create Winnie lowest (13a-phone, #674).
 // The Game Mode group comes first (spec #698, frame 25a); while its Lives field holds a number it refused, Create waits.
+// Between the name and Advanced settings, Surprise me (spec #655, #714, frames 27a–27g): once it has drawn a list, the
+// name's placeholder is the name the Winnie gets without one, and Create sends the list. The body scrolls between the
+// header and the actions, so Create Winnie stays in reach beside 50 drawn Challenges (27d).
 
 const props = defineProps<{
   /** The form's state and actions: the product's from `useCreateWinnie`, a story's from fixtures. */
@@ -15,7 +18,7 @@ const props = defineProps<{
 }>();
 
 // One form per modal for its whole life, so its refs are read once.
-const { name, error, refusals, formError, pending, quota, settings, settingsHeld } = props.form;
+const { name, error, refusals, formError, pending, quota, settings, settingsHeld, surprise } = props.form;
 
 const { t } = useI18n();
 const modal = useTemplateRef("modal");
@@ -50,6 +53,7 @@ defineExpose({
     :busy-label="t('workspace.createModal.busy')"
     :pending="pending"
     sheet
+    scrolls
     @action="form.submit()"
   >
     <WinnieQuotaNotice
@@ -75,6 +79,7 @@ defineExpose({
             :error="error"
             :refusals="refusals"
             :readonly="pending"
+            :placeholder="surprise?.defaultName.value ?? undefined"
             @update:model-value="form.input"
           />
           <UiFieldMessage v-if="formError" variant="error">
@@ -82,6 +87,11 @@ defineExpose({
           </UiFieldMessage>
         </div>
       </form>
+      <WinnieCreateWinnieSurprise
+        v-if="surprise"
+        :surprise="surprise"
+        :disabled="pending"
+      />
       <div class="flex flex-col">
         <UiButton
           class="self-start"

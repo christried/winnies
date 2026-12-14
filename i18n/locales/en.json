@@ -388,7 +388,40 @@
       "advanced": "Advanced settings",
       "advancedSummary": "Losses off, no Discord, no Players. You can change all of them later in Winnie settings.",
       "surprise": {
-        "defaultName": "Surprise · {hours} h"
+        "defaultName": "Surprise · {hours} h",
+        "toggle": "Or let Winnies surprise you",
+        "toggleHelp": "Say how long you have, and Winnies picks Challenges from the Catalog.",
+        "hours": "How long do you have?",
+        "hoursName": "Hours",
+        "unit": "{hours} h",
+        "unitShort": "h",
+        "fewer": "Fewer hours",
+        "more": "More hours",
+        "pick": {
+          "evening": "An evening",
+          "afternoon": "An afternoon",
+          "day": "A day",
+          "marathon": "A marathon"
+        },
+        "genres": "Genres",
+        "optional": "optional",
+        "genresNone": "None picked: a mix of everything.",
+        "genresSome": "Only from the Genres you picked.",
+        "go": "Surprise me",
+        "head": "for about {hours} h",
+        "rerollAll": "Reroll all",
+        "challenge": "{game}, {winCondition}",
+        "reroll": "Reroll, {challenge}",
+        "remove": "Remove, {challenge}",
+        "short": "That’s all the Catalog has for this so far.",
+        "emptyTitle": "Nothing in the Catalog fits this yet",
+        "emptyHelp": "Try more hours or other Genres.",
+        "announce": {
+          "drawn": "Drawn for about {hours} h.",
+          "replaced": "Now {challenge}.",
+          "removed": "Removed {challenge}.",
+          "nothingToSwap": "Nothing else fits, {challenge} stays."
+        }
       }
     },
     "bench": {

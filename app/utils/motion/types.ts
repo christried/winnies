@@ -311,6 +311,18 @@ export interface WinniesMotion {
   disclose: (el: MaybeEl, from: number, to: number) => Animation | null;
   /** A chevron turns into the place it now rests in, from `from` degrees away, with the disclosure's timing (#766). */
   chevronTurn: (el: MaybeEl, from: number) => Animation | null;
+  /** Surprise me's list rises in (Part 11, #714): the first ten rows 40 ms apart, the rest at once. */
+  surpriseEnter: (rows: HTMLElement[]) => void;
+  /** A rerolling row's die turns, looping, until the caller cancels it (Part 11, #714). */
+  surpriseRoll: (el: MaybeEl) => Animation | null;
+  /** A rerolled row's new Challenge pops in place (Part 11, #714). */
+  surpriseSwap: (el: MaybeEl) => Animation | null;
+  /** A removed row slides 16 px right, smaller, and fades (Part 11, #714); settles when it has gone. */
+  surpriseLeave: (el: MaybeEl) => Promise<unknown>;
+  /** A row below a removed one closes the gap, from `dy` px away (Part 11, #714). */
+  surpriseCloseGap: (el: MaybeEl, dy: number) => Animation | null;
+  /** The short or the nothing-found notice fades in (Part 11, #714). */
+  surpriseNotice: (el: MaybeEl) => Animation | null;
   /** Hold-to-confirm's fill, empty to full over `ms`; it plays under reduced motion too (#507). */
   holdFill: (el: MaybeEl, ms: number) => Animation | null;
   /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */

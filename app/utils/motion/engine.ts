@@ -975,6 +975,39 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: `rotate(${from}deg)` },
     { transform: "none" },
   ], { duration: tk().D.base, easing: tk().E.standard });
+  // Part 11 · Surprise me in Create Winnie (#714): the drawn list rises in, the first ten 40 ms apart and the rest at
+  // once; a rerolling row's die turns for as long as the answer takes; the answer pops in place; a removed row slides
+  // out and the rows below close the gap; a notice fades in. Under reduced motion none of them plays.
+  m.surpriseEnter = rows => rows.slice(0, 10).forEach((row, i) => m.play("resp", row, [
+    { opacity: 0, transform: "translateY(10px) scale(.98)" },
+    { opacity: 1, transform: "none" },
+  ], {
+    duration: tk().D.base,
+    easing: tk().E.out,
+    delay: i * 40,
+    fill: "backwards",
+  }));
+  m.surpriseRoll = el => m.play("resp", el, [
+    { transform: "rotate(0deg)" },
+    { transform: "rotate(200deg)", offset: 0.6 },
+    { transform: "rotate(360deg)" },
+  ], { duration: tk().D.tick, easing: tk().E["in-out"], iterations: Infinity });
+  m.surpriseSwap = el => m.play("resp", el, [
+    { transform: "scale(.97)" },
+    { transform: "none" },
+  ], { duration: tk().D.base, easing: tk().E.spring });
+  m.surpriseLeave = el => m.done(m.play("resp", el, [
+    { opacity: 1, transform: "none" },
+    { opacity: 0, transform: "translateX(16px) scale(.98)" },
+  ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
+  m.surpriseCloseGap = (el, dy) => m.play("resp", el, [
+    { transform: `translateY(${dy}px)` },
+    { transform: "none" },
+  ], { duration: tk().D.base, easing: tk().E.out });
+  m.surpriseNotice = el => m.play("resp", el, [
+    { opacity: 0 },
+    { opacity: 1 },
+  ], { duration: tk().D.fast, easing: tk().E.out });
   m.holdFill = (el, ms) => {
     if (!el)
       return null;
