@@ -1652,6 +1652,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #791, story 38: at 3px the line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it.
 
 **What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear. Then this entry goes.
+
 ## 2026-12-14 · #796 · Explanations behind the ⓘ; the picked Game Mode's ring all round; the Gauntlet chip centred
 
 **What changed.** Four places of the settings (spec #791, stories 20, 22 to 24) differ from the hand-off.
