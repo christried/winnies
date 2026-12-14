@@ -373,14 +373,8 @@
     },
     "welcome": {
       "title": "Welcome, {name}!",
-      "lead": "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.",
-      "placeholder": "Name your Winnie, e.g. Kitty vs. the world",
-      "creating": "Creating…",
-      "steps": {
-        "name": "Name your Winnie",
-        "add": "Add your Challenges",
-        "share": "Share your Winnie"
-      }
+      "lead": "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play.",
+      "placeholder": "Name your Winnie, e.g. Kitty vs. the world"
     },
     "skeleton": {
       "label": "Loading your Winnie",
