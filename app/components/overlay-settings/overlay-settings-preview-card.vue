@@ -32,6 +32,8 @@ const { shown, rows, tallest, pages, page, turn, fill } = useOverlayPaging(
   }),
 );
 
+// The Overlay's Look, which the preview's part holds (`DialectPart`, from the settings in hand).
+const look = useLook();
 const cardWinnie = computed(() => ({ ...props.winnie, challenges: shown.value }));
 const complete = computed(() => isWinnieComplete(shown.value));
 </script>
@@ -52,7 +54,7 @@ const complete = computed(() => isWinnieComplete(shown.value));
   >
     <template #above>
       <OverlayCompleteBanner
-        v-if="complete && settings.look === 'kawaii'"
+        v-if="complete && look === 'kawaii'"
         :language="language"
         :won="shown.length"
         :total="shown.length"

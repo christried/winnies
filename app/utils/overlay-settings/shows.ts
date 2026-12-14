@@ -1,10 +1,11 @@
 import type { Look } from "../../../shared/constants";
-import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { MaterialIconName } from "../material-icons";
+import type { OverlaySwitch } from "../overlay-look/in-look";
 import type { MessageKey } from "../translate";
+import { lookDraws } from "../overlay-look/in-look";
 
 /** A part of the Overlay that What shows turns on or off: a setting that is a switch. */
-export type OverlayShowField = { [K in keyof OverlaySettings]: OverlaySettings[K] extends boolean ? K : never }[keyof OverlaySettings];
+export type OverlayShowField = OverlaySwitch;
 
 /** One switch of What shows (frame 29a): a row with its icon, its name, a note under it if it has one, and its switch. */
 export interface ShowSwitch {
@@ -64,9 +65,6 @@ export const SHOW_SWITCHES: readonly ShowSwitch[] = [
   },
 ];
 
-/** What the Minimal Look never shows on the Overlay, whatever its switch (spec #653, #720). */
-const NOT_IN_MINIMAL: readonly OverlayShowField[] = ["showFaces", "showWinniebert"];
-
 /**
  * The switches of What shows that the Overlay's Look draws (frame 26i): in Minimal not the Faces' and Winniebert's, which
  * it never shows. Hidden, not disabled: their values stay, and Kawaii shows them again.
@@ -74,7 +72,5 @@ const NOT_IN_MINIMAL: readonly OverlayShowField[] = ["showFaces", "showWinnieber
  * @returns the switches, in their order
  */
 export function shownSwitches(look: Look): readonly ShowSwitch[] {
-  return look === "minimal"
-    ? SHOW_SWITCHES.filter(part => !NOT_IN_MINIMAL.includes(part.field))
-    : SHOW_SWITCHES;
+  return SHOW_SWITCHES.filter(part => lookDraws(look, part.field));
 }

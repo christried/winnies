@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { OverlayMotion, OverlaySettings, OverlaySettingsPatch } from "#shared/schemas/overlay-settings";
+import { lookDraws } from "~/utils/overlay-look/in-look";
 
 // Motion (#693, frame 29a): Full or Calm, a segmented choice over the group's width, the confetti's switch in a raised
 // list, and the line on what Calm does. Full is today's Broadcast motion; Calm is the token file's preset; the confetti
 // off keeps Full's motion without a particle (Part 9). The Overlay and the preview take them on the element that holds
 // the Overlay (`overlayMotion`). A change is shown and written at once (`update`): neither is a slider. With the
-// Overlay's Look on Minimal (#720) the confetti's switch is hidden, not disabled, and keeps its value; the Calm note
+// Overlay's Look on Minimal (#720) the confetti's switch is hidden (`lookDraws`), not disabled, and keeps its value; the Calm note
 // stays as it is (the product owner's answer, spec #653).
 defineProps<{
   /** The settings in hand */
@@ -47,7 +48,7 @@ const MOTION_OPTIONS = computed(() => [
         block
         @update:model-value="emit('update', { motion: $event })"
       />
-      <WinnieSettingList v-if="settings.look === 'kawaii'">
+      <WinnieSettingList v-if="lookDraws(settings.look, 'confetti')">
         <WinnieSettingRow
           icon="celebration"
           tone="plain"
