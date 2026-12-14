@@ -44,6 +44,7 @@ const emit = defineEmits<{
 const { game, spec, note, target, errors, refused, pending } = props.form;
 
 const { t } = useI18n();
+const look = useLook();
 const m = useWinniesMotion();
 const card = useTemplateRef<HTMLElement>("card");
 const gameField = useTemplateRef("gameField");
@@ -161,12 +162,13 @@ function onKeydown(event: KeyboardEvent) {
     data-editcard
     role="group"
     :aria-label="t('workspace.edit.label')"
-    class="relative flex flex-col gap-3.5 rounded-(--row-radius) bg-surface py-4.5 pr-5 pl-11.5 [box-shadow:0_0_0_3px_var(--color-focus),var(--shadow-raised)] max-sm:px-4"
+    class="relative flex flex-col gap-3.5 rounded-(--row-radius) bg-surface py-4.5 pr-5 pl-11.5 [box-shadow:0_0_0_3px_var(--color-focus),var(--shadow-raised)] max-sm:px-4 minimal:px-[22px] minimal:py-5 minimal:[box-shadow:var(--shadow-raised),0_0_0_2px_var(--color-focus)] max-sm:minimal:px-4"
     data-suggestions-scope
     @keydown="onKeydown"
   >
-    <div class="grid grid-cols-[50px_minmax(0,1.2fr)_minmax(0,1.3fr)_190px] items-start gap-3.5 max-sm:grid-cols-1">
-      <span class="flex pt-7 max-sm:hidden">
+    <div class="grid grid-cols-[50px_minmax(0,1.2fr)_minmax(0,1.3fr)_190px] items-start gap-3.5 max-sm:grid-cols-1 minimal:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_190px] max-sm:minimal:grid-cols-1">
+      <!-- In Minimal (frame 26c) no Face: the fields start at the card's edge. -->
+      <span v-if="look === 'kawaii'" class="flex pt-7 max-sm:hidden">
         <UiFace :mood="mood" :size="50" />
       </span>
       <UiCombobox

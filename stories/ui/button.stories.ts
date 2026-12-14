@@ -210,6 +210,32 @@ export const Active: Story = {
   },
 };
 
+// Minimal (spec #653, the kit's "Minimal" block): no clay. The lip is a 1px line inside the edge in its colour, the press
+// is a darker fill that does not sink, and nothing lifts.
+export const Minimal: Story = {
+  globals: { look: "minimal" },
+  render: args => () => page(
+    "Button in Minimal",
+    ...variants(spied(args)),
+    labelled("active", h(UiButton, { variant: "primary", class: "is-active" }, () => "Pressed")),
+    labelled("disabled", h(UiButton, { variant: "primary", disabled: true }, () => "Off")),
+  ),
+  async play({ canvasElement }) {
+    const buttons = await Promise.all(VARIANTS.slice(0, 5).map(([, label]) => findButton(canvasElement, label)));
+    await settled();
+    for (const button of buttons) {
+      expect(getComputedStyle(button).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+      expect(getComputedStyle(button).translate).toBe("none");
+    }
+    const pressed = await findButton(canvasElement, "Pressed");
+    expect(getComputedStyle(pressed).translate).toBe("none");
+    expect(getComputedStyle(pressed).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+    expect(getComputedStyle(pressed).filter).toBe("brightness(0.92)");
+    expect(getComputedStyle(await findButton(canvasElement, "Off")).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+    await finish(canvasElement);
+  },
+};
+
 export const Focus: Story = {
   render: args => () => page("Button focus", ...variants(spied(args), () => ({ class: "is-focus" }))),
   async play({ canvasElement }) {

@@ -35,6 +35,7 @@ defineSlots<{
 }>();
 
 const { t, locale } = useI18n();
+const look = useLook();
 const modal = useTemplateRef("modal");
 const listId = useId();
 
@@ -68,10 +69,16 @@ defineExpose({
     :busy-label="t('whatsNew.gotIt')"
     wide
     sheet
+    :disc-icon="look === 'kawaii' ? undefined : 'campaign'"
     @closed="emit('closed')"
   >
+    <!-- In Minimal (frame 26g) no Winniebert: the head's disc carries the campaign icon. -->
     <div class="flex flex-col items-center gap-3">
-      <UiWinniebert mood="cheer" :size="96" />
+      <UiWinniebert
+        v-if="look === 'kawaii'"
+        mood="cheer"
+        :size="96"
+      />
 
       <!-- Its own scroll, so Got it stays in view under three long Releases: a stop of its own for the keyboard. -->
       <div

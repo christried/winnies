@@ -21,6 +21,8 @@ if (user.value)
 const { now } = clock;
 const { brand } = useAppConfig();
 const { t } = useI18n();
+// Minimal draws no particles (spec #653): no layer, so no burst or rain has anywhere to start.
+const look = useLook();
 const { appVersion } = useRuntimeConfig().public;
 // The selected Winnie as the tab title shows it (#426): once per second off the clock, hidden or not.
 const tab = computed<TabTitleWinnie | null>(() => {
@@ -45,7 +47,7 @@ useHead({
       <slot />
       <AppFooter :version="appVersion" />
     </div>
-    <ParticleLayer />
+    <ParticleLayer v-if="look === 'kawaii'" />
     <LiveRegion />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>

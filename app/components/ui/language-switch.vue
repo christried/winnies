@@ -66,7 +66,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :tabindex="modelValue === option.value ? 0 : -1"
       class="focus-halo relative inline-flex h-[42px] cursor-pointer appearance-none items-center rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
       :class="modelValue === option.value
-        ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)]'
+        ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)] minimal:[--focus-lip:0px]'
         : 'bg-transparent text-text-muted'"
       @click="choose(option.value)"
       @keydown="onKeydown($event, index)"

@@ -26,6 +26,9 @@
 /* The Minimal Look (spec #653): what a component draws differently there, beside its Kawaii classes, as the kit's
    "Minimal" block has it (`[data-look="minimal"] .x`). `data-look` sits on <html> (winnies-tokens.css, "MINIMAL"). */
 @custom-variant minimal (&:where([data-look="minimal"], [data-look="minimal"] *));
+/* Kawaii, the Look without the attribute: for a Kawaii look a `minimal:` class cannot outweigh, such as a hover's or a
+   press's (the clay's lift and sink). It adds no specificity. */
+@custom-variant kawaii (&:not(:where([data-look="minimal"], [data-look="minimal"] *)));
 /* A hover look for a device that can hover: a tap on a phone leaves `:hover` on the button until the next tap, so the
    lift would stick. `.is-hover` is the stories' hook class and draws the look on any device. */
 @custom-variant hovering {

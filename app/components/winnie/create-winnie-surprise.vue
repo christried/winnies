@@ -20,6 +20,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const look = useLook();
 const m = useWinniesMotion();
 const { open, hours, pick, genres, drawing, drawn, draws, rolling, replaced, error, announcement } = props.surprise;
 
@@ -267,7 +268,17 @@ async function remove(id: string) {
         ref="notice"
         class="flex flex-col items-center gap-2 px-3 pt-[18px] pb-2 text-center"
       >
-        <UiWinniebert mood="snooze" :size="92" />
+        <!-- In Minimal no Winniebert: the empty state's icon (03-components.md Part 15, `empty`). -->
+        <UiWinniebert
+          v-if="look === 'kawaii'"
+          mood="snooze"
+          :size="92"
+        />
+        <UiEmptyIcon
+          v-else
+          icon="casino"
+          :size="44"
+        />
         <b class="[font-family:var(--font-display)] text-[18px] leading-[1.3] font-normal">
           {{ t("workspace.createModal.surprise.emptyTitle") }}
         </b>

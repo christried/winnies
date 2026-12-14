@@ -335,7 +335,7 @@ defineExpose({
           data-card
           data-sheet
           :aria-busy="pending || undefined"
-          class="relative flex max-h-[min(800px,calc(100%-24px))] w-full flex-col rounded-t-[30px] bg-surface pb-[max(16px,env(safe-area-inset-bottom))] shadow-raised-lg"
+          class="relative flex max-h-[min(800px,calc(100%-24px))] w-full flex-col rounded-t-[30px] bg-surface pb-[max(16px,env(safe-area-inset-bottom))] shadow-raised-lg minimal:rounded-t-[20px] minimal:[box-shadow:0_0_0_1px_var(--color-border),0_-12px_36px_-10px_var(--color-drop-strong)]"
         >
           <!-- The grabber: 40 × 5 on a strip tall enough for a thumb. The swipe is its own, so the strip pans nothing. -->
           <div
@@ -357,7 +357,7 @@ defineExpose({
                 v-if="icon"
                 data-modal-disc
                 aria-hidden="true"
-                class="flex size-11 flex-none items-center justify-center rounded-full"
+                class="flex size-11 flex-none items-center justify-center rounded-full minimal:bg-surface-sunken minimal:text-text-muted minimal:shadow-well"
                 :class="disc.classes"
               >
                 <UiIcon

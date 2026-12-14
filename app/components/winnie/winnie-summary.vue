@@ -33,6 +33,10 @@ import { progressLine } from "~/utils/progress-bar";
 //
 // The `briefing` slot (#766, frame 31c) holds the Winnie's Briefing as a panel across the card's full width, under the
 // Total Timer and its buttons; on a phone under Start Winnie.
+//
+// In Minimal (spec #653, frames 26b and 26b-phone) Winniebert and his Boop are not rendered: the card is the name, the
+// progress line and the Total Timer with its buttons, and the Winnie state's pill says where the Winnie stands, before
+// the progress bar on a desktop and on its own line under it on a phone. With no Challenges there is no pill.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -87,6 +91,9 @@ const renaming = defineModel<boolean>("renaming", { default: false });
 
 const { t } = useI18n();
 const m = useWinniesMotion();
+const look = useLook();
+/** Kawaii draws Winniebert; Minimal draws the state's pill in his place. */
+const kawaii = computed(() => look.value === "kawaii");
 /** What the summary plays on Winniebert, in either of his forms (`UiWinniebert`, `UiWinniebertButton`). */
 interface SummaryWinniebert {
   /** The wrapper that hops and jumps. */
@@ -117,6 +124,8 @@ const timerState = computed<TimerState>(() => ({
 } as const)[props.state]);
 const running = computed(() => props.state === "running");
 const givenUp = computed(() => props.state === "given-up");
+/** Minimal's state pill, for every state but Given up, whose pill is always there; none without Challenges. */
+const statePill = computed(() => !kawaii.value && !givenUp.value && props.challengeCount > 0);
 
 // The moments playing on Winniebert: while there is one, a Boop does nothing.
 const moments = ref(0);
@@ -217,7 +226,7 @@ defineExpose({
     </div>
 
     <!-- On a phone Winniebert is drawn at 80px: the zoom keeps his own 180px drawing and its hit area together. -->
-    <div class="flex flex-none justify-center pt-3.5 max-sm:[zoom:0.4445] max-sm:pt-0">
+    <div v-if="kawaii" class="flex flex-none justify-center pt-3.5 max-sm:[zoom:0.4445] max-sm:pt-0">
       <UiWinniebert
         v-if="togglesOnly"
         ref="winniebert"
@@ -241,7 +250,7 @@ defineExpose({
     <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 max-sm:contents @min-[944px]:self-end">
       <div
         class="flex flex-col gap-1 max-sm:min-w-0"
-        :class="renaming && !togglesOnly ? 'max-sm:col-span-2' : undefined"
+        :class="(renaming && !togglesOnly) || !kawaii ? 'max-sm:col-span-2' : undefined"
       >
         <h3
           v-if="togglesOnly"
@@ -279,6 +288,11 @@ defineExpose({
           variant="given-up"
           class="max-sm:hidden"
         />
+        <UiStatePill
+          v-else-if="statePill"
+          :variant="state"
+          class="max-sm:hidden"
+        />
         <UiProgressBar
           ref="progress"
           class="max-w-[360px] min-w-40 flex-1 max-sm:max-w-none max-sm:min-w-0"
@@ -293,6 +307,10 @@ defineExpose({
           class="[font-family:var(--font-display)] text-lg leading-[1.45] [font-weight:var(--font-weight-display)] whitespace-nowrap max-sm:font-body max-sm:text-[15px] max-sm:leading-none max-sm:font-[800]"
         >{{ line }}</span>
         <span v-else class="text-base font-bold text-text-muted">{{ line }}</span>
+      </div>
+      <!-- Minimal on a phone (frame 26b-phone): the state's pill on its own line under the progress line. -->
+      <div v-if="statePill" class="flex max-sm:col-span-2 sm:hidden">
+        <UiStatePill :variant="state" />
       </div>
     </div>
 

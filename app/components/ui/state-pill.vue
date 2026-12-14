@@ -28,13 +28,14 @@ const pill = computed(() => STATE_PILLS[props.variant]);
 
 // The colours of each variant, tokens only: light, dark and the dialects come with them. The Winnie states are frame
 // 21a-phone's: Running Pink, Complete Butter, Paused and Not started sunken, Not started muted.
+// In Minimal (spec #653, the kit's `chip--*`) each pill carries a 1px line in its edge colour.
 const VARIANT_CLASSES = {
   "offline": "bg-offline-surface text-offline-text",
-  "not-started": "bg-surface-sunken text-text-muted",
-  "running": "bg-accent text-on-accent",
-  "paused": "bg-surface-sunken text-text",
-  "given-up": "bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]",
-  "complete": "bg-complete text-on-accent",
+  "not-started": "bg-surface-sunken text-text-muted minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
+  "running": "bg-accent text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-accent-lip)]",
+  "paused": "bg-surface-sunken text-text minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
+  "given-up": "bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)] minimal:shadow-[inset_0_0_0_1px_var(--color-gone-border)]",
+  "complete": "bg-complete text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-complete-lip)]",
 } as const satisfies Record<StatePillVariant, string>;
 
 const SIZE_CLASSES = {

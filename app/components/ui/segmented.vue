@@ -98,7 +98,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       class="inline-flex min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45 max-sm:px-2"
       :class="[
         modelValue === option.value
-          ? 'bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)]'
+          ? 'bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)] minimal:[--focus-lip:0px]'
           : 'bg-transparent',
         option.detail ? 'h-[52px] flex-col gap-1 max-sm:h-11 max-sm:gap-0.5' : 'h-10',
       ]"

@@ -1468,6 +1468,12 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "scaleY(1)", opacity: 1, offset: 0.35 },
     { transform: "scaleY(1)", opacity: 1 },
   ], { duration: tk().D.land * 1.2, easing: tk().E.bouncy });
+  // Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): no unfurl, the `done` card fades in and rises 8px over
+  // --dur-land (Minimal's 240 ms), eased out.
+  m.doneRise = el => m.play("cel", el, [
+    { transform: "translateY(8px)", opacity: 0 },
+    { transform: "none", opacity: 1 },
+  ], { duration: tk().D.land, easing: tk().E.out });
   m.flash = el => m.play("cel", el, [
     { filter: "brightness(1.35)" },
     { filter: "brightness(1)" },

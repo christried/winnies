@@ -407,6 +407,8 @@ export interface WinniesMotion {
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
   winniebertHop: (el: MaybeEl) => Animation | null;
   unfurl: (el: MaybeEl) => Animation | null;
+  /** Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): the `done` card fades in and rises 8px. */
+  doneRise: (el: MaybeEl) => Animation | null;
   flash: (el: MaybeEl) => Animation | null;
   bannerDrop: (el: MaybeEl) => Animation | null;
 
