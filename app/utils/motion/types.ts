@@ -25,6 +25,8 @@ export interface Knobs {
   rate: number;
   particles: number;
   ambientPaused: boolean;
+  /** `--stagger-list` in ms: how far apart a list's rows move (Workspace 40, Minimal 20). */
+  staggerList: number;
 }
 
 /** Durations in milliseconds, easings as CSS strings and the knobs, as read from the tokens. */

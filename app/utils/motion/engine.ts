@@ -1204,7 +1204,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "none", opacity: 1 },
     ], {
       duration: tk().D.land,
-      delay: i * 20,
+      delay: i * tk().C.staggerList,
       easing: tk().E.out,
       fill: "backwards",
     });

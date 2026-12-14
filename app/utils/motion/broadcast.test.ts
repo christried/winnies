@@ -547,9 +547,9 @@ describe("pageRiseOut and pageRiseIn", () => {
     await expect(done).resolves.toHaveLength(2);
   });
 
-  it("raises the rows in 12px over --dur-land, 20 ms apart, eased out", () => {
+  it("raises the rows in 12px over --dur-land, --stagger-list (Minimal's 20 ms) apart, eased out", () => {
     const h = motionHarness({
-      tokens: withTokens(WORKSPACE, { "--dur-land": "240ms" }),
+      tokens: withTokens(WORKSPACE, { "--dur-land": "240ms", "--stagger-list": "20ms" }),
     });
     const rows = [
       h.el(),
@@ -569,6 +569,17 @@ describe("pageRiseOut and pageRiseIn", () => {
         fill: "backwards",
       },
     ]));
+  });
+
+  it("reads the rows' stagger from the token", () => {
+    const h = motionHarness({
+      tokens: withTokens(WORKSPACE, { "--stagger-list": "35ms" }),
+    });
+    h.m.pageRiseIn([
+      h.el(),
+      h.el(),
+    ]);
+    expect(h.log.map(c => c.options.delay)).toEqual([0, 35]);
   });
 
   it("still plays while the ambient loops are paused, as Minimal pauses them", () => {
