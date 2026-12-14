@@ -1597,10 +1597,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 - Reduce motion on top of Minimal turns all motion off, as it does in Kawaii: the `done` card's rise (`doneRise`), the dialogs' fades and every other recipe create nothing. `04-motion-and-sound.md` Part 15 says "no slides, fades only".
 - The cog menu's line "The Look applies inside the app. This page stays Kawaii." shows on all four Showcase pages: the Landing, the Changelog, the Imprint and the Privacy Policy. Frame 26h draws it on the Landing.
 - On a phone the `done` card's Share the win and Run it again stand one under the other at the card's width; frame 26b-phone draws them side by side. At 390px the German words ("Sieg teilen", "Nochmal spielen") do not fit two to a line.
+- Complete's moment in Minimal, the `done` card fading in and rising 8px, is the engine's recipe `doneRise`: Part 15 gives the moment without a name, where `CODING_STANDARDS.md` § Motion asks for the hand-off's.
 
 **Why.** The spec's stories: Reduce motion stops all motion whatever the Look, and the Look is chosen on every Showcase page, so each says that the page stays Kawaii. The stacked actions keep the page from scrolling sideways in both languages.
 
-**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions. Then this entry goes.
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions; in Part 15, the name `doneRise` beside Complete's row, or a name of its own the code then takes. Then this entry goes.
 
 ## 2026-12-14 · #720 · Minimal on the Overlay and its Look among the Overlay settings
 
@@ -1612,10 +1613,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 - The Calm note stays "Calm: no floating, no flips, no confetti. Things fade instead."; 26i words it for Minimal.
 - Gone in Minimal: its second line is in the Overlay's full ink, not `--ov-soft`, which a Gone card has no palette for; it stays at 7:1.
 - A Won row's green ring lasts as long as Kawaii's WON! stamp would, the paging's own wait; 26j says 2.2 s.
+- The Overlay's paging in Minimal is the engine's recipes `pageRiseOut` (the rows on show fade out together) and `pageRiseIn` (the next page's rows rise 12px and fade in, `--stagger-list` apart), on the Responsive tier, where Kawaii's flip is Ambient: Minimal pauses the ambient loops, and its pages still turn. Part 15 gives the moment without names.
 
 **Why.** The spec: the Overlay's font and its other choices stay the Streamer's (story 45), and Overlay text reads at 7:1. The switch is the app's one Look control, the same in the cog and here. The Calm note is the product owner's (A3). The ring follows the paging so the Complete entrance comes after it, as it does after the stamp.
 
-**What the handoff needs to take it in.** In 26i, the Look switch, its line in both Looks and today's Calm note; in 26j, the Streamer's font, one outer-ring colour and Gone's line in the full ink; in `04` Part 15, the Won ring's length as the stamp's. Then this entry goes.
+**What the handoff needs to take it in.** In 26i, the Look switch, its line in both Looks and today's Calm note; in 26j, the Streamer's font, one outer-ring colour and Gone's line in the full ink; in `04` Part 15, the Won ring's length as the stamp's and the names `pageRiseOut` and `pageRiseIn` beside the paging's row, or names of its own the code then takes. Then this entry goes.
 
 ## 2026-12-14 · #719 · Minimal on the Profile, the Overlay settings page, the error page and the admin panel
 
