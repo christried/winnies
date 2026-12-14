@@ -40,3 +40,16 @@ export const winner = pgTable("winner", {
 
 /** A Player on a Challenge, as stored. */
 export type SelectAssignment = typeof assignment.$inferSelect;
+
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): a row of its record of winners (spec #481),
+ * with the name they had at the Won and its initials, their Player while on the team (null once removed), and whether
+ * the Challenge was Won with All.
+ */
+export interface WinnerView {
+  challengeId: string;
+  playerId: string | null;
+  name: string;
+  initials: string;
+  all: boolean;
+}

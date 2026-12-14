@@ -1,6 +1,6 @@
 import type { db } from "..";
 import type { AssignBody } from "../../../shared/schemas/player";
-import type { SelectPlayer } from "../schema";
+import type { SelectPlayer, WinnerView } from "../schema";
 import type { Tx } from "./completion";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { MAX_PLAYERS_PER_WINNIE } from "../../../shared/constants";
@@ -147,19 +147,6 @@ export function assignmentsOf(within: Tx | typeof db, winnieId: string): Promise
     .innerJoin(challenge, eq(assignment.challengeId, challenge.id))
     .where(eq(challenge.winnieId, winnieId))
     .orderBy(asc(assignment.assignedAt), asc(assignment.playerId));
-}
-
-/**
- * One of a Won Challenge's Winners as the reads send them (spec #791, #799): a row of its record of winners (spec #481),
- * with the name they had at the Won and its initials, their Player while on the team (null once removed), and whether
- * the Challenge was Won with All.
- */
-export interface WinnerView {
-  challengeId: string;
-  playerId: string | null;
-  name: string;
-  initials: string;
-  all: boolean;
 }
 
 /**

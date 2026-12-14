@@ -7,6 +7,7 @@
 // assignments and the Winners with a new list, and sets only the All marks it changes, so the optimistic write can put
 // the old ones back. Explicit imports only, so a node test and a story run it.
 
+import type { WinnerView } from "../../server/db/schema/assignment";
 import type { AssignMode } from "../../shared/schemas/player";
 
 /** A Player on a Challenge: the Winnie's assignments stand in the order the Players were put on. */
@@ -56,16 +57,10 @@ export interface PlaceChange {
 }
 
 /**
- * One of a Won Challenge's Winners as the reads send them (spec #791, #799): the name they had at the Won and its
- * initials, their Player while on the team (null once removed), and whether the Challenge was Won with All.
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): the server's `WinnerView`, which holds no
+ * date, so it arrives as it is.
  */
-export interface Winner {
-  challengeId: string;
-  playerId: string | null;
-  name: string;
-  initials: string;
-  all: boolean;
-}
+export type Winner = WinnerView;
 
 /** A Won Challenge's Winners as its row shows them: greyed, never moved. */
 export interface RowWinners {

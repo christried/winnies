@@ -1,7 +1,7 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
-import type { AssignmentView, PlayerView, WinnerView } from "~~/server/db/queries/players";
-import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { AssignmentView, PlayerView } from "~~/server/db/queries/players";
+import type { SelectChallenge, SelectWinnie, WinnerView } from "~~/server/db/schema";
 import type { LossStep } from "#shared/utils/losses";
 import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
