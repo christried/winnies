@@ -80,7 +80,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       class="focus-halo relative inline-flex h-[42px] appearance-none items-center rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap max-sm:h-auto max-sm:min-h-[52px] max-sm:w-full max-sm:gap-3 max-sm:rounded-[18px] max-sm:text-left max-sm:text-base max-sm:leading-[1.3] max-sm:[font-weight:var(--font-weight-strong)] max-sm:whitespace-normal max-sm:text-text max-sm:[--focus-radius:18px]"
       :class="[
         modelValue === option.value
-          ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)]'
+          ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)]'
           : 'bg-transparent text-text-muted',
         disabled ? 'cursor-default' : 'cursor-pointer',
       ]"
