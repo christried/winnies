@@ -72,7 +72,7 @@ const props = withDefaults(defineProps<{
 });
 
 const vLoop = useLoopDirective();
-const lookInForce = useLook();
+const look = useLook();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
 
@@ -85,7 +85,7 @@ const face = useTemplateRef<FaceHandle>("face");
 const count = useTemplateRef<HTMLElement>("count");
 const losses = useTemplateRef<HTMLElement>("losses");
 
-const look = computed(() => challengeRowLook(props.challenge));
+const rowLook = computed(() => challengeRowLook(props.challenge));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const counter = computed(() => overlayCounter(props.challenge));
 const parts = computed(() => overlayRowParts(props.challenge, props.settings, props.trackLosses));
@@ -102,7 +102,7 @@ const word = computed(() => ({
   open: "",
   running: t("overlay.row.running"),
   won: t("overlay.row.won"),
-})[look.value.state]);
+})[rowLook.value.state]);
 
 // The prototype's row surfaces (OverlayFrame.dc.html `renderVals`): the running row's 3px ring and lip, the Won row's
 // flat Matcha lip, the raised surface with its border otherwise.
@@ -116,13 +116,13 @@ const MARKS = {
   running: { icon: "timer", class: "bg-(--ov-ring) text-(--ov-accent-ink)" },
   won: { icon: "check", class: "bg-won text-on-accent" },
 } as const;
-const mark = computed(() => lookInForce.value === "minimal" && !parts.value.face && look.value.state !== "open"
-  ? MARKS[look.value.state]
+const mark = computed(() => look.value === "minimal" && !parts.value.face && rowLook.value.state !== "open"
+  ? MARKS[rowLook.value.state]
   : null);
 
 // T07: a running Face beats at its Fatigue stage on every beat of the surface clock, as on the Workspace's row.
 useBeat((beat) => {
-  if (look.value.state !== "running")
+  if (rowLook.value.state !== "running")
     return;
   const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
   if (stage < 0)
@@ -145,11 +145,11 @@ watch(() => props.challenge.losses, (now, before) => {
   <div
     role="listitem"
     :data-row="challenge.id"
-    :data-state="look.state"
+    :data-state="rowLook.state"
     :data-just-won="justWon || undefined"
     class="relative grid items-center gap-3 rounded-[33px] pr-5 minimal:rounded-[12px] minimal:pl-[18px]"
     :class="[
-      SURFACE_CLASSES[look.state],
+      SURFACE_CLASSES[rowLook.state],
       columns,
       parts.tight ? 'min-h-[58px] py-[5px]' : 'min-h-(--overlay-row-h) py-2',
     ]"
@@ -157,7 +157,7 @@ watch(() => props.challenge.losses, (now, before) => {
     <!-- A06: the running row's glow, the prototype's inset, blur and spread; at rest and in the server's render it is the
          static glow at the prototype's .6. -->
     <span
-      v-if="look.state === 'running' && lookInForce === 'kawaii'"
+      v-if="rowLook.state === 'running' && look === 'kawaii'"
       v-loop="'ring'"
       data-ring
       aria-hidden="true"
@@ -177,16 +177,16 @@ watch(() => props.challenge.losses, (now, before) => {
       />
       <!-- The state's badge on the Face's corner: `timer` while running, `check` once Won. -->
       <span
-        v-if="look.state !== 'open'"
+        v-if="rowLook.state !== 'open'"
         data-badge
         aria-hidden="true"
         class="absolute -right-[7px] -bottom-[5px] flex size-[26px] items-center justify-center rounded-round text-[19px]"
-        :class="look.state === 'won'
+        :class="rowLook.state === 'won'
           ? 'bg-won text-on-accent [box-shadow:0_0_0_3px_var(--color-won-surface)]'
           : 'bg-(--ov-accent) text-(--ov-accent-ink) [box-shadow:0_0_0_3px_var(--ov-run)]'"
       >
         <UiIcon
-          :name="look.state === 'won' ? 'check' : 'timer'"
+          :name="rowLook.state === 'won' ? 'check' : 'timer'"
           fill
           :weight="700"
           style="font-size: 19px"
@@ -204,7 +204,7 @@ watch(() => props.challenge.losses, (now, before) => {
       ><span
         v-if="mark"
         data-state-mark
-        :data-state="look.state"
+        :data-state="rowLook.state"
         aria-hidden="true"
         class="mr-2 inline-flex size-[28px] items-center justify-center rounded-round align-[-4px]"
         :class="mark.class"
@@ -305,7 +305,7 @@ watch(() => props.challenge.losses, (now, before) => {
         variant="row"
         in-overlay
         :timer="challenge"
-        :state="look.timer"
+        :state="rowLook.timer"
         :label="t('overlay.challengeTimer', { game: challenge.game })"
       />
     </div>

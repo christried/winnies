@@ -32,7 +32,12 @@ describe("overlayInLook", () => {
 // One list of what Minimal leaves out, which the settings page's switches and the Overlay both read.
 describe("lookDraws", () => {
   it("draws every switch's part in Kawaii", () => {
-    for (const field of ["showFaces", "showWinniebert", "confetti", "showName"] as const)
+    for (const field of [
+      "showFaces",
+      "showWinniebert",
+      "confetti",
+      "showName",
+    ] as const)
       expect(lookDraws("kawaii", field), field).toBe(true);
   });
 

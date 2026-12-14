@@ -8,6 +8,7 @@ import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { elapsedSeconds, formatDuration } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 import { statusChip } from "~/utils/shared-view";
+import { STATE_TONES } from "~/utils/state-pill";
 
 // A Challenge's row on the Shared View (#435, frame 17b; 03-components.md `challenge-row`, variant broadcast:
 // read-only, no grip and no controls; SharedView.dc.html's rows). The grid is the prototype's without its state word
@@ -83,9 +84,9 @@ defineSlots<{
 }>();
 
 const { t } = useI18n();
-const lookInForce = useLook();
+const look = useLook();
 /** Kawaii draws the Face, the running glow and the ★ sticker; Minimal the state mark alone. */
-const kawaii = computed(() => lookInForce.value === "kawaii");
+const kawaii = computed(() => look.value === "kawaii");
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -102,7 +103,7 @@ const mid = useTemplateRef<HTMLElement>("mid");
 const timer = computed(() => props.inRun
   ? runTimer(props.challenge, props.challenge.runStartSeconds ?? 0)
   : props.challenge);
-const look = computed(() => challengeRowLook({
+const rowLook = computed(() => challengeRowLook({
   ...props.challenge,
   ...timer.value,
 }));
@@ -114,14 +115,7 @@ const losses = computed(() => props.inRun
 const totalTime = computed(() => props.inRun
   ? formatDuration(elapsedSeconds(props.challenge, clock.now.value))
   : "");
-const chip = computed(() => statusChip(look.value.timer, lookInForce.value));
-
-const CHIP_TONES = {
-  "running": "bg-accent text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-accent-lip)]",
-  "paused": "bg-surface-sunken text-text minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
-  "not-started": "bg-surface-sunken text-text-muted minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
-  "won": "bg-won text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-won-lip)]",
-} as const;
+const chip = computed(() => statusChip(rowLook.value.timer, look.value));
 
 // The phone's Note (D53): open inside the row, said once in the page's polite live region as the popover's is.
 const noteOpen = ref(false);
@@ -215,7 +209,7 @@ const columns = computed(() => {
 
 // T07, as on the Workspace: on every beat of the surface clock a running Face beats at its Fatigue stage.
 useBeat((beat) => {
-  if (look.value.state !== "running")
+  if (rowLook.value.state !== "running")
     return;
   const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
   if (stage < 0)
@@ -233,7 +227,7 @@ defineExpose({
 
 <template>
   <div
-    :data-state="look.state"
+    :data-state="rowLook.state"
     class="relative"
   >
     <div
@@ -243,12 +237,12 @@ defineExpose({
     >
       <div
         class="relative grid min-h-(--row-h) items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:min-h-0 max-sm:grid-cols-[44px_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:rounded-[30px] max-sm:py-3.5 max-sm:pr-3.5 max-sm:pl-3 max-sm:minimal:rounded-[14px]"
-        :class="[SURFACE_CLASSES[look.state], columns]"
+        :class="[SURFACE_CLASSES[rowLook.state], columns]"
       >
         <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. It
              sits 4px out, a third of the 12px it sat before (#500), and its corners follow the row's. -->
         <span
-          v-if="look.state === 'running' && kawaii"
+          v-if="rowLook.state === 'running' && kawaii"
           v-loop="'ring'"
           data-ring
           aria-hidden="true"
@@ -257,7 +251,7 @@ defineExpose({
         <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°), with the word
              "Pinned" on it (#500). The word only shows: the visually hidden "Pinned" after the game says it. -->
         <span
-          v-if="look.tape"
+          v-if="rowLook.tape"
           data-tape
           aria-hidden="true"
           class="pointer-events-none absolute -top-3.5 -left-3.5 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)] minimal:-top-2.5 minimal:left-[18px] minimal:h-5 minimal:w-auto minimal:[transform:none] minimal:gap-[3px] minimal:rounded-[6px] minimal:pr-2 minimal:pl-[5px] minimal:text-[11.5px] minimal:font-semibold minimal:tracking-normal minimal:opacity-100 minimal:shadow-[inset_0_0_0_1px_var(--color-pinned-lip)] minimal:[background:var(--color-pinned)]"
@@ -277,7 +271,7 @@ defineExpose({
         />
         <UiStateMark
           v-else
-          :state="look.state === 'open' ? undefined : look.state"
+          :state="rowLook.state === 'open' ? undefined : rowLook.state"
           class="max-sm:mt-0.5"
         />
 
@@ -340,7 +334,7 @@ defineExpose({
             :data-tone="chip.tone"
             aria-hidden="true"
             class="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill px-3 font-body text-[14px] leading-none font-[800] whitespace-nowrap sm:hidden minimal:inline-flex minimal:font-semibold sm:minimal:order-last"
-            :class="CHIP_TONES[chip.tone]"
+            :class="STATE_TONES[chip.tone]"
           >
             <UiIcon
               :name="chip.icon"
@@ -422,7 +416,7 @@ defineExpose({
           <UiTotalTimer
             variant="row"
             :timer="timer"
-            :state="look.timer"
+            :state="rowLook.timer"
             :label="controlName(t, t('shared.list.challengeTimer'), challenge.game)"
           />
           <UiTimeTotal v-if="inRun" :time="totalTime" />
@@ -450,7 +444,7 @@ defineExpose({
 
         <!-- A09: the Won row's ★ sticker on the Face's corner, wobbling while Won. -->
         <span
-          v-if="look.state === 'won' && kawaii"
+          v-if="rowLook.state === 'won' && kawaii"
           v-loop="'stick'"
           data-sticker
           aria-hidden="true"

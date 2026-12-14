@@ -153,8 +153,8 @@ defineSlots<{
 
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
-const lookInForce = useLook();
-const minimal = computed(() => lookInForce.value === "minimal");
+const look = useLook();
+const minimal = computed(() => look.value === "minimal");
 const card = useTemplateRef<HTMLElement>("card");
 const t = useTranslateIn(() => props.language);
 
@@ -184,7 +184,7 @@ const totalTimer = computed(() => ({
   runningSince: props.winnie?.totalRunningSince ?? null,
 }));
 /** The card's look by the Owner's settings: its frame's attributes and custom properties. */
-const look = computed(() => overlayLook(props.settings));
+const frameLook = computed(() => overlayLook(props.settings));
 /** The frame's zoom: the rows' travel measures on screen and moves inside it. */
 const zoom = computed(() => overlayScale(props.settings));
 const won = computed(() => props.winnie?.challenges.filter(c => c.status === "won").length ?? 0);
@@ -235,11 +235,14 @@ watch(() => [
   if (flipping)
     return;
   flipping = true;
-  await (minimal.value ? m.pageRiseOut : m.pageFlipOut)(rowEls());
+  const turnPage = minimal.value
+    ? { out: m.pageRiseOut, in: m.pageRiseIn }
+    : { out: m.pageFlipOut, in: m.pageFlipIn };
+  await turnPage.out(rowEls());
   // The props as they stand now: a poll may have answered during the flip.
   shown.value = { rows: props.rows, page: props.page, fill: props.fill };
   await nextTick();
-  (minimal.value ? m.pageRiseIn : m.pageFlipIn)(rowEls());
+  turnPage.in(rowEls());
   flipping = false;
 });
 
@@ -326,9 +329,9 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
     ref="frame"
     data-overlay-card
     :data-complete="complete || undefined"
-    v-bind="look.attrs"
+    v-bind="frameLook.attrs"
     class="absolute w-(--overlay-card-w) [zoom:var(--ov-scale,1)]"
-    :style="look.style"
+    :style="frameLook.style"
   >
     <slot name="above" />
     <div
