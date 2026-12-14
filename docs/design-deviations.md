@@ -1687,6 +1687,26 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **What the handoff needs to take it in.** Rename Win Condition to Variant (Siegbedingung to Variante) in every frame, board and copy file that names it, and use mixed examples in the Challenge fields' copy. Then this entry goes.
 
+## 2026-12-14 · #801 · The compact Gauntlet card where the Workspace is narrower than the frames
+
+**What changed.** The Gauntlet's Workspace card follows frames 33a–33c (`winnie/winnie-summary.vue`, `winnie/winnie-gauntlet-line.vue`, `ui/total-timer.vue`, `ui/time-total.vue`) in three places differently: component changes, not a token block.
+
+- On a desktop the card sits in the Workspace's 1080px column, where 33a draws it 1376px wide. Beside Winniebert and the well with Start / Pause Winnie, the name's column is about 405px, so the Gauntlet line wraps its Lives (Shared, or "3 Lives · Per Challenge") under the two chips, and the card stands about 20px taller than a Standard card. The well, the progress bottom left and the right column are 33a's.
+- On a phone the Gauntlet chip and the Run chip ("Run 4" is about 234px with their 10px gap) do not fit beside Winniebert's 80px in a 390px window (230px left): the Run chip wraps under the Gauntlet chip, still beside Winniebert under the name, and the card is one chip line taller than 33a-phone draws it.
+- In Minimal on a phone the well spans the card, as the app's Standard card has it in Minimal, where 33c-phone (like 26b-phone) draws it content-wide.
+
+**Why.** Spec #791 story 43 wants the Gauntlet card as compact as the Standard card in the app as it is: the Workspace's column and the chips' real widths (the display font at the kit's sizes) leave less room than the frames, and the Minimal well stays as the Standard card's.
+
+**What the handoff needs to take it in.** In 33a and 33b, the card at the Workspace's 1080px column with the Lives on their own line under the chips; in 33a-phone and 33b-phone, the chips measured with the app's font, or a smaller Run chip; in 33c-phone and 26b-phone, the well at the card's width, or a ticket that makes both Minimal cards' wells content-wide. Then this entry goes.
+
+## 2026-12-14 · #793 · The welcome hands over to Create Winnie
+
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without the three numbered steps and with only the lead's first sentence ("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play."), without "Name your first one.". Its Create Winnie creates nothing itself: it opens the Create Winnie dialog (frame 13a) with the field's name, also an empty one, and a cancelled dialog gives its last name back to the field. So the welcome shows no field message, counter refusal or Quota state of its own any more: the dialog shows them. Winniebert above the title is the boopable one (`UiWinniebertButton`, S02), where the frame draws him as a picture. This amends the #399 entry's steps and Quota state. This is a component change, not a token block.
+
+**Why.** Ticket #793 of spec #791 (2.0.0 review, stories 1 to 5): a new Owner should see every choice Create Winnie offers before the first Winnie is made, the steps said what nobody needs, and Winniebert should behave the same on every surface.
+
+**What the handoff needs to take it in.** Frame 02 and 02-phone without the steps and with the one-sentence lead, a note that its Create Winnie opens 13a with the typed name, and Winniebert drawn as the boopable one. Then this entry and the #399 entry's steps go.
+
 ## 2026-12-14 · #802 · The Briefing's pill says Expand and Collapse
 
 **What changed.** The Briefing's toggle pill (`ui/briefing.vue`, frames 31a–31f) says "Expand" (German: „Ausklappen“) on a folded Briefing and "Collapse" („Einklappen“) on an open one, where the frames say "Read" and "Fold" („Lesen“, „Einklappen“). The wrapper of the text eases its height with no padding of its own, so the fold ends without a jump; the gap above the text is an inner part's.
@@ -1708,3 +1728,10 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #791, stories 31–36: who won a Challenge stays to be seen after the Won sends the Players back to the Bench. The muted ink on the well keeps axe's contrast, which a faded chip would not.
 
 **What the handoff needs to take it in.** In `03-components.md` (`player-chip`, `player-chips`, `all-chip`) and frames 29e, 30c and 30g: a Won row's Winners, the greyed chip and the greyed All pill, and the disc's colours after a Player's removal. Then this entry goes.
+## 2026-12-14 · #795 · Surprise me: 6 to 99 hours, three picks, the gift and the Genres folded
+
+**What changed.** In Create Winnie's Surprise (`winnie/create-winnie-surprise.vue`, frames 27a–27g), "Or let Winnies surprise you" draws the gift (`redeem`, its four cuts taken from Material Symbols Rounded as the hand-off's are) where the frames draw `auto_awesome`. The stepper takes 6 to 99 hours and opens at 6, where the frames and `03-components.md` say 1 to 24 and 3; its well takes two digits at most and nothing else, and the number and its unit sit centred in it together, where the frames right-align the number in a two-digit slot (`ui/hours-stepper.vue`). The quick picks are three over one row, Half a day 6 h, A day 12 h and A marathon 24 h (German: „Ein halber Tag“, „Ein Tag“, „Ein Marathon“), where the frames draw four (An evening 3 h, An afternoon 5 h, A day 10 h, A marathon 24 h) in one row on a desktop and two by two on a phone (`seg--grid`); on a phone a pick's word wraps rather than leave its third of a narrow row (`ui/segmented.vue`). The Genres are a fold of their own, closed at first: its header is a disclosure reading "Genres · optional" with what applies after it ("2 chosen", or "A colourful mix" for none), and the help line under the chips is gone. This is a component change, not a token block.
+
+**Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
+
+**What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.

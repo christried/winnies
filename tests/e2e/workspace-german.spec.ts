@@ -22,18 +22,17 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await chooseGerman(ownerPage);
   await visit(ownerPage, "/");
 
-  // The welcome, which creates the first Winnie.
+  // The welcome, which opens Create Winnie for the first Winnie (#793).
   const welcome = ownerPage.getByRole("region", { name: "Willkommen, Test Owner!" });
-  await expect(welcome).toContainText("Eine Winnie ist deine Liste von Gaming-Challenges");
-  await expect(welcome.getByRole("listitem")).toHaveText([
-    "1Benenn deine Winnie",
-    "2Füg deine Challenges hinzu",
-    "3Teil deine Winnie",
-  ]);
+  await expect(welcome.getByText("Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst.", { exact: true })).toBeVisible();
+  await expect(welcome.getByRole("button", { name: "Winniebert anstupsen" })).toBeVisible();
   const field = welcome.getByRole("textbox", { name: "Name der Winnie" });
   await expect(field).toHaveAttribute("placeholder", "Benenn deine Winnie, z. B. Kitty vs. the world");
   await field.fill(NAME);
   await welcome.getByRole("button", { name: "Winnie erstellen" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: "Winnie erstellen" });
+  await expect(dialog.getByRole("textbox", { name: "Name der Winnie" })).toHaveValue(NAME);
+  await dialog.getByRole("button", { name: "Winnie erstellen" }).click();
 
   // The Winnie card and the empty list, the name as typed.
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();

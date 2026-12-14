@@ -5,9 +5,9 @@ import { inGenreOrder } from "./genres";
 // and how it rerolls one of them. Pure, with the randomness handed in, so a test draws with a fixed source. The server
 // alone runs it: the Expected times and the Owner counts it reads never leave the server.
 
-/** The hours a Surprise is drawn for, whole ones. */
-export const MIN_SURPRISE_HOURS = 1;
-export const MAX_SURPRISE_HOURS = 24;
+/** The hours a Surprise is drawn for, whole ones: two digits at most, and no fewer than the Catalog fits (#795). */
+export const MIN_SURPRISE_HOURS = 6;
+export const MAX_SURPRISE_HOURS = 99;
 
 /** How many Challenges a Surprise draws at most, and a Winnie made from one takes: a Winnie's limit. */
 export const MAX_SURPRISE_CHALLENGES = 50;

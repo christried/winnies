@@ -6,9 +6,11 @@ import { GENRE_WORDS } from "~/utils/genres";
 import { SURPRISE_PICK_WORDS, SURPRISE_PICKS } from "~/utils/surprise-form";
 
 // Surprise me in Create Winnie (spec #655, #714; frames 27a–27g, 03-components.md Part 11): under the name, "Or let
-// Winnies surprise you" opens the Surprise in place: the hours (the stepper and the four quick picks), the Genres as
-// toggles, Surprise me, then the drawn list headed "for about 10 h" with Reroll all, and the short or nothing-found
-// notice. It only draws: the state is the form's (`surpriseForm`), handed in by the modal. No time anywhere.
+// Winnies surprise you", beside the gift (#795), opens the Surprise in place: the hours (the stepper and the three quick
+// picks), the Genres, Surprise me, then the drawn list headed "for about 12 h" with Reroll all, and the short or
+// nothing-found notice. The Genres are a fold of their own, closed at first, whose header says what applies: how many
+// are chosen, or the colourful mix (#795). It only draws: the state is the form's (`surpriseForm`), handed in by the
+// modal. No time anywhere.
 // The list's header sticks under the modal's header while the rows scroll (the modal's body scrolls, `scrolls`). A
 // removed row's focus goes to the next row's reroll, the previous one's at the end, Reroll all when none is left.
 // Every change is said in the panel's own polite region: the modal makes the page's region inert.
@@ -27,6 +29,14 @@ const { open, hours, pick, genres, drawing, drawn, draws, rolling, replaced, err
 const panelId = useId();
 const hoursId = useId();
 const genresId = useId();
+const genresPanelId = useId();
+const genresSummaryId = useId();
+/** The Genres' fold is open; closed whenever the Surprise opens anew. */
+const genresOpen = ref(false);
+watch(open, (now) => {
+  if (now)
+    genresOpen.value = false;
+});
 const headId = useId();
 const list = useTemplateRef<HTMLElement>("list");
 const notice = useTemplateRef<HTMLElement>("notice");
@@ -135,7 +145,7 @@ async function remove(id: string) {
     <UiButton
       variant="ghost"
       size="sm"
-      icon="auto_awesome"
+      icon="redeem"
       :trailing-icon="open ? 'expand_less' : 'expand_more'"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-controls="panelId"
@@ -175,21 +185,40 @@ async function remove(id: string) {
           :model-value="pick ?? ''"
           :options="picks"
           :label="t('workspace.createModal.surprise.hours')"
-          grid
+          block
           :disabled="choicesOff"
           @update:model-value="choosePick"
         />
       </div>
-      <div
-        role="group"
-        :aria-labelledby="genresId"
-        class="flex min-w-0 flex-col gap-2.5"
-      >
-        <span :id="genresId" class="flex items-baseline gap-2 px-1.5 font-body text-[14px] leading-[1.3] font-[800]">
-          {{ t("workspace.createModal.surprise.genres") }}
-          <span class="font-bold text-text-muted">· {{ t("workspace.createModal.surprise.optional") }}</span>
-        </span>
-        <div class="flex flex-wrap gap-x-2 gap-y-2.5">
+      <div class="flex min-w-0 flex-col items-start gap-2.5">
+        <!-- The fold's header: its button, and what applies after it, under it where the row is too narrow. -->
+        <div class="flex flex-wrap items-center gap-x-1">
+          <!-- 44px on a phone, as every control of the panel. -->
+          <UiButton
+            :id="genresId"
+            class="max-sm:h-11"
+            variant="ghost"
+            size="sm"
+            :trailing-icon="genresOpen ? 'expand_less' : 'expand_more'"
+            :aria-expanded="genresOpen ? 'true' : 'false'"
+            :aria-controls="genresPanelId"
+            :aria-describedby="genresSummaryId"
+            @click="genresOpen = !genresOpen"
+          >
+            {{ t("workspace.createModal.surprise.genres") }}
+            <span class="font-bold text-text-muted">· {{ t("workspace.createModal.surprise.optional") }}</span>
+          </UiButton>
+          <span :id="genresSummaryId" class="px-2 text-sm leading-normal font-semibold text-text-muted">
+            {{ genres.length > 0 ? t("workspace.createModal.surprise.genresChosen", { n: genres.length }) : t("workspace.createModal.surprise.genresMix") }}
+          </span>
+        </div>
+        <div
+          v-show="genresOpen"
+          :id="genresPanelId"
+          role="group"
+          :aria-labelledby="genresId"
+          class="flex flex-wrap gap-x-2 gap-y-2.5"
+        >
           <UiToggleChip
             v-for="genre in GENRES"
             :key="genre"
@@ -200,9 +229,6 @@ async function remove(id: string) {
             {{ t(GENRE_WORDS[genre]) }}
           </UiToggleChip>
         </div>
-        <p class="m-0 px-1.5 text-sm leading-normal font-semibold text-text-muted">
-          {{ genres.length > 0 ? t("workspace.createModal.surprise.genresSome") : t("workspace.createModal.surprise.genresNone") }}
-        </p>
       </div>
       <div class="flex flex-col items-start gap-2 max-sm:items-stretch">
         <UiButton

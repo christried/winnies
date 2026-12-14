@@ -369,14 +369,8 @@
     },
     "welcome": {
       "title": "Willkommen, {name}!",
-      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst. Benenn deine erste.",
-      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world",
-      "creating": "Wird erstellt…",
-      "steps": {
-        "name": "Benenn deine Winnie",
-        "add": "Füg deine Challenges hinzu",
-        "share": "Teil deine Winnie"
-      }
+      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst.",
+      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world"
     },
     "skeleton": {
       "label": "Deine Winnie lädt",
@@ -401,15 +395,14 @@
         "fewer": "Weniger Stunden",
         "more": "Mehr Stunden",
         "pick": {
-          "evening": "Ein Abend",
-          "afternoon": "Ein Nachmittag",
+          "halfDay": "Ein halber Tag",
           "day": "Ein Tag",
           "marathon": "Ein Marathon"
         },
         "genres": "Genres",
         "optional": "optional",
-        "genresNone": "Keins gewählt: eine bunte Mischung.",
-        "genresSome": "Nur aus den Genres, die du gewählt hast.",
+        "genresChosen": "{n} gewählt",
+        "genresMix": "Eine bunte Mischung",
         "go": "Überrasch mich",
         "head": "für etwa {hours} Std.",
         "rerollAll": "Alles neu würfeln",

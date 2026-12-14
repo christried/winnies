@@ -29,11 +29,10 @@ export interface CreateWinnieFormDeps<T> {
   create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null, surprise: SurpriseChoice | null) => Promise<T>;
   /**
    * Sends the test message to a webhook sent along, before the Winnie exists (#623), with the name typed so far, trimmed,
-   * which the message says; null while the name would be refused (#633). The welcome card, which shows no Winnie
-   * settings, leaves it out.
+   * which the message says; null while the name would be refused (#633). A story without Winnie settings leaves it out.
    */
   testWebhook?: (webhook: string, winnie: string | null) => Promise<{ delivery: DiscordDelivery }>;
-  /** The modal's Surprise (#714), which Create sends the list of; the welcome card has none. */
+  /** The modal's Surprise (#714), which Create sends the list of; a story without one leaves it out. */
   surprise?: SurpriseForm;
   /** After the server created it. */
   onCreated: (created: T) => void;
@@ -58,10 +57,7 @@ export interface CreateWinnieForm {
   pending: Ref<boolean>;
   /** Set when the Winnie Quota refused: the form is replaced. */
   quota: Ref<CreateWinnieQuota | null>;
-  /**
-   * The Winnie settings sent with the name (#618): the dialog's Advanced settings change them, the welcome card leaves
-   * them as a new Winnie's are.
-   */
+  /** The Winnie settings sent with the name (#618), which the dialog's settings change. */
   settings: Ref<WinnieSettings>;
   /** Takes a change of the Winnie settings. */
   changeSettings: (changes: Partial<WinnieSettings>) => void;
@@ -75,19 +71,19 @@ export interface CreateWinnieForm {
    * until Create sends them; the test message sends it along.
    */
   discord: DiscordSettingsForm;
-  /** The Surprise of Create Winnie (#714), or null where the form has none (the welcome card). */
+  /** The Surprise of Create Winnie (#714), or null where the form has none (a story's). */
   surprise: SurpriseForm | null;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
   /** Checks the name and sends it. Resolves true once the Winnie is created. */
   submit: () => Promise<boolean>;
-  /** Empty again, as when the form opens. */
-  reset: () => void;
+  /** Empty again, as when the form opens, but for the name it is handed: the welcome's (#793), else none. */
+  reset: (name?: string) => void;
 }
 
 /**
- * The Create Winnie form (#398), for the modal and the welcome (#399) alike: the name's soft limit and empty check
- * (`winnieNameProblem`), the busy state, and the Quota state. It knows no Nuxt, so the unit tests drive it.
+ * The Create Winnie form (#398), the dialog's, which the welcome opens with its name (#793): the name's soft limit and
+ * empty check (`winnieNameProblem`), the busy state, and the Quota state. It knows no Nuxt, so the unit tests drive it.
  * @param deps the request, what happens after it and the clock
  * @returns the form's state and actions
  */
@@ -167,8 +163,8 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     }
   }
 
-  function reset() {
-    name.value = "";
+  function reset(handed = "") {
+    name.value = handed;
     error.value = undefined;
     formError.value = undefined;
     quota.value = null;
@@ -198,8 +194,8 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
 }
 
 /**
- * Runs `moveFocus` once the Quota state has replaced the form: the field went from under the focus, so the modal and the
- * welcome each put it on what they show instead.
+ * Runs `moveFocus` once the Quota state has replaced the form: the field went from under the focus, so the modal puts
+ * it on what it shows instead.
  * @param form the form whose Quota state is watched
  * @param moveFocus puts the focus on the replacement, after it is rendered
  */

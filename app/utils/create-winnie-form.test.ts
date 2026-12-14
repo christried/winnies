@@ -6,7 +6,7 @@ import { translatorFor } from "../../tests/support/translator";
 import { createWinnieForm } from "./create-winnie-form";
 import { surpriseForm } from "./surprise-form";
 
-// The Create Winnie form behind the modal (#398) and the welcome (#399): what an Owner sees after a submit. The request
+// The Create Winnie form behind the modal (#398), which the welcome opens with its name (#793): what an Owner sees after a submit. The request
 // is the test's own; the server's answers are the shapes `/api/winnies` sends (`shared/types/quota.ts`, `throwValidationError`).
 
 const NOW = Date.parse("2026-12-02T10:00:00.000Z");
@@ -326,6 +326,23 @@ describe("createWinnieForm", () => {
         ...STANDARD,
       },
     ]);
+  });
+
+  it("starts over with the name it is handed, as the welcome opens it (#793), and sends that name as typed", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+    f.name.value = "";
+    await f.submit();
+
+    f.reset("Kitty vs. the world");
+
+    expect([f.name.value, f.error.value]).toEqual(["Kitty vs. the world", undefined]);
+    expect(await f.submit()).toBe(true);
+    expect(create.mock.calls[0]?.[0]).toBe("Kitty vs. the world");
+
+    // An empty name from the welcome opens it empty, and is refused only when the Owner creates.
+    f.reset("");
+    expect([f.name.value, f.error.value]).toEqual(["", undefined]);
   });
 
   it("creates from a Surprise's list, named or not, and resets the Surprise with the form (#714)", async () => {
