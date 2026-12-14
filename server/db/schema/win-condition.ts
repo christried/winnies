@@ -51,6 +51,18 @@ tableColumns => [
   index().on(tableColumns.winConditionId),
 ]);
 
+// Where a Win Condition merged away went (#707): the one it is part of now, which a merge of that one moves on. A list
+// sent before the merge still names the old id, and a Surprise's reroll keeps its Game out by it (spec #655, #713).
+export const winConditionMerge = pgTable("win_condition_merge", {
+  // The merged-away Win Condition's id: its row is gone
+  winConditionId: uuid().primaryKey(),
+  intoId: uuid().notNull().references(() => winCondition.id, { onDelete: "cascade" }),
+},
+// indexing
+tableColumns => [
+  index().on(tableColumns.intoId),
+]);
+
 export const winConditionRelations = relations(winCondition, ({ one, many }) => ({
   game: one(game, {
     fields: [winCondition.gameId],

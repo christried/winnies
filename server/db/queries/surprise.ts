@@ -6,7 +6,7 @@ import { and, eq, exists, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "..";
 import { inGenreOrder } from "../../../shared/utils/genres";
 import { drawSurprise, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
-import { challenge, game, gameGenre, winCondition, winnie } from "../schema";
+import { challenge, game, gameGenre, winCondition, winConditionMerge, winnie } from "../schema";
 import { gameName, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
 import { countingTimes, expectedTimeOf } from "./time-checks";
@@ -110,8 +110,9 @@ export async function drawFromPool(hours: number, genres: readonly Genre[]): Pro
 
 /**
  * Rerolls one Challenge of a Surprise (spec #655, Rerolling one): from the pool of the draw's Genres, without the Games
- * of the listed Win Conditions and of the replaced one, near the replaced one's Expected time. A replaced one without
- * an Expected time now (or gone) stands for its share of the hours: the hours split over the list.
+ * of the listed Win Conditions and of the replaced one, near the replaced one's Expected time. One merged away since is
+ * the one it went into. A replaced one without an Expected time now (or gone) stands for its share of the hours: the
+ * hours split over the list.
  * @param reroll the draw's hours and Genres, the list and the one to replace
  * @param reroll.hours the draw's hours
  * @param reroll.genres the draw's Genres
@@ -128,6 +129,12 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
   const ids = [
     ...new Set([...listed, replace]),
   ];
+  // A listed Win Condition merged away since (#707) stands for the one it went into, with that one's Game and Expected
+  // time
+  const merges = await db.select({ id: winConditionMerge.winConditionId, intoId: winConditionMerge.intoId })
+    .from(winConditionMerge)
+    .where(inArray(winConditionMerge.winConditionId, ids));
+  const resolved = (id: string) => merges.find(merge => merge.id === id)?.intoId ?? id;
   const counting = countingTimes();
   const known = await db.select({
     id: winCondition.id,
@@ -136,9 +143,9 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
   })
     .from(winCondition)
     .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
-    .where(inArray(winCondition.id, ids));
+    .where(inArray(winCondition.id, ids.map(resolved)));
 
-  const replaced = known.find(one => one.id === replace)?.expectedSeconds ?? targetSeconds(hours) / ids.length;
+  const replaced = known.find(one => one.id === resolved(replace))?.expectedSeconds ?? targetSeconds(hours) / ids.length;
   const entry = rerollSurprise({
     pool: await poolOf(genres),
     listedGames: known.map(one => one.gameId),

@@ -288,6 +288,13 @@
       "when": 1797202634090,
       "tag": "0040_opposite_lady_ursula",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797208060890,
+      "tag": "0041_overconfident_tigra",
+      "breakpoints": true
     }
   ]
 }

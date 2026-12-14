@@ -10,7 +10,7 @@ import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
-import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
+import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
 import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
@@ -432,8 +432,9 @@ async function keepName(tx: Tx, records: typeof game | typeof winCondition, show
 
 /**
  * Merges Win Condition B into Win Condition A of a Game, B maybe of another Game merged into A's (`mergeGames`): B's
- * Challenges, Time checks and counted times move to A, its keys lead to A within A's Game, and B goes. A key A's Game
- * has already leads to A there, and B's own goes with B's Game. A keeps its name.
+ * Challenges, Time checks and counted times move to A, its keys lead to A within A's Game, and B goes, recorded as
+ * merged into A (`winConditionMerge`). A key A's Game has already leads to A there, and B's own goes with B's Game. A
+ * keeps its name.
  * @param tx the merge's transaction, holding both locked
  * @param fromId B's id
  * @param intoId A's id
@@ -452,6 +453,11 @@ async function joinWinCondition(tx: Tx, fromId: string, intoId: string, gameId: 
       .where(and(eq(kept.gameId, gameId), eq(kept.key, winConditionKey.key), ne(kept.gameId, winConditionKey.gameId)))),
   ));
   await tx.update(winConditionKey).set({ gameId, winConditionId: intoId }).where(eq(winConditionKey.winConditionId, fromId));
+
+  // Where B went, for a list that still names it (a Surprise's reroll): B's own record and those that led to B now lead
+  // to A, before B goes
+  await tx.update(winConditionMerge).set({ intoId }).where(eq(winConditionMerge.intoId, fromId));
+  await tx.insert(winConditionMerge).values({ winConditionId: fromId, intoId });
 
   await tx.delete(winCondition).where(eq(winCondition.id, fromId));
   await keepName(tx, winCondition, winConditionName, intoId);

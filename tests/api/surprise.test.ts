@@ -263,6 +263,44 @@ describe("rerolling one Challenge", () => {
     })).toBeNull();
   });
 
+  it("keeps out the Game of a listed Win Condition merged away since, also after a second merge", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const fighting: Genre[] = ["fighting"];
+    const replaced = await catalogued(admin, "Street Fighter", { winCondition: "Arcade", genres: fighting });
+    const listed = await catalogued(admin, "Tekken", { winCondition: "Arcade", genres: fighting });
+    const keptFirst = await catalogued(admin, "Tekken", { of: listed, winCondition: "Story" });
+    const keptLast = await catalogued(admin, "Tekken", { of: listed, winCondition: "Ranked" });
+
+    // The listed one goes into Story, and Story into Ranked: the list still names the first
+    for (const [from, into] of [
+      [listed, keptFirst],
+      [keptFirst, keptLast],
+    ] as const) {
+      expect((await api(`/api/admin/catalog/win-conditions/${from.winConditionId}/merge`, {
+        as: admin,
+        method: "POST",
+        json: { into: into.winConditionId },
+      })).status).toBe(200);
+    }
+
+    // Tekken is in the list all the same: its Ranked, the one Win Condition left of the Genre's other Games, never comes
+    expect(await reroll(owner, {
+      hours: 2,
+      genres: fighting,
+      listed: [replaced.winConditionId, listed.winConditionId],
+      replace: replaced.winConditionId,
+    })).toBeNull();
+
+    // Replacing the merged-away one keeps its Game out too
+    expect(await reroll(owner, {
+      hours: 2,
+      genres: fighting,
+      listed: [replaced.winConditionId, listed.winConditionId],
+      replace: listed.winConditionId,
+    })).toBeNull();
+  });
+
   it("refuses hours outside 1 to 24, an id that is none, and nobody signed in", async () => {
     const owner = await signInAsOwner();
     const id = crypto.randomUUID();
