@@ -26,7 +26,7 @@ export interface OverlayTeamWinnie {
 export interface OverlayRowTeam {
   /** The whole team plays it: the All pill in their place */
   all: boolean;
-  /** Its Players, empty with All */
+  /** Its Players; with All the whole team, in the order added, whose colours fill All's disc (#798) */
   players: SharedPlayer[];
 }
 
@@ -68,7 +68,7 @@ export function overlayTeam(
   };
   for (const row of rows) {
     if (allOn(shown, row.id)) {
-      team.set(row.id, { all: true, players: [] });
+      team.set(row.id, { all: true, players: shown.players });
       continue;
     }
     const players = chipsOn(shown, row.id);

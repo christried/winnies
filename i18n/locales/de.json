@@ -166,6 +166,7 @@
     "challengeNotFound": "Challenge nicht gefunden.",
     "playerNotFound": "Diesen Spieler gibt es in dieser Winnie nicht mehr.",
     "teamFull": "Eine Winnie kann {limit} Spieler haben.",
+    "noPlayers": "Diese Winnie hat noch keine Spieler: Füge sie zuerst auf der Bank hinzu.",
     "challengeWon": "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
@@ -368,14 +369,8 @@
     },
     "welcome": {
       "title": "Willkommen, {name}!",
-      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst. Benenn deine erste.",
-      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world",
-      "creating": "Wird erstellt…",
-      "steps": {
-        "name": "Benenn deine Winnie",
-        "add": "Füg deine Challenges hinzu",
-        "share": "Teil deine Winnie"
-      }
+      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst.",
+      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world"
     },
     "skeleton": {
       "label": "Deine Winnie lädt",
@@ -820,7 +815,7 @@
   },
   "briefing": {
     "title": "Briefing",
-    "read": "Lesen",
+    "read": "Ausklappen",
     "fold": "Einklappen",
     "edit": "Briefing bearbeiten",
     "newTab": "(öffnet in neuem Tab)"
