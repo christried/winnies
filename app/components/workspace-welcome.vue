@@ -15,9 +15,9 @@ onUnmounted(() => winnieStore.welcomeTyped(false));
 
 /** Opens Create Winnie with the field's name; a cancel puts the dialog's name in the field. */
 async function create() {
-  const back = await openCreateWinnie(name.value);
-  if (back !== null)
-    name.value = back;
+  const outcome = await openCreateWinnie(name.value);
+  if (!outcome.created && outcome.name !== undefined)
+    name.value = outcome.name;
 }
 </script>
 

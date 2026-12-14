@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { CreateWinnieOutcome } from "~/composables/use-open-create-winnie";
 import { shareLinks } from "#shared/utils/share-links";
 import { useWinnieStore } from "~/stores/winnies";
 
@@ -35,9 +36,9 @@ defineExpose({
   /**
    * Opens Create Winnie.
    * @param name what its field starts with; none when left out
-   * @returns the dialog's last name once it is cancelled, null once it created the Winnie (or with no dialog)
+   * @returns once the dialog has closed: how it ended; cancelled with no name when there is no dialog
    */
-  openCreateWinnie: async (name?: string): Promise<string | null> => await createWinnie.value?.open(name) ?? null,
+  openCreateWinnie: async (name?: string): Promise<CreateWinnieOutcome> => await createWinnie.value?.open(name) ?? { created: false },
 });
 </script>
 
