@@ -12,6 +12,7 @@ import { catalogKey } from "../../../shared/utils/catalog-key";
 import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
 import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winnie } from "../schema";
 import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
+import { genreKeys } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
@@ -32,9 +33,6 @@ const unreviewedWinConditionCount = sql<number>`(
   select count(*)::int from ${winCondition}
   where ${winCondition.gameId} = ${game.id} and ${winCondition.review} = 'unreviewed' and ${winConditionPlayed}
 )`;
-
-// A Game's Genres (spec #655, #711), as stored; `inGenreOrder` puts them in the list's order
-export const genreKeys = sql<string[]>`array(select ${gameGenre.genre} from ${gameGenre} where ${gameGenre.gameId} = ${game.id})`;
 
 /**
  * Whether Winnies found no Genre of today's list for the query's Game (#712). One marked against another list is not:

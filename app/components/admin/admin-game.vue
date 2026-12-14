@@ -205,7 +205,6 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
         <AdminGenreList
           v-if="game.genres.length > 0"
           :genres="game.genres"
-          :none="$t('admin.catalog.gameList.noGenres')"
         />
         <p :class="SUMMARY">
           {{ $t(game.fitsNoGenre ? "admin.catalog.game.fitsNoGenre" : GENRES_SET_BY_WORDS[game.genresSetBy]) }}

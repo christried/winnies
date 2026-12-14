@@ -2,7 +2,7 @@
 import type { SurpriseForm, SurprisePick } from "~/utils/surprise-form";
 import { GENRES } from "#shared/utils/genres";
 import { MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "#shared/utils/surprise";
-import { GENRE_WORDS } from "~/utils/admin-catalog";
+import { GENRE_WORDS } from "~/utils/genres";
 import { SURPRISE_PICK_WORDS, SURPRISE_PICKS } from "~/utils/surprise-form";
 
 // Surprise me in Create Winnie (spec #655, #714; frames 27a–27g, 03-components.md Part 11): under the name, "Or let

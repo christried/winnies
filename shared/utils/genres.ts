@@ -68,15 +68,6 @@ export const GENRE_DESCRIPTIONS: Record<Genre, string> = {
 };
 
 /**
- * Whether a text is a Genre of the list.
- * @param value the key to check
- * @returns true for a key of the list
- */
-export function isGenre(value: unknown): value is Genre {
-  return (GENRES as readonly unknown[]).includes(value);
-}
-
-/**
  * Genres in the list's order, each once, without keys the list does not have (one a later list took out).
  * @param keys the Genre keys as stored or sent
  * @returns the Genres among them, in the list's order

@@ -2,13 +2,14 @@
 import type { Genre } from "#shared/utils/genres";
 
 // A Game's Genres in the admin panel (spec #655, #711), on its page and in its row of the list of Games: a list of small
-// sunken pills with each Genre's name, in the list's order, or the muted words for none. Built from the panel's tokens;
-// the hand-off has no admin panel (`docs/design-deviations.md`).
+// sunken pills with each Genre's name, in the list's order, or the muted words for none (nothing without them: the
+// Game's page says it in its own line). Built from the panel's tokens; the hand-off has no admin panel
+// (`docs/design-deviations.md`).
 defineProps<{
   /** The Game's Genres, in the list's order. */
   genres: readonly Genre[];
-  /** What it says while there are none. */
-  none: string;
+  /** What it says while there are none; nothing without it. */
+  none?: string;
 }>();
 </script>
 
@@ -28,7 +29,7 @@ defineProps<{
     </li>
   </ul>
   <span
-    v-else
+    v-else-if="none"
     data-admin-genres
     data-none
     class="text-text-muted"
