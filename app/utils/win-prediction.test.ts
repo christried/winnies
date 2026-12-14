@@ -327,9 +327,22 @@ describe("predictReset", () => {
   });
 
   it("forgets who won every Challenge (#799), and keeps them where it changes nothing", () => {
-    const cupheadWinner = { challengeId: "cuphead", playerId: "lars", name: "Lars", initials: "L", all: false };
-    const winnie = { ...lastLife(), winners: [cupheadWinner] };
-    const refused = { ...lastLife(), lives: 9, winners: [cupheadWinner] };
+    const cupheadWinner = {
+      challengeId: "cuphead",
+      playerId: "lars",
+      name: "Lars",
+      initials: "L",
+      all: false,
+    };
+    const winnie = {
+      ...lastLife(),
+      winners: [cupheadWinner],
+    };
+    const refused = {
+      ...lastLife(),
+      lives: 9,
+      winners: [cupheadWinner],
+    };
 
     predictReset(winnie, "celeste", 4, NOW);
     predictReset(refused, "celeste", 4, NOW);
