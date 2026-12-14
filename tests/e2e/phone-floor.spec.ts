@@ -703,12 +703,18 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   await phone.keyboard.press("Escape");
   await expect(share).toBeHidden();
 
-  // The theme popover: the three themes and Reduce motion.
+  // The theme popover: the three themes, the two Looks and Reduce motion.
   await tap(nav.getByRole("button", { name: "Settings" }));
   const theme = phone.getByRole("group", { name: "Settings" });
   await expectSheet(theme);
   await expectNoSidewaysScroll(phone);
-  for (const label of ["Light", "Dark", "System"])
+  for (const label of [
+    "Light",
+    "Dark",
+    "System",
+    "Kawaii",
+    "Minimal",
+  ])
     await expectReachable(theme.getByRole("radio", { name: label }));
   await expectReachable(theme.getByRole("switch", { name: "Reduce motion" }));
   await tap(theme.getByRole("radio", { name: "Dark" }));
