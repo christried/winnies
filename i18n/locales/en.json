@@ -393,15 +393,14 @@
         "fewer": "Fewer hours",
         "more": "More hours",
         "pick": {
-          "evening": "An evening",
-          "afternoon": "An afternoon",
+          "halfDay": "Half a day",
           "day": "A day",
           "marathon": "A marathon"
         },
         "genres": "Genres",
         "optional": "optional",
-        "genresNone": "None picked: a mix of everything.",
-        "genresSome": "Only from the Genres you picked.",
+        "genresChosen": "{n} chosen",
+        "genresMix": "A colourful mix",
         "go": "Surprise me",
         "head": "for about {hours} h",
         "rerollAll": "Reroll all",

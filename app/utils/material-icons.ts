@@ -78,6 +78,7 @@ export const MATERIAL_ICON_NAMES = [
   "progress_activity",
   "push_pin",
   "radio_button_unchecked",
+  "redeem",
   "refresh",
   "remove",
   "restart_alt",

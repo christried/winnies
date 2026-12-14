@@ -50,7 +50,7 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   // Celeste's timer starts the Total Timer, and Run 1's time runs with it
   const celeste = page.getByRole("listitem").filter({ hasText: "Celeste" });
   await celeste.getByRole("button", { name: "Start, Celeste" }).click();
-  const runTime = summary.locator("[data-run-well]").getByRole("timer");
+  const runTime = summary.getByRole("timer", { name: "This Run" });
   await expect(runTime).toHaveText(/^0:00:0[3-9]/, { timeout: 10_000 });
 
   // A Win, then a Loss with a Life left

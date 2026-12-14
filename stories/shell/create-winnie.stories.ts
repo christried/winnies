@@ -19,6 +19,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { expectFolded, groupOf, unfold, unfoldAll } from "../support/settings-groups";
 import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
+import { cutMarkup } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
@@ -918,7 +919,8 @@ const sx = {
   go: () => t("workspace.createModal.surprise.go"),
   rerollAll: () => t("workspace.createModal.surprise.rerollAll"),
   hours: () => t("workspace.createModal.surprise.hoursName"),
-  pick: (key: "evening" | "afternoon" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
+  genres: () => t("workspace.createModal.surprise.genres"),
+  pick: (key: "halfDay" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
   reroll: (challenge: string) => t("workspace.createModal.surprise.reroll", { challenge }),
   remove: (challenge: string) => t("workspace.createModal.surprise.remove", { challenge }),
 };
@@ -938,6 +940,27 @@ async function openSurprise(canvasElement: HTMLElement) {
     name: sx.toggle(),
   });
   return { dialog, panel };
+}
+
+/**
+ * The Genres' fold, its header.
+ * @param panel the Surprise's panel
+ * @returns the header's button
+ */
+function genresHeader(panel: HTMLElement) {
+  return within(panel).getByRole("button", {
+    name: new RegExp(`^${sx.genres()} · `),
+  });
+}
+
+/**
+ * Opens the Genres' fold, if it is closed.
+ * @param panel the Surprise's panel
+ */
+async function openGenres(panel: HTMLElement) {
+  const header = genresHeader(panel);
+  if (header.getAttribute("aria-expanded") !== "true")
+    await userEvent.click(header);
 }
 
 /**
@@ -1014,46 +1037,96 @@ export const SurpriseOpen: Story = {
     const more = within(panel).getByRole("button", {
       name: t("workspace.createModal.surprise.more"),
     });
-    const evening = within(panel).getByRole("radio", {
-      name: sx.pick("evening", 3),
+    const halfDay = within(panel).getByRole("radio", {
+      name: sx.pick("halfDay", 6),
     });
     const day = within(panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     });
 
-    // It opens at An evening's 3 h, no Genres, with the line that says so.
-    expect(field).toHaveValue("3");
-    expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 3 }));
-    expect(evening).toHaveAttribute("aria-checked", "true");
-    expect(within(panel).getByText(t("workspace.createModal.surprise.genresNone"))).toBeVisible();
+    // It opens at Half a day's 6 h, three quick picks, the gift beside the toggle, the Genres folded on the mix.
+    expect(field).toHaveValue("6");
+    expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 6 }));
+    expect(halfDay).toHaveAttribute("aria-checked", "true");
+    expect(within(panel).getAllByRole("radio")).toHaveLength(3);
+    const gift = ([
+      "w500",
+      "w500-fill",
+      "w600",
+      "w700-fill",
+    ] as const).map(cut => cutMarkup("redeem", cut));
+    expect(gift).toContain(within(dialog).getByRole("button", {
+      name: sx.toggle(),
+    }).querySelector("svg")!.innerHTML);
+    const genres = genresHeader(panel);
+    expect(genres).toHaveAttribute("aria-expanded", "false");
+    expect(genres).toHaveAccessibleName(`${sx.genres()} · ${t("workspace.createModal.surprise.optional")}`);
+    expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresMix"));
+    expect(within(panel).getByText(t("workspace.createModal.surprise.genresMix"))).toBeVisible();
+    expect(within(panel).queryByRole("button", {
+      name: t("common.genres.rpg"),
+    })).toBeNull();
 
-    // A quick pick sets the hours; the stepper's buttons, arrows and pages step them, within 1 to 24.
+    // The three picks over one row.
+    const [first, second, third] = within(panel).getAllByRole("radio");
+    expect(second!.getBoundingClientRect().top).toBe(first!.getBoundingClientRect().top);
+    expect(third!.getBoundingClientRect().top).toBe(first!.getBoundingClientRect().top);
+
+    // A quick pick sets the hours; the stepper's buttons, arrows and pages step them, within 6 to 99.
     await userEvent.click(day);
-    expect(field).toHaveValue("10");
+    expect(field).toHaveValue("12");
     await userEvent.click(more);
-    expect(field).toHaveValue("11");
+    expect(field).toHaveValue("13");
     expect(within(panel).getAllByRole("radio").filter(radio => radio.getAttribute("aria-checked") === "true")).toHaveLength(0);
     // With none on, the first pick takes the Tab.
-    expect(evening).toHaveAttribute("tabindex", "0");
+    expect(halfDay).toHaveAttribute("tabindex", "0");
     field.focus();
-    await userEvent.keyboard("{PageUp}{PageUp}{PageUp}");
+    await userEvent.keyboard("{PageDown}{PageDown}");
+    expect(field).toHaveValue("6");
+    expect(fewer).toBeDisabled();
+    expect(halfDay).toHaveAttribute("aria-checked", "true");
+    // A typed number counts once it is left; one below the bound comes back as the bound.
+    await userEvent.clear(field);
+    await userEvent.type(field, "0{Enter}");
+    expect(field).toHaveValue("6");
+    await userEvent.clear(field);
+    await userEvent.type(field, "5");
+    await userEvent.tab();
+    expect(field).toHaveValue("6");
+    // Digits only, two at most: a letter or a third digit never lands, typed or pasted.
+    await userEvent.clear(field);
+    await userEvent.type(field, "a2x4b9");
     expect(field).toHaveValue("24");
-    expect(more).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
     expect(within(panel).getByRole("radio", {
       name: sx.pick("marathon", 24),
     })).toHaveAttribute("aria-checked", "true");
-    await userEvent.keyboard("{ArrowDown}");
-    expect(field).toHaveValue("23");
-    // A typed number counts once it is left; one out of bounds is brought within them.
     await userEvent.clear(field);
-    await userEvent.type(field, "0{Enter}");
-    expect(field).toHaveValue("1");
-    expect(fewer).toBeDisabled();
+    await userEvent.paste("12h");
+    expect(field).toHaveValue("");
+    await userEvent.paste("123");
+    expect(field).toHaveValue("");
+    await userEvent.paste("99");
+    expect(field).toHaveValue("99");
+    await userEvent.paste("9");
+    expect(field).toHaveValue("99");
+    await userEvent.keyboard("{Enter}");
+    expect(more).toBeDisabled();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(field).toHaveValue("98");
+    // A single digit sits in the middle of its well, its unit after it.
     await userEvent.clear(field);
     await userEvent.type(field, "7{Enter}");
     expect(field).toHaveValue("7");
+    const well = field.parentElement!.getBoundingClientRect();
+    const number = field.getBoundingClientRect();
+    const unit = field.nextElementSibling!.getBoundingClientRect();
+    expect(Math.abs((number.left - well.left) - (well.right - unit.right))).toBeLessThanOrEqual(1);
 
-    // Genres toggle, and the line says only those count.
+    // The Genres open in place, toggle, and their header says how many apply, open or folded.
+    await userEvent.click(genres);
+    expect(genres).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(genres.getAttribute("aria-controls")!)).toBeVisible();
     for (const genre of ["platformer", "roguelike", "rpg"] as const) {
       await userEvent.click(within(panel).getByRole("button", {
         name: t(`common.genres.${genre}`),
@@ -1065,7 +1138,14 @@ export const SurpriseOpen: Story = {
     expect(within(panel).getByRole("button", {
       name: t("common.genres.action"),
     })).toHaveAttribute("aria-pressed", "false");
-    expect(within(panel).getByText(t("workspace.createModal.surprise.genresSome"))).toBeVisible();
+    expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresChosen", { n: 3 }));
+    genres.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(genres).toHaveAttribute("aria-expanded", "false");
+    expect(within(panel).queryByRole("button", {
+      name: t("common.genres.rpg"),
+    })).toBeNull();
+    expect(within(panel).getByText(t("workspace.createModal.surprise.genresChosen", { n: 3 }))).toBeVisible();
 
     // Before a draw, Create Winnie creates as ever: a name, no Surprise.
     await userEvent.type(fieldOf(dialog), NAME);
@@ -1076,8 +1156,9 @@ export const SurpriseOpen: Story = {
     // The frame: A day and three Genres.
     const again = await openSurprise(canvasElement);
     await userEvent.click(within(again.panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
+    await openGenres(again.panel);
     for (const genre of ["platformer", "roguelike", "rpg"] as const) {
       await userEvent.click(within(again.panel).getByRole("button", {
         name: t(`common.genres.${genre}`),
@@ -1098,18 +1179,18 @@ export const SurpriseSix: Story = {
     sentSurprise = null;
     const { dialog, panel } = await openSurprise(canvasElement);
     await userEvent.click(within(panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
     await surpriseMe(panel);
 
     // The list, headed by what it was drawn for, names each Challenge on its buttons; the name's placeholder is the default.
     const head = within(panel).getByRole("heading", {
-      name: t("workspace.createModal.surprise.head", { hours: 10 }),
+      name: t("workspace.createModal.surprise.head", { hours: 12 }),
     });
     expect(within(panel).getByRole("list")).toHaveAccessibleName(head.textContent!.trim());
     expect(gamesOf(panel)).toEqual(SIX.map(entry => entry.game));
-    expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.drawn", { hours: 10 }));
-    expect(fieldOf(dialog)).toHaveAttribute("placeholder", t("workspace.createModal.surprise.defaultName", { hours: 10 }));
+    expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.drawn", { hours: 12 }));
+    expect(fieldOf(dialog)).toHaveAttribute("placeholder", t("workspace.createModal.surprise.defaultName", { hours: 12 }));
     expect(within(panel).getByRole("button", {
       name: sx.reroll("Tetris Effect: Connected"),
     })).toBeVisible();
@@ -1118,7 +1199,7 @@ export const SurpriseSix: Story = {
 
     // Changing the hours keeps the list and its heading until Surprise me draws anew.
     await userEvent.click(within(panel).getByRole("radio", {
-      name: sx.pick("evening", 3),
+      name: sx.pick("halfDay", 6),
     }));
     expect(head).toBeVisible();
     expect(gamesOf(panel)).toHaveLength(6);
@@ -1151,7 +1232,7 @@ export const SurpriseSix: Story = {
     expect(sentSurprise).toEqual({
       name: "",
       surprise: {
-        hours: 10,
+        hours: 12,
         winConditionIds: [
           SIX[1]!.id,
           HADES.id,
@@ -1165,7 +1246,7 @@ export const SurpriseSix: Story = {
     // The frame: six drawn for A day.
     const again = await openSurprise(canvasElement);
     await userEvent.click(within(again.panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
     await surpriseMe(again.panel);
     await settled();
@@ -1374,6 +1455,7 @@ export const SurpriseNothing: Story = {
   async play({ canvasElement }) {
     sentSurprise = null;
     const { dialog, panel } = await openSurprise(canvasElement);
+    await openGenres(panel);
     await userEvent.click(within(panel).getByRole("button", {
       name: t("common.genres.rhythm"),
     }));
@@ -1407,24 +1489,29 @@ export const SurpriseGerman: Story = {
     await settled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
     const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
-    await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 10 Std." }));
+    expect(within(panel).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Ein halber Tag6 Std.", "Ein Tag12 Std.", "Ein Marathon24 Std."]);
+    await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 12 Std." }));
+    const genres = within(panel).getByRole("button", { name: "Genres · optional" });
+    expect(genres).toHaveAccessibleDescription("Eine bunte Mischung");
+    await userEvent.click(genres);
     for (const genre of ["Jump ’n’ Run", "Roguelike", "Rollenspiel"])
       await userEvent.click(within(panel).getByRole("button", { name: genre }));
+    expect(genres).toHaveAccessibleDescription("3 gewählt");
     await userEvent.click(within(panel).getByRole("button", { name: "Überrasch mich" }));
-    await waitFor(() => expect(within(panel).getByRole("heading", { name: "für etwa 10 Std." })).toBeVisible());
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "für etwa 12 Std." })).toBeVisible());
     await settled();
     expect(within(panel).getByRole("button", { name: "Alles neu würfeln" })).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Neu würfeln, Elden Ring, No hits" })).toBeVisible();
-    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 10 Std.");
-    await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 10 Std."));
+    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 12 Std.");
+    await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 12 Std."));
     await settled();
     await parkPointer();
     await finish(canvasElement);
   },
 };
 
-// On a phone (27a-phone to 27e-phone): the Surprise fits the sheet, the quick picks two by two, every control at
-// least 44px, nothing sideways, and Create Winnie in reach beside fifty.
+// On a phone (27a-phone to 27e-phone): the Surprise fits the sheet, the three quick picks over one row, every control
+// at least 44px, nothing sideways, and Create Winnie in reach beside fifty.
 
 /**
  * Checks that nothing scrolls sideways and the Surprise's controls are at least 44px tall.
@@ -1471,17 +1558,41 @@ export const SurpriseOpenPhone: Story = {
     const { dialog, panel } = await openSurprise(canvasElement);
     await expectSheet(dialog);
     await userEvent.click(within(panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
+    await openGenres(panel);
     await userEvent.click(within(panel).getByRole("button", {
       name: t("common.genres.puzzle"),
     }));
     await settled();
     expectPhoneSurprise(panel);
-    // The quick picks two by two.
-    const [evening, afternoon, day] = within(panel).getAllByRole("radio");
-    expect(afternoon!.getBoundingClientRect().top).toBe(evening!.getBoundingClientRect().top);
-    expect(day!.getBoundingClientRect().top).toBeGreaterThan(evening!.getBoundingClientRect().bottom);
+    // The three quick picks over one row, each within it.
+    const [halfDay, day, marathon] = within(panel).getAllByRole("radio");
+    for (const pick of [day, marathon])
+      expect(pick!.getBoundingClientRect().top).toBe(halfDay!.getBoundingClientRect().top);
+    for (const pick of [halfDay, day, marathon])
+      expect(pick!.scrollWidth, pick!.textContent ?? "").toBeLessThanOrEqual(pick!.clientWidth);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseGermanPhone: Story = {
+  name: "27f Create Winnie, Surprise, auf Deutsch, phone",
+  parameters: PHONE,
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Überraschung, auf dem Handy", created, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await settled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
+    const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Genres · optional" }));
+    await settled();
+    expectPhoneSurprise(panel);
+    // The longest pick, "Ein halber Tag", fits its third of the row.
+    for (const pick of within(panel).getAllByRole("radio"))
+      expect(pick.scrollWidth, pick.textContent ?? "").toBeLessThanOrEqual(pick.clientWidth);
     await parkPointer();
     await finish(canvasElement);
   },

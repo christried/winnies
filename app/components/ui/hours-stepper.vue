@@ -1,9 +1,10 @@
 <!-- app/components/ui/hours-stepper.vue -->
 <script setup lang="ts">
 // The kit's `stepper` (frames 27b and 27g, 03-components.md Part 11; #714): − and + round clay buttons, 44px, around a
-// 92 × 52px well that shows the number in the display face and its unit after it ("h", „Std.“). The well is a
-// spinbutton that takes a typed whole number, its arrows step by 1 and Page Up and Page Down by 5; − is off at `min`,
-// + at `max`. It applies no rule: the caller takes what is asked for and keeps it within its bounds.
+// 92 × 52px well that shows the number in the display face and its unit after it ("h", „Std.“), the two centred in the
+// well together (#795). The well is a spinbutton that takes a typed whole number, digits only and no more of them than
+// `max` has, typed or pasted alike (#795); its arrows step by 1 and Page Up and Page Down by 5; − is off at `min`, + at
+// `max`. It applies no rule: the caller takes what is asked for and keeps it within its bounds.
 const props = defineProps<{
   /** The number as it stands. */
   modelValue: number;
@@ -34,6 +35,37 @@ const text = ref(String(props.modelValue));
 watch(() => props.modelValue, (value) => {
   text.value = String(value);
 });
+
+/** The most digits the field takes: as many as `max` has. */
+const digits = computed(() => String(props.max).length);
+
+/**
+ * Refuses an edit that would leave anything but digits in the field, or more of them than `digits`: a letter or a
+ * third digit, typed or pasted, never lands. Deleting always goes through.
+ * @param event the edit about to happen
+ */
+function onBeforeInput(event: InputEvent) {
+  const field = event.target as HTMLInputElement;
+  if (event.data === null || !event.inputType.startsWith("insert"))
+    return;
+  const start = field.selectionStart ?? field.value.length;
+  const end = field.selectionEnd ?? start;
+  const next = field.value.slice(0, start) + event.data + field.value.slice(end);
+  if (!/^\d*$/.test(next) || next.length > digits.value)
+    event.preventDefault();
+}
+
+/**
+ * Takes what the field holds, kept to its digits where an edit came past `onBeforeInput` (a drop, a browser's fill).
+ * @param event the edit that happened
+ */
+function onInput(event: Event) {
+  const field = event.target as HTMLInputElement;
+  const kept = field.value.replace(/\D/g, "").slice(0, digits.value);
+  if (kept !== field.value)
+    field.value = kept;
+  text.value = kept;
+}
 
 /**
  * Asks for a number `delta` away, within the bounds.
@@ -95,9 +127,10 @@ function onKeydown(event: KeyboardEvent) {
       :class="disabled && 'opacity-50'"
     >
       <input
-        v-model="text"
+        :value="text"
         type="text"
         inputmode="numeric"
+        :maxlength="digits"
         role="spinbutton"
         :aria-label="label"
         :aria-valuemin="min"
@@ -105,7 +138,10 @@ function onKeydown(event: KeyboardEvent) {
         :aria-valuenow="modelValue"
         :aria-valuetext="valueText"
         :disabled="disabled"
-        class="box-border h-full w-[2ch] min-w-0 appearance-none border-0 bg-transparent p-0 text-right [font-family:var(--font-display)] text-[22px] leading-none [font-weight:var(--font-weight-display)] text-text caret-focus outline-none"
+        :style="{ width: `${Math.max(1, text.length)}ch` }"
+        class="box-border h-full min-w-0 appearance-none border-0 bg-transparent p-0 text-center [font-family:var(--font-display)] text-[22px] leading-none [font-weight:var(--font-weight-display)] text-text tabular-nums caret-focus outline-none"
+        @beforeinput="onBeforeInput"
+        @input="onInput"
         @keydown="onKeydown"
         @blur="commit"
       >

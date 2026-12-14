@@ -169,7 +169,7 @@ describe("drawing a Surprise", () => {
     });
 
     for (const body of [
-      { hours: 3 },
+      { hours: 6 },
       {
         hours: 24,
         genres: ["party"],
@@ -188,21 +188,21 @@ describe("drawing a Surprise", () => {
 
   it("draws nothing for Genres with nothing in the pool, and says it falls short", async () => {
     expect(await draw(await signInAsOwner(), {
-      hours: 5,
+      hours: 6,
       genres: ["sandbox"],
     })).toEqual({ entries: [], short: true });
   });
 
-  it("refuses hours that are not whole from 1 to 24, unknown Genres, and nobody signed in", async () => {
+  it("refuses hours that are not whole from 6 to 99, unknown Genres, and nobody signed in", async () => {
     const owner = await signInAsOwner();
 
-    for (const hours of [0, 25, 2.5, "3", undefined])
+    for (const hours of [0, 5, 100, 6.5, "6", undefined])
       await expectValidationError(await askDraw(owner, { hours }), "hours", "invalid");
     await expectValidationError(await askDraw(owner, {
-      hours: 3,
+      hours: 6,
       genres: ["polka"],
     }), "genres", "invalid");
-    await expectError(await askDraw(undefined, { hours: 3 }), 401, "not-signed-in");
+    await expectError(await askDraw(undefined, { hours: 6 }), 401, "not-signed-in");
   });
 
   it("counts against no Quota", async () => {
@@ -210,7 +210,14 @@ describe("drawing a Surprise", () => {
     await recordCreations(owner, "winnie", 10);
     await recordCreations(owner, "challenge", 200);
 
-    expect((await askDraw(owner, { hours: 3 })).status).toBe(200);
+    expect((await askDraw(owner, { hours: 6 })).status).toBe(200);
+  });
+
+  it("takes 6 and 99 hours, the bounds", async () => {
+    const owner = await signInAsOwner();
+
+    for (const hours of [6, 99])
+      expect((await askDraw(owner, { hours })).status).toBe(200);
   });
 });
 
@@ -233,7 +240,7 @@ describe("rerolling one Challenge", () => {
     expect(sameGame.gameId).toBe(replaced.gameId);
     const listed = [replaced.winConditionId];
     const first = await reroll(owner, {
-      hours: 3,
+      hours: 6,
       genres: racing,
       listed,
       replace: replaced.winConditionId,
@@ -247,7 +254,7 @@ describe("rerolling one Challenge", () => {
 
     // The replaced one's Game is in the list: its other Variant, as close as it is, never comes
     const second = await reroll(owner, {
-      hours: 3,
+      hours: 6,
       genres: racing,
       listed: [...listed, similar.winConditionId],
       replace: replaced.winConditionId,
@@ -256,7 +263,7 @@ describe("rerolling one Challenge", () => {
     expect(Object.keys(second!).sort()).toEqual(["game", "genres", "id", "winCondition"]);
 
     expect(await reroll(owner, {
-      hours: 3,
+      hours: 6,
       genres: racing,
       listed: [...listed, similar.winConditionId, far.winConditionId],
       replace: replaced.winConditionId,
@@ -286,7 +293,7 @@ describe("rerolling one Challenge", () => {
 
     // Tekken is in the list all the same: its Ranked, the one Variant left of the Genre's other Games, never comes
     expect(await reroll(owner, {
-      hours: 2,
+      hours: 6,
       genres: fighting,
       listed: [replaced.winConditionId, listed.winConditionId],
       replace: replaced.winConditionId,
@@ -294,29 +301,31 @@ describe("rerolling one Challenge", () => {
 
     // Replacing the merged-away one keeps its Game out too
     expect(await reroll(owner, {
-      hours: 2,
+      hours: 6,
       genres: fighting,
       listed: [replaced.winConditionId, listed.winConditionId],
       replace: listed.winConditionId,
     })).toBeNull();
   });
 
-  it("refuses hours outside 1 to 24, an id that is none, and nobody signed in", async () => {
+  it("refuses hours outside 6 to 99, an id that is none, and nobody signed in", async () => {
     const owner = await signInAsOwner();
     const id = crypto.randomUUID();
 
+    for (const hours of [5, 100]) {
+      await expectValidationError(await askReroll(owner, {
+        hours,
+        listed: [id],
+        replace: id,
+      }), "hours", "invalid");
+    }
     await expectValidationError(await askReroll(owner, {
-      hours: 0,
-      listed: [id],
-      replace: id,
-    }), "hours", "invalid");
-    await expectValidationError(await askReroll(owner, {
-      hours: 3,
+      hours: 6,
       listed: ["nope"],
       replace: id,
     }), "listed", "invalid-id");
     await expectError(await askReroll(undefined, {
-      hours: 3,
+      hours: 6,
       listed: [id],
       replace: id,
     }), 401, "not-signed-in");
@@ -341,7 +350,7 @@ describe("creating a Winnie from a Surprise", () => {
       name: "Friday",
       trackLosses: true,
       surprise: {
-        hours: 3,
+        hours: 6,
         winConditionIds: [first.winConditionId, left.winConditionId, second.winConditionId],
       },
     });
@@ -411,7 +420,7 @@ describe("creating a Winnie from a Surprise", () => {
     const created = await postWinnie(owner, {
       name: "Thin",
       surprise: {
-        hours: 1,
+        hours: 6,
         winConditionIds: [
           gone.winConditionId,
           crypto.randomUUID(),
@@ -432,7 +441,7 @@ describe("creating a Winnie from a Surprise", () => {
     await recordCreations(owner, "challenge", 198);
     const refused = await postWinnie(owner, {
       name: "Too many",
-      surprise: { hours: 3, winConditionIds },
+      surprise: { hours: 6, winConditionIds },
     });
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
@@ -443,7 +452,7 @@ describe("creating a Winnie from a Surprise", () => {
     expect((await postWinnie(owner, {
       name: "Fits",
       surprise: {
-        hours: 3,
+        hours: 6,
         winConditionIds: winConditionIds.slice(0, 2),
       },
     })).status).toBe(200);
@@ -455,7 +464,7 @@ describe("creating a Winnie from a Surprise", () => {
       await createWinnie(full, `Winnie ${made}`);
     await expectError(await postWinnie(full, {
       name: "Eleventh",
-      surprise: { hours: 3, winConditionIds },
+      surprise: { hours: 6, winConditionIds },
     }), 429, "winnie-quota");
   });
 
@@ -471,13 +480,15 @@ describe("creating a Winnie from a Surprise", () => {
       name: "None",
       surprise: { hours: 24, winConditionIds: [] },
     }), "surprise", "invalid");
-    await expectValidationError(await postWinnie(owner, {
-      name: "Hours",
-      surprise: {
-        hours: 30,
-        winConditionIds: ids.slice(0, 1),
-      },
-    }), "surprise", "invalid");
+    for (const hours of [5, 100]) {
+      await expectValidationError(await postWinnie(owner, {
+        name: "Hours",
+        surprise: {
+          hours,
+          winConditionIds: ids.slice(0, 1),
+        },
+      }), "surprise", "invalid");
+    }
     expect(await listWinnies(owner)).toEqual([]);
   });
 
