@@ -12,6 +12,15 @@ export const MAX_SURPRISE_HOURS = 24;
 /** How many Challenges a Surprise draws at most, and a Winnie made from one takes: a Winnie's limit. */
 export const MAX_SURPRISE_CHALLENGES = 50;
 
+/**
+ * The hours of a Surprise as the target of its list, in seconds.
+ * @param hours the hours, whole
+ * @returns how many seconds the list aims for
+ */
+export function targetSeconds(hours: number): number {
+  return hours * 3600;
+}
+
 /** A drawn list reaches its hours from this share of them on, and never goes over the upper one. */
 const ENOUGH = 0.9;
 const AT_MOST = 1.1;
@@ -25,8 +34,8 @@ const REROLL_SPREAD = 0.25;
 export interface SurpriseCandidate {
   id: string;
   gameId: string;
-  /** Its Game's Genres; none for a Game not sorted into any. */
-  genres: readonly string[];
+  /** Its Game's Genres, in the list's order; none for a Game not sorted into any. */
+  genres: readonly Genre[];
   expectedSeconds: number;
   /** How many distinct Owners have a Challenge on it: the popular ones come more often. */
   owners: number;
@@ -110,7 +119,7 @@ export function drawSurprise<T extends SurpriseCandidate>({ pool, hours, genres,
   genres: readonly Genre[];
   random: Random;
 }): { picked: T[]; short: boolean } {
-  const target = hours * 3600;
+  const target = targetSeconds(hours);
   let turns: Turn[] = genres.length > 0
     ? inGenreOrder(genres)
     : [

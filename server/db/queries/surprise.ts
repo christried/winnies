@@ -5,10 +5,10 @@ import type { Tx } from "./quota";
 import { and, eq, exists, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "..";
 import { inGenreOrder } from "../../../shared/utils/genres";
-import { drawSurprise, rerollSurprise } from "../../../shared/utils/surprise";
+import { drawSurprise, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
 import { challenge, game, gameGenre, winCondition, winnie } from "../schema";
-import { genreKeys } from "./admin-catalog";
 import { gameName, winConditionName } from "./catalog";
+import { genreKeys } from "./genres";
 import { countingTimes, expectedTimeOf } from "./time-checks";
 
 // The Surprise (GLOSSARY.md, spec #655, #713): its pool, read for a draw, a reroll and Create Winnie. The Expected times
@@ -55,7 +55,11 @@ async function readPool(within: Tx | typeof db, where?: SQL): Promise<PoolRow[]>
       where,
     ))
     .orderBy(winCondition.id);
-  return rows.map(row => ({ ...row, expectedSeconds: row.expectedSeconds! }));
+  return rows.map(row => ({
+    ...row,
+    genres: inGenreOrder(row.genres),
+    expectedSeconds: row.expectedSeconds!,
+  }));
 }
 
 /**
@@ -81,7 +85,7 @@ function entryOf(row: PoolRow): SurpriseEntry {
     id: row.id,
     game: row.game,
     winCondition: row.winCondition,
-    genres: inGenreOrder(row.genres),
+    genres: [...row.genres],
   };
 }
 
@@ -134,7 +138,7 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
     .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
     .where(inArray(winCondition.id, ids));
 
-  const replaced = known.find(one => one.id === replace)?.expectedSeconds ?? hours * 3600 / ids.length;
+  const replaced = known.find(one => one.id === replace)?.expectedSeconds ?? targetSeconds(hours) / ids.length;
   const entry = rerollSurprise({
     pool: await poolOf(genres),
     listedGames: known.map(one => one.gameId),

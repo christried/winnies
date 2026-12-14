@@ -8,6 +8,9 @@ import { gameName } from "./catalog";
 // What sorting into Genres (spec #655, #712) reads and writes of the Catalog. Nothing here checks who asks: the routes
 // that call it are `defineAdminEventHandler`s.
 
+/** A Game Winnies may write Genres to: Approved (a Game merged away is no more), and no Genres an Admin set. */
+const winniesMayWrite = and(eq(game.review, "approved"), ne(game.genresSetBy, "admin"));
+
 /**
  * The Games Winnies may sort: Approved (a Game merged away is no more), no Genre an Admin set, no Genres, and not marked
  * "fits no Genre" against today's list. One marked against another list is sorted again.
@@ -15,8 +18,7 @@ import { gameName } from "./catalog";
  */
 function sortable() {
   return and(
-    eq(game.review, "approved"),
-    ne(game.genresSetBy, "admin"),
+    winniesMayWrite,
     notExists(db.select({ gameId: gameGenre.gameId }).from(gameGenre).where(eq(gameGenre.gameId, game.id))),
     or(isNull(game.fitsNoGenreFingerprint), ne(game.fitsNoGenreFingerprint, genreListFingerprint())),
   );
@@ -64,7 +66,7 @@ export async function writeGenreSorting(answers: readonly { id: string; genres: 
       .orderBy(game.id)
       .for("no key update");
 
-    const writable = (ids: string[]) => and(inArray(game.id, ids), eq(game.review, "approved"), ne(game.genresSetBy, "admin"));
+    const writable = (ids: string[]) => and(inArray(game.id, ids), winniesMayWrite);
     const withGenres = answers.filter(answer => answer.genres.length > 0);
     const withNone = answers.filter(answer => answer.genres.length === 0);
     const sorted = withGenres.length === 0
