@@ -1657,6 +1657,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The maintainer's review of 2.0.0 (spec #791): an explanation of a control is the ⓘ beside its label, never a line with an "i" in the page (`CODING_STANDARDS.md` § Design), so the page shows only what the Owner acts on; and the picked tile and the chip read as cut off or uneven.
 
 **What the handoff needs to take it in.** In 20a and 26h, the ⓘ beside the title or the Look's word in place of the note; in 25a and 25b, the picked tile's ring over the lip; in 25j, the chip centred on the title's line. Then this entry goes.
+
 ## 2026-12-14 · #794 · The Win Condition is the Variant
 
 **What changed.** Wherever a person reads it, the Challenge's Win Condition is called the Variant (German: die Variante), in the field's label, help and suggestions, the empty Challenge list, the Landing's How it works and Example run, the Shared View, the Overlay settings, the admin panel and the server's words. The frames and `03-components.md` still say Win Condition and Siegbedingung, and their examples ("All stars", "no hits") are rules only: the app's examples mix a mode and a rule ("ARAM", "No deaths"). The Example run's Variants read as modes and rules too. The code keeps `spec` and `winCondition`: an engine change, not a token block.
