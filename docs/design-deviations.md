@@ -1694,3 +1694,17 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The maintainer's review of 2.0.0 (spec #791, stories 46 and 47): "Read" does not say what the button does, and "Fold" has no pair that reads as its opposite.
 
 **What the handoff needs to take it in.** In 31a–31f, the pill's two words. Then this entry goes.
+
+## 2026-12-14 · #799 · A Won row shows its Winners, greyed
+
+**What changed.** A Won Challenge's row shows its Winners on the Workspace, the Shared View and the Overlay, where `03-components.md` (`player-chips`) says a Won row never shows chips and no frame draws them:
+
+- The Winners stand where the row's chips stand, in the record's order, by the names they had at the Won: greyed Player chips, or the greyed All pill when All won it (`PlayerWinners`, `overlay-player-chips.vue`). A greyed chip has no Player colour, as the record keeps none and a removed Player has none left: the sunken well's fill with the muted ink, the Player ring, no lip, drained by a grayscale filter (`UiPlayerChip`'s `greyed`). The greyed All pill is drawn the same way, with All's greyed disc (#798) in it (`UiAllChip`'s `greyed`). On the Overlay the fill is the well (`--ov-well`) and the ink the soft one (`--ov-soft`), 7:1 on every palette.
+- The greyed disc's slices are the colours of the Winners in the record who are still on the team, in the record's order, drained: a removed Player's slice goes, though the record keeps their name, and a Player added after the Won is never in it. With none left it is the plain well.
+- They are pictures, not controls: no menu, no drag, no hover, no tooltip, the arrow cursor. One group named "Winners" („Sieger“), each chip named by its name, All by "All Players".
+- On a phone the Workspace's Winners are 30px pictures 8px apart on the chips' line, not 36px chips in 44px targets, as nothing is pressed; the Shared View's are as its chips.
+  This is a component change, not a token block.
+
+**Why.** Spec #791, stories 31–36: who won a Challenge stays to be seen after the Won sends the Players back to the Bench. The muted ink on the well keeps axe's contrast, which a faded chip would not.
+
+**What the handoff needs to take it in.** In `03-components.md` (`player-chip`, `player-chips`, `all-chip`) and frames 29e, 30c and 30g: a Won row's Winners, the greyed chip and the greyed All pill, and the disc's colours after a Player's removal. Then this entry goes.
