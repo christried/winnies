@@ -16,6 +16,9 @@ import { freshnessLoading } from "~/utils/freshness-line";
 // On a phone (17a-phone; #672) the summary's blocks are the phone summary's (Winniebert's disc beside two lines, the
 // progress, the Total Timer's well), the freshness card with "Loading…" stands between the summary and the rows in place
 // of the line, and each row's blocks take two lines, the Face and its words over a chip and the timer.
+//
+// In Minimal (spec #653) the blocks follow Minimal's page: no disc for Winniebert on a phone, and each row's first block
+// is the state mark's 24px slot, not the Face's disc; the corners come with Minimal's tokens.
 defineProps<{
   /** The poll is Reconnecting for the first snapshot */
   reconnecting?: boolean;
@@ -92,11 +95,11 @@ const ROW_WIDTHS = [
       <section
         aria-busy="true"
         :aria-label="$t('shared.loading.label')"
-        class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[30px] pr-[30px] pl-[34px] shadow-raised max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
+        class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[30px] pr-[30px] pl-[34px] shadow-raised max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px] max-sm:minimal:rounded-[16px]"
       >
         <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-[18px] max-sm:flex-none">
           <div class="flex min-w-0 items-center gap-3">
-            <WinnieSkeletonBlock class="size-20 flex-none rounded-full sm:hidden" />
+            <WinnieSkeletonBlock data-skeleton="winniebert" class="size-20 flex-none rounded-full sm:hidden minimal:hidden" />
             <div class="flex min-w-0 flex-1 flex-col gap-[18px] max-sm:gap-2.5">
               <WinnieSkeletonBlock class="h-6 w-[260px] max-w-full rounded-xl" />
               <WinnieSkeletonBlock class="h-[46px] w-[52%] min-w-40 rounded-[23px] max-sm:h-6 max-sm:min-w-0" />
@@ -121,9 +124,9 @@ const ROW_WIDTHS = [
           v-for="width in ROW_WIDTHS"
           :key="width"
           aria-hidden="true"
-          class="flex h-(--row-h) items-center gap-[18px] rounded-(--row-radius) bg-surface pr-6 pl-3.5 shadow-raised max-sm:h-auto max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-3 max-sm:rounded-[30px] max-sm:py-4 max-sm:pr-3.5 max-sm:pl-3"
+          class="flex h-(--row-h) items-center gap-[18px] rounded-(--row-radius) bg-surface pr-6 pl-3.5 shadow-raised max-sm:h-auto max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-3 max-sm:rounded-[30px] max-sm:py-4 max-sm:pr-3.5 max-sm:pl-3 max-sm:minimal:rounded-[14px]"
         >
-          <WinnieSkeletonBlock class="size-11 flex-none rounded-full" />
+          <WinnieSkeletonBlock data-skeleton="face" class="size-11 flex-none rounded-full minimal:size-6" />
           <span class="flex min-w-0 flex-col gap-[7px] max-sm:w-[60%]!" :style="{ width }">
             <WinnieSkeletonBlock class="h-[17px] rounded-[9px]" />
             <WinnieSkeletonBlock class="h-[11px] w-[60%] rounded-[6px]" />

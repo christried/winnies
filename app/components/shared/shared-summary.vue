@@ -36,6 +36,11 @@ import { progressLine } from "~/utils/progress-bar";
 // chip, which opens Runs read-only, and the Lives (`WinnieGauntletLine`); left of the Total Timer the "This Run" well
 // (`WinnieRunWell`), a line under it on a phone. After a Reset's banner has gone, its sentence stays as a line under
 // the progress (`reset-line`) until the next Run is played. A Standard Winnie's summary has none of it.
+//
+// In Minimal (spec #653, frames 26e and 26e-phone) Winniebert is not rendered: the card is the name, the progress and the
+// Total Timer, at Minimal's corners, and the Winnie state's pill says where the Winnie stands, leading the progress row on
+// a desktop and on its own line under it on a phone, as on the Workspace. With no Challenges there is no pill. The first
+// Complete plays nothing here: the `done` card's rise is the whole moment.
 const props = withDefaults(defineProps<{
   /** The Winnie's name */
   name: string;
@@ -79,6 +84,9 @@ const WINNIEBERT_SIZE = 120;
 
 const { t } = useI18n();
 const m = useWinniesMotion();
+const look = useLook();
+/** Kawaii draws Winniebert; Minimal the state's pill in his place. */
+const kawaii = computed(() => look.value === "kawaii");
 const ring = useTemplateRef<HTMLElement>("ring");
 /** Winniebert, in either of his forms (`UiWinniebertButton`, `UiWinniebert`): what the give-up moment plays on him. */
 const winniebert = useTemplateRef<{
@@ -101,6 +109,8 @@ const timerState = computed<TimerState>(() => ({
   "given-up": "givenUp",
   "complete": "complete",
 } as const)[props.state]);
+/** Minimal's state pill, for every state but Given up, whose pill is always there; none without Challenges. */
+const statePill = computed(() => !kawaii.value && props.state !== "given-up" && props.challengeCount > 0);
 
 /**
  * The summary's part of the first Complete (C05; SharedView.dc.html's `celebrate()`): the gold ring shows around the
@@ -138,7 +148,7 @@ defineExpose({
   <section
     data-hero
     :aria-label="$t('shared.summary.label')"
-    class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
+    class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px] max-sm:minimal:rounded-[16px]"
   >
     <!-- Complete's gold ring (C05): hidden at rest, shown and faded by `celebrate()`. -->
     <span
@@ -153,7 +163,7 @@ defineExpose({
     <!-- On a phone a grid: Winniebert and the name on the first row, the progress across the second. -->
     <div class="relative flex min-w-0 flex-[1_1_472px] items-center gap-x-8 max-sm:grid max-sm:flex-none max-sm:grid-cols-[80px_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-4">
       <!-- 120px on a desktop, 80px on a phone. -->
-      <div class="flex flex-none max-sm:[zoom:0.667]">
+      <div v-if="kawaii" class="flex flex-none max-sm:[zoom:0.667]">
         <UiWinniebertButton
           v-if="boopable"
           ref="winniebert"
@@ -171,7 +181,7 @@ defineExpose({
       <div class="flex min-w-0 flex-1 flex-col gap-3 max-sm:contents">
         <h1
           data-title
-          class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[28px]/[1.18] max-sm:[text-wrap:balance]"
+          class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[28px]/[1.18] max-sm:[text-wrap:balance] max-sm:minimal:col-span-2 max-sm:minimal:text-[26px]/[1.2]"
         >
           {{ name }}
         </h1>
@@ -189,6 +199,11 @@ defineExpose({
             variant="given-up"
             class="max-sm:hidden"
           />
+          <UiStatePill
+            v-else-if="statePill"
+            :variant="state"
+            class="max-sm:hidden"
+          />
           <UiProgressBar
             ref="progress"
             class="max-w-[360px] min-w-40 flex-1 max-sm:max-w-none max-sm:min-w-0"
@@ -203,6 +218,10 @@ defineExpose({
             class="font-display text-[20px] leading-[1.45] whitespace-nowrap max-sm:flex-none max-sm:font-body max-sm:text-[15px] max-sm:leading-none max-sm:font-[800]"
           >{{ line }}</span>
           <span v-else class="font-body text-lg font-bold text-text-muted max-sm:flex-none max-sm:text-[15px] max-sm:font-[800] max-sm:text-text">{{ line }}</span>
+        </div>
+        <!-- Minimal on a phone (frame 26e-phone): the state's pill on its own line under the progress line. -->
+        <div v-if="statePill" class="flex max-sm:col-span-2 sm:hidden">
+          <UiStatePill :variant="state" />
         </div>
         <span
           v-if="resetLine"

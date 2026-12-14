@@ -177,7 +177,8 @@ const total = computed(() => ({
 }));
 
 const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
-// The rows' Faces, for the give-up moment.
+const look = useLook();
+// The rows' Faces, for the give-up moment; Minimal renders none, so its moment is the summary's pill alone.
 const faces = provideGiveUpFaces();
 const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
 
@@ -185,9 +186,14 @@ const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("comple
  * The first Complete of the Winnie, as a snapshot showed it (C05, #440; SharedView.dc.html's `celebrate()`): the
  * Complete card unfurls, the confetti rains from the surface's particle layer, and the summary shows its gold ring while
  * the Total Timer's digits wave. Called after the render that shows the card. Under reduced motion it creates nothing:
- * the resting Complete is what shows.
+ * the resting Complete is what shows. In Minimal (04-motion-and-sound.md Part 15, spec #653) the `done` card fades in and
+ * rises 8px, and that is all: no confetti, no ring and no wave.
  */
 function celebrate() {
+  if (look.value === "minimal") {
+    m.doneRise(completePart.value?.el());
+    return;
+  }
   m.unfurl(completePart.value?.el());
   m.rain("cel", {
     k: isPhoneWidth()

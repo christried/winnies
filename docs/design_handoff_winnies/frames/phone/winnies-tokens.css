@@ -615,10 +615,12 @@
 }
 
 /* Broadcast in Minimal (spec #653): Broadcast's overrides on Minimal's values, but for what Minimal drops or calms,
-   which Broadcast would bring back on <body>: its lip, its particles and its louder hop. Before the reduced-motion
-   blocks, which still win. */
+   which Broadcast would bring back on <body>: its lip, its particles, its louder hop, and its rows' 30px corners and
+   missing ring (the Shared View's rows are Minimal's, 16px with a 2px running ring, frame 26e). Before the
+   reduced-motion blocks, which still win. */
 [data-look="minimal"] [data-dialect="broadcast"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)), [data-look="minimal"][data-dialect="broadcast"] {
   --lip-lg: 0px; --particle-count: 0; --motion-gain: .6; --tick-hop: -2px;
+  --row-radius: var(--radius-2xl); --row-ring: var(--border-state);
 }
 
 /* Overlay preset chosen by the Owner: quieter, still alive on the tick */

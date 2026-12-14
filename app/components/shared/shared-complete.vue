@@ -9,6 +9,10 @@ import { sharedCompleteLine } from "~/utils/shared-view";
 // say it. It shows while the snapshot is Complete, also on load; the
 // first Complete's unfurl (C05) is the Shared View's `celebrate()`, on this card's element. Presentational: props in. On a phone (17i-phone;
 // #672) the trophy is a 56px disc beside the heading, and the line runs under both.
+//
+// In Minimal (spec #653, frames 26e and 26e-phone, the kit's `done`) it is one calm card: the trophy in a 52px Butter disc
+// that stands still, beside the same title and line, with a 1px line in the Complete colour and no lip; 16px corners on a
+// phone. No stamp, no banner and no confetti: the first Complete is the card's `doneRise`.
 const props = defineProps<{
   /** The Won Challenges: all of the Winnie's */
   won: number;
@@ -17,6 +21,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const look = useLook();
 const vLoop = useLoopDirective();
 const { now } = useSurfaceClock();
 const root = useTemplateRef<HTMLElement>("root");
@@ -33,6 +38,33 @@ defineExpose({
 
 <template>
   <section
+    v-if="look === 'minimal'"
+    ref="root"
+    data-completion
+    :aria-label="$t('shared.complete.label')"
+    class="relative z-2 flex items-center gap-4 rounded-[20px] bg-complete-surface px-6 py-[22px] text-text shadow-[inset_0_0_0_1px_var(--color-complete-lip)] max-sm:rounded-[16px] max-sm:p-[18px]"
+  >
+    <span
+      aria-hidden="true"
+      class="flex size-[52px] flex-none items-center justify-center rounded-round bg-complete text-on-accent shadow-[inset_0_0_0_1px_var(--color-complete-lip)]"
+    >
+      <UiIcon
+        name="emoji_events"
+        fill
+        style="font-size: 26px"
+      />
+    </span>
+    <div class="flex min-w-0 flex-col gap-1">
+      <h2 class="m-0 [font-family:var(--font-display)] text-[22px] leading-[1.25] font-semibold tracking-[-.01em] text-balance">
+        {{ $t("shared.complete.title") }}
+      </h2>
+      <p class="m-0 font-body text-[15px] leading-normal font-normal text-pretty text-text-muted">
+        {{ line }}
+      </p>
+    </div>
+  </section>
+  <section
+    v-else
     ref="root"
     data-completion
     :aria-label="$t('shared.complete.label')"

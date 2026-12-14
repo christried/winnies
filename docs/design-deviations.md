@@ -1615,3 +1615,14 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The spec: the admin panel follows "through the tokens alone", and the kit's rules come with its shared pieces. The path chip, the wrapping chips and the thumb are the app's as built: what the page already shows stays, and a 24px thumb is below the phone's touch target. The preview shows the Overlay as it will look on stream.
 
 **What the handoff needs to take it in.** A note in `01-screen-index.md` that the admin panel follows Minimal through the kit; in 26f, the 404's path chip; in 26d-phone, wrapping filter chips; in the kit, Minimal's slider thumb at the app's sizes; in `02-tokens.md` "Minimal", the `data-look="kawaii"` part. Then this entry goes.
+## 2026-12-14 · #718 · Minimal on the Shared View: Gone's link, the empty state's icon, the Loading blocks
+
+**What changed.** Three places of the Shared View in Minimal (spec #653) that frames 26e and 26e-phone leave out or draw otherwise.
+
+- Gone keeps its chip with the Share Link that led here, between the line and Make your own Winnie; frame 26e draws the card without it.
+- A Winnie with no Challenges shows "Nothing to watch yet" with `visibility` in the empty state's circle (`UiEmptyIcon`); no 26 frame draws the Shared View's empty state.
+- Loading keeps its skeleton, at Minimal's corners, with no disc for Winniebert and the state mark's 24px slot for each row's first block; no 26 frame draws it.
+
+**Why.** Gone's link is the spec's (#443) and says which link is gone; the empty state and Loading had to drop the Face and Winniebert like every other Minimal part.
+
+**What the handoff needs to take it in.** In 26e and 26e-phone, draw Gone's link chip, the empty state with its icon, and Loading. Then this entry goes.
