@@ -4,8 +4,8 @@ import type { TimerState } from "~/utils/total-timer";
 
 // A Gauntlet's "This Run" well (spec #698, #735, frame 25c, 03-components.md Part 10 `well--run`): the current Run's time
 // by the Total Timer, with 34px digits, left of the Total Timer's well, so the Total Timer stays the big clock. On a phone
-// it is a line under the Total Timer (`runline`, 44px). The Workspace's card and the Shared View's summary (#737, frame
-// 25h) both carry it. It only draws.
+// it is a line under the Total Timer (`runline`, 44px). The Shared View's summary carries it (#737, frame 25h); the
+// Workspace's card has the Run's time as its big clock instead (frame 33a, #801). It only draws.
 defineProps<{
   /** The Run's time by the Total Timer */
   run: TimerStatus;

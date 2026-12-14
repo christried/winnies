@@ -305,9 +305,10 @@ async function expectAfter(canvasElement: HTMLElement) {
   expect(within(card).getByRole("img", {
     name: t("ui.lives.label", { left: 5, lives: 5 }, 5),
   })).toBeVisible();
-  const well = card.querySelector<HTMLElement>("[data-run-well]")!;
-  expect(well).toHaveTextContent(t("workspace.summary.gauntlet.thisRun"));
-  expect(within(well).getByRole("timer")).toHaveTextContent("0:00:00");
+  // The Run's time, the card's big clock (frame 33a), at zero
+  expect(within(card).getByRole("timer", {
+    name: new RegExp(`^${t("workspace.summary.gauntlet.thisRun")}`),
+  })).toHaveTextContent(/^0:00:00/);
 
   const note = canvasElement.querySelector<HTMLElement>("[data-reset-note]")!;
   expect(note).toHaveTextContent(t("workspace.reset.noteTitle", { run: 4, game: "Elden Ring" }));
@@ -351,11 +352,15 @@ export const AfterResetPhone: Story = {
   async play({ canvasElement }) {
     expectPhoneWidth();
     await expectAfter(canvasElement);
-    // The Run's time is a line under the Total Timer
+    // The Total Timer is the small line under the Run's time (frame 33a-phone)
     const card = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
-    const well = card.querySelector<HTMLElement>("[data-run-well]")!;
-    const total = card.querySelector<HTMLElement>("[role=timer][data-variant=workspace]")!;
-    expect(well.getBoundingClientRect().top).toBeGreaterThanOrEqual(total.getBoundingClientRect().bottom - 1);
+    const run = within(card).getByRole("timer", {
+      name: new RegExp(`^${t("workspace.summary.gauntlet.thisRun")}`),
+    });
+    const total = within(card).getByRole("timer", {
+      name: new RegExp(`^${t("ui.timer.total")}`),
+    });
+    expect(total.getBoundingClientRect().top).toBeGreaterThanOrEqual(run.getBoundingClientRect().bottom - 1);
     const root = document.documentElement;
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
     await parkPointer();

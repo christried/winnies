@@ -1687,6 +1687,18 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 
 **What the handoff needs to take it in.** Rename Win Condition to Variant (Siegbedingung to Variante) in every frame, board and copy file that names it, and use mixed examples in the Challenge fields' copy. Then this entry goes.
 
+## 2026-12-14 · #801 · The compact Gauntlet card where the Workspace is narrower than the frames
+
+**What changed.** The Gauntlet's Workspace card follows frames 33a–33c (`winnie/winnie-summary.vue`, `winnie/winnie-gauntlet-line.vue`, `ui/total-timer.vue`, `ui/time-total.vue`) in three places differently: component changes, not a token block.
+
+- On a desktop the card sits in the Workspace's 1080px column, where 33a draws it 1376px wide. Beside Winniebert and the well with Start / Pause Winnie, the name's column is about 405px, so the Gauntlet line wraps its Lives (Shared, or "3 Lives · Per Challenge") under the two chips, and the card stands about 20px taller than a Standard card. The well, the progress bottom left and the right column are 33a's.
+- On a phone the Gauntlet chip and the Run chip ("Run 4" is about 234px with their 10px gap) do not fit beside Winniebert's 80px in a 390px window (230px left): the Run chip wraps under the Gauntlet chip, still beside Winniebert under the name, and the card is one chip line taller than 33a-phone draws it.
+- In Minimal on a phone the well spans the card, as the app's Standard card has it in Minimal, where 33c-phone (like 26b-phone) draws it content-wide.
+
+**Why.** Spec #791 story 43 wants the Gauntlet card as compact as the Standard card in the app as it is: the Workspace's column and the chips' real widths (the display font at the kit's sizes) leave less room than the frames, and the Minimal well stays as the Standard card's.
+
+**What the handoff needs to take it in.** In 33a and 33b, the card at the Workspace's 1080px column with the Lives on their own line under the chips; in 33a-phone and 33b-phone, the chips measured with the app's font, or a smaller Run chip; in 33c-phone and 26b-phone, the well at the card's width, or a ticket that makes both Minimal cards' wells content-wide. Then this entry goes.
+
 ## 2026-12-14 · #793 · The welcome hands over to Create Winnie
 
 **What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without the three numbered steps and with only the lead's first sentence ("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play."), without "Name your first one.". Its Create Winnie creates nothing itself: it opens the Create Winnie dialog (frame 13a) with the field's name, also an empty one, and a cancelled dialog gives its last name back to the field. So the welcome shows no field message, counter refusal or Quota state of its own any more: the dialog shows them. Winniebert above the title is the boopable one (`UiWinniebertButton`, S02), where the frame draws him as a picture. This amends the #399 entry's steps and Quota state. This is a component change, not a token block.
