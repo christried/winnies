@@ -1,8 +1,8 @@
 import type { ChallengeStatus } from "../constants";
 import { describe, expect, it } from "vitest";
-import { elapsedSeconds } from "./timer";
 import { LIVES_CASES, ORDER_LOCK_CASES, PLAYABLE_CASES, SWITCH_CASES } from "../../tests/support/gauntlet-cases";
 import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, orderLocked, outOfOrder, playedRun, playsInOrder, resetChallenge, resetRefusal, resetWinnie, runIsPlayed, runTimer, switchDrops, switchedGameMode, upNow } from "./gauntlet";
+import { elapsedSeconds } from "./timer";
 
 /**
  * A case's Gauntlet as the rule reads it.
