@@ -4,18 +4,20 @@ import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import type { RunChallengeGame } from "~/utils/lives";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { lossesTracked } from "#shared/utils/gauntlet";
+import { lossesSummaryWords, playersSummaryWords } from "~/utils/settings-summaries";
 
 // The Winnie settings (#618, spec #603): one component for both places they are set. The Create Winnie dialog shows it
-// under Advanced settings and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
+// under the name and Surprise me (#797) and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
 // on its own. The settings sit in groups with a heading (#727, `WinnieSettingsGroup`): Losses, with Track losses, then
 // the Discord notifications (#623), whose form the caller hands in: it keeps them for Create in the one dialog and saves
 // each action in the other. The last group is Players (#682, frame 30f): its switch and the sentence that Viewers see
 // the names; the team itself is built on the Bench. While Players is on, a second switch under it: "A Player can be on
 // several Challenges at once" (#684). The first group is the Game Mode (spec #698, `WinnieGameMode`): in a Gauntlet,
 // which always counts Losses, Track losses shows On and out of reach, and says why (frame 25a); back on Standard it shows
-// what the Owner had set, which a Gauntlet never changes. It only draws and says what changed: the caller keeps the
-// settings.
-withDefaults(defineProps<{
+// what the Owner had set, which a Gauntlet never changes. Each group folds on its own, folded when the dialog opens, and
+// says its state in one line while folded (#797, `settings-summaries.ts`). It only draws and says what changed: the
+// caller keeps the settings.
+const props = withDefaults(defineProps<{
   /** The settings as they stand. */
   settings: WinnieSettings;
   /** The Winnie's Challenges with their Losses in the Run, for the floor of a Gauntlet's Lives; none in Create Winnie. */
@@ -26,7 +28,10 @@ withDefaults(defineProps<{
   disabled?: boolean;
   /** What a Gauntlet's Reset post would name if the Run ended now (spec #698, #738); none in Create Winnie. */
   resetPreview?: ResetPostFacts | null;
+  /** How many Players the team has, for the Players' summary; none in Create Winnie. */
+  players?: number;
 }>(), {
+  players: 0,
   run: () => [],
   resetPreview: null,
   disabled: false,
@@ -39,6 +44,8 @@ const emit = defineEmits<{
 
 /** A setting holds what it refused (the Lives field's number), so nothing can be sent until it is fixed. */
 const held = defineModel<boolean>("held", { default: false });
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -54,6 +61,7 @@ const held = defineModel<boolean>("held", { default: false });
     <WinnieSettingsGroup
       :title="$t('workspace.winnieSettings.losses.title')"
       :description="$t('workspace.winnieSettings.losses.description')"
+      :summary="lossesSummaryWords(settings, t)"
     >
       <WinnieSettingList>
         <WinnieSettingRow
@@ -79,6 +87,7 @@ const held = defineModel<boolean>("held", { default: false });
     <WinnieSettingsGroup
       :title="$t('workspace.winnieSettings.players.title')"
       :description="$t('workspace.winnieSettings.players.description')"
+      :summary="playersSummaryWords(settings, props.players, t)"
     >
       <WinnieSettingList>
         <WinnieSettingRow

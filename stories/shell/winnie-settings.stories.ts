@@ -11,6 +11,7 @@ import { savedDiscord, storyDiscord } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { expectFolded, groupOf, unfold, unfoldAll } from "../support/settings-groups";
 import { colourOf, ringOf } from "../support/ui-kit";
 import { escapeRegExp, t } from "../support/words";
 
@@ -24,6 +25,8 @@ interface GauntletStart {
   settings: Partial<WinnieSettings>;
   runNumber: number;
   run: { id: string; game: string; runLosses: number }[];
+  /** How many Players the team has, for the Players group's summary (#797) */
+  players?: number;
 }
 
 /**
@@ -66,6 +69,7 @@ function harness(saves: boolean, webhook: DiscordSummaryRow | null = null, start
         name: start?.name,
         runNumber: runNumber.value,
         run: start?.run,
+        players: start?.players,
         onChange: (changes: Partial<WinnieSettings>) => {
           const before = settings.value;
           // A switch of the Game Mode starts Run 1, as the server's does
@@ -118,32 +122,40 @@ function triggerOf(canvasElement: HTMLElement) {
 }
 
 /**
- * Opens the dialog with the page's button and waits for the focus on the Game Mode picked, its first stop (spec #698).
+ * Opens the dialog with the page's button and waits for the focus on the Game Mode's head, its first stop: every group
+ * opens folded (#797). Unless told not to, it then opens every group.
  * @param canvasElement the story's canvas
- * @returns the dialog, the Game Mode picked and the Track losses switch
+ * @param unfolded whether to open every group
+ * @returns the dialog, the Game Mode's head, the Game Mode Standard and the Track losses switch (null while folded)
  */
-async function open(canvasElement: HTMLElement) {
+async function open(canvasElement: HTMLElement, unfolded = true) {
   await userEvent.click(triggerOf(canvasElement));
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.winnieSettings.title"),
   });
-  const standard = within(dialog).getByRole("radio", {
+  const gameModeHead = groupOf(dialog, "workspace.winnieSettings.gameMode.title").head;
+  await waitFor(() => expect(gameModeHead).toHaveFocus());
+  if (unfolded)
+    await unfoldAll(dialog);
+  const standard = within(dialog).queryByRole("radio", {
     name: t("workspace.winnieSettings.gameMode.standard.name"),
   });
-  // The Game Mode picked: Standard, unless the Winnie is a Gauntlet
-  const picked = within(dialog).getAllByRole("radio").find(radio => radio.getAttribute("aria-checked") === "true")!;
-  await waitFor(() => expect(picked).toHaveFocus());
-  const trackLosses = within(dialog).getByRole("switch", {
+  const trackLosses = within(dialog).queryByRole("switch", {
     name: t("workspace.winnieSettings.trackLosses.title"),
   });
-  return { dialog, standard, trackLosses };
+  return {
+    dialog,
+    gameModeHead,
+    standard: standard!,
+    trackLosses: trackLosses!,
+  };
 }
 
 export const Default: Story = {
   name: "Winnie settings",
   render: frame("Winnie settings"),
   async play({ canvasElement }) {
-    let { dialog, standard, trackLosses } = await open(canvasElement);
+    let { dialog, gameModeHead, standard, trackLosses } = await open(canvasElement);
     await settled();
     expect(within(dialog).getByText(t("workspace.winnieSettings.lead"))).toBeVisible();
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
@@ -162,8 +174,9 @@ export const Default: Story = {
       name: t("workspace.winnieSettings.discord.title"),
     })).toBeVisible();
 
-    // The dialog holds the focus: Shift+Tab goes from the Game Mode, its first stop, to Close and Done, its last two, and
-    // Tab back to the Game Mode, then on to Track losses.
+    // The dialog holds the focus: Shift+Tab goes from the Game Mode's head, its first stop, to Close and Done, its last
+    // two, and Tab back to the Game Mode's head, then on to the Game Mode picked, the Losses' head and Track losses.
+    gameModeHead.focus();
     await userEvent.tab({ shift: true });
     expect(within(dialog).getByRole("button", {
       name: t("common.close"),
@@ -174,7 +187,11 @@ export const Default: Story = {
     })).toHaveFocus();
     await userEvent.tab();
     await userEvent.tab();
+    expect(gameModeHead).toHaveFocus();
+    await userEvent.tab();
     expect(standard).toHaveFocus();
+    await userEvent.tab();
+    expect(groupOf(dialog, "workspace.winnieSettings.losses.title").head).toHaveFocus();
     await userEvent.tab();
     expect(trackLosses).toHaveFocus();
 
@@ -195,7 +212,7 @@ export const Default: Story = {
     // Esc closes it; opened again, nothing is said until the next change.
     await userEvent.keyboard("{Escape}");
     await expectDialogClosed(canvasElement, triggerOf);
-    ({ dialog, standard, trackLosses } = await open(canvasElement));
+    ({ dialog, gameModeHead, standard, trackLosses } = await open(canvasElement));
     expect(within(dialog).queryByRole("status")).toBeNull();
 
     // Done closes it too.
@@ -205,7 +222,7 @@ export const Default: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
 
     // The frame: Track losses switched on and saved.
-    ({ dialog, standard, trackLosses } = await open(canvasElement));
+    ({ dialog, gameModeHead, standard, trackLosses } = await open(canvasElement));
     await userEvent.click(trackLosses);
     await within(dialog).findByRole("status");
     await settled();
@@ -238,10 +255,17 @@ export const DefaultGerman: Story = {
   async play({ canvasElement }) {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Einstellungen" }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Winnie-Einstellungen" });
-    const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
-    // The Game Mode is the first stop (spec #698)
-    await waitFor(() => expect(within(dialog).getByRole("radio", { name: "Standard" })).toHaveFocus());
+    // The Game Mode's head is the first stop (spec #698, #797); every group is folded and says its state
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: /^Spielmodus/ })).toHaveFocus());
     await settled();
+    expectFolded(dialog, {
+      "workspace.winnieSettings.gameMode.title": "Standard",
+      "workspace.winnieSettings.losses.title": "Aus",
+      "workspace.winnieSettings.discord.title": "Nicht eingerichtet",
+      "workspace.winnieSettings.players.title": "Aus",
+    });
+    await unfoldAll(dialog);
+    const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
     expect(within(dialog).getByText("Nur du siehst das. Änderungen speichern sich von selbst.")).toBeVisible();
     // The groups' headings (#727)
     expect(within(dialog).getByRole("region", {
@@ -508,7 +532,6 @@ export const GameModeSection: Story = {
     expect(mode.gauntlet).toHaveAttribute("aria-checked", "true");
     // The picked tile's running ring is its top shadow, drawn all the way round over the lip (#796).
     expect(ringOf(mode.gauntlet)).toMatch(new RegExp(`^${escapeRegExp(colourOf("--color-running-ring"))} 0px 0px 0px 3px, `));
-    expect(mode.gauntlet).toHaveFocus();
     expect(mode.lives()).toHaveValue("5");
     expect(trackLosses).toBeDisabled();
 
@@ -521,6 +544,12 @@ export const GameModeSection: Story = {
     expect(mode.lives()).not.toHaveAttribute("aria-invalid");
     expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
     expect(mode.fewer()).toBeDisabled();
+
+    // Shared and Per Challenge are tiles like the Game Mode's, each with its line (#797); the picked one wears the ring.
+    expect(mode.shared()).toHaveAttribute("aria-checked", "true");
+    expect(mode.shared()).toHaveAccessibleDescription(t("workspace.winnieSettings.gameMode.livesAre.sharedLine"));
+    expect(mode.perChallenge()).toHaveAccessibleDescription(t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine"));
+    expect(ringOf(mode.shared())).toMatch(new RegExp(`^${escapeRegExp(colourOf("--color-running-ring"))} 0px 0px 0px 3px, `));
 
     // Per Challenge has its own floor, by the Challenge with the most Losses in the Run.
     await userEvent.click(mode.perChallenge());
@@ -673,6 +702,100 @@ export const InOrderPhone: Story = {
     inOrder.scrollIntoView({ block: "center" });
     await userEvent.click(inOrder);
     expect(inOrder).toHaveAttribute("aria-checked", "true");
+    expectNoSidewaysScroll(dialog);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Every group folds on its own (#797), folded whenever the dialog opens: its head says the group's state in one line.
+// A Gauntlet mid-Run with 5 Shared Lives, Losses counted, a webhook posting two messages and a team of four.
+
+/** Frame 25b's Gauntlet with a team of four. */
+const FOLDED: GauntletStart = {
+  ...MID_RUN,
+  settings: { ...MID_RUN.settings, playersOn: true },
+  players: 4,
+};
+
+/**
+ * Checks the folded dialog of `FOLDED`: each group's summary.
+ * @param dialog the open dialog
+ */
+function expectFoldedGauntlet(dialog: HTMLElement) {
+  expectFolded(dialog, {
+    "workspace.winnieSettings.gameMode.title": t("workspace.winnieSettings.summary.gauntlet", { lives: 5 }, 5),
+    "workspace.winnieSettings.losses.title": t("workspace.winnieSettings.on"),
+    "workspace.winnieSettings.discord.title": t("workspace.winnieSettings.summary.discord", { count: 2 }, 2),
+    "workspace.winnieSettings.players.title": t("workspace.winnieSettings.summary.players", { count: 4 }, 4),
+  });
+}
+
+export const Folded: Story = {
+  name: "Winnie settings, folded groups",
+  render: frame("Winnie settings, folded", true, savedDiscord({ notifyWon: true, notifyComplete: true }), FOLDED),
+  async play({ canvasElement }) {
+    const { dialog, gameModeHead } = await open(canvasElement, false);
+    await settled();
+    expectFoldedGauntlet(dialog);
+
+    // A press opens one group alone: its line and its settings show, its summary goes, the others stay folded.
+    const losses = await unfold(dialog, "workspace.winnieSettings.losses.title");
+    expect(within(losses).getByText(t("workspace.winnieSettings.losses.description"))).toBeVisible();
+    expect(within(losses).getByRole("switch", {
+      name: t("workspace.winnieSettings.trackLosses.title"),
+    })).toBeVisible();
+    expect(losses.querySelector("[data-fold-summary]")).not.toBeVisible();
+    expect(gameModeHead).toHaveAttribute("aria-expanded", "false");
+
+    // The keyboard folds it again: Enter on its head.
+    const lossesHead = groupOf(dialog, "workspace.winnieSettings.losses.title").head;
+    lossesHead.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(lossesHead).toHaveAttribute("aria-expanded", "false");
+    expect(within(losses).queryByRole("switch")).toBeNull();
+
+    // A change shows in the summary once folded: Players off says Off.
+    const players = await unfold(dialog, "workspace.winnieSettings.players.title");
+    await userEvent.click(within(players).getByRole("switch", {
+      name: t("workspace.winnieSettings.playersOn.title"),
+    }));
+    expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
+    const playersHead = groupOf(dialog, "workspace.winnieSettings.players.title").head;
+    await userEvent.click(playersHead);
+    expect(within(playersHead).getByText(t("workspace.winnieSettings.off"))).toBeVisible();
+
+    // Closed and opened again, every group is folded once more.
+    await userEvent.keyboard("{Escape}");
+    await expectDialogClosed(canvasElement, triggerOf);
+    const again = await open(canvasElement, false);
+    await settled();
+    expect(within(groupOf(again.dialog, "workspace.winnieSettings.players.title").head).getByText(t("workspace.winnieSettings.off"))).toBeVisible();
+    expect(groupOf(again.dialog, "workspace.winnieSettings.losses.title").head).toHaveAttribute("aria-expanded", "false");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const FoldedPhone: Story = {
+  name: "Winnie settings, folded groups, phone",
+  parameters: PHONE,
+  render: frame("Winnie settings, folded, on a phone", true, savedDiscord({ notifyWon: true, notifyComplete: true }), FOLDED),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement, false);
+    await expectSheet(dialog);
+    await settled();
+    await document.fonts.ready;
+    expectFoldedGauntlet(dialog);
+    expectNoSidewaysScroll(dialog);
+    // Each head is a tap target of at least 44px
+    for (const head of dialog.querySelectorAll("[data-fold-head]"))
+      expect(head.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const gameMode = await unfold(dialog, "workspace.winnieSettings.gameMode.title");
+    expect(within(gameMode).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.livesAre.shared"),
+    })).toBeVisible();
     expectNoSidewaysScroll(dialog);
     await settled();
     await parkPointer();

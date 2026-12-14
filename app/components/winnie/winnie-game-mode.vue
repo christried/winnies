@@ -5,11 +5,13 @@ import type { RunChallengeGame } from "~/utils/lives";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { GAUNTLET_DEFAULTS, livesFloor, livesRefusal } from "#shared/utils/gauntlet";
 import { livesFieldMessage } from "~/utils/lives";
+import { gameModeSummaryWords } from "~/utils/settings-summaries";
 
 // The Game Mode group of the Winnie settings (spec #698, frames 25a and 25b, 03-components.md Part 10): the first group,
 // above Losses, in Create Winnie and in the Winnie settings dialog alike. The picker of Standard and Gauntlet, each with
-// its one-line rule; while Gauntlet is picked, a card under it with the Lives (a stepper, 1 to 99) and whether they are
-// Shared or Per Challenge, the line for the one picked, and In order (#739), a switch that is off by default.
+// its one-line rule; while Gauntlet is picked, a card under it with the Lives (a stepper, 1 to 99), whether they are
+// Shared or Per Challenge, two tiles like the Game Mode's, each with its line (#797), and In order (#739), a switch that
+// is off by default. Folded, the group says the mode and its Lives in one line (#797).
 //
 // The Lives are refused outside 1–99 and, mid-Run, below the floor (`livesFloor`), so a change never causes a Reset: the
 // field turns to the error ring and says what it takes, and nothing is asked for until it is fixed. A switch between
@@ -68,12 +70,14 @@ const MODES = computed(() => [
     label: t("workspace.winnieSettings.gameMode.standard.name"),
     rule: t("workspace.winnieSettings.gameMode.standard.rule"),
     icon: "flag" as const,
+    tone: "standard" as const,
   },
   {
     value: "gauntlet" as const,
     label: t("workspace.winnieSettings.gameMode.gauntlet.name"),
     rule: t("workspace.winnieSettings.gameMode.gauntlet.rule"),
     icon: "local_fire_department" as const,
+    tone: "gauntlet" as const,
   },
 ]);
 
@@ -81,12 +85,16 @@ const LIVES_ARE = computed(() => [
   {
     value: "shared" as const,
     label: t("workspace.winnieSettings.gameMode.livesAre.shared"),
+    rule: t("workspace.winnieSettings.gameMode.livesAre.sharedLine"),
     icon: "group" as const,
+    tone: "plain" as const,
   },
   {
     value: "perChallenge" as const,
     label: t("workspace.winnieSettings.gameMode.livesAre.perChallenge"),
+    rule: t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine"),
     icon: "format_list_bulleted" as const,
+    tone: "plain" as const,
   },
 ]);
 
@@ -131,6 +139,7 @@ function pickLivesAre(choice: "shared" | "perChallenge") {
     data-game-mode
     :title="t('workspace.winnieSettings.gameMode.title')"
     :description="t('workspace.winnieSettings.gameMode.description')"
+    :summary="gameModeSummaryWords(settings, t)"
   >
     <UiModePicker
       :model-value="settings.gameMode"
@@ -177,32 +186,18 @@ function pickLivesAre(choice: "shared" | "perChallenge") {
           @update:model-value="ask($event, settings.livesPerChallenge)"
         />
       </div>
-      <div class="flex min-h-16 flex-wrap items-start gap-x-3.5 gap-y-3 px-1.5 py-2.5 max-sm:gap-x-3">
-        <span aria-hidden="true" class="flex size-10 flex-none items-center justify-center rounded-full bg-surface-sunken text-text">
-          <UiIcon
-            name="group"
-            fill
-            :weight="600"
-          />
+      <!-- Shared or Per Challenge: the Game Mode's tiles, each with its line, in place of a segmented choice (#797). -->
+      <div data-lives-are class="flex flex-col gap-2 px-1.5 pt-2.5 pb-3">
+        <span class="text-base leading-[1.3] font-extrabold text-text">
+          {{ t("workspace.winnieSettings.gameMode.livesAre.title") }}
         </span>
-        <span class="flex min-w-0 flex-1 flex-col gap-0.5 self-center">
-          <span class="text-base leading-[1.3] font-extrabold text-text">
-            {{ t("workspace.winnieSettings.gameMode.livesAre.title") }}
-          </span>
-          <span class="text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted">
-            {{ settings.livesPerChallenge
-              ? t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine")
-              : t("workspace.winnieSettings.gameMode.livesAre.sharedLine") }}
-          </span>
-        </span>
-        <div class="basis-full pl-[54px] max-sm:pl-0">
-          <UiSegmented
-            :model-value="settings.livesPerChallenge ? 'perChallenge' : 'shared'"
-            :options="LIVES_ARE"
-            :label="t('workspace.winnieSettings.gameMode.livesAre.title')"
-            @update:model-value="pickLivesAre"
-          />
-        </div>
+        <UiModePicker
+          :model-value="settings.livesPerChallenge ? 'perChallenge' : 'shared'"
+          :options="LIVES_ARE"
+          :label="t('workspace.winnieSettings.gameMode.livesAre.title')"
+          :disabled="disabled"
+          @update:model-value="pickLivesAre"
+        />
       </div>
       <WinnieSettingRow
         data-in-order

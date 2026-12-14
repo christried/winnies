@@ -4,6 +4,7 @@ import type { ResetPostFacts } from "~~/shared/utils/discord-posts";
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import { discordResetPost } from "~~/shared/utils/discord-posts";
 import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
+import { discordOnCount, discordSummaryWords } from "~/utils/settings-summaries";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), a group of their own (#727, frames 20a and 13a):
 // the heading, its line and the status (Not set up, Configured, Failing) on the left; on the right the webhook field
@@ -12,7 +13,7 @@ import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
 // in place. While posting is paused after too many failures in a row (#624), the status says Failing and frame 02g's
 // banner says since when and what Discord last answered, with Replace and Send test message. The Loss switch (spec #629)
 // is out of reach and off while the Winnie tracks no Losses, and says why (#727); switching tracking off keeps its
-// stored value. The give up switch (spec #165, #724) is the fourth row, a Mist disc with `flag`. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each action
+// stored value. Folded, the group says in one line whether it posts (#797). The give up switch (spec #165, #724) is the fourth row, a Mist disc with `flag`. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each action
 // in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog. A Gauntlet (spec #698, #738, frame
 // 25j) gets a fifth row, "A Run is reset", a Cocoa disc with `restart_alt` and the Gauntlet chip, and the Celebration's
 // line says once per Run; while Reset is on, the post the channel would get if the Run ended now shows under the list,
@@ -50,11 +51,10 @@ const savedActions = useTemplateRef<HTMLElement>("savedActions");
 const saved = computed(() => summary.value !== null);
 const editing = computed(() => !saved.value || replacing.value);
 // The switches that post: the Loss switch only while it shows.
-const onCount = computed(() => Number(summary.value?.notifyWon ?? false)
-  + Number(summary.value?.notifyComplete ?? false)
-  + Number(props.trackLosses && (summary.value?.notifyLoss ?? false))
-  + Number(summary.value?.notifyGiveUp ?? false)
-  + Number(props.gauntlet && (summary.value?.notifyReset ?? false)));
+const facts = computed(() => ({ trackLosses: props.trackLosses, gauntlet: props.gauntlet }));
+const onCount = computed(() => discordOnCount(summary.value, facts.value));
+// The folded group's line (#797): Not set up, Failing, or how many switches post.
+const groupSummary = computed(() => discordSummaryWords(summary.value, facts.value, t));
 // The Reset post's lines as the channel would get them, the Share Link last.
 const resetLines = computed(() => props.resetPreview
   ? discordResetPost(t, props.resetPreview).split("\n")
@@ -135,6 +135,7 @@ async function remove() {
     data-discord-settings
     :title="t('workspace.winnieSettings.discord.title')"
     :description="t('workspace.winnieSettings.discord.description')"
+    :summary="groupSummary"
   >
     <template #status>
       <span

@@ -4,6 +4,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { ownerPhone, swipe } from "./support/phone";
+import { unfold } from "./support/settings-groups";
 
 // Players (#682, spec #481): an Owner switches Players on in the Winnie settings, builds a team on the Bench (add,
 // rename, remove), switches Players off, which hides the Bench and keeps the team, and on again, which brings it back.
@@ -27,7 +28,7 @@ async function switchPlayers(page: Page, on: boolean) {
   await page.getByRole("button", { name: "More Winnie options" }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Winnie settings" });
-  const players = dialog.getByRole("switch", { name: "Players" });
+  const players = (await unfold(dialog, "Players")).getByRole("switch", { name: "Players" });
   await expect(dialog.getByText("Viewers see the Players’ names on the Shared View.")).toBeVisible();
   await players.click();
   await expect(players).toHaveAttribute("aria-checked", String(on));
@@ -181,7 +182,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await page.getByRole("button", { name: "More Winnie options" }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Winnie settings" });
-  const several = dialog.getByRole("switch", { name: "A Player can be on several Challenges at once" });
+  const several = (await unfold(dialog, "Players")).getByRole("switch", { name: "A Player can be on several Challenges at once" });
   await several.click();
   await expect(several).toHaveAttribute("aria-checked", "true");
   await expect(dialog.getByRole("status")).toHaveText("Saved.");

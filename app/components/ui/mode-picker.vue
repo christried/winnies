@@ -1,5 +1,5 @@
 <!-- app/components/ui/mode-picker.vue -->
-<script setup lang="ts" generic="T extends 'standard' | 'gauntlet'">
+<script setup lang="ts" generic="T extends string">
 import type { MaterialIconName } from "~/utils/material-icons";
 import { stepIndex } from "~/utils/radiogroup";
 
@@ -7,12 +7,15 @@ import { stepIndex } from "~/utils/radiogroup";
 // raised card with its mode disc, its name and its one-line rule, stacked in the dialogs and on a phone. The chosen one
 // wears the running-ring outline and the check badge, as `UiChoiceTiles`; the ring is its top shadow, drawn all the way
 // round, and the lip shows under it (#796, `docs/design-deviations.md`). A radiogroup: the arrows move and choose. It
-// holds no state: the parent takes the value. No transition on any state.
+// holds no state: the parent takes the value. No transition on any state. A Gauntlet's Lives, Shared or Per Challenge,
+// are such tiles too (#797), on the plain sunken disc (`tone`).
 
 /** One Game Mode of the group. */
 interface ModeOption<Value> {
-  /** What choosing it reports, and which mode's disc colours it wears (`--mode-*-disc`, `--mode-*-ink`). */
+  /** What choosing it reports. */
   value: Value;
+  /** Its disc's colours: a Game Mode's (`--mode-*-disc`, `--mode-*-ink`), or the kit's plain sunken disc. */
+  tone: "standard" | "gauntlet" | "plain";
   /** Its name, which is its accessible name. */
   label: string;
   /** Its one-line rule, which describes it. */
@@ -43,6 +46,7 @@ const uid = useId();
 const DISCS = {
   standard: "bg-(--mode-standard-disc) text-(--mode-standard-ink)",
   gauntlet: "bg-(--mode-gauntlet-disc) text-(--mode-gauntlet-ink)",
+  plain: "bg-surface-sunken text-text",
 } as const;
 
 /**
@@ -116,7 +120,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       <span
         aria-hidden="true"
         class="flex size-11 flex-none items-center justify-center rounded-round"
-        :class="DISCS[option.value]"
+        :class="DISCS[option.tone]"
       >
         <UiIcon
           :name="option.icon"

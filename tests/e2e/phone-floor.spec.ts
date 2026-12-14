@@ -12,6 +12,7 @@ import { hold } from "./support/hold";
 import { ownerPhone, PHONE, swipe, PHONE_WIDTH as WIDTH } from "./support/phone";
 import { chooseLanguageInBrowser } from "./support/preference";
 import { expectAnswered } from "./support/rows";
+import { unfold } from "./support/settings-groups";
 
 // The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
 // action stays reachable, and no control works on hover alone. The phone is a touch device that cannot hover, and each
@@ -1683,7 +1684,7 @@ async function winnieMenu(page: Page, item: string) {
   await tap(page.getByRole("menuitem", { name: item }));
 }
 
-test("the dialogs: Create Winnie with Advanced settings, a sheet filled and confirmed by taps", async ({ phone }) => {
+test("the dialogs: Create Winnie with its settings groups, a sheet filled and confirmed by taps", async ({ phone }) => {
   await seedWinnie(phone.request, { name: OTHER });
   await visit(phone, "/");
 
@@ -1691,8 +1692,7 @@ test("the dialogs: Create Winnie with Advanced settings, a sheet filled and conf
   await expectSheet(dialog);
   const create = dialog.getByRole("button", { name: "Create Winnie" });
   await expectAbove(dialog.getByRole("button", { name: "Cancel" }), create);
-  await tap(dialog.getByRole("button", { name: "Advanced settings" }));
-  const trackLosses = dialog.getByRole("switch", { name: "Track losses" });
+  const trackLosses = (await unfold(dialog, "Losses", tap)).getByRole("switch", { name: "Track losses" });
   await tap(trackLosses);
   await expect(trackLosses).toBeChecked();
   const field = dialog.getByRole("textbox", { name: "Winnie name" });
@@ -1716,10 +1716,11 @@ test("the dialogs: Winnie settings, a sheet of stacked groups, a switch and Done
   await winnieMenu(phone, "Settings");
   const dialog = phone.getByRole("dialog", { name: "Winnie settings" });
   await expectSheet(dialog);
-  const trackLosses = dialog.getByRole("switch", { name: "Track losses" });
+  const trackLosses = (await unfold(dialog, "Losses", tap)).getByRole("switch", { name: "Track losses" });
   await tap(trackLosses);
   await expect(trackLosses).toBeChecked();
   await expect(dialog.getByRole("status")).toHaveText("Saved.");
+  await unfold(dialog, "Discord notifications", tap);
   // The webhook's field and Save webhook are reached in the body, which scrolls inside the sheet.
   await expectReachable(dialog.getByRole("textbox", { name: "Webhook URL" }));
   await expectReachable(dialog.getByRole("button", { name: "Save webhook" }));

@@ -23,6 +23,8 @@ const settings = computed(() => winnieSettingsOf(winnieStore.currentWinnie ?? de
 const name = computed(() => winnieStore.currentWinnie?.name ?? "");
 const runNumber = computed(() => winnieStore.currentWinnie?.runNumber ?? 1);
 const run = computed(() => winnieStore.currentWinnie?.challenges ?? []);
+// The team's size, for the Players group's summary (#797)
+const players = computed(() => winnieStore.currentWinnie?.players.length ?? 0);
 // The Reset post's preview (#738, frame 25j): this Winnie's numbers as if the Reset happened now, on the surface's clock
 const clock = useSurfaceClock();
 const requestUrl = useRequestURL();
@@ -71,6 +73,7 @@ defineExpose({
     :run-number
     :run
     :reset-preview
+    :players
     @change="change"
   />
 </template>

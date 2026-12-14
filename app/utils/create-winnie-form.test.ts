@@ -71,7 +71,7 @@ describe("createWinnieForm", () => {
     expect(f.pending.value).toBe(false);
   });
 
-  it("sends the Winnie settings set under Advanced settings with the name", async () => {
+  it("sends the Winnie settings set in Create Winnie with the name", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const { f } = form(create);
 
@@ -95,7 +95,7 @@ describe("createWinnieForm", () => {
     }, null, null);
   });
 
-  it("sends the Game Mode, a Gauntlet's Lives and In order picked under Advanced settings with the name", async () => {
+  it("sends the Game Mode, a Gauntlet's Lives and In order picked in Create Winnie with the name", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const { f } = form(create);
 
@@ -126,7 +126,7 @@ describe("createWinnieForm", () => {
     expect(await f.submit()).toBe(true);
   });
 
-  it("sends the Discord notifications kept under Advanced settings with the name, and none once the form is reset (#623)", async () => {
+  it("sends the Discord notifications kept in Create Winnie with the name, and none once the form is reset (#623)", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const { f } = form(create);
     const webhook = "https://discord.com/api/webhooks/118912345678901234/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-Xk3Q";
