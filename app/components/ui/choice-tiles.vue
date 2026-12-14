@@ -1,6 +1,6 @@
 <!-- app/components/ui/choice-tiles.vue -->
 <script setup lang="ts" generic="T extends string">
-import { stepIndex } from "~/utils/theme-switch";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The kit's choice tiles (`tiles` of `opt`, frame 29a; #690): one of a few, three to a row, each a raised tile with a
 // picture, its name and an optional line under it. The chosen one wears a 3px running-ring outline and a check badge. A

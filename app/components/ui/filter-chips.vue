@@ -1,6 +1,7 @@
 <!-- app/components/ui/filter-chips.vue -->
 <script setup lang="ts" generic="T extends string">
 import type { MaterialIconName } from "~/utils/material-icons";
+import { CONTROL_EDGE } from "~/utils/clay";
 
 // The hand-off's `filter-chips` (phone-part6.md, #725): the choice group's look (a sunken well, `--shadow-well`, 4px
 // padding and gaps), but its pills are toggles (`aria-pressed`) in a `role="group"`, several on at once. First comes
@@ -40,7 +41,7 @@ defineEmits<{
 
 const CHIP = "inline-flex h-11 cursor-pointer appearance-none items-center gap-1.5 rounded-pill border-0 pr-4 pl-3 font-body text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap relative focus-halo minimal:h-10 minimal:pr-3.5 minimal:pl-2.5 minimal:text-sm minimal:[font-weight:var(--font-weight-strong)] max-sm:minimal:h-11";
 const ON = "bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] minimal:bg-text minimal:text-surface minimal:shadow-none";
-const OFF = "bg-transparent text-text-muted minimal:bg-surface minimal:text-text minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)]";
+const OFF = `bg-transparent text-text-muted minimal:bg-surface minimal:text-text ${CONTROL_EDGE}`;
 </script>
 
 <template>

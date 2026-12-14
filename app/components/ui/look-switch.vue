@@ -2,7 +2,8 @@
 import type { Look } from "~~/shared/constants";
 import type { MessageKey } from "~/utils/translate";
 import { LOOKS } from "~~/shared/constants";
-import { stepIndex } from "~/utils/theme-switch";
+import { PILL_RADIO } from "~/utils/clay";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The Look radiogroup (spec #653, frame 26h, the kit's `cog`): Kawaii and Minimal over the cog's whole width, each with a
 // tiny picture of its Look (`look-mini`) before its word. The theme switch's look, and in Minimal the kit's `seg`: the
@@ -78,8 +79,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :tabindex="modelValue === look ? 0 : -1"
       class="focus-halo relative inline-flex h-[42px] min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-2 rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
       :class="modelValue === look
-        ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)] minimal:[--focus-lip:0px]'
-        : 'bg-transparent text-text-muted'"
+        ? PILL_RADIO.on
+        : PILL_RADIO.off"
       @click="choose(look)"
       @keydown="onKeydown($event, index)"
     >

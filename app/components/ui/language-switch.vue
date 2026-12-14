@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Language } from "~~/shared/constants";
+import { PILL_RADIO } from "~/utils/clay";
 import { LANGUAGE_OPTIONS } from "~/utils/language-options";
-import { stepIndex } from "~/utils/theme-switch";
+import { stepIndex } from "~/utils/radiogroup";
 
 // The language radiogroup (spec #483): English and Deutsch, each named in itself and marked with its own `lang`, so
 // that everyone finds theirs and a screen reader says it right whatever the page speaks. The theme switch's look
@@ -66,8 +67,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :tabindex="modelValue === option.value ? 0 : -1"
       class="focus-halo relative inline-flex h-[42px] cursor-pointer appearance-none items-center rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
       :class="modelValue === option.value
-        ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)] minimal:[--focus-lip:0px]'
-        : 'bg-transparent text-text-muted'"
+        ? PILL_RADIO.on
+        : PILL_RADIO.off"
       @click="choose(option.value)"
       @keydown="onKeydown($event, index)"
     >

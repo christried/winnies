@@ -1,6 +1,7 @@
 <!-- app/components/ui/choice-group.vue -->
 <script setup lang="ts" generic="T extends string">
-import { stepIndex } from "~/utils/theme-switch";
+import { PILL_RADIO } from "~/utils/clay";
+import { stepIndex } from "~/utils/radiogroup";
 
 // A radiogroup of a few named choices (#614): the theme switch's look (03-components.md, `theme-switch`) without its
 // icons and its reveal, for any list of choices, as the language switch is for the languages. The hand-off draws no
@@ -80,8 +81,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
       class="focus-halo relative inline-flex h-[42px] appearance-none items-center rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap max-sm:h-auto max-sm:min-h-[52px] max-sm:w-full max-sm:gap-3 max-sm:rounded-[18px] max-sm:text-left max-sm:text-base max-sm:leading-[1.3] max-sm:[font-weight:var(--font-weight-strong)] max-sm:whitespace-normal max-sm:text-text max-sm:[--focus-radius:18px]"
       :class="[
         modelValue === option.value
-          ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)]'
-          : 'bg-transparent text-text-muted',
+          ? PILL_RADIO.on
+          : PILL_RADIO.off,
         disabled ? 'cursor-default' : 'cursor-pointer',
       ]"
       @click="choose(option.value)"

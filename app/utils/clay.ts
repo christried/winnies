@@ -93,3 +93,16 @@ export function clayCursor(disabled: boolean, busy: boolean, saysWhy = false): s
     ? CLAY_CURSOR.busy
     : CLAY_CURSOR.idle;
 }
+
+/** Minimal's edge of a control that sits in a well (a radio, an off switch or chip): a 1px line, inside, in the lip's colour. */
+export const CONTROL_EDGE = "minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)]";
+
+/**
+ * The radios of a pill group (the cog's theme, Look and language switches, `UiChoiceGroup`): the chosen one is a raised
+ * pill on its lip, which Minimal draws as the 1px edge, with no lip for the focus ring to take in; the others sit flat
+ * in the well.
+ */
+export const PILL_RADIO = {
+  on: `bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)] ${CONTROL_EDGE} minimal:[--focus-lip:0px]`,
+  off: "bg-transparent text-text-muted",
+} as const;
