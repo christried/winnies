@@ -75,6 +75,24 @@ export async function deleteRuns(tx: Tx, winnieId: string) {
   await tx.delete(run).where(eq(run.winnieId, winnieId));
 }
 
+/**
+ * A timer's time in the current Run, as the Runs dialog counts it on: a timer that ran through the Reset counts from the
+ * Reset on, its start moved on with it (#800).
+ * @param accumulatedSeconds the timer's banked time
+ * @param runningSince when it started running, or null when paused
+ * @param runStartSeconds its time when the Run began
+ * @returns the Run's banked time and when it runs from
+ */
+function currentRunTimer(accumulatedSeconds: number, runningSince: Date | null, runStartSeconds: number) {
+  const timer = runTimer({ accumulatedSeconds, runningSince }, runStartSeconds);
+  return {
+    accumulatedSeconds: timer.accumulatedSeconds,
+    runningSince: timer.runningSince === null
+      ? null
+      : new Date(timer.runningSince).toISOString(),
+  };
+}
+
 /** What a read of Runs finds: a Gauntlet's Runs; null for a Winnie that plays Standard, which has none; undefined when there is no such Winnie. */
 export type FoundRuns = Runs | null | undefined;
 
@@ -116,23 +134,27 @@ export async function findRuns(winnieId: string): Promise<FoundRuns> {
   if (!isGauntlet(found))
     return null;
 
+  const total = currentRunTimer(found.totalAccumulatedSeconds, found.totalRunningSince, found.runStartSeconds);
   const current: CurrentRun = {
     number: found.runNumber,
-    seconds: runTimer({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, found.runStartSeconds).accumulatedSeconds,
-    runningSince: found.totalRunningSince?.toISOString() ?? null,
+    seconds: total.accumulatedSeconds,
+    runningSince: total.runningSince,
     livesLeft: found.livesPerChallenge
       ? null
       : livesLeft(found, found.challenges),
-    challenges: found.challenges.map(row => ({
-      challengeId: row.id,
-      game: row.game,
-      seconds: runTimer(row, row.runStartSeconds).accumulatedSeconds,
-      runningSince: row.runningSince?.toISOString() ?? null,
-      losses: row.runLosses,
-      outcome: row.status === "won"
-        ? "won"
-        : "open",
-    })),
+    challenges: found.challenges.map((row) => {
+      const timer = currentRunTimer(row.accumulatedSeconds, row.runningSince, row.runStartSeconds);
+      return {
+        challengeId: row.id,
+        game: row.game,
+        seconds: timer.accumulatedSeconds,
+        runningSince: timer.runningSince,
+        losses: row.runLosses,
+        outcome: row.status === "won"
+          ? "won"
+          : "open",
+      };
+    }),
   };
 
   const ended = await db.query.run.findMany({

@@ -129,6 +129,19 @@ describe("a Gauntlet's Runs", () => {
     expect(read.current.runningSince).toEqual(expect.any(String));
   });
 
+  it("after a Reset with the Total Timer running, has the current Run at 0 and running from the Reset", async () => {
+    const owner = await signInAsOwner();
+    // The Total Timer had run for a minute when the Reset came
+    const { gauntlet } = await endedRun(owner);
+
+    const { current } = await readRuns(owner, gauntlet.id);
+
+    expect(current.seconds).toBe(0);
+    const runningFor = Date.now() - new Date(current.runningSince).getTime();
+    expect(runningFor).toBeGreaterThanOrEqual(-5_000);
+    expect(runningFor).toBeLessThan(30_000);
+  });
+
   it("counts a later Run's time and Losses from its own start, newest first", async () => {
     const owner = await signInAsOwner();
     const { gauntlet, celeste, cuphead } = await endedRun(owner);
