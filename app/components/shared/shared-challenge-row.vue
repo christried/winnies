@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
+import type { RowWinners } from "~/utils/players";
 import type { RowLives, SharedChallenge, SharedPlayer } from "~/utils/shared-view";
 import { overshoot } from "#shared/utils/counter";
 import { runTimer } from "#shared/utils/gauntlet";
@@ -47,7 +48,8 @@ import { STATE_TONES } from "~/utils/state-pill";
 //
 // While its Winnie has Players on (spec #481, #685; frames 30g and 30g-phone) the row shows its Players' chips or All,
 // read-only (`SharedPlayerChips`): on a desktop in a column of their own before the Losses and the Counter, on a phone on a
-// line of their own under the game. A row without chips has the grid it always had.
+// line of their own under the game. A row without chips has the grid it always had. A Won row shows its Winners there
+// (#799, `PlayerWinners`): greyed chips by the names of the Won, or the greyed All.
 //
 // A Gauntlet's row (spec #698, #737, frame 25h) reads the current Run as the Workspace's does (frame 25d): the Losses
 // pill and the Challenge Timer show the Run's, each with its total across all Runs small and muted under it (`UiTimeTotal`),
@@ -74,6 +76,8 @@ const props = defineProps<{
   all?: boolean;
   /** The team's colour indexes, in the order added: All's disc's slices (#798) */
   allColours?: readonly number[];
+  /** A Won Challenge's Winners (#799), in the Players' place; none while Players is off */
+  winners?: RowWinners | null;
   /** A Gauntlet's row (spec #698, #737): the Run's Losses and time, with the totals under them */
   inRun?: boolean;
   /** The row's own Lives, with Lives Per Challenge; none for Shared */
@@ -187,7 +191,7 @@ watch(() => props.challenge.note, (note) => {
 onBeforeUnmount(() => closeNote(false));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const hasCounter = computed(() => props.challenge.target > 0);
-const hasChips = computed(() => props.all || (props.players?.length ?? 0) > 0);
+const hasChips = computed(() => !!props.winners || props.all || (props.players?.length ?? 0) > 0);
 const full = computed(() => hasCounter.value && props.challenge.count >= props.challenge.target);
 // The Overshoot: how far the count is over its Target, 0 at it and below.
 const over = computed(() => overshoot(props.challenge));
@@ -321,8 +325,13 @@ defineExpose({
         </div>
 
         <!-- Who plays it (#685): before the Losses and the Counter; on a phone a line of its own under the game. -->
+        <PlayerWinners
+          v-if="winners"
+          :winners="winners"
+          class="justify-end max-sm:col-span-3 max-sm:justify-start"
+        />
         <SharedPlayerChips
-          v-if="hasChips"
+          v-else-if="hasChips"
           :players="players ?? []"
           :all="all"
           :all-colours="allColours"
