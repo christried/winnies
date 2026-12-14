@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-26 is the Minimal Look (#716, Part 15 below); 25 is the Gauntlet (#733, Part 10 below); 27 is Surprise me (#710, Part 11 below); 28 is the focus ring (#696, Part 12 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below). Next free series: **33**.
+26 is the Minimal Look (#716, Part 15 below); 25 is the Gauntlet (#733, Part 10 below); 27 is Surprise me (#710, Part 11 below); 28 is the focus ring (#696, Part 12 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below); 33 is the compact Gauntlet card (#791, #801, Part 16 below). Next free series: **34**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -281,3 +281,16 @@ A second Look beside Kawaii (the default, unchanged): calm and plain. Same piece
 | 26i | Overlay settings with Look · 1440 | 29a's page in Minimal with a Look as the page's first group (Kawaii, the default, or Minimal); Faces, Winniebert and Confetti switches hidden while the Overlay's Look is Minimal, with a line saying the choices are kept for Kawaii. |
 | 26i-phone | Overlay settings with Look · 390 | The same at 390. |
 | 26j | Overlay in Minimal · 1920 × 1080 | Light card, dark card with its outer ring, transparent with outlined text, 60 %; over bright (snow) and very dark (cave) gameplay; Full and Calm; Won, Complete, Gone. |
+
+### Part 16 · The compact Gauntlet card (2.0 Showtime, #791 story 43, #801)
+
+The Gauntlet's Workspace card redrawn as compact as a Standard card: the progress bottom left, this Run's time as the big clock and the Total Timer small under it in one well (`well--g`). Replaces 25c / 25c-phone for the card; the rows (25d), Runs, the Reset moment, the Shared View and the Overlay are unchanged. A Standard card doesn't change.
+
+| # | Frame | Notes |
+|---|---|---|
+| 33a | Workspace · the compact Gauntlet card · Shared Lives · 1440 | Run 1 not started (5 / 5, 00:00), Run 4 running with 3 of 5 Lives, the last Life. The Standard card's three columns and height; the Gauntlet line (chip, Run chip, Lives) under the name; this Run at 66 px with “Total …” under it. |
+| 33a-phone | The same · 390 | The Gauntlet chip and the Run chip (44 px target) beside Winniebert under the name; the Lives on their own line; the 84 px well with this Run at 50 px and “Total …” under it; no “This Run” line. |
+| 33b | Workspace · the compact Gauntlet card · Per Challenge · 1440 | Run 1 not started and Run 4 running; the Lives become “3 Lives · Per Challenge” with one shield. |
+| 33b-phone | The same · 390 | The same two states. |
+| 33c | Minimal · the compact Gauntlet card · 1440 | Not started, running 3 of 5, the last Life, Per Challenge; no Winniebert, the state pill leads the progress line. |
+| 33c-phone | The same · 390 | The Gauntlet line wraps under the name; the state pill on its own line, as 26b-phone. |
