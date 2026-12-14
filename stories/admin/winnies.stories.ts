@@ -14,7 +14,7 @@ import { inLanguage, t } from "../support/words";
 
 const meta = {
   title: "Admin/Winnies",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
 } satisfies Meta;
 
 export default meta;

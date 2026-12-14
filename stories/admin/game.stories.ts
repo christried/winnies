@@ -22,7 +22,7 @@ import { t } from "../support/words";
 
 const meta = {
   title: "Admin/Game",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
 } satisfies Meta;
 

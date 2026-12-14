@@ -17,7 +17,7 @@ import { inLanguage, t } from "../support/words";
 
 const meta = {
   title: "Admin/Owners",
-  tags: ["frame:workspace"],
+  tags: ["frame:workspace", "look:minimal"],
   decorators: [withMotionSurface],
 } satisfies Meta;
 
