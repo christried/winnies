@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The head of a fold (#797): one button across the width with the fold's title, a one-line summary of what it holds
 // while folded, and a chevron that turns when it opens. The button is named by what it shows, the title and, folded, the
-// summary; `aria-expanded` says whether it is open. The Winnie settings' groups fold with it
+// summary after a comma; `aria-expanded` says whether it is open. The Winnie settings' groups fold with it
 // (`WinnieSettingsGroup`): the hand-off has no fold there (`docs/design-deviations.md`), so it takes the heading's look
 // of `settings-group` and the Briefing's chevron. Presentational: whether it is open comes in, a press goes out.
 defineProps<{
@@ -40,7 +40,7 @@ const emit = defineEmits<{
       v-show="!open"
       data-fold-summary
       class="ml-auto min-w-0 truncate text-[15px] leading-[1.4] font-extrabold text-text-muted"
-    >{{ summary }}</span>
+    ><span class="sr-only">, </span><span>{{ summary }}</span></span>
     <span
       aria-hidden="true"
       class="flex size-10 flex-none items-center justify-center rounded-full bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)]"

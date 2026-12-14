@@ -20,9 +20,13 @@ export const GROUP_TITLES = [
  * @returns the group's region and its head
  */
 export function groupOf(dialog: HTMLElement, title: MessageKey) {
-  const region = within(dialog).getByRole("region", { name: t(title) });
+  const region = within(dialog).getByRole("region", {
+    name: t(title),
+  });
   // Its name is its title and, folded, its summary
-  const head = within(region).getByRole("button", { name: new RegExp(`^${escapeRegExp(t(title))}`) });
+  const head = within(region).getByRole("button", {
+    name: new RegExp(`^${escapeRegExp(t(title))}`),
+  });
   return { region, head };
 }
 
@@ -59,7 +63,8 @@ export function expectFolded(dialog: HTMLElement, summaries: Record<(typeof GROU
   for (const title of GROUP_TITLES) {
     const { region, head } = groupOf(dialog, title);
     expect(head, t(title)).toHaveAttribute("aria-expanded", "false");
-    expect(head, t(title)).toHaveAccessibleName(new RegExp(`^${escapeRegExp(t(title))}\\s*${escapeRegExp(summaries[title])}$`));
+    // Folded, its name is its title, a comma and its summary
+    expect(head, t(title)).toHaveAccessibleName(new RegExp(`^${escapeRegExp(t(title))}\\s*, ${escapeRegExp(summaries[title])}$`));
     expect(within(head).getByText(summaries[title])).toBeVisible();
     // Folded, the group shows its head alone: no setting is in reach
     expect(within(region).queryByRole("switch"), t(title)).toBeNull();

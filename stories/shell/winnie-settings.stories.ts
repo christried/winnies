@@ -143,7 +143,12 @@ async function open(canvasElement: HTMLElement, unfolded = true) {
   const trackLosses = within(dialog).queryByRole("switch", {
     name: t("workspace.winnieSettings.trackLosses.title"),
   });
-  return { dialog, gameModeHead, standard: standard!, trackLosses: trackLosses! };
+  return {
+    dialog,
+    gameModeHead,
+    standard: standard!,
+    trackLosses: trackLosses!,
+  };
 }
 
 export const Default: Story = {
@@ -738,8 +743,10 @@ export const Folded: Story = {
     // A press opens one group alone: its line and its settings show, its summary goes, the others stay folded.
     const losses = await unfold(dialog, "workspace.winnieSettings.losses.title");
     expect(within(losses).getByText(t("workspace.winnieSettings.losses.description"))).toBeVisible();
-    expect(within(losses).getByRole("switch", { name: t("workspace.winnieSettings.trackLosses.title") })).toBeVisible();
-    expect(within(losses).queryByText(t("workspace.winnieSettings.on"), { selector: "[data-fold-summary]" })).not.toBeVisible();
+    expect(within(losses).getByRole("switch", {
+      name: t("workspace.winnieSettings.trackLosses.title"),
+    })).toBeVisible();
+    expect(losses.querySelector("[data-fold-summary]")).not.toBeVisible();
     expect(gameModeHead).toHaveAttribute("aria-expanded", "false");
 
     // The keyboard folds it again: Enter on its head.
@@ -751,7 +758,9 @@ export const Folded: Story = {
 
     // A change shows in the summary once folded: Players off says Off.
     const players = await unfold(dialog, "workspace.winnieSettings.players.title");
-    await userEvent.click(within(players).getByRole("switch", { name: t("workspace.winnieSettings.playersOn.title") }));
+    await userEvent.click(within(players).getByRole("switch", {
+      name: t("workspace.winnieSettings.playersOn.title"),
+    }));
     expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
     const playersHead = groupOf(dialog, "workspace.winnieSettings.players.title").head;
     await userEvent.click(playersHead);
@@ -781,10 +790,12 @@ export const FoldedPhone: Story = {
     expectFoldedGauntlet(dialog);
     expectNoSidewaysScroll(dialog);
     // Each head is a tap target of at least 44px
-    for (const head of within(dialog).getAllByRole("button", { expanded: false }))
+    for (const head of dialog.querySelectorAll("[data-fold-head]"))
       expect(head.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const gameMode = await unfold(dialog, "workspace.winnieSettings.gameMode.title");
-    expect(within(gameMode).getByRole("radio", { name: t("workspace.winnieSettings.gameMode.livesAre.shared") })).toBeVisible();
+    expect(within(gameMode).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.livesAre.shared"),
+    })).toBeVisible();
     expectNoSidewaysScroll(dialog);
     await settled();
     await parkPointer();
