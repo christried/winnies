@@ -1615,6 +1615,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** The spec: the admin panel follows "through the tokens alone", and the kit's rules come with its shared pieces. The path chip, the wrapping chips and the thumb are the app's as built: what the page already shows stays, and a 24px thumb is below the phone's touch target. The preview shows the Overlay as it will look on stream.
 
 **What the handoff needs to take it in.** A note in `01-screen-index.md` that the admin panel follows Minimal through the kit; in 26f, the 404's path chip; in 26d-phone, wrapping filter chips; in the kit, Minimal's slider thumb at the app's sizes; in `02-tokens.md` "Minimal", the `data-look="kawaii"` part. Then this entry goes.
+
 ## 2026-12-14 · #718 · Minimal on the Shared View: Gone's link, the empty state's icon, the Loading blocks
 
 **What changed.** Three places of the Shared View in Minimal (spec #653) that frames 26e and 26e-phone leave out or draw otherwise.
