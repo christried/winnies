@@ -7,7 +7,7 @@ import ChallengeHeading from "../../app/components/challenge/challenge-heading.v
 import WinnieCompleteArea from "../../app/components/winnie/winnie-complete-area.vue";
 import { shareLinks } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
-import { finish, parkPointer } from "../support/component-checks";
+import { finish, parkPointer, settled } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
@@ -155,7 +155,8 @@ export const Frame10CompletePhone: Story = {
  * pill says Complete; no Winniebert and no Face.
  * @param canvasElement the story's canvas
  * @param args the story's args, whose spies record the card's two buttons
- * @returns the card's two buttons
+ * @returns the card's two buttons, once their press jellies have ended: a jelly scales its button, and a box read
+ * halfway through it is not the layout's
  */
 async function checkMinimalComplete(canvasElement: HTMLElement, args: unknown) {
   const spied = args as Spied;
@@ -188,6 +189,7 @@ async function checkMinimalComplete(canvasElement: HTMLElement, args: unknown) {
   expect(spied.onShare).toHaveBeenCalledTimes(1);
   await userEvent.click(again);
   expect(spied.onRunAgain).toHaveBeenCalledTimes(1);
+  await settled();
   return [share, again] as const;
 }
 
