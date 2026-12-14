@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { addPlayer, confirmReset, createChallenge, createGauntlet, deletePlayer, patchChallenge, patchPlayer, putOn, readWinnie, setCount, setPlayerSwitches, winnieWith } from "./helpers";
+import { addPlayer, confirmReset, createChallenge, createGauntlet, deletePlayer, patchChallenge, patchPlayer, putOn, readWinnie, setCount, setPlayerSwitches, teamWinnie, win, winnieWith } from "./helpers";
 
 // The Winners (spec #791 stories 31–36, #799): a Won Challenge keeps who won it, read from the record of winners (spec
 // #481) that a Won writes and an un-win and a Reset delete, with the name each had at the Won, kept after a rename and
@@ -49,42 +49,21 @@ async function expectWinners(owner: SignedInOwner, winnie: { id: string; shareCo
 }
 
 /**
- * A Winnie with Players on and three Open Challenges, three Players on the Bench and "several at once" off.
+ * The shared team Winnie with Players on, "several at once" off, and a third Player on the Bench, Big Steffi.
  * @param owner the Owner
  * @returns the Winnie, its Challenges and its Players
  */
-async function teamWinnie(owner: SignedInOwner) {
-  const { winnie, challenges } = await winnieWith(owner, [
-    { game: "Elden Ring" },
-    { game: "Celeste" },
-    { game: "Super Mario 64", target: 3 },
-  ], "Team night");
-  await setPlayerSwitches(owner, winnie.id, { playersOn: true });
-  const chris = await addPlayer(owner, winnie.id, "Chris");
-  const lars = await addPlayer(owner, winnie.id, "Lars");
-  const steffi = await addPlayer(owner, winnie.id, "Big Steffi");
-  return {
-    winnie,
-    challenges,
-    chris,
-    lars,
-    steffi,
-  };
-}
-
-/**
- * Wins a Challenge with its Win toggle.
- * @param owner the Owner
- * @param challengeId the Challenge
- */
-async function win(owner: SignedInOwner, challengeId: string) {
-  expect((await patchChallenge(owner, challengeId, { status: "won" })).status).toBe(200);
+async function teamOfThree(owner: SignedInOwner) {
+  const team = await teamWinnie(owner);
+  await setPlayerSwitches(owner, team.winnie.id, { playersOn: true });
+  const steffi = await addPlayer(owner, team.winnie.id, "Big Steffi");
+  return { ...team, steffi };
 }
 
 describe("the Winners of a Won Challenge", () => {
   it("every read carries the Players who stood on it, in the order they were put on, while they are back on the Bench", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden, celeste], chris, lars, steffi } = await teamWinnie(owner);
+    const { winnie, challenges: [elden, celeste], chris, lars, steffi } = await teamOfThree(owner);
     await putOn(owner, winnie.id, lars.id, elden.id);
     await putOn(owner, winnie.id, chris.id, elden.id);
     await putOn(owner, winnie.id, steffi.id, celeste.id);
@@ -115,7 +94,7 @@ describe("the Winners of a Won Challenge", () => {
 
   it("a Challenge Won with All carries every Player of the team, in the team's order, marked All", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden], chris, lars, steffi } = await teamWinnie(owner);
+    const { winnie, challenges: [elden], chris, lars, steffi } = await teamOfThree(owner);
     await putOn(owner, winnie.id, "all", elden.id);
 
     await win(owner, elden.id);
@@ -147,7 +126,7 @@ describe("the Winners of a Won Challenge", () => {
 
   it("are in the list's order across Challenges, Won by the Counter too; one nobody was on has none", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden, celeste, mario], chris, lars } = await teamWinnie(owner);
+    const { winnie, challenges: [elden, celeste, mario], chris, lars } = await teamOfThree(owner);
     await putOn(owner, winnie.id, lars.id, mario.id);
     expect((await setCount(owner, mario.id, 3)).status).toBe(200);
     await putOn(owner, winnie.id, chris.id, elden.id);
@@ -174,7 +153,7 @@ describe("the Winners of a Won Challenge", () => {
 
   it("keep the name of the Won after a rename, and stay after their Player's removal, with no Player", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden, celeste], chris, lars, steffi } = await teamWinnie(owner);
+    const { winnie, challenges: [elden, celeste], chris, lars, steffi } = await teamOfThree(owner);
     await putOn(owner, winnie.id, lars.id, elden.id);
     await putOn(owner, winnie.id, chris.id, elden.id);
     await win(owner, elden.id);
@@ -225,7 +204,7 @@ describe("the Winners of a Won Challenge", () => {
 
   it("stay after every Player was removed", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden], chris, lars, steffi } = await teamWinnie(owner);
+    const { winnie, challenges: [elden], chris, lars, steffi } = await teamOfThree(owner);
     await putOn(owner, winnie.id, "all", elden.id);
     await win(owner, elden.id);
 
@@ -261,7 +240,7 @@ describe("the Winners of a Won Challenge", () => {
 describe("forgetting the Winners", () => {
   it("an un-win clears them, by the Win toggle and by the Counter", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden, , mario], chris, lars } = await teamWinnie(owner);
+    const { winnie, challenges: [elden, , mario], chris, lars } = await teamOfThree(owner);
     await putOn(owner, winnie.id, chris.id, elden.id);
     await win(owner, elden.id);
     await putOn(owner, winnie.id, lars.id, mario.id);
@@ -303,7 +282,7 @@ describe("forgetting the Winners", () => {
 describe("players off", () => {
   it("hides the Winners from every read, and switching Players on brings them back", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden], lars } = await teamWinnie(owner);
+    const { winnie, challenges: [elden], lars } = await teamOfThree(owner);
     await putOn(owner, winnie.id, lars.id, elden.id);
     await win(owner, elden.id);
     const winners = [
@@ -343,7 +322,7 @@ describe("players off", () => {
 describe("a Copy", () => {
   it("has no Winners: Duplicate brings the team to the Bench and the Challenges Open", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [elden], lars } = await teamWinnie(owner);
+    const { winnie, challenges: [elden], lars } = await teamOfThree(owner);
     await putOn(owner, winnie.id, lars.id, elden.id);
     await win(owner, elden.id);
 

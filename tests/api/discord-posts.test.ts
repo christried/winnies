@@ -9,7 +9,7 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setPlayerSwitches, setTrackLosses, storedDiscordRow, undoLoss, winnieWith, withWebhook } from "./helpers";
+import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, pickUp, postWinnie, putOn, readWinnie, recordLoss, setPlayerSwitches, setTrackLosses, storedDiscordRow, undoLoss, unwin, win, winnieWith, withWebhook } from "./helpers";
 
 // The Discord notifications' posts (#624, spec #603; the Celebration and Losses of spec #629): each Won, the first
 // Complete and each Loss of the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
@@ -21,16 +21,6 @@ afterAll(() => pool.end());
 
 // How long a test waits for posts that run after the answer.
 const POSTED_WITHIN = { timeout: 8_000, interval: 100 };
-
-async function win(owner: SignedInOwner, challengeId: string): Promise<Response> {
-  const response = await patchChallenge(owner, challengeId, { status: "won" });
-  expect(response.status).toBe(200);
-  return response;
-}
-
-async function unwin(owner: SignedInOwner, challengeId: string): Promise<void> {
-  expect((await patchChallenge(owner, challengeId, { status: "todo" })).status).toBe(200);
-}
 
 function step(owner: SignedInOwner, challengeId: string): Promise<Response> {
   return api(`/api/challenges/${challengeId}/counter`, {

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, assignAnswer, createChallenge, deletePlayer, expectError, expectValidationError, giveUp, patchChallenge, patchPlayer, postAssign, putOn, readWinnie, setCount, storedWinners, winnieTimer, winnieWith } from "./helpers";
+import { addPlayer, assignAnswer, createChallenge, deletePlayer, expectError, expectValidationError, giveUp, patchChallenge, patchPlayer, postAssign, putOn, readWinnie, setCount, storedWinners, teamWinnie, winnieTimer, winnieWith } from "./helpers";
 
 // Players on Challenges (#683, spec #481): the Owner puts a Player on an Open Challenge or back on the Bench, one
 // Challenge at a time, or on several at once while the Winnie allows it (#684), and marks a Challenge All. A Won sends
@@ -24,22 +24,6 @@ afterAll(() => pool.end());
  */
 function setSwitch(owner: SignedInOwner, winnieId: string, switches: { playersOn?: boolean; severalAtOnce?: boolean }): Promise<Response> {
   return api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: switches });
-}
-
-/**
- * A Winnie with Players on and three Open Challenges, and two Players on its Bench.
- * @param owner the Owner
- * @returns the Winnie, its Challenges and its Players
- */
-async function teamWinnie(owner: SignedInOwner) {
-  const { winnie, challenges } = await winnieWith(owner, [
-    { game: "Elden Ring" },
-    { game: "Celeste" },
-    { game: "Super Mario 64", target: 3 },
-  ], "Team night");
-  const chris = await addPlayer(owner, winnie.id, "Chris");
-  const lars = await addPlayer(owner, winnie.id, "Lars");
-  return { winnie, challenges, chris, lars };
 }
 
 describe("putting a Player on a Challenge", () => {

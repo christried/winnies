@@ -517,6 +517,47 @@ export async function suggestWinConditions(owner: SignedInOwner, game: string, t
 // they were added.
 
 /**
+ * Wins a Challenge with its Win toggle and checks that it was Won.
+ *
+ * @param owner its Owner
+ * @param challengeId the Challenge
+ * @returns the raw response
+ */
+export async function win(owner: SignedInOwner, challengeId: string): Promise<Response> {
+  const response = await patchChallenge(owner, challengeId, { status: "won" });
+  expect(response.status).toBe(200);
+  return response;
+}
+
+/**
+ * Un-wins a Challenge with its Win toggle and checks that it was Open again.
+ *
+ * @param owner its Owner
+ * @param challengeId the Challenge
+ */
+export async function unwin(owner: SignedInOwner, challengeId: string): Promise<void> {
+  expect((await patchChallenge(owner, challengeId, { status: "todo" })).status).toBe(200);
+}
+
+/**
+ * A Winnie with three Open Challenges (Elden Ring, Celeste, and Super Mario 64 with a Target of 3) and two Players on
+ * its Bench, Chris and Lars.
+ *
+ * @param owner the Owner
+ * @returns the Winnie, its Challenges and its Players
+ */
+export async function teamWinnie(owner: SignedInOwner) {
+  const { winnie, challenges } = await winnieWith(owner, [
+    { game: "Elden Ring" },
+    { game: "Celeste" },
+    { game: "Super Mario 64", target: 3 },
+  ], "Team night");
+  const chris = await addPlayer(owner, winnie.id, "Chris");
+  const lars = await addPlayer(owner, winnie.id, "Lars");
+  return { winnie, challenges, chris, lars };
+}
+
+/**
  * Adds a Player to a Winnie.
  *
  * @param owner the Owner who adds them, or nobody
