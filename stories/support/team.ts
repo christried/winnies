@@ -20,6 +20,19 @@ export function team(names: readonly string[]): ShownPlayer[] {
 }
 
 /**
+ * The colours All's disc shows (#798), in order around it from the top: its slices, or the one colour that fills it.
+ * @param disc the disc (`[data-all-disc]`)
+ * @returns the computed colours, each slice's once
+ */
+export function discSlices(disc: Element): string[] {
+  const style = getComputedStyle(disc);
+  if (style.backgroundImage === "none")
+    return [style.backgroundColor];
+  const colours = style.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [];
+  return colours.filter((colour, index) => colours[index - 1] !== colour);
+}
+
+/**
  * The Bench, the region named by its title.
  * @param canvasElement the story's canvas
  * @returns the Bench

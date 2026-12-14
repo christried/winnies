@@ -30,6 +30,7 @@ export function useTeam() {
     .filter(challenge => challenge.status !== "won")
     .map(challenge => ({ id: challenge.id, game: challenge.game, spec: challenge.spec ?? "" })));
   const bench = computed(() => benchOf(team.value));
+  const colours = computed(() => players.value.map(p => p.colour));
   const givenUp = computed(() => winnie.value?.givenUpAt != null);
   const several = computed(() => team.value.severalAtOnce);
 
@@ -77,6 +78,8 @@ export function useTeam() {
   return {
     /** The team, in the order the Players were added. */
     players,
+    /** The team's colours, in the order the Players were added: All's disc (#798). */
+    colours,
     /** The Open Challenges, in the list's order. */
     places,
     /** The Players on no Open Challenge. */

@@ -7,7 +7,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { withMotionSurface } from "../support/motion-surface";
 import { dots, enteredCard, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
-import { team } from "../support/team";
+import { discSlices, team } from "../support/team";
 import { speaking } from "../support/words";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): a 1920 × 1080 browser source over the busy stand-in,
@@ -159,10 +159,13 @@ function expectTeamOnRows(canvasElement: HTMLElement) {
   // Cuphead: all seven in the order put on, overlapping by 14px.
   const cuphead = rowOf(canvasElement, "Cuphead");
   expect(chipNames(cuphead)).toEqual(TEAM.map(p => p.name));
-  const lefts = [
+  const seven = [
     ...cuphead.querySelectorAll<HTMLElement>("[data-overlay-chip]"),
-  ].map(chip => chip.getBoundingClientRect().left);
+  ];
+  const lefts = seven.map(chip => chip.getBoundingClientRect().left);
   expect(lefts[1]! - lefts[0]!).toBe(20);
+  // All's disc (#798): the team's colours in the order added, deepened as the chips' are, so Cuphead's seven fills
+  expect(discSlices(mario.querySelector("[data-all-disc]")!)).toEqual(seven.map(chip => getComputedStyle(chip).backgroundColor));
 }
 
 /**

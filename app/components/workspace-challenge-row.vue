@@ -195,6 +195,7 @@ function win(next: boolean) {
         :lands="landing"
         :players="chips"
         :all="all"
+        :all-colours="team.colours.value"
         :at="challenge.id"
         :places="team.places.value"
         :places-of="team.placesOf"

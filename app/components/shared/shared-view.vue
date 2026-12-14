@@ -100,6 +100,8 @@ defineSlots<{
 const summary = computed(() => sharedSummary(props.winnie));
 // Who plays what (spec #481, #685): null while Players is off or the team is nobody, and the page is as without Players.
 const team = computed(() => sharedTeam(props.winnie));
+// All's disc: the team's colours, in the order added (#798)
+const teamColours = computed(() => team.value?.players.map(p => p.colour) ?? []);
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
@@ -353,6 +355,7 @@ defineExpose({
             :lives="gauntlet?.rowLives(challenge.id)"
             :players="team?.chipsOn(challenge.id)"
             :all="team?.allOn(challenge.id)"
+            :all-colours="teamColours"
           >
             <template #highlight>
               <slot :id="challenge.id" name="highlight">

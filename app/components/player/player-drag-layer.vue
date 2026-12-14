@@ -4,8 +4,10 @@ import { FINGER_OFFSET } from "~/composables/use-player-drag";
 // The chip a pointer carries (#683, frames 30a "dragging" and 30e): the Player's chip, lifted (scale 1.18, tilt -8deg, a
 // deep drop) as the row reorder lifts a row (`chipPick`), centred on the pointer, or 24px above a finger so it shows.
 // Out of the page's flow and of every hit test (`pointer-events: none`), so the page under it says where it would land.
-// All's chip (#684) is the All pill, centred on the pointer as a round chip is.
+// All's chip (#684) is the All pill with All's disc in the team's colours (#798), centred on the pointer as a round chip
+// is.
 const drag = usePlayerDrag();
+const team = useTeam();
 const m = useWinniesMotion();
 const phone = usePhone();
 const chip = useTemplateRef<HTMLElement>("chip");
@@ -50,7 +52,11 @@ watch(() => held.value?.who, async (id) => {
             :colour="held.player.colour"
             :size="size"
           />
-          <UiAllChip v-else :size="size" />
+          <UiAllChip
+            v-else
+            :colours="team.colours.value"
+            :size="size"
+          />
         </span>
       </span>
     </Teleport>
