@@ -6,6 +6,7 @@ import SharedLoading from "../../app/components/shared/shared-loading.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import { reconnectBanner } from "../../app/utils/reconnect-banner";
 import { finish, parkPointer, withClipboard } from "../support/component-checks";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { PHONE } from "../support/phone";
@@ -188,6 +189,39 @@ export const Frame17aLoadingPhone: Story = {
     expect(lines[0]!.getBoundingClientRect().top).toBeGreaterThan(summary.getBoundingClientRect().bottom);
     const firstRow = canvasElement.querySelector<HTMLElement>("main div[aria-hidden=true]")!;
     expect(lines[0]!.getBoundingClientRect().bottom).toBeLessThan(firstRow.getBoundingClientRect().top);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Loading in Minimal (spec #653): no disc for Winniebert on a phone, and each row's first block the state mark's 24px
+// slot, not a Face's disc.
+export const MinimalLoadingPhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "17a-phone Loading, Minimal",
+  parameters: PHONE,
+  render: () => () => sharedPage(() => [
+    h(SharedLoading, {
+      shareUrl: SHARE_URL,
+      themePreference: "system",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+      language: "en",
+    }),
+  ]),
+  async play({ canvasElement }) {
+    expectMinimal(canvasElement);
+    expect(canvasElement.querySelector<HTMLElement>("[data-skeleton=winniebert]")!.checkVisibility()).toBe(false);
+    const faces = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-skeleton=face]"),
+    ];
+    expect(faces).toHaveLength(6);
+    for (const face of faces)
+      expect(face.getBoundingClientRect().width).toBe(24);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
