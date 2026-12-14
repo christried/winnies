@@ -5,7 +5,7 @@
 // a name in the picker). A text that fits has nothing: no handler, no Tab stop, and no bubble in the page, whose text
 // would be there a second time. A cut line keeps its bubble in the page, hidden, as every tooltip does.
 //
-// A cut line is a Tab stop so that a keyboard user can bring the bubble up: the Win Condition is plain text, and the
+// A cut line is a Tab stop so that a keyboard user can bring the bubble up: the Variant is plain text, and the
 // game's click opens the edit card for a mouse only. The text is in the DOM whole, so a screen reader reads it all and
 // the bubble repeats it: it does not describe the line.
 //

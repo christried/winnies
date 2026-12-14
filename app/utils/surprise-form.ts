@@ -99,7 +99,7 @@ export interface SurpriseForm {
   reroll: (id: string) => Promise<void>;
   /** Takes one Challenge out of the list. */
   remove: (id: string) => void;
-  /** A Challenge's name as the buttons and the announcements say it: "game, Win Condition", or the game alone. */
+  /** A Challenge's name as the buttons and the announcements say it: "game, Variant", or the game alone. */
   challengeName: (entry: SurpriseEntry) => string;
   /** What Create Winnie sends: the list, or null while there is none to create from. */
   chosen: () => SurpriseChoice | null;

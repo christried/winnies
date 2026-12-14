@@ -5,7 +5,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-setti
 import { overlayRowParts, showsLook } from "./shows";
 
 // What the Overlay shows by its Owner's settings (#689, spec #477 stories 15 to 23, 28, 29; frame 29e): each part on or
-// off, the Win Conditions and the Pinned marker off by default (Chris on the design, #744), the rows tighter without
+// off, the Variants and the Pinned marker off by default (Chris on the design, #744), the rows tighter without
 // their Challenge Timers, and never a Note.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
@@ -31,7 +31,7 @@ const ELDEN_RING: OverlayRowChallenge = {
 };
 
 describe("a row's parts", () => {
-  it("are today's by default: Face, Counter, Losses and Challenge Timer, no Win Condition and no Pinned marker", () => {
+  it("are today's by default: Face, Counter, Losses and Challenge Timer, no Variant and no Pinned marker", () => {
     expect(overlayRowParts(ELDEN_RING, settings(), true)).toEqual({
       face: true,
       pin: false,
@@ -43,13 +43,13 @@ describe("a row's parts", () => {
     });
   });
 
-  it("show the Win Condition and the Pinned marker once they are on", () => {
+  it("show the Variant and the Pinned marker once they are on", () => {
     const parts = overlayRowParts(ELDEN_RING, EVERYTHING_ON, true);
     expect(parts.condition).toBe("No summons, no spirit ashes");
     expect(parts.pin).toBe(true);
   });
 
-  it("have no Win Condition's line for a Challenge without one", () => {
+  it("have no Variant's line for a Challenge without one", () => {
     expect(overlayRowParts({ ...ELDEN_RING, spec: "" }, EVERYTHING_ON, true).condition).toBeNull();
     expect(overlayRowParts({ ...ELDEN_RING, spec: undefined }, EVERYTHING_ON, true).condition).toBeNull();
   });

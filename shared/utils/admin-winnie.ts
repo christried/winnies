@@ -45,7 +45,7 @@ export interface AdminWinnie extends AdminGameMode {
 export interface AdminChallenge {
   id: string;
   game: string;
-  /** Its Win Condition; `""` for none. */
+  /** Its Variant; `""` for none. */
   spec: string;
   /** Its Note; null for none. */
   note: string | null;

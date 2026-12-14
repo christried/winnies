@@ -8,7 +8,7 @@ import { DEFAULT_LOOK, LOOKS } from "../constants";
 // on the Overlay (#689 what shows, #690 placement, width and size, #691 the font, #692 background and colours, #693
 // motion, #694 Winniebert, #695 Players).
 //
-// The defaults are today's look (spec #477): every part on but Winniebert, with the Win Conditions and the Pinned marker
+// The defaults are today's look (spec #477): every part on but Winniebert, with the Variants and the Pinned marker
 // off too, since today's Overlay shows neither (Chris on the design, #744).
 
 /** Won Challenges: at the end of the pages, as today, or hidden (spec #477 story 25). */

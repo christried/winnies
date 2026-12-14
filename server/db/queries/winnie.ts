@@ -113,7 +113,7 @@ async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string; br
 
 /**
  * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota. With a Surprise (spec #655, #713), each of
- * its Win Conditions still in the pool becomes a Challenge, in the list's order: its Game's and its own name as the
+ * its Variants still in the pool becomes a Challenge, in the list's order: its Game's and its own name as the
  * Catalog shows them, pointing to them, with no Counter and no Note; the Challenges count into the Challenge Quota
  * with the Winnie. A Winnie without a name is named after the Surprise's hours, in the Owner's language.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
@@ -215,9 +215,9 @@ export interface CopySource {
 /**
  * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618), its
  * Briefing (#740), its Game Mode with its Lives, Per Challenge and In order at Run 1 (spec #698), and each
- * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * of the source's Challenges' Game, Variant, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched. Each copied Challenge points to its original's Game
- * and Win Condition (ADR 0011, ADR 0012), and counts toward their names.
+ * and Variant (ADR 0011, ADR 0012), and counts toward their names.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
  * is the Winnie as it is at that moment: a Challenge added a moment ago comes along, and a Winnie deleted meanwhile

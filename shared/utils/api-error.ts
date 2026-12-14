@@ -14,7 +14,7 @@ export const API_ERROR_STATUS = {
   "account-not-found": 404,
   /** A Game of the Catalog that is not there (spec #654, #702): an admin write on a Game a merge took away, or none. */
   "game-not-found": 404,
-  /** A Win Condition of the Catalog that is not there (#703): an admin write on one a merge took away, or none. */
+  /** A Variant of the Catalog that is not there (#703): an admin write on one a merge took away, or none. */
   "win-condition-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
@@ -25,21 +25,21 @@ export const API_ERROR_STATUS = {
    * instead. Its value is the other Game's `name`.
    */
   "game-name-taken": 409,
-  /** As `game-name-taken`, for a Win Condition's name and another Win Condition of its Game (#704). */
+  /** As `game-name-taken`, for a Variant's name and another Variant of its Game (#704). */
   "win-condition-name-taken": 409,
-  /** An Admin's fix of the name of "no Win Condition" (#704): every Challenge without a Win Condition text is its. */
+  /** An Admin's fix of the name of "no Variant" (#704): every Challenge without a Variant text is its. */
   "no-win-condition-name": 409,
-  /** An Admin's merge of a Game or a Win Condition into itself (#707). */
+  /** An Admin's merge of a Game or a Variant into itself (#707). */
   "merge-into-itself": 409,
-  /** An Admin's merge of a Win Condition into one of another Game (#707): only two Games merge across them. */
+  /** An Admin's merge of a Variant into one of another Game (#707): only two Games merge across them. */
   "merge-across-games": 409,
   /**
-   * An Admin's merge of "no Win Condition" into another Win Condition, or of another into it (#707): every Challenge
-   * without a Win Condition text is its, and none with one.
+   * An Admin's merge of "no Variant" into another Variant, or of another into it (#707): every Challenge
+   * without a Variant text is its, and none with one.
    */
   "no-win-condition-merge": 409,
   /**
-   * A Time check (spec #654, #705) for a Challenge that no longer waits with the time and the Win Condition the Admin
+   * A Time check (spec #654, #705) for a Challenge that no longer waits with the time and the Variant the Admin
    * saw: changed since, checked already, or gone. The list is read again.
    */
   "time-check-changed": 409,

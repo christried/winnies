@@ -12,7 +12,7 @@ import { STATE_TONES } from "~/utils/state-pill";
 
 // A Challenge's row on the Shared View (#435, frame 17b; 03-components.md `challenge-row`, variant broadcast:
 // read-only, no grip and no controls; SharedView.dc.html's rows). The grid is the prototype's without its state word
-// (#499): Face · game and Win Condition · Counter · Challenge Timer. Presentational: the snapshot's Challenge in, nothing
+// (#499): Face · game and Variant · Counter · Challenge Timer. Presentational: the snapshot's Challenge in, nothing
 // out.
 //
 // A Challenge with a Note shows the note button after its game (#582, frame 09b): the row's one control.
@@ -29,7 +29,7 @@ import { STATE_TONES } from "~/utils/state-pill";
 // While its Winnie tracks Losses (#620, frame 06a's SharedViewP6), the row shows the Challenge's Losses before its Counter:
 // `heart_broken`, the count and its word on a danger pill, read as text ("31 losses"). It is no control.
 //
-// Long content (spec #432): the game and the Win Condition wrap to two lines each and are then cut with an ellipsis,
+// Long content (spec #432): the game and the Variant wrap to two lines each and are then cut with an ellipsis,
 // with no tooltip, which the Broadcast Dialect has none of. The Counter's and the Challenge Timer's columns never shrink.
 //
 // The surfaces, the ring, the tape and the sticker are the Workspace row's: Broadcast differs by its Dialect's tokens

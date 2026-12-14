@@ -5,7 +5,7 @@ import type { MessageKey } from "~/utils/translate";
 import { formatChallengeDuration } from "#shared/utils/timer";
 
 // The Catalog's list of Time checks (spec #654 stories 44 to 51, #705): each Won Challenge that waits, the most played
-// Games first, with what its Owner typed, the Catalog's names, its time and Counter, its Win Condition's Expected time
+// Games first, with what its Owner typed, the Catalog's names, its time and Counter, its Variant's Expected time
 // and counted times, a link to its Winnie in the panel, and Counts and Doesn't count, one click each. A check given stays
 // in its row, the buttons gone, until the list is read again. A drawing only: the page fetches, gives the checks and
 // loads the next part. The same card and table as the list of Games (`admin-games.vue`); the hand-off has no admin
@@ -33,7 +33,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 /**
- * A Win Condition's text or name as the list shows it and names its buttons with: none has the words for it.
+ * A Variant's text or name as the list shows it and names its buttons with: none has the words for it.
  * @param text what the Owner typed, or the Catalog's name
  * @returns the text, or the words for none
  */
@@ -42,7 +42,7 @@ function winConditionText(text: string): string {
 }
 
 /**
- * The names of a row's buttons: the game and the Win Condition as the Owner typed them.
+ * The names of a row's buttons: the game and the Variant as the Owner typed them.
  * @param timeCheck the row's Time check
  * @returns the values of the buttons' names
  */
