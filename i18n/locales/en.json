@@ -450,6 +450,12 @@
       "saved": "Saved.",
       "on": "On",
       "off": "Off",
+      "summary": {
+        "gauntlet": "Gauntlet · {lives} Life | Gauntlet · {lives} Lives",
+        "gauntletPerChallenge": "Gauntlet · {lives} Life per Challenge | Gauntlet · {lives} Lives per Challenge",
+        "players": "On · {count} Player | On · {count} Players",
+        "discord": "All off | {count} on | {count} on"
+      },
       "gameMode": {
         "title": "Game Mode",
         "description": "The rules this Winnie plays by.",
