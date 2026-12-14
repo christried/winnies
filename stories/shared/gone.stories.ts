@@ -5,6 +5,7 @@ import { i18n } from "../../.storybook/i18n";
 import SharedGone from "../../app/components/shared/shared-gone.vue";
 import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { expectQuietAfter, parkPointer, settled } from "../support/component-checks";
+import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { PHONE } from "../support/phone";
@@ -138,6 +139,62 @@ export const Frame17jGonePhone: Story = {
     });
     expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(390);
     await entranceDone();
+    await parkPointer();
+    await settled();
+  },
+};
+
+/**
+ * Checks Gone in Minimal (spec #653, frames 26e and 26e-phone): no Winniebert and no Face; a dashed card with a 2px line
+ * at Minimal's corners, the `link_off` icon in its sunken circle, standing still, the same words, link and way home.
+ * @param canvasElement the story's canvas
+ * @param radius the card's corners: 20px on a desktop, 16px on a phone
+ */
+async function checkMinimalGone(canvasElement: HTMLElement, radius: string) {
+  expectMinimal(canvasElement);
+  const card = within(canvasElement).getByRole("region", {
+    name: heading(),
+  });
+  const style = getComputedStyle(card);
+  expect(style.outlineStyle).toBe("dashed");
+  expect(style.outlineWidth).toBe("2px");
+  expect(style.borderRadius).toBe(radius);
+  const icon = card.querySelector<HTMLElement>("[data-empty-icon]")!;
+  expect(icon.getBoundingClientRect().width).toBe(56);
+  expect(within(card).getByText(t("shared.gone.body"))).toBeVisible();
+  expect(within(card).getByRole("link", {
+    name: t("shared.gone.makeYourOwn"),
+  })).toHaveAttribute("href", "/");
+  await withMotion("full", async () => {
+    showing.value++;
+    await entranceDone();
+  });
+  expect(within(canvasElement).getByRole("region", {
+    name: heading(),
+  }).querySelector<HTMLElement>("[data-empty-icon]")!.getAnimations(), "the icon jellies").toHaveLength(0);
+}
+
+export const MinimalGone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e Gone, Minimal",
+  render: () => () => gonePage(),
+  async play({ canvasElement }) {
+    await checkMinimalGone(canvasElement, "20px");
+    await parkPointer();
+    await settled();
+  },
+};
+
+export const MinimalGonePhone: Story = {
+  tags: ["look:minimal"],
+  globals: MINIMAL_GLOBALS,
+  name: "26e-phone Gone, Minimal",
+  parameters: PHONE,
+  render: () => () => gonePage(),
+  async play({ canvasElement }) {
+    await checkMinimalGone(canvasElement, "16px");
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
     await parkPointer();
     await settled();
   },
