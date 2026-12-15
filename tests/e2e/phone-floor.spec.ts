@@ -670,7 +670,10 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   await expect(nav.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
   const named = (await picker.getAttribute("aria-label"))!.replace("Switch Winnie, ", "");
-  await expect(picker.getByText(named)).toBeVisible();
+  // The name the button draws: cut, it is in its bubble too (#823).
+  const name = picker.locator("[data-cut-text]");
+  await expect(name).toHaveText(named);
+  await expect(name).toBeVisible();
 
   // The Winnie picker: a sheet with both Winnies and its Create Winnie.
   await tap(picker);
