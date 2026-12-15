@@ -7,7 +7,8 @@ import { softCounter } from "~/utils/winnie-name";
 // The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Variant, the Counter
 // switch with Target to its left, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
 // draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a component test
-// renders every state from fixtures. Hiding it on Complete is #424's.
+// renders every state from fixtures. Hiding it on Complete is #424's. Open or locked, it comes in with the Workspace's
+// entrance (#821).
 //
 // Full (#415, frame 09, WW "locked"): at 50 Challenges the row is locked. Its fields are disabled, `aria-disabled` and
 // skipped by Tab (07-accessibility: only the explanation's link stays focusable), Add Challenge shows `lock`, and the
@@ -150,6 +151,7 @@ defineExpose({ focus });
     v-if="givenUp"
     data-stag
     data-add-locked
+    data-entrance="rise"
     class="relative z-2 m-0 mt-3 flex items-center gap-3 rounded-(--row-radius) bg-surface px-5.5 py-4 font-body text-base leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-text shadow-raised"
   >
     <UiIcon
@@ -164,6 +166,7 @@ defineExpose({ focus });
     v-else
     ref="bar"
     data-stag
+    data-entrance="rise"
     :aria-label="t('workspace.add.label')"
     novalidate
     class="relative z-2 mt-3 flex scroll-mt-4 flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised max-sm:rounded-[30px] max-sm:pb-4"

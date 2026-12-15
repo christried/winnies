@@ -1503,7 +1503,7 @@ This is a component change, not a token block.
 - The Changelog: the hero's title (`drop`), its line (`rise`) and Winniebert (`arrive`); the rail (`left`); each Release (`rise`); the footer (`rise`). They come in as they scroll into view.
 - The Profile: the heading (`drop`) and each part (`rise`), as they scroll into view.
 - The Shared View: the summary, the Complete card, each row, Nothing to watch yet and the freshness line (`rise`), and the list's heading (`drop`), as they scroll into view, in the Broadcast Dialect as they are, with no variant of their own. The header stays, as the Landing's nav does.
-- The Workspace: the summary and the rows in view at the first paint (`rise`), one after another; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
+- The Workspace: the summary, the parts between it and the list (#821: a Gauntlet's reset note, the Complete area, the Bench, the add row, open or locked, and the empty state, `rise`; the list's heading, `drop`) and the rows in view at the first paint (`rise`), one after another; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
 
 The Overlay has none. Under Reduce motion every part is there at once. This is an engine and component change, not a token block.
 
@@ -1794,3 +1794,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #806, stories 14 to 16: the two small coloured cards read oddly in both Looks. Winniebert says Kawaii at a glance and the plain circle says Minimal's calm. Both are decorative and hidden from assistive technology, so the radio's name and its contrast are the word's.
 
 **What the handoff needs to take it in.** In frames 26h and 26i and `03-components.md` (`look-mini`), Winniebert Locked in at 18px for Kawaii and the outlined circle for Minimal in place of the two cards, and the rule on Winniebert's places and smallest size taking the Look switch as an exception. Then this entry goes.
+
+## 2026-12-15 · #821 · The Workspace arrives as one piece, and the Challenges heading keeps the chips clear
+
+**What changed.** On the Workspace every part between the summary and the rows comes in with the page's entrance (#729's entry): a Gauntlet's reset note ("Run 1 is over…"), the Complete area, the Bench, the add row, open or locked, and the empty state rise, the list's heading drops, in Kawaii and Minimal alike. Each carries its own `data-entrance`. Nothing in the entrance depended on the Look: the parts that came in in Kawaii came in in Minimal too, shorter on Minimal's `--dur-stamp` (240ms), and the parts that showed at once did so in both Looks. The Profile and the Shared View already brought in every part. Under the list's heading (`challenge/challenge-heading.vue`) a 12px margin joins the page's 8px gap, where frame 03 has the gap alone: the Kawaii Pinned tape at −10° reaches about 18px above its row and In order's "Up now" at −4° about 15px, so on the first row neither runs into "Challenges". This is a component change, not a token block.
+
+**Why.** Ticket #821 of spec #806 (2.0.0 review 2, stories 5 to 7, 12 and 13): the reset note and the add row popped in beside parts that came in, and "Up now" ran into the heading above it.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` with #729's entrance, the Workspace's parts that come in; in frame 03 and 25e, the 20px under "Challenges". Then this entry goes.

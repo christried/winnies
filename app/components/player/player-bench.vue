@@ -7,6 +7,7 @@ import { ALL } from "~/utils/players";
 // The Bench (spec #481, 03-components.md `bench`, frames 30b and 30d): a raised card where the Owner builds the
 // Winnie's team. Its head says "Bench" and how big the team is ("{n} / 12 Players", the whole team), then the seats in
 // the order the Players were added, and + Player last, gone at 12. With nobody yet it says what the Bench is for.
+// It comes in with the Workspace's entrance (#821).
 //
 // A seat opens the Player's menu: Rename, which puts the name field in the seat's place, and Remove, which acts at once.
 // + Player opens the same field, empty, in its own place. On a phone the field has a line of its own at the top of the
@@ -165,6 +166,7 @@ function remove(playerId: string) {
   <section
     ref="root"
     data-bench
+    data-entrance="rise"
     :aria-labelledby="headingId"
     class="box-border flex flex-col gap-3 rounded-[38px] bg-surface px-[22px] pt-4 pb-5 shadow-(--shadow-raised) max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:px-3.5 max-sm:pt-3.5 max-sm:pb-4"
     :class="dropTarget && 'outline-[length:var(--focus-width)] outline-offset-0 outline-focus outline-solid'"
