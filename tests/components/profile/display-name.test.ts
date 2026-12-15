@@ -1,44 +1,34 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { Mock } from "vitest";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import ProfileDisplayNameField from "../../app/components/profile/profile-display-name-field.vue";
+import ProfileDisplayNameField from "../../../app/components/profile/profile-display-name-field.vue";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { inLanguage, t } from "../support/words";
 
 // The Profile's Display name part (#613, spec #602 stories 54 to 58): the field with the counter and the over-limit
 // message of the other fields, saved with Enter or Save, and the save said under the field. The page's own wiring
 // (`profile-display-name.vue`) is stood in for by a save that always goes through. Every name here is made up.
 
-const meta = {
-  title: "Profile/Display name",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onSave: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /** A name from a first sign-in, past the 30 characters a chosen one may have. */
 const LONG = "A name from the first sign-in, past the limit";
 
 /**
- * The story's spy on the part's `save`.
- * @param args the story's args
+ * The test's spy on the part's `save`.
+ * @param args the test's args
  * @returns the spy
  */
 function saveSpy(args: unknown) {
-  return (args as { onSave: ReturnType<typeof fn> }).onSave;
+  return (args as { onSave: Mock }).onSave;
 }
 
 /**
  * The part as the Profile shows it, with a save that goes through and stores the name it was sent.
  *
  * @param name the Display name as it is saved
- * @param args the story's spies
+ * @param args the test's spies
  * @param fields what the caller hands the part beside the name
  * @param fields.error a failed save's message
  * @returns the page
@@ -71,9 +61,24 @@ function fieldOf(canvasElement: HTMLElement) {
   });
 }
 
-export const Saved: Story = {
-  render: args => page("Kitty", args),
-  async play({ canvasElement, args }) {
+/** The motion surface's parameters for every test here. */
+const MOTION = {};
+
+/** What every test passes its part, with fresh spies each time. */
+function metaArgs() {
+  return {
+    onSave: vi.fn(),
+  };
+}
+
+describe("Profile/Display name", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("saved", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page("Kitty", args), { motion: MOTION });
     const canvas = within(canvasElement);
     expect(canvas.getByText(inLanguage({
       en: "How Winnies calls you. Nobody else sees it (yet).",
@@ -94,12 +99,13 @@ export const Saved: Story = {
     expect(field).toHaveValue("Kitty vs. the world");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Empty: Story = {
-  render: args => page("Kitty", args),
-  async play({ canvasElement, args }) {
+  it("empty", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page("Kitty", args), { motion: MOTION });
     const canvas = within(canvasElement);
     await userEvent.clear(fieldOf(canvasElement));
     await userEvent.click(canvas.getByRole("button", {
@@ -111,12 +117,13 @@ export const Empty: Story = {
     expect(saveSpy(args)).not.toHaveBeenCalled();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongFromFirstSignIn: Story = {
-  render: args => page(LONG, args),
-  async play({ canvasElement, args }) {
+  it("long from first sign in", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(LONG, args), { motion: MOTION });
     const canvas = within(canvasElement);
     // The field shows the name as it is, with the counter past the limit.
     expect(fieldOf(canvasElement)).toHaveValue(LONG);
@@ -130,16 +137,17 @@ export const LongFromFirstSignIn: Story = {
     expect(saveSpy(args)).not.toHaveBeenCalled();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const SaveFailed: Story = {
-  render: args => page("Kitty", args, {
-    error: t("profile.displayName.saveFailed"),
-  }),
-  async play({ canvasElement }) {
+  it("save failed", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page("Kitty", args, {
+      error: t("profile.displayName.saveFailed"),
+    }), { motion: MOTION });
     expect(within(canvasElement).getByRole("alert")).toHaveTextContent(t("profile.displayName.saveFailed"));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

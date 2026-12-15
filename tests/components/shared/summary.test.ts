@@ -1,14 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SharedWinnie } from "../../app/utils/shared-view";
-import { expect, within } from "storybook/test";
+import type { SharedWinnie } from "../../../app/utils/shared-view";
+import { within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h } from "vue";
-import SharedSummary from "../../app/components/shared/shared-summary.vue";
-import { sharedSummary } from "../../app/utils/shared-view";
-import { winniebertMood } from "../../shared/utils/mood";
+import SharedSummary from "../../../app/components/shared/shared-summary.vue";
+import { sharedSummary } from "../../../app/utils/shared-view";
+import { winniebertMood } from "../../../shared/utils/mood";
 import { finish, parkPointer } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
-import { FAKE_START, withMotionSurface } from "../support/motion-surface";
-import { PHONE } from "../support/phone";
+import { FAKE_START } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { LONG_NAME } from "../support/run-fixtures";
 import { SHARED_COMPLETE, SHARED_EMPTY, SHARED_GIVEN_UP, SHARED_LONG, SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { OWNER } from "../support/shell-fixtures";
@@ -18,17 +18,6 @@ import { endsWith, t } from "../support/words";
 // The Shared View's summary (#435, frame 17b): the name, the progress bar and line and the Total Timer. No state pill
 // and no "created" (#499) and no Owner name (#184). Winniebert sits before the name in the Winnie's Mood (#537), the
 // "Boop Winniebert" button. The clock stands still at the fixtures' start.
-
-const meta = {
-  title: "Shared/Summary",
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /**
  * The summary of a Winnie on a page.
@@ -53,7 +42,7 @@ function summary(title: string, winnie: SharedWinnie, width = 1376) {
 
 /**
  * Checks what every summary shows, Winniebert in his Mood among it, and that nothing of the Owner is on it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param winnie the Winnie on show
  * @param state the Winnie state the Total Timer says, as no pill shows it (#499)
  * @param line the progress line
@@ -81,13 +70,13 @@ function checkSummary(canvasElement: HTMLElement, winnie: SharedWinnie, state: s
   const name = inHero.getByRole("heading", { level: 1 });
   expect(Math.abs(top(boop) - top(name))).toBeLessThan(boop.getBoundingClientRect().height);
   expect(boop.getBoundingClientRect().right).toBeLessThanOrEqual(name.getBoundingClientRect().left);
-  // The Workspace's stories' Owner: the snapshot carries no Owner, so the summary never names one.
+  // The Workspace's tests' Owner: the snapshot carries no Owner, so the summary never names one.
   expect(hero.textContent).not.toContain(OWNER.name);
 }
 
 /**
- * Ends a summary's play: the progress bar's stripes stopped, as the server draws them.
- * @param canvasElement the story's canvas
+ * Ends a summary's test: the progress bar's stripes stopped, as the server draws them.
+ * @param canvasElement the test's canvas
  */
 async function end(canvasElement: HTMLElement) {
   stillLoops(canvasElement);
@@ -95,90 +84,10 @@ async function end(canvasElement: HTMLElement) {
   await finish(canvasElement);
 }
 
-export const Running: Story = {
-  render: summary("Shared View summary, running", SHARED_SAMPLE),
-  async play({ canvasElement }) {
-    checkSummary(canvasElement, SHARED_SAMPLE, "running", "3 / 8 won · 38%", "grumpy");
-    expect(canvasElement.querySelector("[role=timer]")).toHaveTextContent("14:32:07");
-    await end(canvasElement);
-  },
-};
-
-export const Paused: Story = {
-  render: summary("Shared View summary, paused", SHARED_PAUSED),
-  async play({ canvasElement }) {
-    checkSummary(canvasElement, SHARED_PAUSED, "paused", "3 / 8 won · 38%", "snooze");
-    await end(canvasElement);
-  },
-};
-
-export const NotStarted: Story = {
-  render: summary("Shared View summary, not started", SHARED_EMPTY),
-  async play({ canvasElement }) {
-    checkSummary(canvasElement, SHARED_EMPTY, "not started", "No Challenges yet", "ready");
-    expect(canvasElement.querySelector("[role=timer]")).toHaveTextContent("00:00");
-    await end(canvasElement);
-  },
-};
-
-export const Complete: Story = {
-  render: summary("Shared View summary, Complete", SHARED_COMPLETE),
-  async play({ canvasElement }) {
-    checkSummary(canvasElement, SHARED_COMPLETE, "complete", "8 / 8 won · 100%", "party");
-    await end(canvasElement);
-  },
-};
-
-// A name of the full 30 characters wraps, never cut (spec #432). At 720px it takes two lines.
-export const LongName: Story = {
-  render: summary("Shared View summary, long name", SHARED_LONG, 720),
-  async play({ canvasElement }) {
-    expect(LONG_NAME).toHaveLength(30);
-    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won · 38%", "grumpy");
-    const name = within(canvasElement).getByRole("heading", { level: 1, name: LONG_NAME });
-    const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
-    expect(Math.round(name.getBoundingClientRect().height / lineHeight)).toBeGreaterThanOrEqual(2);
-    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
-    expect(getComputedStyle(name).textOverflow).not.toBe("ellipsis");
-    await end(canvasElement);
-  },
-};
-
-// On a phone (the floor's 390px, 16px beside the page) Winniebert and the name keep their one row (#537); the Total
-// Timer wraps under them as before.
-export const Phone: Story = {
-  parameters: {
-    viewport: {
-      options: {
-        phone: {
-          name: "Phone",
-          styles: { width: "390px", height: "844px" },
-        },
-      },
-      defaultViewport: "phone",
-    },
-  },
-  render: summary("Shared View summary, phone", SHARED_LONG, 358),
-  async play({ canvasElement }) {
-    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won · 38%", "grumpy");
-    const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
-    // Winniebert, the name and the progress row stay inside the card. (The Total Timer's width is its own: #446's
-    // phone floor checks the whole page.)
-    const right = hero.getBoundingClientRect().right;
-    for (const part of [
-      hero.querySelector("[data-winniebert]")!,
-      hero.querySelector("h1")!,
-      hero.querySelector("[data-progress-line]")!,
-    ])
-      expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
-    await end(canvasElement);
-  },
-};
-
 /**
  * Checks a Given up Winnie's summary (spec #165, #723; frame 23d): the one Given up pill that shows, Mist with its flag,
  * the Total Timer standing still and saying Given up, Winniebert Glum (32c).
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the summary and its visible pill
  */
 function checkGivenUp(canvasElement: HTMLElement) {
@@ -201,10 +110,70 @@ function checkGivenUp(canvasElement: HTMLElement) {
   return { hero, pill, inHero };
 }
 
-// A Given up Winnie on a desktop (frame 23d, 1440): the Given up pill leads the progress row, before the bar.
-export const GivenUp: Story = {
-  render: summary("Shared View summary, Given up", SHARED_GIVEN_UP),
-  async play({ canvasElement }) {
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001 };
+
+describe("Shared/Summary", () => {
+  it("running", async () => {
+    const canvasElement = await mount(summary("Shared View summary, running", SHARED_SAMPLE)(), { motion: MOTION });
+    checkSummary(canvasElement, SHARED_SAMPLE, "running", "3 / 8 won · 38%", "grumpy");
+    expect(canvasElement.querySelector("[role=timer]")).toHaveTextContent("14:32:07");
+    await end(canvasElement);
+  });
+
+  it("paused", async () => {
+    const canvasElement = await mount(summary("Shared View summary, paused", SHARED_PAUSED)(), { motion: MOTION });
+    checkSummary(canvasElement, SHARED_PAUSED, "paused", "3 / 8 won · 38%", "snooze");
+    await end(canvasElement);
+  });
+
+  it("not started", async () => {
+    const canvasElement = await mount(summary("Shared View summary, not started", SHARED_EMPTY)(), { motion: MOTION });
+    checkSummary(canvasElement, SHARED_EMPTY, "not started", "No Challenges yet", "ready");
+    expect(canvasElement.querySelector("[role=timer]")).toHaveTextContent("00:00");
+    await end(canvasElement);
+  });
+
+  it("complete", async () => {
+    const canvasElement = await mount(summary("Shared View summary, Complete", SHARED_COMPLETE)(), { motion: MOTION });
+    checkSummary(canvasElement, SHARED_COMPLETE, "complete", "8 / 8 won · 100%", "party");
+    await end(canvasElement);
+  });
+
+  // A name of the full 30 characters wraps, never cut (spec #432). At 720px it takes two lines.
+  it("long name", async () => {
+    const canvasElement = await mount(summary("Shared View summary, long name", SHARED_LONG, 720)(), { motion: MOTION });
+    expect(LONG_NAME).toHaveLength(30);
+    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won · 38%", "grumpy");
+    const name = within(canvasElement).getByRole("heading", { level: 1, name: LONG_NAME });
+    const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
+    expect(Math.round(name.getBoundingClientRect().height / lineHeight)).toBeGreaterThanOrEqual(2);
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    expect(getComputedStyle(name).textOverflow).not.toBe("ellipsis");
+    await end(canvasElement);
+  });
+
+  // On a phone (the floor's 390px, 16px beside the page) Winniebert and the name keep their one row (#537); the Total
+  // Timer wraps under them as before.
+  it("phone", async () => {
+    const canvasElement = await mount(summary("Shared View summary, phone", SHARED_LONG, 358)(), { motion: MOTION, viewport: "phone" });
+    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won · 38%", "grumpy");
+    const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
+    // Winniebert, the name and the progress row stay inside the card. (The Total Timer's width is its own: #446's
+    // phone floor checks the whole page.)
+    const right = hero.getBoundingClientRect().right;
+    for (const part of [
+      hero.querySelector("[data-winniebert]")!,
+      hero.querySelector("h1")!,
+      hero.querySelector("[data-progress-line]")!,
+    ])
+      expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+    await end(canvasElement);
+  });
+
+  // A Given up Winnie on a desktop (frame 23d, 1440): the Given up pill leads the progress row, before the bar.
+  it("given up", async () => {
+    const canvasElement = await mount(summary("Shared View summary, Given up", SHARED_GIVEN_UP)(), { motion: MOTION });
     const { pill, inHero } = checkGivenUp(canvasElement);
     const bar = inHero.getByRole("progressbar", {
       name: t("shared.summary.progress"),
@@ -213,14 +182,11 @@ export const GivenUp: Story = {
     expect(box.right).toBeLessThanOrEqual(bar.left);
     expect(Math.abs((box.top + box.bottom) / 2 - (bar.top + bar.bottom) / 2)).toBeLessThan(4);
     await end(canvasElement);
-  },
-};
+  });
 
-// On a phone (frame 23d, 390): the pill sits on its own line under the progress, above the Total Timer's well.
-export const GivenUpPhone: Story = {
-  parameters: PHONE,
-  render: summary("Shared View summary, Given up, phone", SHARED_GIVEN_UP, 358),
-  async play({ canvasElement }) {
+  // On a phone (frame 23d, 390): the pill sits on its own line under the progress, above the Total Timer's well.
+  it("given up phone", async () => {
+    const canvasElement = await mount(summary("Shared View summary, Given up, phone", SHARED_GIVEN_UP, 358)(), { motion: MOTION, viewport: "phone" });
     const { hero, pill, inHero } = checkGivenUp(canvasElement);
     const line = hero.querySelector("[data-progress-line]")!.getBoundingClientRect();
     const timer = inHero.getByRole("timer", {
@@ -232,5 +198,5 @@ export const GivenUpPhone: Story = {
     expect(box.left).toBeLessThan(timer.left + 24);
     expect(box.right).toBeLessThanOrEqual(hero.getBoundingClientRect().right);
     await end(canvasElement);
-  },
-};
+  });
+});

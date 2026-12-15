@@ -5,7 +5,7 @@ import { seedSpeedrunWinnie } from "./support/winnies";
 // Copy link on the Shared View in the built app (#442, frames 17f and 17g, R31): the header's button puts the Share Link
 // on the clipboard and reads "Copied!" for 2 s without a toast; a clipboard that refuses leaves the link selected in a
 // field beside the button and shows the sticky error toast. The default `page` is a signed-out Viewer; the Owner only
-// seeds the Winnie. The button's motion and the pictures are pinned by `stories/shared/frames.stories.ts`.
+// seeds the Winnie. The button's motion and the pictures are pinned by `tests/components/shared/frames.test.ts`.
 
 const NAME = "Copy link test Winnie";
 

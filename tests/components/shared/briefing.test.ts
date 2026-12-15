@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SharedWinnie } from "../../app/utils/shared-view";
-import { expect, userEvent, waitFor, within } from "storybook/test";
-import { h, shallowRef } from "vue";
-import SharedView from "../../app/components/shared/shared-view.vue";
+import type { SharedWinnie } from "../../../app/utils/shared-view";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { h, nextTick, shallowRef } from "vue";
+import SharedView from "../../../app/components/shared/shared-view.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { frames, isLoop, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneWidth, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectPhoneWidth } from "../support/phone";
 import { BRIEFING, BRIEFING_FULL } from "../support/run-fixtures";
 import { SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { step } from "../support/step";
 import { HoldClock } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
@@ -23,17 +25,6 @@ import { t } from "../support/words";
 // has played; a removed Briefing leaves with the list's exit (R14) and the parts below move up (FLIP). Under reduced
 // motion all of it is at once.
 
-const meta = {
-  title: "Shared/Briefing",
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /** The sample Winnie before it started, with the hand-off's Briefing. */
 const NOT_STARTED: SharedWinnie = {
   ...SHARED_PAUSED,
@@ -45,17 +36,17 @@ const NOT_STARTED: SharedWinnie = {
 /** The sample Winnie, running, with the hand-off's Briefing. */
 const RUNNING: SharedWinnie = { ...SHARED_SAMPLE, briefing: BRIEFING };
 
-/** The snapshot the story's Shared View shows; a play sets the next one. */
+/** The snapshot the test's Shared View shows; the test sets the next one. */
 const snapshot = shallowRef<SharedWinnie>(NOT_STARTED);
 
 /**
  * The Shared View of the snapshot, starting from the one given.
- * @param first the snapshot the story starts with
+ * @param first the snapshot the test starts with
  * @returns the render function
  */
 function sharedView(first: SharedWinnie) {
   return () => {
-    // Each story starts from its own snapshot, whatever the story before it left.
+    // Each test starts from its own snapshot, whatever the test before it left.
     snapshot.value = first;
     return () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-6 px-8 pt-6 max-sm:px-4" }, [
       h(SharedView, {
@@ -72,7 +63,7 @@ function sharedView(first: SharedWinnie) {
 
 /**
  * The Briefing's card.
- * @param canvasElement the story's root
+ * @param canvasElement the test's root
  * @returns the card, a region named "Briefing"
  */
 function cardOf(canvasElement: HTMLElement) {
@@ -83,7 +74,7 @@ function cardOf(canvasElement: HTMLElement) {
 
 /**
  * The card's head, the one button that opens and folds it.
- * @param canvasElement the story's root
+ * @param canvasElement the test's root
  * @returns the head
  */
 function headOf(canvasElement: HTMLElement) {
@@ -94,7 +85,7 @@ function headOf(canvasElement: HTMLElement) {
 
 /**
  * Checks that the card is open or folded: the head's state, the text and the pill's word.
- * @param canvasElement the story's root
+ * @param canvasElement the test's root
  * @param open whether it should be open
  */
 async function expectOpen(canvasElement: HTMLElement, open: boolean) {
@@ -115,28 +106,54 @@ async function expectOpen(canvasElement: HTMLElement, open: boolean) {
 
 /**
  * The animations under the card that are not loops.
- * @param canvasElement the story's root
+ * @param canvasElement the test's root
  * @returns what plays on the card now
  */
 const cardAnimations = (canvasElement: HTMLElement) => cardOf(canvasElement).getAnimations({ subtree: true }).filter(a => !isLoop(a));
 
 /**
  * The part of the card that eases open and shut: the text's wrapper.
- * @param canvasElement the story's root
+ * @param canvasElement the test's root
  * @returns its element
  */
 const bodyOf = (canvasElement: HTMLElement) => cardOf(canvasElement).querySelector<HTMLElement>("[data-briefing-body]")!;
 
 /**
  * The card's chip, if any.
- * @param canvasElement the story's root
+ * @param canvasElement the test's root
  * @returns its words, or null
  */
 const chipOf = (canvasElement: HTMLElement) => cardOf(canvasElement).querySelector("[data-chip]")?.textContent.trim() ?? null;
 
-export const Open: Story = {
-  render: sharedView(NOT_STARTED),
-  async play({ canvasElement }) {
+/**
+ * The heights an ease goes between.
+ * @param ease the text's ease
+ * @returns its first and last height in px
+ */
+function heightsOf(ease: Animation): number[] {
+  return (ease.effect as KeyframeEffect).getKeyframes().map(k => Number.parseFloat(String(k.height)));
+}
+
+/**
+ * The card's height now.
+ * @param canvasElement the test's root
+ * @returns its height in px
+ */
+const cardHeight = (canvasElement: HTMLElement) => cardOf(canvasElement).getBoundingClientRect().height;
+
+/**
+ * The card's height with its text out: what a folded card stands at.
+ * @param canvasElement the test's root
+ * @returns the height of the card's head and its own padding in px
+ */
+const headHeight = (canvasElement: HTMLElement) => headOf(canvasElement).getBoundingClientRect().height;
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001 };
+
+describe("Shared/Briefing", () => {
+  it("open", async () => {
+    const canvasElement = await mount(sharedView(NOT_STARTED)(), { motion: MOTION });
     // Open while the Winnie is Not started, under the summary and above the Challenges.
     await expectOpen(canvasElement, true);
     const card = cardOf(canvasElement);
@@ -172,12 +189,10 @@ export const Open: Story = {
     await expectOpen(canvasElement, true);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Folded: Story = {
-  render: sharedView(NOT_STARTED),
-  async play({ canvasElement }) {
+  it("folded", async () => {
+    const canvasElement = await mount(sharedView(NOT_STARTED)(), { motion: MOTION });
     // A Viewer who has not chosen follows the rule live: the Winnie starts, the card folds to its head.
     await expectOpen(canvasElement, true);
     snapshot.value = RUNNING;
@@ -192,21 +207,10 @@ export const Folded: Story = {
     await expectOpen(canvasElement, false);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * The heights an ease goes between.
- * @param ease the text's ease
- * @returns its first and last height in px
- */
-function heightsOf(ease: Animation): number[] {
-  return (ease.effect as KeyframeEffect).getKeyframes().map(k => Number.parseFloat(String(k.height)));
-}
-
-export const Motion: Story = {
-  render: sharedView(NOT_STARTED),
-  async play({ canvasElement, step }) {
+  it("motion", async () => {
+    const canvasElement = await mount(sharedView(NOT_STARTED)(), { motion: MOTION });
     await expectOpen(canvasElement, true);
 
     await step("under reduced motion it folds and opens at once", () => withMotion("reduce", async () => {
@@ -248,27 +252,10 @@ export const Motion: Story = {
       await waitFor(() => expect(cardAnimations(canvasElement)).toEqual([]));
     }));
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * The card's height now.
- * @param canvasElement the story's root
- * @returns its height in px
- */
-const cardHeight = (canvasElement: HTMLElement) => cardOf(canvasElement).getBoundingClientRect().height;
-
-/**
- * The card's height with its text out: what a folded card stands at.
- * @param canvasElement the story's root
- * @returns the height of the card's head and its own padding in px
- */
-const headHeight = (canvasElement: HTMLElement) => headOf(canvasElement).getBoundingClientRect().height;
-
-export const FoldEnds: Story = {
-  name: "The fold ends where it stops",
-  render: sharedView(NOT_STARTED),
-  async play({ canvasElement, step }) {
+  it("the fold ends where it stops", async () => {
+    const canvasElement = await mount(sharedView(NOT_STARTED)(), { motion: MOTION });
     await expectOpen(canvasElement, true);
 
     await step("folding with full motion: the card does not jump when the ease ends", () => withMotion("full", async () => {
@@ -315,13 +302,10 @@ export const FoldEnds: Story = {
       expect(folded).toBeLessThan(headHeight(canvasElement) + 40);
     }));
     await finish(canvasElement);
-  },
-};
+  });
 
-export const StartFolds: Story = {
-  name: "Start folds it after its moment",
-  render: sharedView(NOT_STARTED),
-  async play({ canvasElement, step }) {
+  it("start folds it after its moment", async () => {
+    const canvasElement = await mount(sharedView(NOT_STARTED)(), { motion: MOTION });
     await expectOpen(canvasElement, true);
     await step("the start's moment plays first, then the card folds with the ease", () => withMotion("full", async () => {
       snapshot.value = RUNNING;
@@ -334,13 +318,10 @@ export const StartFolds: Story = {
       await expectOpen(canvasElement, false);
     }));
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Leaves: Story = {
-  name: "A removed Briefing leaves",
-  render: sharedView(RUNNING),
-  async play({ canvasElement, step }) {
+  it("a removed Briefing leaves", async () => {
+    const canvasElement = await mount(sharedView(RUNNING)(), { motion: MOTION });
     const heading = () => within(canvasElement).getByRole("heading", {
       name: t("shared.list.heading"),
     }).parentElement!;
@@ -354,24 +335,24 @@ export const Leaves: Story = {
     await step("with full motion it leaves with the list's exit, and the parts below move up", () => withMotion("full", async () => {
       const card = cardOf(canvasElement);
       snapshot.value = { ...snapshot.value, briefing: null };
-      await frames(1);
+      // Read in the same task as the change, not a frame later: Broadcast's exit lasts 200 ms, which one frame of a
+      // loaded machine can outlast (it did, in the story run).
+      await nextTick();
       // Still there while it leaves, as a row deleted from the list does (R14).
       expect(card).toBeInTheDocument();
       expect(card.getAnimations().map(a => (a.effect as KeyframeEffect).getKeyframes().at(-1)!.transform)).toEqual(["scale(0.6)"]);
-      await waitFor(() => expect(canvasElement.querySelector("[data-briefing]")).toBeNull());
+      // The heading's move starts in the same task as the card's removal, so it is read as soon as the card is gone.
+      await waitFor(() => expect(canvasElement.querySelector("[data-briefing]")).toBeNull(), { timeout: 5000 });
       // The heading moves up from where it stood (a translate down to its old place, then none), with the reorder motion.
       const from = (heading().getAnimations()[0]!.effect as KeyframeEffect).getKeyframes()[0]!.transform as string;
       expect(Number(/translateY\((-?[\d.]+)px\)/.exec(from)![1])).toBeGreaterThan(0);
-      await waitFor(() => expect(heading().getAnimations()).toEqual([]));
+      await waitFor(() => expect(heading().getAnimations()).toEqual([]), { timeout: 5000 });
     }));
     await finish(canvasElement);
-  },
-};
+  });
 
-export const FullLength: Story = {
-  name: "1000 characters",
-  render: sharedView({ ...NOT_STARTED, briefing: BRIEFING_FULL }),
-  async play({ canvasElement }) {
+  it("1000 characters", async () => {
+    const canvasElement = await mount(sharedView({ ...NOT_STARTED, briefing: BRIEFING_FULL })(), { motion: MOTION });
     expect(BRIEFING_FULL).toHaveLength(1000);
     await expectOpen(canvasElement, true);
     const text = cardOf(canvasElement).querySelector<HTMLElement>("[data-briefing-text]")!;
@@ -379,14 +360,10 @@ export const FullLength: Story = {
     expect(text.textContent.replaceAll(` ${t("briefing.newTab")}`, "")).toBe(BRIEFING_FULL);
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
     await finish(canvasElement);
-  },
-};
+  });
 
-export const FullLengthPhone: Story = {
-  name: "1000 characters, phone",
-  parameters: PHONE,
-  render: sharedView({ ...NOT_STARTED, briefing: BRIEFING_FULL }),
-  async play({ canvasElement }) {
+  it("1000 characters, phone", async () => {
+    const canvasElement = await mount(sharedView({ ...NOT_STARTED, briefing: BRIEFING_FULL })(), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
     await expectOpen(canvasElement, true);
     const card = cardOf(canvasElement);
@@ -395,23 +372,19 @@ export const FullLengthPhone: Story = {
     await expectOpen(canvasElement, false);
     expectPhoneWidth();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const NoBriefing: Story = {
-  render: sharedView({ ...NOT_STARTED, briefing: null }),
-  async play({ canvasElement }) {
+  it("no Briefing", async () => {
+    const canvasElement = await mount(sharedView({ ...NOT_STARTED, briefing: null })(), { motion: MOTION });
     expect(within(canvasElement).queryByRole("region", {
       name: t("briefing.title"),
     })).toBeNull();
     expect(canvasElement.querySelector("[data-briefing]")).toBeNull();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Highlight: Story = {
-  render: sharedView(RUNNING),
-  async play({ canvasElement, step }) {
+  it("highlight", async () => {
+    const canvasElement = await mount(sharedView(RUNNING)(), { motion: MOTION });
     await step("a changed Briefing rings the folded card with its chip, and the card stays folded", async () => {
       await withMotion("reduce", async () => {
         await expectOpen(canvasElement, false);
@@ -454,14 +427,10 @@ export const Highlight: Story = {
       await frames();
     });
     await finish(canvasElement);
-  },
-};
+  });
 
-export const HighlightPhone: Story = {
-  name: "Highlight, phone",
-  parameters: PHONE,
-  render: sharedView(NOT_STARTED),
-  async play({ canvasElement }) {
+  it("highlight, phone", async () => {
+    const canvasElement = await mount(sharedView(NOT_STARTED)(), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
     await withMotion("reduce", async () => {
       snapshot.value = { ...snapshot.value, briefing: `${BRIEFING}\n4. Bring snacks.` };
@@ -472,5 +441,5 @@ export const HighlightPhone: Story = {
       expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(390);
     });
     await finish(canvasElement);
-  },
-};
+  });
+});

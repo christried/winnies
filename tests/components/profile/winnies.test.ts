@@ -1,13 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { ProfileView } from "../../app/utils/profile-view";
-import type { ProfileWinnie } from "../../app/utils/profile-winnies";
-import type { MessageKey } from "../../app/utils/translate";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { Mock } from "vitest";
+import type { ProfileView } from "../../../app/utils/profile-view";
+import type { ProfileWinnie } from "../../../app/utils/profile-winnies";
+import type { MessageKey } from "../../../app/utils/translate";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import ProfileWinnies from "../../app/components/profile/profile-winnies.vue";
+import ProfileWinnies from "../../../app/components/profile/profile-winnies.vue";
 import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { expectPhoneWidth } from "../support/phone";
 import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
@@ -15,25 +17,10 @@ import { inLanguage, t } from "../support/words";
 // The Profile's Winnies at a glance (#612, spec #602 stories 49 to 53), as the page hands them what `/api/winnies`
 // answered: each Winnie with its name, its Winnie state, "N / M won" with its bar, its Total Timer and its two dates,
 // Last played first. Above them the sort, the filter chips and how many show (#725, frames 21d and 21d-phone); the page
-// holds them in the address, the story in a ref. Every name here is made up.
+// holds them in the address, the test in a ref. Every name here is made up.
 
 /** The clock's first reading: noon, so every date below is the same day in any time zone a runner has. */
 const NOW = Date.UTC(2026, 0, 10, 12, 0, 0);
-
-const meta = {
-  title: "Profile/Winnies",
-  tags: ["frame:workspace"],
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { start: NOW },
-  },
-  args: {
-    onCreate: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /**
  * One Winnie as the Owner's list sends it.
@@ -59,6 +46,7 @@ function listed(n: number, fields: Partial<ProfileWinnie>): ProfileWinnie {
 
 // One Winnie in each Winnie state, in the list's order of creation (newest first), not the Profile's.
 const NOT_STARTED = listed(1, { name: "Every boss, no hits", createdAt: "2026-01-08T12:00:00.000Z", challengeCount: 4 });
+
 const PAUSED = listed(2, {
   name: "Soulslike marathon",
   createdAt: "2025-12-14T12:00:00.000Z",
@@ -67,6 +55,7 @@ const PAUSED = listed(2, {
   wonCount: 3,
   challengeCount: 8,
 });
+
 const RUNNING = listed(3, {
   name: "Kitty vs. the world",
   createdAt: "2025-12-01T12:00:00.000Z",
@@ -76,6 +65,7 @@ const RUNNING = listed(3, {
   wonCount: 5,
   challengeCount: 7,
 });
+
 const COMPLETE = listed(4, {
   name: "Cozy Sunday",
   createdAt: "2025-11-16T12:00:00.000Z",
@@ -84,7 +74,9 @@ const COMPLETE = listed(4, {
   wonCount: 2,
   challengeCount: 2,
 });
+
 const EMPTY_WINNIE = listed(5, { name: "Untitled", createdAt: "2025-10-01T12:00:00.000Z" });
+
 const GIVEN_UP = listed(6, {
   name: "Hollow Knight Any%",
   createdAt: "2025-10-26T12:00:00.000Z",
@@ -114,19 +106,6 @@ const LONG = [
   },
 ];
 
-/** The phone floor (#404): 390px wide. */
-const PHONE = {
-  viewport: {
-    options: {
-      phone: {
-        name: "Phone",
-        styles: { width: "390px", height: "844px" },
-      },
-    },
-    defaultViewport: "phone",
-  },
-};
-
 /** Today's order and no chip on, as an address without a query. */
 const DEFAULT_VIEW: ProfileView = { sort: "played-newest", states: [] };
 
@@ -135,7 +114,7 @@ const DEFAULT_VIEW: ProfileView = { sort: "played-newest", states: [] };
  * them in the address.
  *
  * @param winnies what `/api/winnies` answered
- * @param args the story's spies
+ * @param args the test's spies
  * @param start the sort and the chips the page starts with
  * @returns the page
  */
@@ -163,13 +142,113 @@ function cardsOf(canvasElement: HTMLElement) {
     ...canvasElement.querySelectorAll<HTMLElement>("[data-profile-winnie]"),
   ];
 }
+
 const nameOf = (card: HTMLElement) => within(card).getByRole("link").textContent?.trim();
+
 const digitsOf = (card: HTMLElement) => card.querySelector("[data-digits]")?.textContent;
+
 const stateWordOf = (card: HTMLElement) => card.querySelector<HTMLElement>("[data-state-word]");
 
-export const EveryState: Story = {
-  render: args => page(EVERY_STATE, args),
-  async play({ canvasElement }) {
+const chip = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole("button", { name });
+
+const countOf = (canvasElement: HTMLElement) => canvasElement.querySelector("[data-profile-count]");
+
+function sortName(sort: MessageKey) {
+  return t("profile.winnies.sort.name", {
+    sort: t(sort),
+  });
+}
+
+/**
+ * Checks the empty result, and that Show all turns every chip off.
+ *
+ * @param canvasElement the test's canvas
+ */
+async function expectNoMatch(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  expect(canvas.getByRole("heading", {
+    level: 3,
+    name: t("profile.winnies.noMatch.title"),
+  })).toBeVisible();
+  expect(canvas.getByText(t("profile.winnies.noMatch.body"))).toBeVisible();
+  expect(canvas.queryByRole("list")).toBeNull();
+  // The count line is hidden but to a screen reader: its live region says that nothing matches.
+  expect(countOf(canvasElement)!.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.noMatch.title"));
+}
+
+// Minimal (spec #653, #719; frames 26d and 26d-phone): the cards at 16px with a 1px line, the filter chips as the kit's
+// `fchip` (each its own pill with a 1px edge, ink-filled with the surface's colour as its text while on, 40px tall and
+// 44px on a phone, no well round them), and "No Winnies match" with the empty state's icon in place of the sleeping
+// Winniebert. The cards had no Face, so there is no state mark to draw: the pill and the word say the state.
+
+/**
+ * The checks of the chips in Minimal: no well round them, each one a pill of the given height, on ink-filled, off
+ * outlined.
+ * @param canvasElement the test's canvas
+ * @param height the chips' height
+ */
+function checkMinimalChips(canvasElement: HTMLElement, height: string) {
+  const group = within(canvasElement).getByRole("group", {
+    name: t("profile.winnies.filter.label"),
+  });
+  expect(getComputedStyle(group).backgroundColor, "a well round the chips").toBe("rgba(0, 0, 0, 0)");
+  const ink = getComputedStyle(within(canvasElement).getByRole("heading", { level: 2 })).color;
+  for (const button of within(group).getAllByRole("button")) {
+    const style = getComputedStyle(button);
+    expect(style.height).toBe(height);
+    if (button.getAttribute("aria-pressed") === "true") {
+      expect(style.backgroundColor, "an on chip is ink-filled").toBe(ink);
+    }
+    else {
+      expect(style.backgroundColor).not.toBe(ink);
+      expect(style.boxShadow, "an off chip's edge").toMatch(/inset/);
+    }
+  }
+}
+
+/**
+ * The checks of the cards in Minimal: 16px corners and no Face or Winniebert.
+ * @param canvasElement the test's canvas
+ */
+function checkMinimalCards(canvasElement: HTMLElement) {
+  expectMinimal(canvasElement);
+  const cards = cardsOf(canvasElement);
+  expect(cards).toHaveLength(EVERY_STATE.length);
+  for (const card of cards)
+    expect(getComputedStyle(card).borderTopLeftRadius).toBe("16px");
+}
+
+/**
+ * The checks of "No Winnies match" in Minimal: the empty state's icon, 56px, where Kawaii has Winniebert asleep.
+ * @param canvasElement the test's canvas
+ */
+async function expectMinimalNoMatch(canvasElement: HTMLElement) {
+  expectMinimal(canvasElement);
+  await expectNoMatch(canvasElement);
+  const icon = canvasElement.querySelector<HTMLElement>("[data-profile-no-match] [data-empty-icon]")!;
+  expect(icon).toHaveAttribute("aria-hidden", "true");
+  expect(icon.getBoundingClientRect().width).toBe(56);
+}
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { start: NOW };
+
+/** What every test passes its part, with fresh spies each time. */
+function metaArgs() {
+  return {
+    onCreate: vi.fn(),
+  };
+}
+
+describe("Profile/Winnies", {
+  tags: ["frame:workspace"],
+}, () => {
+  it("every state", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION });
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 2,
@@ -240,39 +319,40 @@ export const EveryState: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNames: Story = {
-  render: args => page(LONG, args),
-  async play({ canvasElement }) {
+  it("long names", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(LONG, args), { motion: MOTION });
     expect(cardsOf(canvasElement).map(nameOf)).toEqual(LONG.map(w => w.name));
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNamesPhone: Story = {
-  parameters: PHONE,
-  render: args => page([
-    ...LONG,
-    ...EVERY_STATE,
-  ], args),
-  async play({ canvasElement }) {
+  it("long names phone", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page([
+      ...LONG,
+      ...EVERY_STATE,
+    ], args), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (#675, frame 21a-phone, `phone-part2.md` `winnie-card`) a card's top line holds the state pill, its word
-// and icon, and a chevron; the name follows under it in full, then the bar, then the dates and the Total Timer.
-export const EveryStatePhone: Story = {
-  parameters: PHONE,
-  render: args => page(EVERY_STATE, args),
-  async play({ canvasElement }) {
+  // On a phone (#675, frame 21a-phone, `phone-part2.md` `winnie-card`) a card's top line holds the state pill, its word
+  // and icon, and a chevron; the name follows under it in full, then the bar, then the dates and the Total Timer.
+  it("every state phone", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     const cards = cardsOf(canvasElement);
     for (const card of cards) {
@@ -300,12 +380,13 @@ export const EveryStatePhone: Story = {
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const NoWinnies: Story = {
-  render: args => page([], args),
-  async play({ args, canvasElement }) {
+  it("no Winnies", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page([], args), { motion: MOTION });
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 3,
@@ -317,24 +398,17 @@ export const NoWinnies: Story = {
     await userEvent.click(canvas.getByRole("button", {
       name: t("nav.createWinnie"),
     }));
-    expect((args as { onCreate: ReturnType<typeof fn> }).onCreate).toHaveBeenCalledOnce();
+    expect((args as { onCreate: Mock }).onCreate).toHaveBeenCalledOnce();
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
-
-const chip = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole("button", { name });
-const countOf = (canvasElement: HTMLElement) => canvasElement.querySelector("[data-profile-count]");
-function sortName(sort: MessageKey) {
-  return t("profile.winnies.sort.name", {
-    sort: t(sort),
   });
-}
 
-export const FilterByState: Story = {
-  render: args => page(EVERY_STATE, args),
-  async play({ canvasElement }) {
+  it("filter by state", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION });
     const canvas = within(canvasElement);
     const group = canvas.getByRole("group", {
       name: t("profile.winnies.filter.label"),
@@ -374,12 +448,13 @@ export const FilterByState: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const SortMenu: Story = {
-  render: args => page(EVERY_STATE, args),
-  async play({ canvasElement }) {
+  it("sort menu", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION });
     const trigger = within(canvasElement).getByRole("button", {
       name: sortName("profile.winnies.sort.playedNewest"),
     });
@@ -412,33 +487,16 @@ export const SortMenu: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * Checks the empty result, and that Show all turns every chip off.
- *
- * @param canvasElement the story's canvas
- */
-async function expectNoMatch(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement);
-  expect(canvas.getByRole("heading", {
-    level: 3,
-    name: t("profile.winnies.noMatch.title"),
-  })).toBeVisible();
-  expect(canvas.getByText(t("profile.winnies.noMatch.body"))).toBeVisible();
-  expect(canvas.queryByRole("list")).toBeNull();
-  // The count line is hidden but to a screen reader: its live region says that nothing matches.
-  expect(countOf(canvasElement)!.getBoundingClientRect().width).toBeLessThanOrEqual(1);
-  expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.noMatch.title"));
-}
-
-export const NoMatch: Story = {
-  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
-    sort: "played-newest",
-    states: ["given-up"],
-  }),
-  async play({ canvasElement }) {
+  it("no match", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
+      sort: "played-newest",
+      states: ["given-up"],
+    }), { motion: MOTION });
     await expectNoMatch(canvasElement);
     await userEvent.click(within(canvasElement).getByRole("button", {
       name: t("profile.winnies.noMatch.showAll"),
@@ -447,30 +505,30 @@ export const NoMatch: Story = {
     expect(chip(canvasElement, t("profile.winnies.filter.all"))).toHaveAttribute("aria-pressed", "true");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const NoMatchPhone: Story = {
-  parameters: PHONE,
-  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
-    sort: "played-newest",
-    states: ["given-up"],
-  }),
-  async play({ canvasElement }) {
+  it("no match phone", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
+      sort: "played-newest",
+      states: ["given-up"],
+    }), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectNoMatch(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const RowPhone: Story = {
-  parameters: PHONE,
-  render: args => page(EVERY_STATE, args, {
-    sort: "played-newest",
-    states: ["running", "paused"],
-  }),
-  async play({ canvasElement }) {
+  it("row phone", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args, {
+      sort: "played-newest",
+      states: ["running", "paused"],
+    }), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     // On a phone the order is the heading, the chips, the sort at full width, then the count.
@@ -504,57 +562,15 @@ export const RowPhone: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
-
-// Minimal (spec #653, #719; frames 26d and 26d-phone): the cards at 16px with a 1px line, the filter chips as the kit's
-// `fchip` (each its own pill with a 1px edge, ink-filled with the surface's colour as its text while on, 40px tall and
-// 44px on a phone, no well round them), and "No Winnies match" with the empty state's icon in place of the sleeping
-// Winniebert. The cards had no Face, so there is no state mark to draw: the pill and the word say the state.
-
-/**
- * The checks of the chips in Minimal: no well round them, each one a pill of the given height, on ink-filled, off
- * outlined.
- * @param canvasElement the story's canvas
- * @param height the chips' height
- */
-function checkMinimalChips(canvasElement: HTMLElement, height: string) {
-  const group = within(canvasElement).getByRole("group", {
-    name: t("profile.winnies.filter.label"),
   });
-  expect(getComputedStyle(group).backgroundColor, "a well round the chips").toBe("rgba(0, 0, 0, 0)");
-  const ink = getComputedStyle(within(canvasElement).getByRole("heading", { level: 2 })).color;
-  for (const button of within(group).getAllByRole("button")) {
-    const style = getComputedStyle(button);
-    expect(style.height).toBe(height);
-    if (button.getAttribute("aria-pressed") === "true") {
-      expect(style.backgroundColor, "an on chip is ink-filled").toBe(ink);
-    }
-    else {
-      expect(style.backgroundColor).not.toBe(ink);
-      expect(style.boxShadow, "an off chip's edge").toMatch(/inset/);
-    }
-  }
-}
 
-/**
- * The checks of the cards in Minimal: 16px corners and no Face or Winniebert.
- * @param canvasElement the story's canvas
- */
-function checkMinimalCards(canvasElement: HTMLElement) {
-  expectMinimal(canvasElement);
-  const cards = cardsOf(canvasElement);
-  expect(cards).toHaveLength(EVERY_STATE.length);
-  for (const card of cards)
-    expect(getComputedStyle(card).borderTopLeftRadius).toBe("16px");
-}
-
-export const MinimalEveryState: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "Every state, Minimal",
-  render: args => page(EVERY_STATE, args),
-  async play({ canvasElement }) {
+  it("every state, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     checkMinimalCards(canvasElement);
     checkMinimalChips(canvasElement, "40px");
     await userEvent.click(chip(canvasElement, t("profile.winnies.state.running")));
@@ -565,46 +581,33 @@ export const MinimalEveryState: Story = {
     await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(EVERY_STATE.length));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const MinimalEveryStatePhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "Every state phone, Minimal",
-  parameters: PHONE,
-  render: args => page(EVERY_STATE, args),
-  async play({ canvasElement }) {
+  it("every state phone, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page(EVERY_STATE, args), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
     checkMinimalCards(canvasElement);
     checkMinimalChips(canvasElement, "44px");
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * The checks of "No Winnies match" in Minimal: the empty state's icon, 56px, where Kawaii has Winniebert asleep.
- * @param canvasElement the story's canvas
- */
-async function expectMinimalNoMatch(canvasElement: HTMLElement) {
-  expectMinimal(canvasElement);
-  await expectNoMatch(canvasElement);
-  const icon = canvasElement.querySelector<HTMLElement>("[data-profile-no-match] [data-empty-icon]")!;
-  expect(icon).toHaveAttribute("aria-hidden", "true");
-  expect(icon.getBoundingClientRect().width).toBe(56);
-}
-
-export const MinimalNoMatch: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "No match, Minimal",
-  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
-    sort: "played-newest",
-    states: ["given-up"],
-  }),
-  async play({ canvasElement }) {
+  it("no match, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
+      sort: "played-newest",
+      states: ["given-up"],
+    }), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await expectMinimalNoMatch(canvasElement);
     checkMinimalChips(canvasElement, "40px");
     await userEvent.click(within(canvasElement).getByRole("button", {
@@ -613,23 +616,22 @@ export const MinimalNoMatch: Story = {
     await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(3));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const MinimalNoMatchPhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "No match phone, Minimal",
-  parameters: PHONE,
-  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
-    sort: "played-newest",
-    states: ["given-up"],
-  }),
-  async play({ canvasElement }) {
+  it("no match phone, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
+      sort: "played-newest",
+      states: ["given-up"],
+    }), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
     await expectMinimalNoMatch(canvasElement);
     checkMinimalChips(canvasElement, "44px");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

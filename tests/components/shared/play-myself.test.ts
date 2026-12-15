@@ -1,28 +1,32 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { MadeCopy } from "../../app/utils/play-myself-prompt";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { MadeCopy } from "../../../app/utils/play-myself-prompt";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
-import { i18n } from "../../.storybook/i18n";
-import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
-import SharedHeader from "../../app/components/shared/shared-header.vue";
-import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
+import SharedPlayMyselfPrompt from "../../../app/components/shared/play-myself-prompt.vue";
+import SharedHeader from "../../../app/components/shared/shared-header.vue";
+import { playMyselfPrompt } from "../../../app/utils/play-myself-prompt";
 import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { holdButton } from "../support/hold";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, PHONE } from "../support/phone";
+import { i18n } from "../support/i18n";
+import { mount } from "../support/mount";
+import { expectSheet } from "../support/phone";
 import { sharedPage } from "../support/shared-frame";
 import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
 import { t } from "../support/words";
 
 // Play this myself! signed in (#489), frames 04b, 04f, 04g and 04h: the header's button opens the prompt over the Shared
-// View, each story ending in its frame's state, reached the way a Viewer reaches it. The prompt is the product's
+// View, each test ending in its frame's state, reached the way a Viewer reaches it. The prompt is the product's
 // (`playMyselfPrompt`); its request is a fixture.
 // Signed out (#492), frames 04c, 04d and 04e: the sign-in the prompt offers, its redirecting state, and the form the
 // Viewer finds once back, with the chip that names them.
 
 const NAME = CURRENT_WINNIE.name;
+
 const LONG_NAME = `${NAME}: the rematch edition`;
+
 const PLAY = "Play this myself!";
+
 /** The confirm's name: it is held for one second (#509). */
 const CONFIRM = "Make my copy, hold to confirm";
 
@@ -59,7 +63,7 @@ function hanging(): Promise<never> {
   return new Promise(() => {});
 }
 
-/** The stories' clock: the Winnie Quota's wait is worded against it. */
+/** The tests' clock: the Winnie Quota's wait is worded against it. */
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 
 /**
@@ -104,26 +108,26 @@ const CHALLENGE_QUOTA = answered(429, {
   retryAt: new Date(NOW + 60 * 60_000).toISOString(),
 });
 
-/** The Viewer of the signed-in stories, by their own display name. */
+/** The Viewer of the signed-in tests, by their own display name. */
 const VIEWER = "beanbag";
 
-/** How a story's Viewer stands with the sign-in. */
+/** How a test's Viewer stands with the sign-in. */
 interface Viewer {
   /** The Viewer's display name; signed out without one. */
   name?: string;
   /** The Viewer is just back from the sign-in the prompt sent them to (04e). */
   back?: boolean;
-  /** The sign-in's start: the browser never leaves a story, so it stays on its way. */
+  /** The sign-in's start: the browser never leaves a test, so it stays on its way. */
   signIn?: () => Promise<boolean>;
 }
 
-/** What the story's prompt hands out. */
+/** What the test's prompt hands out. */
 interface PromptApi { open: () => void }
 
 /**
  * The page: the Shared View's header with the button, and the prompt the button opens, as the page's container wires it.
  * @param copy the server's answer
- * @param viewer who looks at the page: signed in as `VIEWER` unless the story says otherwise
+ * @param viewer who looks at the page: signed in as `VIEWER` unless the test says otherwise
  * @returns the render function
  */
 function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { name: VIEWER }) {
@@ -134,7 +138,7 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
       const prompt = playMyselfPrompt({
         t: i18n.global.t,
         copy,
-        // The story clock's noon, against the refusals' `retryAt`
+        // The test clock's noon, against the refusals' `retryAt`
         now: () => NOW,
         account: {
           signedIn: () => !!viewer.name,
@@ -169,20 +173,11 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
   });
 }
 
-const meta = {
-  title: "Shared/Play this myself!",
-  globals: { dialect: "broadcast" },
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: "Name your copy" });
 
 /**
  * Opens the prompt with the header's button and waits for the focus in the field.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 function open(canvasElement: HTMLElement) {
@@ -190,25 +185,9 @@ function open(canvasElement: HTMLElement) {
   return openNameDialog(canvasElement, trigger, PLAY, "Name your copy");
 }
 
-export const Prompt: Story = {
-  name: "04b Play this myself!, signed in",
-  render: frame(copied),
-  async play({ canvasElement }) {
-    const dialog = await open(canvasElement);
-    await settled();
-    expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
-    expect(fieldOf(dialog)).toHaveValue(NAME);
-    expect(within(dialog).getByText(`${NAME.length} / 30`)).toBeVisible();
-    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 counter targets.*2 notes.*Notes come along too.*Briefing.*The Briefing comes along./);
-    expect(within(dialog).queryByText("The original never changes.")).toBeNull();
-    await parkPointer();
-    await finish(canvasElement);
-  },
-};
-
 /**
  * Opens the signed-out prompt with the header's button and waits for the focus on its sign-in.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 async function openSignedOut(canvasElement: HTMLElement) {
@@ -218,10 +197,60 @@ async function openSignedOut(canvasElement: HTMLElement) {
   return dialog;
 }
 
-export const SignedOut: Story = {
-  name: "04c Play this myself!, signed out",
-  render: frame(copied, {}),
-  async play({ canvasElement }) {
+/**
+ * Opens the prompt and holds Make my copy.
+ * @param canvasElement the test's canvas
+ */
+async function makeCopy(canvasElement: HTMLElement) {
+  const dialog = await open(canvasElement);
+  await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
+}
+
+// The Copy dialog in its Viewer's language (#544): the signed-out, ready, refused and failed states for a Viewer who
+// chose Deutsch. The Winnie's name stays as its Owner typed it.
+const PLAY_DE = "Selbst spielen!";
+
+const CONFIRM_DE = /^Meine Kopie machen/;
+
+/**
+ * Opens the German prompt with the header's button.
+ * @param canvasElement the test's canvas
+ * @returns the dialog
+ */
+async function openGerman(canvasElement: HTMLElement) {
+  const trigger = within(canvasElement).getAllByRole("button", { name: PLAY_DE }).find(b => b.checkVisibility())!;
+  return openNameDialog(canvasElement, trigger, PLAY_DE, "Benenne deine Kopie");
+}
+
+/** The motion surface's parameters for every test here. */
+const MOTION = {};
+
+describe("Shared/Play this myself!", () => {
+  it("04b Play this myself!, signed in", async () => {
+    const canvasElement = await mount(frame(copied)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
+    const dialog = await open(canvasElement);
+    await settled();
+    expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
+    expect(fieldOf(dialog)).toHaveValue(NAME);
+    expect(within(dialog).getByText(`${NAME.length} / 30`)).toBeVisible();
+    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 counter targets.*2 notes.*Notes come along too.*Briefing.*The Briefing comes along./);
+    expect(within(dialog).queryByText("The original never changes.")).toBeNull();
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("04c Play this myself!, signed out", async () => {
+    const canvasElement = await mount(frame(copied, {})(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await openSignedOut(canvasElement);
     await settled();
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
@@ -234,13 +263,15 @@ export const SignedOut: Story = {
     expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Redirecting: Story = {
-  name: "04d Play this myself!, redirecting to Discord",
-  render: frame(copied, {}),
-  async play({ canvasElement }) {
+  it("04d Play this myself!, redirecting to Discord", async () => {
+    const canvasElement = await mount(frame(copied, {})(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await openSignedOut(canvasElement);
     await userEvent.keyboard("{Enter}");
     const busy = await within(dialog).findByRole("button", { name: "Redirecting to Discord…" });
@@ -254,13 +285,15 @@ export const Redirecting: Story = {
     expect(dialog).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const RedirectingToTwitch: Story = {
-  name: "04d Play this myself!, redirecting to Twitch",
-  render: frame(copied, {}),
-  async play({ canvasElement }) {
+  it("04d Play this myself!, redirecting to Twitch", async () => {
+    const canvasElement = await mount(frame(copied, {})(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await openSignedOut(canvasElement);
     await userEvent.click(within(dialog).getByRole("button", { name: "Sign in with Twitch" }));
     const busy = await within(dialog).findByRole("button", { name: "Redirecting to Twitch…" });
@@ -270,15 +303,17 @@ export const RedirectingToTwitch: Story = {
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const SignInNotStarted: Story = {
-  name: "04c Play this myself!, a sign-in that could not start gives the button back",
-  render: frame(copied, {
-    signIn: async () => false,
-  }),
-  async play({ canvasElement }) {
+  it("04c Play this myself!, a sign-in that could not start gives the button back", async () => {
+    const canvasElement = await mount((frame(copied, {
+      signIn: async () => false,
+    }))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await openSignedOut(canvasElement);
     await userEvent.keyboard("{Enter}");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Couldn’t sign you in with Discord.");
@@ -286,13 +321,15 @@ export const SignInNotStarted: Story = {
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeEnabled();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const BackFromSignIn: Story = {
-  name: "04e Play this myself!, back from sign-in",
-  render: frame(copied, { name: VIEWER, back: true }),
-  async play({ canvasElement }) {
+  it("04e Play this myself!, back from sign-in", async () => {
+    const canvasElement = await mount(frame(copied, { name: VIEWER, back: true })(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await open(canvasElement);
     await settled();
     expect(within(dialog).getAllByRole("status").some(chip => chip.textContent?.includes(`Signed in as ${VIEWER}. Picking up where you left off.`))).toBe(true);
@@ -300,13 +337,15 @@ export const BackFromSignIn: Story = {
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const NameTooLong: Story = {
-  name: "04f Play this myself!, name too long",
-  render: frame(copied),
-  async play({ canvasElement }) {
+  it("04f Play this myself!, name too long", async () => {
+    const canvasElement = await mount(frame(copied)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await open(canvasElement);
     await userEvent.clear(fieldOf(dialog));
     // Enter in the field moves the focus to the confirm (#509); Enter there starts no hold on a refused name, and the
@@ -323,13 +362,15 @@ export const NameTooLong: Story = {
     await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent(`Keep it to 30 characters. This one has ${LONG_NAME.length}.`));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Copying: Story = {
-  name: "04g Play this myself!, copying",
-  render: frame(hanging),
-  async play({ canvasElement }) {
+  it("04g Play this myself!, copying", async () => {
+    const canvasElement = await mount(frame(hanging)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await open(canvasElement);
     await userEvent.keyboard("{Enter}");
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
@@ -342,13 +383,15 @@ export const Copying: Story = {
     expect(dialog).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Ready: Story = {
-  name: "04h Play this myself!, copy ready",
-  render: frame(copied),
-  async play({ canvasElement }) {
+  it("04h Play this myself!, copy ready", async () => {
+    const canvasElement = await mount(frame(copied)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     const ready = await within(canvasElement).findByRole("dialog", { name: "It’s yours. Go win." });
@@ -358,22 +401,15 @@ export const Ready: Story = {
     expect(dialog).toBe(ready);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * Opens the prompt and holds Make my copy.
- * @param canvasElement the story's canvas
- */
-async function makeCopy(canvasElement: HTMLElement) {
-  const dialog = await open(canvasElement);
-  await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
-}
-
-export const WinnieQuota: Story = {
-  name: "04i Play this myself!, the Winnie Quota",
-  render: frame(failing(WINNIE_QUOTA)),
-  async play({ canvasElement }) {
+  it("04i Play this myself!, the Winnie Quota", async () => {
+    const canvasElement = await mount((frame(failing(WINNIE_QUOTA)))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     await makeCopy(canvasElement);
     const refused = await within(canvasElement).findByRole("dialog", { name: "That’s 10 for today" });
     expect(refused).toHaveTextContent("You can create 10 Winnies per day.Try again in 3 h 12 min.");
@@ -382,26 +418,30 @@ export const WinnieQuota: Story = {
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Keep watching" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ChallengeQuota: Story = {
-  name: "04i Play this myself!, the Challenge Quota",
-  render: frame(failing(CHALLENGE_QUOTA)),
-  async play({ canvasElement }) {
+  it("04i Play this myself!, the Challenge Quota", async () => {
+    const canvasElement = await mount((frame(failing(CHALLENGE_QUOTA)))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     await makeCopy(canvasElement);
     const refused = await within(canvasElement).findByRole("dialog", { name: "Not enough Challenges left today" });
     expect(refused).toHaveTextContent("You can add 200 Challenges per day.It has 8 Challenges, and you have 2 of today’s 200 left. Try again in 1 h.");
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Keep watching" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Gone: Story = {
-  name: "Play this myself!, the Winnie is gone",
-  render: frame(failing(answered(404))),
-  async play({ canvasElement }) {
+  it("play this myself!, the Winnie is gone", async () => {
+    const canvasElement = await mount((frame(failing(answered(404))))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     await makeCopy(canvasElement);
     const dialog = within(canvasElement).getByRole("dialog", { name: PLAY });
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("That Winnie no longer exists, so nothing was copied."));
@@ -409,25 +449,29 @@ export const Gone: Story = {
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Keep watching" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Emptied: Story = {
-  name: "Play this myself!, the Winnie has no Challenges left",
-  render: frame(failing(answered(409, { code: "no-challenges" }))),
-  async play({ canvasElement }) {
+  it("play this myself!, the Winnie has no Challenges left", async () => {
+    const canvasElement = await mount((frame(failing(answered(409, { code: "no-challenges" }))))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     await makeCopy(canvasElement);
     const dialog = within(canvasElement).getByRole("dialog", { name: PLAY });
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("That Winnie has no Challenges left to copy, so nothing was copied."));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Failed: Story = {
-  name: "Play this myself!, a failed request",
-  render: frame(failing(answered(500))),
-  async play({ canvasElement }) {
+  it("play this myself!, a failed request", async () => {
+    const canvasElement = await mount((frame(failing(answered(500))))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+    });
     const dialog = await open(canvasElement);
     await userEvent.clear(fieldOf(dialog));
     await userEvent.type(fieldOf(dialog), "My rematch");
@@ -437,29 +481,16 @@ export const Failed: Story = {
     expect(within(dialog).getByRole("button", { name: "Try again, hold to confirm" })).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// The Copy dialog in its Viewer's language (#544): the signed-out, ready, refused and failed states for a Viewer who
-// chose Deutsch. The Winnie's name stays as its Owner typed it.
-const PLAY_DE = "Selbst spielen!";
-const CONFIRM_DE = /^Meine Kopie machen/;
-
-/**
- * Opens the German prompt with the header's button.
- * @param canvasElement the story's canvas
- * @returns the dialog
- */
-async function openGerman(canvasElement: HTMLElement) {
-  const trigger = within(canvasElement).getAllByRole("button", { name: PLAY_DE }).find(b => b.checkVisibility())!;
-  return openNameDialog(canvasElement, trigger, PLAY_DE, "Benenne deine Kopie");
-}
-
-export const SignedOutGerman: Story = {
-  name: "04c Play this myself!, signed out, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame(copied, {}),
-  async play({ canvasElement }) {
+  it("04c Play this myself!, signed out, auf Deutsch", async () => {
+    const canvasElement = await mount(frame(copied, {})(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+        locale: "de",
+      },
+      motion: MOTION,
+    });
     await userEvent.click(within(canvasElement).getAllByRole("button", { name: PLAY_DE }).find(b => b.checkVisibility())!);
     const dialog = await within(canvasElement).findByRole("dialog", { name: PLAY_DE });
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Mit Discord anmelden" })).toHaveFocus());
@@ -470,14 +501,16 @@ export const SignedOutGerman: Story = {
     expect(within(dialog).queryByRole("list")).toBeNull();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ReadyGerman: Story = {
-  name: "04h Play this myself!, copy ready, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame(copied),
-  async play({ canvasElement }) {
+  it("04h Play this myself!, copy ready, auf Deutsch", async () => {
+    const canvasElement = await mount(frame(copied)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+        locale: "de",
+      },
+      motion: MOTION,
+    });
     const dialog = await openGerman(canvasElement);
     expect(within(dialog).getByRole("region", { name: "Kommt mit" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 Zähler-Ziele.*2 Notizen.*Notizen kommen auch mit./);
     expect(within(dialog).getByRole("region", { name: "Fängt neu an" })).toHaveTextContent(/Jeder Timer.*Zählerstände.*Siege/);
@@ -488,14 +521,16 @@ export const ReadyGerman: Story = {
     await waitFor(() => expect(within(ready).getByRole("link", { name: "Meine Winnie öffnen" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const WinnieQuotaGerman: Story = {
-  name: "04i Play this myself!, the Winnie Quota, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame(failing(WINNIE_QUOTA)),
-  async play({ canvasElement }) {
+  it("04i Play this myself!, the Winnie Quota, auf Deutsch", async () => {
+    const canvasElement = await mount((frame(failing(WINNIE_QUOTA)))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+        locale: "de",
+      },
+      motion: MOTION,
+    });
     const dialog = await openGerman(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
     const refused = await within(canvasElement).findByRole("dialog", { name: "Das sind 10 für heute" });
@@ -504,14 +539,16 @@ export const WinnieQuotaGerman: Story = {
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Weiter zuschauen" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ChallengeQuotaGerman: Story = {
-  name: "04i Play this myself!, the Challenge Quota, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame(failing(CHALLENGE_QUOTA)),
-  async play({ canvasElement }) {
+  it("04i Play this myself!, the Challenge Quota, auf Deutsch", async () => {
+    const canvasElement = await mount((frame(failing(CHALLENGE_QUOTA)))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+        locale: "de",
+      },
+      motion: MOTION,
+    });
     const dialog = await openGerman(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
     const refused = await within(canvasElement).findByRole("dialog", { name: "Heute nicht mehr genug Challenges übrig" });
@@ -519,30 +556,34 @@ export const ChallengeQuotaGerman: Story = {
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Weiter zuschauen" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const FailedGerman: Story = {
-  name: "Play this myself!, a failed request, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame(failing(answered(500))),
-  async play({ canvasElement }) {
+  it("play this myself!, a failed request, auf Deutsch", async () => {
+    const canvasElement = await mount((frame(failing(answered(500))))(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+        locale: "de",
+      },
+      motion: MOTION,
+    });
     const dialog = await openGerman(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("Bei uns ist etwas schiefgegangen, also wurde nichts kopiert. Versuch’s bitte nochmal."));
     expect(within(dialog).getByRole("button", { name: /^Nochmal versuchen/ })).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Play this myself! on a phone (6a-04-phone, D55 and D44; #672): the prompt is a sheet docked to the bottom edge, its
-// steps one under the other and every button full width, the confirm last. Make my copy has the hold line under it.
-export const SignedOutPhone: Story = {
-  name: "6a-04 Play this myself!, sign in, phone",
-  parameters: PHONE,
-  render: frame(copied, {}),
-  async play({ canvasElement }) {
+  // Play this myself! on a phone (6a-04-phone, D55 and D44; #672): the prompt is a sheet docked to the bottom edge, its
+  // steps one under the other and every button full width, the confirm last. Make my copy has the hold line under it.
+  it("6a-04 Play this myself!, sign in, phone", async () => {
+    const canvasElement = await mount(frame(copied, {})(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+      viewport: "phone",
+    });
     const dialog = await openSignedOut(canvasElement);
     const card = await expectSheet(dialog);
     const keep = within(dialog).getByRole("button", {
@@ -559,14 +600,16 @@ export const SignedOutPhone: Story = {
     await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const PromptPhone: Story = {
-  name: "6a-04 Play this myself!, name the Copy, phone",
-  parameters: PHONE,
-  render: frame(copied),
-  async play({ canvasElement }) {
+  it("6a-04 Play this myself!, name the Copy, phone", async () => {
+    const canvasElement = await mount(frame(copied)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+      viewport: "phone",
+    });
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     const confirm = within(dialog).getByRole("button", { name: CONFIRM });
@@ -581,14 +624,16 @@ export const PromptPhone: Story = {
     expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(confirm.getBoundingClientRect().bottom);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ReadyPhone: Story = {
-  name: "6a-04 Play this myself!, made, phone",
-  parameters: PHONE,
-  render: frame(copied),
-  async play({ canvasElement }) {
+  it("6a-04 Play this myself!, made, phone", async () => {
+    const canvasElement = await mount(frame(copied)(), {
+      globals: {
+        ...{ dialect: "broadcast" },
+      },
+      motion: MOTION,
+      viewport: "phone",
+    });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     const ready = await within(canvasElement).findByRole("dialog", {
@@ -604,5 +649,5 @@ export const ReadyPhone: Story = {
     expect(openWinnie.getBoundingClientRect().top).toBeGreaterThan(keep.getBoundingClientRect().bottom);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

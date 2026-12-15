@@ -1,12 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { AccountRefusal, LinkedAccount } from "../../app/utils/linked-accounts";
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { Mock } from "vitest";
+import type { AccountRefusal, LinkedAccount } from "../../../app/utils/linked-accounts";
+import type { SignInProvider } from "../../../shared/utils/sign-in-provider";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
-import ProfileAccounts from "../../app/components/profile/profile-accounts.vue";
-import { linkedAccounts } from "../../app/utils/linked-accounts";
+import ProfileAccounts from "../../../app/components/profile/profile-accounts.vue";
+import { linkedAccounts } from "../../../app/utils/linked-accounts";
 import { finish, freezeSpinners, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
 
@@ -16,35 +18,10 @@ import { inLanguage, t } from "../support/words";
 // (`docs/design-deviations.md`). Every account here is made up.
 
 const DISCORD = { id: "00000000-0000-4000-8000-000000000001", providerId: "discord", createdAt: "2025-03-14T12:00:00.000Z" };
+
 const TWITCH = { id: "00000000-0000-4000-8000-000000000002", providerId: "twitch", createdAt: "2025-12-05T12:00:00.000Z" };
 
-const meta = {
-  title: "Profile/Accounts",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onLink: fn(),
-    onUnlink: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-interface Spies { onLink: ReturnType<typeof fn>; onUnlink: ReturnType<typeof fn> }
-
-/** The phone floor (#404): 390px wide. */
-const PHONE = {
-  viewport: {
-    options: {
-      phone: {
-        name: "Phone",
-        styles: { width: "390px", height: "844px" },
-      },
-    },
-    defaultViewport: "phone",
-  },
-};
+interface Spies { onLink: Mock; onUnlink: Mock }
 
 /**
  * The part as the Profile shows it: in the page's `main`, under its heading.
@@ -54,7 +31,7 @@ const PHONE = {
  * @param props.linking the provider a link is leaving for
  * @param props.unlinking the provider whose unlink is under way
  * @param props.refusal a link or an unlink that did not happen
- * @param args the story's spies
+ * @param args the test's spies
  * @returns the page
  */
 function page(
@@ -74,11 +51,27 @@ function rowOf(canvasElement: HTMLElement, provider: SignInProvider) {
   return canvasElement.querySelector<HTMLElement>(`[data-account="${provider}"]`)!;
 }
 
-export const OneLinked: Story = {
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD]),
-  }, args),
-  async play({ args, canvasElement }) {
+/** The motion surface's parameters for every test here. */
+const MOTION = {};
+
+/** What every test passes its part, with fresh spies each time. */
+function metaArgs() {
+  return {
+    onLink: vi.fn(),
+    onUnlink: vi.fn(),
+  };
+}
+
+describe("Profile/Accounts", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("one linked", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD]),
+    }, args), { motion: MOTION });
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 2,
@@ -116,14 +109,15 @@ export const OneLinked: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const BothLinked: Story = {
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD, TWITCH]),
-  }, args),
-  async play({ args, canvasElement }) {
+  it("both linked", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD, TWITCH]),
+    }, args), { motion: MOTION });
     const canvas = within(canvasElement);
     expect(rowOf(canvasElement, "twitch").querySelector("[data-account-state]")).toHaveTextContent(inLanguage({
       en: "Linked since 05/12/25",
@@ -152,16 +146,17 @@ export const BothLinked: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/** Twitch belongs to another Owner: the link came back refused, and nothing was linked. */
-export const Refused: Story = {
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD]),
-    refusal: { provider: "twitch", reason: "other-owner" },
-  }, args),
-  async play({ canvasElement }) {
+  /** Twitch belongs to another Owner: the link came back refused, and nothing was linked. */
+  it("refused", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD]),
+      refusal: { provider: "twitch", reason: "other-owner" },
+    }, args), { motion: MOTION });
     const canvas = within(canvasElement);
     const twitch = rowOf(canvasElement, "twitch");
 
@@ -177,16 +172,17 @@ export const Refused: Story = {
     await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/** The server refused an unlink for no reason the Profile names. */
-export const UnlinkRefused: Story = {
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD, TWITCH]),
-    refusal: { provider: "discord", reason: "unlink-failed" },
-  }, args),
-  async play({ canvasElement }) {
+  /** The server refused an unlink for no reason the Profile names. */
+  it("unlink refused", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD, TWITCH]),
+      refusal: { provider: "discord", reason: "unlink-failed" },
+    }, args), { motion: MOTION });
     const discord = rowOf(canvasElement, "discord");
     expect(within(discord).getByRole("alert")).toHaveTextContent(t("profile.accounts.discord.unlinkFailed"));
     expect(within(discord).getByRole("button", {
@@ -195,16 +191,17 @@ export const UnlinkRefused: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/** Link was pressed: the browser is on its way to Twitch. */
-export const Linking: Story = {
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD]),
-    linking: "twitch",
-  }, args),
-  async play({ args, canvasElement }) {
+  /** Link was pressed: the browser is on its way to Twitch. */
+  it("linking", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD]),
+      linking: "twitch",
+    }, args), { motion: MOTION });
     freezeSpinners(canvasElement);
     const button = within(rowOf(canvasElement, "twitch")).getByRole("button", {
       name: t("account.redirectingToTwitch"),
@@ -216,21 +213,20 @@ export const Linking: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/** Unlink took the Twitch account away: both Unlink buttons go, and the focus the pressed one held is the heading's. */
-export const Unlinked: Story = {
-  render: (args) => {
+  /** Unlink took the Twitch account away: both Unlink buttons go, and the focus the pressed one held is the heading's. */
+  it("unlinked", async () => {
+    const args = {
+      ...metaArgs(),
+    };
     const accounts = ref(linkedAccounts([DISCORD, TWITCH]));
-    return () => page({ accounts: accounts.value }, {
+    const canvasElement = await mount(() => page({ accounts: accounts.value }, {
       ...args,
       onUnlink: () => {
         accounts.value = linkedAccounts([DISCORD]);
       },
-    });
-  },
-  async play({ canvasElement }) {
+    }), { motion: MOTION });
     const canvas = within(canvasElement);
     const unlink = canvas.getByRole("button", {
       name: t("profile.accounts.twitch.unlink"),
@@ -251,31 +247,31 @@ export const Unlinked: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const RefusedPhone: Story = {
-  parameters: PHONE,
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD]),
-    refusal: { provider: "twitch", reason: "other-owner" },
-  }, args),
-  async play({ canvasElement }) {
+  it("refused phone", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD]),
+      refusal: { provider: "twitch", reason: "other-owner" },
+    }, args), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (#675, `phone-part2.md` "Linked account row") the mark (40px), the name and Unlink share one line, and
-// "Linked since …" has its own line under the name, so it never wraps beside the button.
-export const BothLinkedPhone: Story = {
-  parameters: PHONE,
-  render: args => () => page({
-    accounts: linkedAccounts([DISCORD, TWITCH]),
-  }, args),
-  async play({ canvasElement }) {
+  // On a phone (#675, `phone-part2.md` "Linked account row") the mark (40px), the name and Unlink share one line, and
+  // "Linked since …" has its own line under the name, so it never wraps beside the button.
+  it("both linked phone", async () => {
+    const args = {
+      ...metaArgs(),
+    };
+    const canvasElement = await mount(() => page({
+      accounts: linkedAccounts([DISCORD, TWITCH]),
+    }, args), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
     // The part's heading takes the phone's 24px (frame 21a-phone).
@@ -297,5 +293,5 @@ export const BothLinkedPhone: Story = {
     }
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

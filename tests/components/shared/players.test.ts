@@ -1,17 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SharedWinnie } from "../../app/utils/shared-view";
-import { expect, waitFor, within } from "storybook/test";
+import type { SharedWinnie } from "../../../app/utils/shared-view";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h, shallowRef } from "vue";
-import { i18n } from "../../.storybook/i18n";
-import SharedView from "../../app/components/shared/shared-view.vue";
+import SharedView from "../../../app/components/shared/shared-view.vue";
 import { finish, parkPointer } from "../support/component-checks";
+import { i18n } from "../support/i18n";
 import { frames, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneWidth, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectPhoneWidth } from "../support/phone";
 import { rowOf } from "../support/run-rows";
 import { SHARED_PLAYERS, SHARED_SAMPLE, SHARED_TEAM, SHARED_WINNERS } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
+import { step } from "../support/step";
 import { discSlices, winnerNames, winnersIn } from "../support/team";
 import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
@@ -23,22 +24,9 @@ import { t } from "../support/words";
 // Winners (#799): greyed chips by the names of the Won, or the greyed All, read-only; they come and go with a Won and an
 // un-win, with the next poll too.
 
-const meta = {
-  title: "Shared/Players",
-  tags: ["frame:broadcast"],
-  globals: { dialect: "broadcast" },
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * The Shared View of a snapshot, on the layout's page.
- * @param winnie where to read the snapshot's Winnie, as a play changes it
+ * @param winnie where to read the snapshot's Winnie, as a test changes it
  * @returns the render function
  */
 function sharedFrame(winnie: () => SharedWinnie) {
@@ -57,7 +45,7 @@ function sharedFrame(winnie: () => SharedWinnie) {
 
 /**
  * The legend of the team.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns its region, named by its heading
  */
 function legendOf(canvasElement: HTMLElement) {
@@ -75,7 +63,7 @@ const chipsOf = (row: HTMLElement) => within(row).queryAllByRole("img").filter(i
 
 /**
  * Checks the legend: "Players", then every Player in the order added, each with their chip and full name.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function expectLegend(canvasElement: HTMLElement) {
   const legend = legendOf(canvasElement);
@@ -94,7 +82,7 @@ function expectLegend(canvasElement: HTMLElement) {
 /**
  * Checks each row's chips: Lars on Elden Ring, six on Super Mario 64, All on Cuphead, two on Celeste, none on the rest
  * (Won Hades too, which a stale assignment names).
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function expectRowChips(canvasElement: HTMLElement) {
   const names = (game: string) => chipsOf(rowOf(canvasElement, game)).map(chip => chip.getAttribute("aria-label"));
@@ -123,94 +111,10 @@ function expectRowChips(canvasElement: HTMLElement) {
   }
 }
 
-export const Frame30gPlayers: Story = {
-  name: "30g Players and the legend",
-  render: sharedFrame(() => SHARED_TEAM),
-  async play({ canvasElement, step }) {
-    await step("the legend sits between the summary and the list, with the team in the order added", () => {
-      expectLegend(canvasElement);
-      const legend = legendOf(canvasElement).getBoundingClientRect();
-      const hero = canvasElement.querySelector("[data-hero]")!.getBoundingClientRect();
-      const heading = within(canvasElement).getByRole("heading", {
-        level: 2,
-        name: t("shared.list.heading"),
-      }).getBoundingClientRect();
-      expect(legend.top).toBeGreaterThan(hero.bottom);
-      expect(legend.bottom).toBeLessThan(heading.top);
-      // Desktop: one wrapping line, the first two side by side.
-      const [chris, lars] = within(legendOf(canvasElement)).getAllByRole("listitem").map(item => item.getBoundingClientRect());
-      expect(lars!.top).toBe(chris!.top);
-      expect(lars!.left).toBeGreaterThan(chris!.right);
-    });
-
-    await step("each row shows its Players' chips or All, read-only, named by the full name", () => {
-      expectRowChips(canvasElement);
-    });
-
-    await step("desktop: the chips sit on the game's line, before the Counter and the Challenge Timer, 30px each", () => {
-      const row = rowOf(canvasElement, "Super Mario 64");
-      const chips = chipsOf(row).map(chip => chip.getBoundingClientRect());
-      const counter = row.querySelector("[data-counter]")!.getBoundingClientRect();
-      const game = row.querySelector("[data-name]")!.getBoundingClientRect();
-      for (const chip of chips) {
-        expect(chip.height).toBe(30);
-        expect(chip.right).toBeLessThan(counter.left);
-        expect(chip.left).toBeGreaterThan(game.left);
-      }
-      // From the sixth chip on they overlap.
-      expect(chips[1]!.left).toBeLessThan(chips[0]!.right);
-      // Fewer than six stand apart.
-      const [ben, bea] = chipsOf(rowOf(canvasElement, "Celeste")).map(chip => chip.getBoundingClientRect());
-      expect(bea!.left).toBeGreaterThan(ben!.right);
-    });
-
-    await parkPointer();
-    holdStill(canvasElement);
-    await finish(canvasElement);
-  },
-};
-
-export const Frame30gPlayersPhone: Story = {
-  name: "30g Players and the legend, phone",
-  parameters: PHONE,
-  render: sharedFrame(() => SHARED_TEAM),
-  async play({ canvasElement, step }) {
-    expectPhoneWidth();
-
-    await step("the legend lists the team in two columns", () => {
-      expectLegend(canvasElement);
-      const [chris, lars, tom] = within(legendOf(canvasElement)).getAllByRole("listitem").map(item => item.getBoundingClientRect());
-      expect(lars!.top).toBe(chris!.top);
-      expect(tom!.top).toBeGreaterThan(chris!.bottom);
-      expect(tom!.left).toBe(chris!.left);
-    });
-
-    await step("each row's chips get a line of their own under the game, wrapping, above the status and the timer", () => {
-      expectRowChips(canvasElement);
-      const row = rowOf(canvasElement, "Super Mario 64");
-      const chips = chipsOf(row).map(chip => chip.getBoundingClientRect());
-      const game = row.querySelector("[data-spec]")!.getBoundingClientRect();
-      const status = row.querySelector("[data-status-chip]")!.getBoundingClientRect();
-      for (const chip of chips) {
-        expect(chip.height).toBe(30);
-        expect(chip.top).toBeGreaterThan(game.bottom);
-        expect(chip.bottom).toBeLessThan(status.top);
-      }
-      // Side by side, 8px apart: no overlap on a phone.
-      expect(chips[1]!.left - chips[0]!.right).toBe(8);
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
-    });
-
-    await parkPointer();
-    holdStill(canvasElement);
-    await finish(canvasElement);
-  },
-};
-
 /**
  * Checks the Won rows' Winners: greyed, in the record's order, by the names of the Won, All's disc in the colours of the
  * Winners still on the team, and nothing to press, focus or hover; the Open rows keep their live chips.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function expectWinners(canvasElement: HTMLElement) {
   expectRowChips(canvasElement);
@@ -263,10 +167,95 @@ function expectWinners(canvasElement: HTMLElement) {
   }
 }
 
-export const Frame30gWinners: Story = {
-  name: "30g Won rows with their Winners",
-  render: sharedFrame(() => SHARED_WINNERS),
-  async play({ canvasElement, step }) {
+const winning = shallowRef<SharedWinnie>(SHARED_TEAM);
+
+const update = shallowRef<SharedWinnie>(SHARED_TEAM);
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001 };
+
+describe("Shared/Players", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("30g Players and the legend", async () => {
+    const canvasElement = await mount((sharedFrame(() => SHARED_TEAM))(), { motion: MOTION });
+    await step("the legend sits between the summary and the list, with the team in the order added", () => {
+      expectLegend(canvasElement);
+      const legend = legendOf(canvasElement).getBoundingClientRect();
+      const hero = canvasElement.querySelector("[data-hero]")!.getBoundingClientRect();
+      const heading = within(canvasElement).getByRole("heading", {
+        level: 2,
+        name: t("shared.list.heading"),
+      }).getBoundingClientRect();
+      expect(legend.top).toBeGreaterThan(hero.bottom);
+      expect(legend.bottom).toBeLessThan(heading.top);
+      // Desktop: one wrapping line, the first two side by side.
+      const [chris, lars] = within(legendOf(canvasElement)).getAllByRole("listitem").map(item => item.getBoundingClientRect());
+      expect(lars!.top).toBe(chris!.top);
+      expect(lars!.left).toBeGreaterThan(chris!.right);
+    });
+
+    await step("each row shows its Players' chips or All, read-only, named by the full name", () => {
+      expectRowChips(canvasElement);
+    });
+
+    await step("desktop: the chips sit on the game's line, before the Counter and the Challenge Timer, 30px each", () => {
+      const row = rowOf(canvasElement, "Super Mario 64");
+      const chips = chipsOf(row).map(chip => chip.getBoundingClientRect());
+      const counter = row.querySelector("[data-counter]")!.getBoundingClientRect();
+      const game = row.querySelector("[data-name]")!.getBoundingClientRect();
+      for (const chip of chips) {
+        expect(chip.height).toBe(30);
+        expect(chip.right).toBeLessThan(counter.left);
+        expect(chip.left).toBeGreaterThan(game.left);
+      }
+      // From the sixth chip on they overlap.
+      expect(chips[1]!.left).toBeLessThan(chips[0]!.right);
+      // Fewer than six stand apart.
+      const [ben, bea] = chipsOf(rowOf(canvasElement, "Celeste")).map(chip => chip.getBoundingClientRect());
+      expect(bea!.left).toBeGreaterThan(ben!.right);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  });
+
+  it("30g Players and the legend, phone", async () => {
+    const canvasElement = await mount((sharedFrame(() => SHARED_TEAM))(), { motion: MOTION, viewport: "phone" });
+    expectPhoneWidth();
+
+    await step("the legend lists the team in two columns", () => {
+      expectLegend(canvasElement);
+      const [chris, lars, tom] = within(legendOf(canvasElement)).getAllByRole("listitem").map(item => item.getBoundingClientRect());
+      expect(lars!.top).toBe(chris!.top);
+      expect(tom!.top).toBeGreaterThan(chris!.bottom);
+      expect(tom!.left).toBe(chris!.left);
+    });
+
+    await step("each row's chips get a line of their own under the game, wrapping, above the status and the timer", () => {
+      expectRowChips(canvasElement);
+      const row = rowOf(canvasElement, "Super Mario 64");
+      const chips = chipsOf(row).map(chip => chip.getBoundingClientRect());
+      const game = row.querySelector("[data-spec]")!.getBoundingClientRect();
+      const status = row.querySelector("[data-status-chip]")!.getBoundingClientRect();
+      for (const chip of chips) {
+        expect(chip.height).toBe(30);
+        expect(chip.top).toBeGreaterThan(game.bottom);
+        expect(chip.bottom).toBeLessThan(status.top);
+      }
+      // Side by side, 8px apart: no overlap on a phone.
+      expect(chips[1]!.left - chips[0]!.right).toBe(8);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  });
+
+  it("30g Won rows with their Winners", async () => {
+    const canvasElement = await mount((sharedFrame(() => SHARED_WINNERS))(), { motion: MOTION });
     await step("each Won row shows its Winners, greyed, read-only, by the names of the Won", () => {
       expectWinners(canvasElement);
     });
@@ -289,14 +278,10 @@ export const Frame30gWinners: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Frame30gWinnersPhone: Story = {
-  name: "30g Won rows with their Winners, phone",
-  parameters: PHONE,
-  render: sharedFrame(() => SHARED_WINNERS),
-  async play({ canvasElement, step }) {
+  it("30g Won rows with their Winners, phone", async () => {
+    const canvasElement = await mount((sharedFrame(() => SHARED_WINNERS))(), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
 
     await step("the Winners get a line of their own under the game, above the status, 8px apart", () => {
@@ -317,18 +302,11 @@ export const Frame30gWinnersPhone: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-const winning = shallowRef<SharedWinnie>(SHARED_TEAM);
-
-export const WinnersArrive: Story = {
-  name: "30g A Won and an un-win arrive: the Winners follow",
-  render: () => {
+  it("30g A Won and an un-win arrive: the Winners follow", async () => {
     winning.value = SHARED_TEAM;
-    return sharedFrame(() => winning.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(sharedFrame(() => winning.value)(), { motion: MOTION });
     const souls = SHARED_TEAM.challenges.find(c => c.game === "Dark Souls III")!;
     const status = (next: "won" | "active") => SHARED_TEAM.challenges.map(c => c.id === souls.id
       ? { ...c, status: next }
@@ -375,44 +353,31 @@ export const WinnersArrive: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-export const PlayersOff: Story = {
-  name: "30g With Players off: 17b as before",
-  render: sharedFrame(() => SHARED_SAMPLE),
-  async play({ canvasElement }) {
+  it("30g With Players off: 17b as before", async () => {
+    const canvasElement = await mount((sharedFrame(() => SHARED_SAMPLE))(), { motion: MOTION });
     expect(within(canvasElement).queryByRole("region", {
       name: t("shared.players.heading"),
     })).toBeNull();
     expect(canvasElement.querySelector("[data-shared-chips]")).toBeNull();
     expect(canvasElement.querySelector("[data-player-chip], [data-all-chip]")).toBeNull();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const TeamOfNobody: Story = {
-  name: "30g With a team of nobody",
-  render: sharedFrame(() => ({ ...SHARED_TEAM, players: [], assignments: [] })),
-  async play({ canvasElement }) {
+  it("30g With a team of nobody", async () => {
+    const canvasElement = await mount((sharedFrame(() => ({ ...SHARED_TEAM, players: [], assignments: [] })))(), { motion: MOTION });
     expect(within(canvasElement).queryByRole("region", {
       name: t("shared.players.heading"),
     })).toBeNull();
     // Not even Cuphead's All: there is no team to play it.
     expect(canvasElement.querySelector("[data-player-chip], [data-all-chip]")).toBeNull();
     await finish(canvasElement);
-  },
-};
+  });
 
-const update = shallowRef<SharedWinnie>(SHARED_TEAM);
-
-export const PlayersChangeArrives: Story = {
-  name: "30g A change of Players arrives: no highlight",
-  render: () => {
+  it("30g A change of Players arrives: no highlight", async () => {
     update.value = SHARED_TEAM;
-    return sharedFrame(() => update.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(sharedFrame(() => update.value)(), { motion: MOTION });
     await step("Lars moves from Elden Ring to Dark Souls III and All leaves Cuphead: the chips follow, no row is ringed", async () => {
       await withMotion("reduce", async () => {
         const eldenId = SHARED_TEAM.challenges.find(c => c.game === "Elden Ring")!.id;
@@ -436,5 +401,5 @@ export const PlayersChangeArrives: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,11 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import ProfileDeleteAccountPanel from "../../app/components/profile/profile-delete-account-panel.vue";
+import ProfileDeleteAccountPanel from "../../../app/components/profile/profile-delete-account-panel.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectHoldLine, expectSheet, expectStackedActions } from "../support/phone";
 import { t } from "../support/words";
 
 // The Profile's Delete account part (#616, spec #602 stories 73 to 77), as its container hands it the Owner's Winnies:
@@ -70,16 +71,6 @@ function page(winnieCount: number, admin = false) {
   ]);
 }
 
-const meta = {
-  title: "Profile/Delete account",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /** The part, named by its heading. */
 function part(canvasElement: HTMLElement) {
   return within(canvasElement).getByRole("region", {
@@ -89,7 +80,7 @@ function part(canvasElement: HTMLElement) {
 
 /**
  * Opens the confirm with the part's button and waits for it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {
@@ -104,9 +95,14 @@ async function open(canvasElement: HTMLElement) {
 /** The confirm's accessible name: it is held, and says so. */
 const held = (label: string) => t("ui.hold.label", { label });
 
-export const Owner: Story = {
-  render: () => page(3),
-  async play({ canvasElement }) {
+/** The motion surface's parameters for every test here. */
+const MOTION = {};
+
+describe("Profile/Delete account", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("owner", async () => {
+    const canvasElement = await mount(page(3), { motion: MOTION });
     const shown = part(canvasElement);
     expect(shown).toHaveTextContent(t("profile.deleteAccount.lead"));
     expect(within(shown).getByRole("button", {
@@ -114,12 +110,10 @@ export const Owner: Story = {
     })).toBeVisible();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ConfirmOneWinnie: Story = {
-  render: () => page(1),
-  async play({ canvasElement }) {
+  it("confirm one Winnie", async () => {
+    const canvasElement = await mount(page(1), { motion: MOTION });
     const dialog = await open(canvasElement);
     expect(dialog).toHaveTextContent(t("profile.deleteAccount.body", { count: 1 }, 1));
     // The safe action takes the first focus, as in the Delete Winnie modal.
@@ -134,23 +128,19 @@ export const ConfirmOneWinnie: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ConfirmManyWinnies: Story = {
-  render: () => page(12),
-  async play({ canvasElement }) {
+  it("confirm many Winnies", async () => {
+    const canvasElement = await mount(page(12), { motion: MOTION });
     const dialog = await open(canvasElement);
     expect(dialog).toHaveTextContent(t("profile.deleteAccount.body", { count: 12 }, 12));
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const EscCancels: Story = {
-  render: () => page(2),
-  async play({ canvasElement }) {
+  it("escape cancels", async () => {
+    const canvasElement = await mount(page(2), { motion: MOTION });
     const dialog = await open(canvasElement);
     await waitFor(() => expect(within(dialog).getByRole("button", {
       name: t("ui.modal.cancel"),
@@ -165,12 +155,10 @@ export const EscCancels: Story = {
     })).toHaveFocus();
     expect(current?.attempts()).toBe(0);
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Failed: Story = {
-  render: () => page(1),
-  async play({ canvasElement }) {
+  it("failed", async () => {
+    const canvasElement = await mount(page(1), { motion: MOTION });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", {
       name: held(t("profile.deleteAccount.action")),
@@ -185,26 +173,21 @@ export const Failed: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Admin: Story = {
-  render: () => page(4, true),
-  async play({ canvasElement }) {
+  it("admin", async () => {
+    const canvasElement = await mount(page(4, true), { motion: MOTION });
     const shown = part(canvasElement);
     expect(shown).toHaveTextContent(t("profile.deleteAccount.admin"));
     expect(within(shown).queryByRole("button")).toBeNull();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (#675, frame 21c-phone; D36, D44): Delete account runs at the part's width, and its confirm is the sheet,
-// Cancel over the held confirm at full width with the hold line under it. A failure keeps the sheet.
-export const ConfirmPhone: Story = {
-  parameters: PHONE,
-  render: () => page(12),
-  async play({ canvasElement }) {
+  // On a phone (#675, frame 21c-phone; D36, D44): Delete account runs at the part's width, and its confirm is the sheet,
+  // Cancel over the held confirm at full width with the hold line under it. A failure keeps the sheet.
+  it("confirm phone", async () => {
+    const canvasElement = await mount(page(12), { motion: MOTION, viewport: "phone" });
     const shown = part(canvasElement);
     const button = within(shown).getByRole("button", {
       name: t("profile.deleteAccount.action"),
@@ -230,5 +213,5 @@ export const ConfirmPhone: Story = {
     expect(current?.attempts()).toBe(1);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

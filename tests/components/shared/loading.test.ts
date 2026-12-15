@@ -1,17 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import { i18n } from "../../.storybook/i18n";
-import SharedLoading from "../../app/components/shared/shared-loading.vue";
-import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
-import { reconnectBanner } from "../../app/utils/reconnect-banner";
+import SharedLoading from "../../../app/components/shared/shared-loading.vue";
+import SharedReconnectBanner from "../../../app/components/shared/shared-reconnect-banner.vue";
+import { reconnectBanner } from "../../../app/utils/reconnect-banner";
 import { finish, parkPointer, withClipboard } from "../support/component-checks";
+import { i18n } from "../support/i18n";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { runningLoops, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
-import { PHONE } from "../support/phone";
+import { mount } from "../support/mount";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
+import { step } from "../support/step";
 import { holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
@@ -21,36 +22,26 @@ import { t } from "../support/words";
 // "Fetching the latest.". And Loading while the poll is Reconnecting for the first snapshot, after a first load that
 // failed (spec #432 "The poll"; no frame): the banner with no last update over it, and the line reading "Reconnecting…".
 
-const meta = {
-  title: "Shared/Loading",
+/** What the banner's Retry now calls. */
+const onRetry = vi.fn();
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001 };
+
+describe("Shared/Loading", {
   tags: ["frame:broadcast"],
-  globals: { dialect: "broadcast" },
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-  args: {
-    onTheme: fn(),
-    onMotion: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const Frame17aLoading: Story = {
-  name: "17a Loading",
-  render: () => () => sharedPage(() => [
-    h(SharedLoading, {
-      shareUrl: SHARE_URL,
-      themePreference: "system",
-      systemTheme: "light",
-      reduceMotion: false,
-      deviceReducesMotion: false,
-      language: "en",
-    }),
-  ]),
-  async play({ canvasElement, step }) {
+}, () => {
+  it("17a Loading", async () => {
+    const canvasElement = await mount(() => sharedPage(() => [
+      h(SharedLoading, {
+        shareUrl: SHARE_URL,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+        language: "en",
+      }),
+    ]), { motion: MOTION });
     const canvas = within(canvasElement);
     const main = canvas.getByRole("main");
 
@@ -87,7 +78,7 @@ export const Frame17aLoading: Story = {
     });
 
     await step("Copy link copies the Share Link while the page loads", async () => {
-      const writeText = fn(async (_text: string) => undefined);
+      const writeText = vi.fn(async (_text: string) => undefined);
       await withClipboard({ writeText }, async () => {
         await userEvent.click(canvas.getByRole("button", {
           name: t("shared.copyLink.copy"),
@@ -113,31 +104,25 @@ export const Frame17aLoading: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-/** What the banner's Retry now calls. */
-const onRetry = fn();
-
-export const Reconnecting: Story = {
-  name: "Loading, Reconnecting",
-  render: () => () => sharedPage(() => [
-    h(SharedLoading, {
-      reconnecting: true,
-      shareUrl: SHARE_URL,
-      themePreference: "system",
-      systemTheme: "light",
-      reduceMotion: false,
-      deviceReducesMotion: false,
-      language: "en",
-    }, {
-      banner: () => h(SharedReconnectBanner, {
-        look: reconnectBanner(i18n.global.t, "reconnecting", null, 0),
-        onRetry,
+  it("loading, Reconnecting", async () => {
+    const canvasElement = await mount(() => sharedPage(() => [
+      h(SharedLoading, {
+        reconnecting: true,
+        shareUrl: SHARE_URL,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+        language: "en",
+      }, {
+        banner: () => h(SharedReconnectBanner, {
+          look: reconnectBanner(i18n.global.t, "reconnecting", null, 0),
+          onRetry,
+        }),
       }),
-    }),
-  ]),
-  async play({ canvasElement, step }) {
+    ]), { motion: MOTION });
     const canvas = within(canvasElement);
     const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
 
@@ -165,19 +150,21 @@ export const Reconnecting: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// Frame 17a on a phone (17a-phone, #672): the phone summary's blocks, the freshness card with Loading… between the
-// summary and the rows, and each row's blocks on two lines. Nothing scrolls sideways.
-export const Frame17aLoadingPhone: Story = {
-  ...Frame17aLoading,
-  name: "17a Loading, phone",
-  parameters: {
-    ...Frame17aLoading.parameters,
-    ...PHONE,
-  },
-  async play({ canvasElement }) {
+  // Frame 17a on a phone (17a-phone, #672): the phone summary's blocks, the freshness card with Loading… between the
+  // summary and the rows, and each row's blocks on two lines. Nothing scrolls sideways.
+  it("17a Loading, phone", async () => {
+    const canvasElement = await mount(() => sharedPage(() => [
+      h(SharedLoading, {
+        shareUrl: SHARE_URL,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+        language: "en",
+      }),
+    ]), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
     const lines = [
       ...canvasElement.querySelectorAll<HTMLElement>("[data-freshness]"),
@@ -192,27 +179,23 @@ export const Frame17aLoadingPhone: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// Loading in Minimal (spec #653): no disc for Winniebert on a phone, and each row's first block the state mark's 24px
-// slot, not a Face's disc.
-export const MinimalLoadingPhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "17a-phone Loading, Minimal",
-  parameters: PHONE,
-  render: () => () => sharedPage(() => [
-    h(SharedLoading, {
-      shareUrl: SHARE_URL,
-      themePreference: "system",
-      systemTheme: "light",
-      reduceMotion: false,
-      deviceReducesMotion: false,
-      language: "en",
-    }),
-  ]),
-  async play({ canvasElement }) {
+  // Loading in Minimal (spec #653): no disc for Winniebert on a phone, and each row's first block the state mark's 24px
+  // slot, not a Face's disc.
+  it("17a-phone Loading, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(() => sharedPage(() => [
+      h(SharedLoading, {
+        shareUrl: SHARE_URL,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+        language: "en",
+      }),
+    ]), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expectMinimal(canvasElement);
     // Not rendered at all, not only hidden (spec #653): Minimal draws no Winniebert, nor his disc.
     expect(canvasElement.querySelectorAll("[data-skeleton=winniebert]")).toHaveLength(0);
@@ -226,5 +209,5 @@ export const MinimalLoadingPhone: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
+});

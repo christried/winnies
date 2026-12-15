@@ -1,38 +1,28 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { FreshnessLook } from "../../app/utils/freshness-line";
-import { expect, waitFor, within } from "storybook/test";
+import type { FreshnessLook } from "../../../app/utils/freshness-line";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h, ref } from "vue";
-import { i18n } from "../../.storybook/i18n";
-import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
-import { freshnessLine } from "../../app/utils/freshness-line";
+import SharedFreshnessLine from "../../../app/components/shared/shared-freshness-line.vue";
+import { freshnessLine } from "../../../app/utils/freshness-line";
 import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
+import { i18n } from "../support/i18n";
 import { frames, stillLoops, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 import { page } from "../support/ui-kit";
 
 // The Shared View's freshness line (#437, frames 17b and 17d): its four tones in the bar under the list. The line's
 // wording comes from `freshnessLine` and is unit-tested there; this shows how each tone draws, and T10, the clock's
 // pop when the data turns stale.
 
-const meta = {
-  title: "Shared/Freshness line",
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const S = 1000;
 
-// The third bar turns stale in the play; it starts ageing.
+// The third bar turns stale in the test; it starts ageing.
 const turning = ref<FreshnessLook>(freshnessLine(i18n.global.t, 12 * S, "live"));
 
 /**
  * The bar of the line whose tone is named.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param tone the tone
  * @returns the bars with that tone
  */
@@ -42,8 +32,8 @@ function linesOf(canvasElement: HTMLElement, tone: string) {
   ];
 }
 
-export const Tones: Story = {
-  render: () => () => page(
+function tones() {
+  return () => page(
     "Freshness line",
     h("div", { style: "max-width:900px;display:flex;flex-direction:column;gap:24px;padding-top:12px" }, [
       h(SharedFreshnessLine, {
@@ -57,9 +47,15 @@ export const Tones: Story = {
         look: freshnessLine(i18n.global.t, 42 * S, "reconnecting"),
       }),
     ]),
-  ),
-  async play({ canvasElement, step }) {
+  );
+}
+
+describe("Shared/Freshness line", () => {
+  it("tones", async () => {
     turning.value = freshnessLine(i18n.global.t, 12 * S, "live");
+    const canvasElement = await mount(tones(), {
+      motion: { rate: 0.000001 },
+    });
     const canvas = within(canvasElement);
 
     await step("each tone reads its line, with no live region", () => {
@@ -93,5 +89,5 @@ export const Tones: Story = {
     stillLoops(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});
