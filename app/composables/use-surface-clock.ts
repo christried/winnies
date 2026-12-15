@@ -13,7 +13,7 @@ export type ClockBeat = "sec" | "min" | "hour";
 export interface ClockSource {
   /** Milliseconds since the epoch, server-corrected; the product's is `useServerClock().now`. */
   now: () => number;
-  /** Source seconds per real second, above 0, default 1. A story runs a clock fast with it. */
+  /** Source seconds per real second, above 0, default 1. A component test runs a clock fast with it. */
   rate?: number;
 }
 
