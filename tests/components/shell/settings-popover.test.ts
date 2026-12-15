@@ -188,6 +188,10 @@ describe("Shell/Settings popover", {
     expect(radios.map(r => r.textContent?.trim())).toEqual(["Light", "Dark", "System"]);
     const looks = within(group).getByRole("radiogroup", { name: "Look" });
     expect(within(looks).getAllByRole("radio").map(r => r.textContent?.trim())).toEqual(["Kawaii", "Minimal"]);
+    // Winniebert with his headband for Kawaii, the outlined circle for Minimal (#822).
+    const [kawaiiRadio, minimalRadio] = within(looks).getAllByRole("radio");
+    expect(kawaiiRadio!.querySelector("[data-look-picture] svg[data-figure=\"locked-in\"]")).not.toBeNull();
+    expect(minimalRadio!.querySelector("[data-look-picture] svg:not([data-figure])")).not.toBeNull();
     // In the app the Look holds on the page, so no line says otherwise.
     expect(looks).not.toHaveAccessibleDescription();
     const languages = within(group).getByRole("radiogroup", { name: "Language" });
