@@ -459,10 +459,11 @@ defineExpose({
                 : 'hover:bg-surface-sunken'"
               @click="pick(index)"
             >
-              <!-- Two lines, then cut; a cut option shows itself whole on hover and on a long press (#823). -->
+              <!-- Two lines, then cut; a cut option shows itself whole on hover, on a long press and while highlighted (#823). -->
               <UiCutText
                 :text="option"
                 :lines="2"
+                :active="index === active"
                 class="flex-[1_1_0] py-[11px] [overflow-wrap:anywhere] transition-transform duration-(--dur-instant) ease-(--ease-spring) group-active:translate-y-0.5 max-sm:py-[13px]"
                 :class="kind === 'game'
                   ? '[font:400_17px/1.35_var(--font-display)]'

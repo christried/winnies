@@ -91,10 +91,10 @@ export interface TooltipTrigger {
   "onClick"?: (event: MouseEvent) => void;
   /** Only with `longPress`: a finger that moves too far is a scroll. */
   "onPointermove"?: (event: PointerEvent) => void;
-  /** Only with `longPress`: the finger lifted before the long press. */
+  /** Only with `longPress`: the finger lifted. */
   "onPointerup"?: () => void;
-  /** Only with `longPress`: the browser took the touch, for a scroll. */
-  "onPointercancel"?: () => void;
+  /** Only with `longPress`: the browser took the touch, for a scroll or for its own long press. */
+  "onPointercancel"?: (event: PointerEvent) => void;
   /** Only with `longPress`: the browser's own long press, which may come before the bubble's. */
   "onContextmenu"?: (event: MouseEvent) => void;
 }

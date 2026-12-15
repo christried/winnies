@@ -39,7 +39,8 @@ const props = withDefaults(defineProps<{
   /**
    * A finger's long press shows the bubble too, for a trigger that a phone has no other way to read: a cut text (#823).
    * The bubble stays up once the finger lifts, until the next press anywhere, and the click the lift may bring does
-   * nothing, so a long press on a cut text inside a control never presses the control.
+   * nothing, so a long press on a cut text inside a control never presses the control. While a finger rests on it the
+   * trigger carries `data-pressing`, for a caller that keeps the phone's own long press (selection, callout) off it.
    */
   longPress?: boolean;
   /**
@@ -108,9 +109,11 @@ let triggerEl: HTMLElement | null = null;
 // With `pressToggles`: the kind of pointer of the press under way, read by the click that ends it. With `longPress`: a
 // finger's press under way until its click, whose focus (a phone's mousedown comes after the lift) is the press's.
 let pressPointer: string | undefined;
-// With `longPress`: the wait of a finger resting on the trigger, and where it went down.
+// With `longPress`: the wait of a finger resting on the trigger, where and when it went down, and the trigger it rests on.
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 let holdFrom: Point | undefined;
+let holdSince = 0;
+let pressed: HTMLElement | null = null;
 // Whether a resting mouse brought the shown bubble up: the `bubble` slot may say more to a mouse than to the keyboard or
 // a finger ("Click to edit" is for a mouse, #665).
 const hovered = ref(false);
@@ -177,6 +180,7 @@ function hide() {
   clearTimeout(timer);
   timer = undefined;
   endHold();
+  lift();
   triggerEl = null;
   pressPointer = undefined;
   animation?.cancel();
@@ -191,10 +195,15 @@ function hide() {
     popover.value?.hidePopover();
 }
 
+/** A popup whose item or option a bubble can stand over, and which closes on Esc itself: a menu, a listbox. */
+const POPUP = "[role=menu], [role=listbox]";
+
 /**
  * Esc takes the tooltip first. The capture listener on `document` runs before a modal's window listener, which skips a
  * prevented key, so the first Esc closes the bubble only and the second closes the modal. The trigger keeps its focus,
- * and the bubble stays hidden: only a new focus or a new pointer entry starts one.
+ * and the bubble stays hidden: only a new focus or a new pointer entry starts one. A bubble over a menu's item or a
+ * listbox's option (a cut text, #823) hides and lets the Esc on: the popup closes at once, which a keyboard user expects
+ * of it, and its focus goes back where it came from.
  * @param event the key press
  */
 function onKeydown(event: KeyboardEvent) {
@@ -202,9 +211,12 @@ function onKeydown(event: KeyboardEvent) {
   window.removeEventListener("click", swallowClick, true);
   if (event.key !== "Escape")
     return;
+  const inPopup = !!triggerEl?.closest(POPUP);
+  hide();
+  if (inPopup)
+    return;
   event.preventDefault();
   event.stopPropagation();
-  hide();
 }
 
 /**
@@ -245,7 +257,10 @@ function onPointerdown(event: PointerEvent) {
   if (props.longPress && event.pointerType === "touch") {
     pressPointer = event.pointerType;
     holdFrom = { x: event.clientX, y: event.clientY };
-    holdTimer = setTimeout(showHeld, LONG_PRESS_MS, event.currentTarget as HTMLElement);
+    holdSince = performance.now();
+    pressed = event.currentTarget as HTMLElement;
+    pressed.setAttribute("data-pressing", "");
+    holdTimer = setTimeout(showHeld, LONG_PRESS_MS, pressed);
   }
 }
 
@@ -254,6 +269,22 @@ function endHold() {
   clearTimeout(holdTimer);
   holdTimer = undefined;
   holdFrom = undefined;
+}
+
+/** With `longPress`: the finger is off the trigger, or the browser has its touch. */
+function lift() {
+  pressed?.removeAttribute("data-pressing");
+  pressed = null;
+}
+
+/**
+ * With `longPress`: a touch that ends in no click, a scroll. Nothing waits for the click, so the next keyboard focus is
+ * the keyboard's again.
+ */
+function dropPress() {
+  endHold();
+  lift();
+  pressPointer = undefined;
 }
 
 /**
@@ -288,7 +319,29 @@ function swallowClick(event: MouseEvent) {
  */
 function onPointermove(event: PointerEvent) {
   if (holdFrom && Math.hypot(event.clientX - holdFrom.x, event.clientY - holdFrom.y) > LONG_PRESS_SLOP)
-    endHold();
+    dropPress();
+}
+
+/** With `longPress`: the finger lifted, before the long press or after it. */
+function onPointerup() {
+  endHold();
+  lift();
+}
+
+/**
+ * With `longPress`: the browser took the touch. A finger that has rested at least half a long press without moving
+ * further than a long press allows is the platform's own long press (iOS starts its selection or callout and cancels the
+ * touch, with no context menu): the bubble shows at once, as on `contextmenu`. Sooner, it is a scroll, which starts with
+ * the finger's first move: the long press ends, and no click follows.
+ * @param event the cancel
+ */
+function onPointercancel(event: PointerEvent) {
+  if (holdTimer !== undefined && performance.now() - holdSince >= LONG_PRESS_MS / 2) {
+    lift();
+    showHeld(event.currentTarget as HTMLElement);
+    return;
+  }
+  dropPress();
 }
 
 /** With `longPress`: the click that ends a press, whose focus came before it. */
@@ -344,14 +397,15 @@ function onFocus(event: FocusEvent) {
 /**
  * The focus came to the trigger, or to the control that holds it (a cut text in a button, #823): the keyboard's shows
  * the bubble.
- * @param trigger the element that has the focus
+ * @param focused the element that has the focus
+ * @param anchor what the bubble stands over, where it is not the focused element: the cut line inside the control
  */
-function focusShows(trigger: HTMLElement | null) {
+function focusShows(focused: HTMLElement | null, anchor: HTMLElement | null = focused) {
   // With `pressToggles`, the focus a press brings leaves it to the press's click; with `longPress`, to the press.
   if ((props.pressToggles || props.longPress) && pressPointer !== undefined)
     return;
-  if (trigger?.matches(":focus-visible"))
-    show(trigger, true);
+  if (anchor && focused?.matches(":focus-visible"))
+    show(anchor, true);
 }
 
 const triggerBinding = computed((): TooltipTrigger => ({
@@ -370,8 +424,8 @@ const triggerBinding = computed((): TooltipTrigger => ({
   ...props.longPress
     ? {
         onPointermove,
-        onPointerup: endHold,
-        onPointercancel: endHold,
+        onPointerup,
+        onPointercancel,
         onContextmenu,
         onClick: endPress,
       }

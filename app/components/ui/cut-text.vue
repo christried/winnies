@@ -20,8 +20,13 @@ import { triggerAttrs } from "~/utils/tooltip";
 //
 // A cut line is a Tab stop of its own, so that a keyboard user can bring the bubble up; a dialog's first focus passes it
 // by (`firstStop`). Inside a control (a button, a link, a menu item, a listbox's option) it is none: the control keeps
-// the one Tab stop, and its keyboard focus brings the bubble up. Inside a part hidden from a screen reader (a picture
-// made of the app's parts, the Landing's) it is none either, and a mouse and a finger still read it.
+// the one Tab stop, and its keyboard focus brings the bubble up: one bubble, over its first cut line, which holds every
+// cut line of the control (a menu item's label and detail). A listbox's option takes no focus, the field keeps it: the
+// option the highlight is on (`active`) brings its bubble up instead. Inside a part hidden from a screen reader (a
+// picture made of the app's parts, the Landing's) it is none either, and a mouse and a finger still read it.
+//
+// While a finger rests on a cut line it asks for no selection and no callout: iOS would start its own long press there
+// and take the touch from the bubble's. Only then, so a Copy link's field can still be selected by hand.
 //
 // A line that says what a click on it does (`hint`: the game on a Workspace row opens the edit card, #665) has the tooltip
 // whether cut or not: the hint, under the whole text when the line is cut, in one bubble. It is for a mouse, whose click
@@ -41,11 +46,14 @@ const props = withDefaults(defineProps<{
   lines?: 1 | 2;
   /** Below 640px it wraps and shows whole instead, and is cut from 640px up only. */
   wrapOnPhone?: boolean;
+  /** The listbox's highlight is on the option that holds the line: the bubble shows while the line is cut. */
+  active?: boolean;
 }>(), {
   text: undefined,
   hint: undefined,
   lines: 1,
   wrapOnPhone: false,
+  active: false,
 });
 
 // Whole class names, so Tailwind finds them: one line or two, at every width or from 640px up.
@@ -72,6 +80,8 @@ const read = ref("");
 const whole = computed(() => props.text ?? read.value);
 /** The control the line sits in, whose focus brings the bubble up. */
 let control: HTMLElement | null = null;
+/** What the bubble the control's focus brings up shows: the whole text of each cut line of the control. */
+const together = ref<string[]>([]);
 
 /** Measures the line against its text, now. */
 function measure() {
@@ -91,16 +101,43 @@ function measure() {
   cut.value = el.scrollHeight - el.clientHeight > lineHeight / 2;
 }
 
-/** The control's focus: the keyboard's brings the bubble up while the text is cut. */
-function onControlFocus() {
-  if (cut.value)
-    tip.value?.focusShows(control);
+/** The control's focus: the keyboard's brings one bubble up, the first cut line's, with every cut line's text in it. */
+async function onControlFocus() {
+  const cuts = [
+    ...control?.querySelectorAll<HTMLElement>("[data-cut-text][data-cut]") ?? [],
+  ];
+  if (!cut.value || cuts[0] !== line.value)
+    return;
+  together.value = cuts.map(el => el.textContent?.trim() ?? "");
+  // The bubble draws them first: where CSS cannot place it, it is measured as it shows.
+  await nextTick();
+  if (control && document.activeElement === control)
+    tip.value?.focusShows(control, line.value);
 }
 
 /** The control lost the focus. */
 function onControlBlur() {
+  together.value = [];
   tip.value?.hide();
 }
+
+// A listbox's highlight, which moves without the focus: it shows the option's bubble, once the list has scrolled the
+// option into sight (a scroll hides a bubble).
+let shownByActive = false;
+watch(() => props.active && cut.value, (on) => {
+  if (!on) {
+    if (shownByActive)
+      tip.value?.hide();
+    shownByActive = false;
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (!props.active || !cut.value || !line.value)
+      return;
+    shownByActive = true;
+    tip.value?.show(line.value, true);
+  });
+}, { flush: "post" });
 
 // The line's width changes with its box (a resize, a panel opening) and its text's with the font, which loads after the
 // first layout: the observer covers the first, the font's events the second.
@@ -146,14 +183,21 @@ defineExpose({ el: line });
         v-bind="hasTooltip ? triggerAttrs(trigger, $attrs) : $attrs"
         :tabindex="cut && ownStop ? 0 : undefined"
         data-cut-text
-        class="min-w-0"
+        :data-cut="cut || undefined"
+        class="min-w-0 data-pressing:select-none data-pressing:[-webkit-touch-callout:none]"
         :class="cutClass"
       ><slot>{{ text }}</slot></span>
     </template>
     <!-- Never empty: a bubble slot that draws nothing falls back to the tooltip's `text`. A hint stays in it while the
          text is whole, the only time it is all the bubble says. -->
     <template #bubble="{ hovered }">
-      <span v-if="cut" class="block">{{ whole }}</span>
+      <template v-if="cut">
+        <span
+          v-for="(each, index) in hovered || !together.length ? [whole] : together"
+          :key="index"
+          class="block"
+        >{{ each }}</span>
+      </template>
       <span v-if="hint && (hovered || !cut)" class="block">{{ hint }}</span>
     </template>
   </UiTooltip>
