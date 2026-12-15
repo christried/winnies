@@ -51,6 +51,14 @@ const bareInput = {
   message: "A text field is UiTextInput, a name edited in place UiInlineEdit, a toggle UiSwitch (CODING_STANDARDS.md § Design). A bare <input> belongs in app/components/ui/ only.",
 };
 
+// A read of `iterations`: `a.effect.getComputedTiming().iterations`, `t["iterations"]`, `const { iterations } = t`. Not an
+// options object (`{ iterations: 2 }`), which is how a loop is made, not read (#355, #361). Restricted in the stories and in
+// the component tests alike.
+const iterationsRead = {
+  selector: "MemberExpression[computed=false] > Identifier.property[name=\"iterations\"], MemberExpression[computed=true] > Literal.property[value=\"iterations\"], ObjectPattern > Property[key.name=\"iterations\"], ObjectPattern > Property[key.value=\"iterations\"]",
+  message: "Do not read `iterations` in a story or a component test: an infinite animation can be paused, and a paused one is not moving (#355). Ask `runningLoops` or `isLoop` of tests/components/support/motion-play.ts.",
+};
+
 export default withNuxt(
   antfu({
     vue: true,
@@ -109,10 +117,15 @@ export default withNuxt(
   }),
   {
     // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
-    // environment (the Playwright config only asks whether it runs in CI, the story config which
+    // environment (the Playwright config only asks whether it runs in CI, the story and component configs which
     // Chromium to start).
     name: "tests",
-    files: ["tests/**", "playwright.config.ts", "vitest.storybook.config.ts"],
+    files: [
+      "tests/**",
+      "playwright.config.ts",
+      "vitest.storybook.config.ts",
+      "vitest.components.config.ts",
+    ],
     rules: {
       "no-console": "off",
       "node/no-process-env": "off",
@@ -136,12 +149,28 @@ export default withNuxt(
           selector: ":matches(Literal[value=\"!test\"], TemplateElement[value.cooked=\"!test\"])",
           message: "A story kept off needs a ticket, not a \"!test\" tag: fix the story, or open the ticket.",
         },
-        {
-          // A read of `iterations`: `a.effect.getComputedTiming().iterations`, `t["iterations"]`, `const { iterations } = t`. Not an
-          // options object (`{ iterations: 2 }`), which is how a loop is made, not read.
-          selector: "MemberExpression[computed=false] > Identifier.property[name=\"iterations\"], MemberExpression[computed=true] > Literal.property[value=\"iterations\"], ObjectPattern > Property[key.name=\"iterations\"], ObjectPattern > Property[key.value=\"iterations\"]",
-          message: "Do not read `iterations` in a story: an infinite animation can be paused, and a paused one is not moving (#355). Ask `runningLoops` or `isLoop` of stories/support/motion-play.ts.",
-        },
+        iterationsRead,
+      ],
+    },
+  },
+  {
+    // The component tests (`vitest.components.config.ts`), which take over from the stories (ADR 0015). The same one
+    // `no-restricted-syntax` as the stories' block, for the same reason. A test kept off needs a ticket, as a story did: no
+    // `it.skip` or `describe.skip`. Which variants a test runs in is its tags' business (tests/components/support/variants.ts).
+    name: "component-tests",
+    files: ["tests/components/**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        "TSEnumDeclaration[const=true]",
+        "TSExportAssignment",
+        iterationsRead,
+      ],
+      "test/no-disabled-tests": "error",
+      // A file's one top-level `describe` names the part as its story's title did ("Preview Card/Shared View").
+      "test/prefer-lowercase-title": [
+        "error",
+        { ignoreTopLevelDescribe: true },
       ],
     },
   },

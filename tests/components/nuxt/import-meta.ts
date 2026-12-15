@@ -1,5 +1,6 @@
 // `import.meta.dev`, `.client` and `.server`, which Nuxt sets for the app. Vite's `define` does not reach them in the dev
-// server's client, where a story runs (only in a build), so a plugin writes them into the source instead. Without
+// server's client, where a component test (or a story) runs (only in a build), so a plugin writes them into the source
+// instead. Without
 // `dev`, `useWinniesMotion()` outside a surface would hand back a silent inert engine instead of throwing as it does in
 // the app.
 import type { Plugin } from "vite";
@@ -22,8 +23,8 @@ export function replaceImportMeta(code: string): string | undefined {
 }
 
 /**
- * The plugin for the app's own sources and the fixtures: a story file keeps its `import.meta` as written, so a play
- * function reads what the app's code reads only through a component.
+ * The plugin for the app's own sources and the fixtures: a test or story file keeps its `import.meta` as written, so a
+ * test reads what the app's code reads only through a component.
  *
  * @param root the repository root
  * @returns the Vite plugin
@@ -31,7 +32,7 @@ export function replaceImportMeta(code: string): string | undefined {
 export function importMetaPlugin(root: string): Plugin {
   const sources = ["app", "shared", ".storybook/fixtures"].map(dir => path.join(root, dir) + path.sep);
   return {
-    name: "winnies:storybook-import-meta",
+    name: "winnies:import-meta",
     enforce: "pre",
     transform(code, id) {
       const file = path.normalize(id.split("?")[0]!);

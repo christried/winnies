@@ -170,7 +170,7 @@ const STEPS: { label: string; mood: WinniebertFace }[] = [
 export const MoodChange: Story = {
   render: () => {
     const mood = ref<WinniebertFace>("ready");
-    // What UiWinniebert exposes; the story project types a `.vue` import loosely (.storybook/vue-shim.d.ts).
+    // What UiWinniebert exposes; the story project types a `.vue` import loosely (tests/components/vue-shim.d.ts).
     const winniebert = ref<{ cheer: () => Promise<void>; celebrate: () => void } | null>(null);
     return () => h(HoldClock, null, () => page(
       "Winniebert mood change",

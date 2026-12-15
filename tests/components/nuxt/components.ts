@@ -1,6 +1,6 @@
-// What Nuxt's components loader does for the app, for Storybook: a `.vue` file of `app/components/` is a component by
-// name, and `<UiIcon />` in a template becomes an import of that file. Pure functions beside one small Vite plugin, so
-// the names can be compared with the ones Nuxt wrote into `.nuxt/components.d.ts`.
+// What Nuxt's components loader does for the app, for the component tests and Storybook: a `.vue` file of
+// `app/components/` is a component by name, and `<UiIcon />` in a template becomes an import of that file. Pure functions
+// beside one small Vite plugin, so the names can be compared with the ones Nuxt wrote into `.nuxt/components.d.ts`.
 // The naming is a port of `resolveComponentNameSegments` in Nuxt's `src/core/utils/names.ts`.
 import type { Plugin } from "vite";
 import { globSync } from "node:fs";
@@ -83,7 +83,7 @@ const RESOLVE_RE = /_resolveComponent\((["'])([^"']+)\1(?:\s*,\s*(?:true|false))
 /**
  * Turns the components a template resolves by name into imports of their files. Runs after the Vue plugin, on the
  * compiled SFC, as Nuxt's loader does. A name no file has stays a `_resolveComponent` call: Vue warns, and the
- * preview's `warnHandler` fails the story.
+ * mount's `warnHandler` fails the test (the preview's, the story).
  *
  * @param root the repository root
  * @returns the Vite plugin
@@ -91,7 +91,7 @@ const RESOLVE_RE = /_resolveComponent\((["'])([^"']+)\1(?:\s*,\s*(?:true|false))
 export function componentsPlugin(root: string): Plugin {
   let components: Map<string, string> | undefined;
   return {
-    name: "winnies:storybook-components",
+    name: "winnies:components",
     enforce: "post",
     transform(code, id) {
       if (!/\.vue(?:\?|$)/.test(id) || !code.includes("_resolveComponent"))
@@ -103,7 +103,7 @@ export function componentsPlugin(root: string): Plugin {
         const file = components!.get(name);
         if (!file)
           return call;
-        const local = `__storybook_${name}`;
+        const local = `__component_${name}`;
         imports.set(local, file);
         return local;
       });

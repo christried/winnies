@@ -3,7 +3,7 @@
 // of app/components. Storybook has to resolve all three as Nuxt does (stories/storybook/auto-imports.stories.ts).
 const clock = useSurfaceClock();
 const iso = computed(() => new Date(clock.now.value).toISOString());
-// Set by Storybook as Nuxt sets it for the app (.storybook/nuxt/import-meta.ts).
+// Set by Storybook as Nuxt sets it for the app (tests/components/nuxt/import-meta.ts).
 const dev = import.meta.dev;
 </script>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DURATIONS, readTokens } from "../../app/utils/motion/tokens";
-import { fakeElement, fakeEnv } from "../../tests/support/fake-motion";
+import { DURATIONS, readTokens } from "../../../app/utils/motion/tokens";
+import { fakeElement, fakeEnv } from "../../support/fake-motion";
 import { cssTimeMs } from "./css-time";
 
 // The token file writes `2200ms`; the Storybook build minifies it to `2.2s`, `.6s` or, for a zero, `0s` or `0`.

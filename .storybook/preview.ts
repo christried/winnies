@@ -5,8 +5,8 @@ import { setup } from "@storybook/vue3-vite";
 import { ref } from "vue";
 import { LOOK_IN_FORCE } from "../app/utils/look-in-force";
 import { attributesApplied } from "../stories/support/html";
-import { i18n } from "./i18n";
-import { NuxtLinkStub } from "./nuxt/nuxt-link";
+import { NuxtLinkStub } from "../tests/components/nuxt/nuxt-link";
+import { i18n } from "../tests/components/support/i18n";
 import "./preview.css";
 
 /** The toolbar's Look, which every story reads through `useLook()`, as a page's components do in the app. */
@@ -62,7 +62,7 @@ const withWinniesAttributes: Decorator = (story, context) => {
 const UNRESOLVED = /^Failed to resolve (?:component|directive): /;
 
 setup((app) => {
-  // The one Nuxt component a story may render: the shell links with it (`nuxt/nuxt-link.ts`).
+  // The one Nuxt component a story may render: the shell links with it (`tests/components/nuxt/nuxt-link.ts`).
   app.component("NuxtLink", NuxtLinkStub);
   // `$t` and `useI18n` over the app's message files: a component words itself in a story as it does in the app.
   app.use(i18n);
@@ -70,7 +70,7 @@ setup((app) => {
   app.provide(LOOK_IN_FORCE, look);
   app.config.warnHandler = (message, _instance, trace) => {
     if (UNRESOLVED.test(message))
-      throw new Error(`${message}\nA story renders without the Nuxt app: a component in it can use only what .storybook/nuxt/ resolves. Add a stub there, or take a prop instead of the Nuxt component.`);
+      throw new Error(`${message}\nA story renders without the Nuxt app: a component in it can use only what tests/components/nuxt/ resolves. Add a stub there, or take a prop instead of the Nuxt component.`);
     console.warn(`[Vue warn]: ${message}${trace}`);
   };
 });

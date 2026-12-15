@@ -1,5 +1,5 @@
-// The auto-imports of the app's own code in Storybook, from the engine Nuxt itself uses (`unimport`), with the options
-// Nuxt gives it (node_modules/nuxt/dist/index.mjs, "src/imports/module.ts"). The result
+// The auto-imports of the app's own code in the component tests and Storybook, from the engine Nuxt itself uses
+// (`unimport`), with the options Nuxt gives it (node_modules/nuxt/dist/index.mjs, "src/imports/module.ts"). The result
 // should match the names Nuxt wrote into `.nuxt/imports.d.ts`.
 import type { UnimportPluginOptions } from "unimport/unplugin";
 import path from "node:path";
@@ -43,21 +43,22 @@ export function importsOptions(root: string): Partial<UnimportPluginOptions> {
     dirsScanOptions: { fileFilter: isScanned },
     presets: ["vue"],
     // With forward slashes: unimport writes `from` into the import statement as it is, and a Windows path's
-    // backslashes are escapes there (`\n` of `\nuxt`), so no story that reaches a stub would load.
+    // backslashes are escapes there (`\n` of `\nuxt`), so no part that reaches a stub would load.
     imports: [
       ...["useState", "useRequestEvent", "tryUseNuxtApp"].map(name => ({
         name,
-        from: path.join(root, ".storybook/nuxt/stubs.ts").replaceAll("\\", "/"),
+        from: path.join(root, "tests/components/nuxt/stubs.ts").replaceAll("\\", "/"),
       })),
-      // The i18n module's `useI18n` is vue-i18n's own: a story gets the real one, over the app's message files
-      // (`.storybook/i18n.ts`), and `$t` in a template comes with the plugin.
+      // The i18n module's `useI18n` is vue-i18n's own: a mounted part gets the real one, over the app's message files
+      // (`tests/components/support/i18n.ts`), and `$t` in a template comes with the plugin.
       { name: "useI18n", from: "vue-i18n" },
     ],
     parser: "oxc",
     injectAtEnd: true,
     addons: { vueTemplate: true, vueDirectives: true },
     dts: false,
-    // The app's own sources only. Stories and `.storybook/` keep explicit imports: `tsc` has no Nuxt globals there.
+    // The app's own sources only (and the Storybook fixture, until #818). Tests and stories keep explicit imports: `tsc`
+    // has no Nuxt globals there.
     include: [
       new RegExp(`^(?:${sources.join("|")})/.*\\.(?:vue|ts)(?:\\?vue.*)?$`),
     ],

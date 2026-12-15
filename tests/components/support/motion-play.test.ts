@@ -1,18 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserPrefersReduced, fullMotionBlocker, isLoop, isRunningLoop, tickFaults, withMotion } from "./motion-play";
 
-// The instrumenter talks to a Storybook preview, and node has none: the skip is watched through this stand-in, which
-// keeps the shape the helper relies on (`instrument(obj).skipped(reason)` runs `obj.skipped`).
-const skipped = vi.hoisted(() => vi.fn());
-vi.mock("storybook/internal/instrumenter", () => ({
-  instrument: (obj: { skipped: (reason: string) => string }) => ({
-    skipped: (reason: string) => {
-      skipped(reason);
-      return obj.skipped(reason);
-    },
-  }),
-}));
-
 const INTERVAL = 250;
 
 /** An animation as `tickFaults` reads it: a start time (null for one a Replay cancelled) and the end of its effect. */
@@ -190,19 +178,23 @@ describe("withMotion under the browser's preference", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    skipped.mockClear();
   });
 
-  it("runs no full-motion check, and shows the reason as a skipped call", async () => {
+  // The skip is put on the running test, which is the unit test itself here.
+  const skips = (task: { annotations: { message: string; type: string }[] }) =>
+    task.annotations.filter(({ type }) => type === "skipped").map(({ message }) => message);
+
+  it("runs no full-motion check, and puts the reason on the test as a skipped annotation", async ({ task }) => {
     stubBrowser(true);
     const check = vi.fn(async () => {});
     await withMotion("full", check);
     expect(check).not.toHaveBeenCalled();
-    expect(skipped).toHaveBeenCalledTimes(1);
-    expect(skipped).toHaveBeenCalledWith(fullMotionBlocker("full", true));
+    expect(skips(task)).toEqual([
+      fullMotionBlocker("full", true),
+    ]);
   });
 
-  it("still runs a check of reduced motion, with the attribute set and put back", async () => {
+  it("still runs a check of reduced motion, with the attribute set and put back", async ({ task }) => {
     const attributes = stubBrowser(true);
     let seen: string | undefined;
     await withMotion("reduce", async () => {
@@ -210,10 +202,10 @@ describe("withMotion under the browser's preference", () => {
     });
     expect(seen).toBe("reduce");
     expect(attributes.has("data-motion")).toBe(false);
-    expect(skipped).not.toHaveBeenCalled();
+    expect(skips(task)).toEqual([]);
   });
 
-  it("runs a full-motion check and skips nothing where the browser has no preference", async () => {
+  it("runs a full-motion check and skips nothing where the browser has no preference", async ({ task }) => {
     const attributes = stubBrowser(false);
     attributes.set("data-motion", "reduce");
     let seen: string | undefined = "not run";
@@ -222,6 +214,6 @@ describe("withMotion under the browser's preference", () => {
     });
     expect(seen).toBeUndefined();
     expect(attributes.get("data-motion")).toBe("reduce");
-    expect(skipped).not.toHaveBeenCalled();
+    expect(skips(task)).toEqual([]);
   });
 });

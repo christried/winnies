@@ -1,15 +1,2 @@
-import { createI18n } from "vue-i18n";
-import de from "../i18n/locales/de.json";
-import en from "../i18n/locales/en.json";
-
-/**
- * The stories' vue-i18n over the app's own message files, as the i18n module sets it up in the app: English and
- * German, English as the fallback. One instance for every story; the toolbar's Language sets its locale
- * (`preview.ts`).
- */
-export const i18n = createI18n({
-  legacy: false,
-  locale: "en",
-  fallbackLocale: "en",
-  messages: { en, de },
-});
+// Moved to the component run (#810). The stories that still import it from here keep working until #818 removes them.
+export * from "../tests/components/support/i18n";
