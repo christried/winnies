@@ -30,21 +30,17 @@ export const STATE_PILLS: Record<StatePillVariant, { icon: MaterialIconName; wor
   "complete": { icon: "emoji_events", word: "profile.winnies.state.complete" },
 };
 
-/** A state's colours: a pill's (`StatePillVariant`), or a status chip's on the Shared View's rows, which adds Won. */
-export type StateTone = StatePillVariant | "won";
-
 /**
  * The colours of each state, tokens only: light, dark and the Dialects come with them. The Winnie states are frame
- * 21a-phone's: Running Pink, Complete Butter, Paused and Not started sunken, Not started muted; a Won Challenge's chip is
- * Won's green. In Minimal (spec #653, the kit's `chip--*`) each carries a 1px line in its edge colour. `UiStatePill` and
- * the Shared View rows' status chip both read it.
+ * 21a-phone's: Running Pink, Complete Butter, Paused and Not started sunken, Not started muted. In Minimal (spec #653,
+ * the kit's `chip--*`) each carries a 1px line in its edge colour. `UiStatePill` reads it; the Shared View rows' status
+ * chip, which added Won, went with #820.
  */
-export const STATE_TONES: Record<StateTone, string> = {
+export const STATE_TONES: Record<StatePillVariant, string> = {
   "offline": "bg-offline-surface text-offline-text",
   "not-started": "bg-surface-sunken text-text-muted minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
   "running": "bg-accent text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-accent-lip)]",
   "paused": "bg-surface-sunken text-text minimal:shadow-[inset_0_0_0_1px_var(--color-border)]",
   "given-up": "bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)] minimal:shadow-[inset_0_0_0_1px_var(--color-gone-border)]",
   "complete": "bg-complete text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-complete-lip)]",
-  "won": "bg-won text-on-accent minimal:shadow-[inset_0_0_0_1px_var(--color-won-lip)]",
 };

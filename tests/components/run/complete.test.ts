@@ -18,7 +18,7 @@ import { challengeList } from "../support/run-rows";
 import { OWNER, TEST_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
-import { control, startsWith, t } from "../support/words";
+import { control, endsWith, startsWith, t } from "../support/words";
 
 interface Spied {
   onShare: Mock<(...args: unknown[]) => void>;
@@ -65,8 +65,8 @@ function frame(args: unknown) {
 }
 /**
  * What Minimal draws of frame 10 (spec #653, frames 26b and 26b-phone): the `done` card in the Complete area's place,
- * with the trophy's disc, the same title, line and actions and a 1px line in the Complete colour, no lip; the summary's
- * pill says Complete; no Winniebert and no Face.
+ * with the trophy's disc, the same title, line and actions and a 1px line in the Complete colour, no lip; no state pill
+ * on the summary (#820); no Winniebert and no Face.
  * @param canvasElement the part's container
  * @param args the test's props, whose spies record the card's two buttons
  * @returns the card's two buttons, once their press jellies have ended: a jelly scales its button, and a box read
@@ -92,7 +92,11 @@ async function checkMinimalComplete(canvasElement: HTMLElement, args: unknown) {
   expect(disc.getBoundingClientRect().width).toBe(52);
   expect(disc.querySelector("svg")).not.toBeNull();
   const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
-  expect(summary.getAllByText(t("profile.winnies.state.complete")).filter(pill => pill.checkVisibility())).toHaveLength(1);
+  // No state pill (#820): the Total Timer says Complete, to a screen reader too.
+  expect(summary.queryAllByText(t("profile.winnies.state.complete")), "the state pill").toHaveLength(0);
+  expect(summary.getByRole("timer", {
+    name: t("ui.timer.total"),
+  })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.complete")}`));
   const share = card.getByRole("button", {
     name: t("workspace.complete.share"),
   });

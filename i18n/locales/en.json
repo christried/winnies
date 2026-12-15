@@ -1024,13 +1024,7 @@
       "pinned": "Pinned",
       "note": "Note: {note}",
       "noteWord": "Note",
-      "closeNote": "Close note",
-      "status": {
-        "running": "Running",
-        "paused": "Paused",
-        "won": "Won",
-        "notStarted": "Not started"
-      }
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",

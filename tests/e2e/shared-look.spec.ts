@@ -30,7 +30,8 @@ test("an Owner on Minimal and a Viewer on Kawaii open the same Shared View: each
   await expect(page.locator("[data-hero] [data-winniebert]")).toBeVisible();
   await expect(viewerRows.locator("[data-face]")).toHaveCount(CHALLENGES.length);
 
-  // The Owner on the same Shared View, on Minimal: neither is rendered; each row says its state on its chip instead.
+  // The Owner on the same Shared View, on Minimal: neither is rendered; each row has its state mark instead, and no
+  // status chip (#820).
   await visit(ownerPage, sharePath(winnie));
   const ownerRows = ownerPage.getByRole("listitem");
   await expect(ownerRows).toHaveCount(CHALLENGES.length);
@@ -38,7 +39,7 @@ test("an Owner on Minimal and a Viewer on Kawaii open the same Shared View: each
   await expect(ownerPage.locator("[data-winniebert]")).toHaveCount(0);
   await expect(ownerRows.locator("[data-face]")).toHaveCount(0);
   await expect(ownerRows.locator("[data-state-mark]")).toHaveCount(CHALLENGES.length);
-  await expect(ownerRows.first().locator("[data-status-chip]")).toHaveText("Not started");
+  await expect(ownerRows.locator("[data-status-chip]")).toHaveCount(0);
 
   // The Viewer's page has not changed for it.
   await page.reload();
