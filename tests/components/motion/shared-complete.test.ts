@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import SharedView from "../../app/components/shared/shared-view.vue";
+import SharedView from "../../../app/components/shared/shared-view.vue";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { replayButton } from "../support/motion-kit";
 import { clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { SHARED_COMPLETE } from "../support/shared-fixtures";
+import { step } from "../support/step";
 
 // The first Complete on the Shared View (C05, #440), on the real Shared View of a Complete snapshot: the Complete card
 // unfurls, the confetti rains from the surface's particle layer, the summary's gold ring shows and fades, the Total
@@ -36,15 +37,6 @@ const SharedCompleteStory = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Shared Complete",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => SharedCompleteStory,
-} satisfies Meta;
-
-export default meta;
-
 /**
  * The parts C05 moves, and their own animations.
  * @param canvasElement the story's canvas
@@ -61,8 +53,9 @@ function moved(canvasElement: HTMLElement) {
   };
 }
 
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Shared Complete", () => {
+  it("default", async () => {
+    const canvasElement = await mount(SharedCompleteStory, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
 
@@ -97,15 +90,14 @@ export const Default: StoryObj<typeof meta> = {
         expect(particleCount()).toBe(0);
       });
     }));
-  },
-};
+  });
 
-// The first Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): the `done` card fades in and rises 8px, and
-// that is all; no confetti, no gold ring and no wave of the digits.
-export const Minimal: StoryObj<typeof meta> = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  async play({ canvasElement, step }) {
+  // The first Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): the `done` card fades in and rises 8px, and
+  // that is all; no confetti, no gold ring and no wave of the digits.
+  it("minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(SharedCompleteStory, { motion: {}, globals: MINIMAL_GLOBALS });
     await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
     expectMinimal(canvasElement);
 
@@ -125,5 +117,5 @@ export const Minimal: StoryObj<typeof meta> = {
       await frames(10);
       expect(particleCount()).toBe(0);
     }));
-  },
-};
+  });
+});

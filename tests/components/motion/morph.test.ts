@@ -1,11 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The morph (R25, #305): an icon that turns into another, the ring a selected card takes, and the two digit sweeps
 // the timer plays on start and on pause. Blocks only; the digits are textless here.
@@ -102,17 +104,9 @@ const Morph = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Morph",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Morph,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Morph", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Morph, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
@@ -130,5 +124,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

@@ -1,11 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The counter (R23, R24, #305): a step rolls the digit up or down, and a full counter wells over with a burst on the
 // page and without one in the Overlay.
@@ -74,17 +76,9 @@ const Counter = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Counter",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Counter,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Counter", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Counter, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
@@ -101,5 +95,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

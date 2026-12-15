@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { VNode } from "vue";
-import type { TimerStatus } from "../../shared/utils/timer";
-import { expect, waitFor, within } from "storybook/test";
+import type { TimerStatus } from "../../../shared/utils/timer";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from "vue";
-import UiTotalTimer from "../../app/components/ui/total-timer.vue";
+import UiTotalTimer from "../../../app/components/ui/total-timer.vue";
 import { expectQuietAfter } from "../support/component-checks";
 import { chip } from "../support/html";
 import { page, readout, section } from "../support/motion-kit";
 import { clickReplay, frames, setTabHidden, tickFaults, withMotion } from "../support/motion-play";
-import { FAKE_START, useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { FAKE_START, useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The Total Timer's ticks as the app's own component draws them (#320), on a clock at rate 4: a beat every 250 ms, so a
 // run of six takes 1.5 s, and the rollovers keep their shape above a 120 ms interval (R1's ticks story says why). One
@@ -240,17 +242,8 @@ const TotalTimerMotion = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Total Timer",
-  decorators: [withMotionSurface],
-  // A beat every 250 ms.
-  parameters: {
-    motion: { rate: 4 },
-  },
-  render: () => TotalTimerMotion,
-} satisfies Meta;
-
-export default meta;
+/** The motion surface's parameters. */
+const MOTION = { rate: 4 };
 
 const REPLAY: Record<Run, string> = { second: "second", minute: "minute", hour: "hour" };
 
@@ -337,8 +330,9 @@ async function ready(canvasElement: HTMLElement) {
   await waitFor(() => expect(DISPLAYS.map(id => timerEl(canvasElement, id))).not.toContain(null));
 }
 
-export const Reduced: StoryObj<typeof meta> = {
-  async play({ canvasElement }) {
+describe("Motion/Total Timer", () => {
+  it("reduced", async () => {
+    const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });
     await ready(canvasElement);
     const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
     // Before any full-motion step (`expectQuietAfter`'s own note).
@@ -350,11 +344,10 @@ export const Reduced: StoryObj<typeof meta> = {
     });
     // The run is still counting its beats: let it end, so no timer is left.
     await waitFor(() => expect(runState()).toBe("idle"), { timeout: 6000 });
-  },
-};
+  });
 
-export const OnlyChangedSlots: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+  it("only changed slots", async () => {
+    const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });
     await ready(canvasElement);
     for (const id of ["second", "minute", "hour"] as const) {
       await step(`a ${id} run animates only the slots that changed, in all four timers`, () => withMotion("full", async () => {
@@ -372,11 +365,10 @@ export const OnlyChangedSlots: StoryObj<typeof meta> = {
         expect(seen["ov-row"].well, "row in the Overlay").toBe(false);
       }));
     }
-  },
-};
+  });
 
-export const HiddenValue: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+  it("hidden value", async () => {
+    const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });
     await ready(canvasElement);
     const SPOKEN: Record<Run, { start: string; changes: number }> = {
       second: { start: "14 hours 32 minutes, running", changes: 0 },
@@ -413,11 +405,10 @@ export const HiddenValue: StoryObj<typeof meta> = {
           expect(changes[d], d).toBe(SPOKEN[id].changes);
       }));
     }
-  },
-};
+  });
 
-export const HiddenTab: StoryObj<typeof meta> = {
-  async play({ canvasElement }) {
+  it("hidden tab", async () => {
+    const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });
     await ready(canvasElement);
     const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
     await withMotion("full", async () => {
@@ -443,14 +434,13 @@ export const HiddenTab: StoryObj<typeof meta> = {
         expect(seen[id].well, `${id} well`).toBe(false);
       }
     });
-  },
-};
+  });
 
-// #429: a throttled tab's last tick can be a minute old, and the tick that catches up on its return crossed every
-// boundary of the hidden spell. Before the fix the timers hopped for it, a minute rollover that had ended long ago,
-// wells included. The clock now delivers that tick as still hidden: the digits catch up, and nothing moves.
-export const HiddenTabReturn: StoryObj<typeof meta> = {
-  async play({ canvasElement }) {
+  // #429: a throttled tab's last tick can be a minute old, and the tick that catches up on its return crossed every
+  // boundary of the hidden spell. Before the fix the timers hopped for it, a minute rollover that had ended long ago,
+  // wells included. The clock now delivers that tick as still hidden: the digits catch up, and nothing moves.
+  it("hidden tab return", async () => {
+    const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });
     await ready(canvasElement);
     const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
     await withMotion("full", async () => {
@@ -473,16 +463,15 @@ export const HiddenTabReturn: StoryObj<typeof meta> = {
         expect(seen[id].well, `${id} well`).toBe(false);
       }
     });
-  },
-};
+  });
 
-// #337: a rollover's staggered last digit ran into its next tick, so a slot held two animations at once. The fix is in the
-// engine, and this story holds it: a tick's delay and duration end inside its beat and no beat ticks a slot twice
-// (`tickFaults`). Each step is one run, so it is checked before the next Replay cancels it.
-export const FastRolloverNoDoubleTick: StoryObj<typeof meta> = {
-  async play({ canvasElement, parameters, step }) {
+  // #337: a rollover's staggered last digit ran into its next tick, so a slot held two animations at once. The fix is in the
+  // engine, and this story holds it: a tick's delay and duration end inside its beat and no beat ticks a slot twice
+  // (`tickFaults`). Each step is one run, so it is checked before the next Replay cancels it.
+  it("fast rollover no double tick", async () => {
+    const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });
     await ready(canvasElement);
-    const interval = 1000 / (parameters.motion as { rate: number }).rate;
+    const interval = 1000 / MOTION.rate;
     for (const id of ["minute", "hour"] as const) {
       await step(`no slot ticks twice for one beat, and no tick outlasts its beat, over a ${id} run`, () => withMotion("full", async () => {
         const seen = await runAndSample(canvasElement, id);
@@ -490,5 +479,5 @@ export const FastRolloverNoDoubleTick: StoryObj<typeof meta> = {
           expect(tickFaults(seen[display].animations, interval), display).toEqual([]);
       }));
     }
-  },
-};
+  });
+});

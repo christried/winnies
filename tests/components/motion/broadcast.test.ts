@@ -1,10 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { Ref, VNodeChild } from "vue";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import { block, elementRef, page, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // Broadcast's moments B01 to B07 (handoff 04-motion-and-sound), one section each. Every Replay resets its elements and
 // then calls the recipe, as the handoff's playground does (Winnies Motion Playground, B01-B07); the static CSS of an
@@ -162,17 +164,9 @@ const Broadcast = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Broadcast",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Broadcast,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Broadcast", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Broadcast, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const banner = () => canvasElement.querySelector<HTMLElement>("[data-banner]")!;
@@ -198,5 +192,5 @@ export const Default: StoryObj<typeof meta> = {
         expect(getComputedStyle(banner()).transform).not.toBe("none");
       });
     }));
-  },
-};
+  });
+});

@@ -1,9 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import { block, elementRef, page, readout, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The Celebratory moments C01 to C05 and the Responsive hop S02 (handoff 04-motion-and-sound), one section each. The
 // calls follow the handoff's playground (Winnies Motion Playground, won and complete): its arguments, not its look.
@@ -164,17 +166,9 @@ const Celebratory = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Celebratory",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Celebratory,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Celebratory", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Celebratory, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
@@ -194,5 +188,5 @@ export const Default: StoryObj<typeof meta> = {
         expect(particleCount()).toBe(0);
       });
     }));
-  },
-};
+  });
+});
