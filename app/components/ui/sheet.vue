@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
 import { dialogClosed, dialogOpened, isTopDialog } from "~/utils/dialog-stack";
-import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
+import { firstStop, nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { keyboardInset } from "~/utils/keyboard-inset";
 import { DISC_TONES, discTone } from "~/utils/modal-disc";
 import { sheetDragOffset, swipeCloses } from "~/utils/sheet-swipe";
@@ -119,7 +119,7 @@ const hooks = useMotionTransition({
   leave: (m, el) => m.sheetOut(...parts(el)),
 });
 
-/** Where the focus lands when the sheet opens: the field that asks for it, else the first stop. */
+/** Where the focus lands when the sheet opens: the field that asks for it, else the first stop (`firstStop`). */
 function focusInitial() {
   const root = card.value;
   if (!root)
@@ -128,7 +128,7 @@ function focusInitial() {
     ?? (props.destructive || props.mist
       ? root.querySelector<HTMLElement>("[data-modal-cancel]")
       : null)
-    ?? tabbablesIn(root)[0];
+    ?? firstStop(tabbablesIn(root));
   // Without the scroll a focus brings: the card is still below the edge while it slides in, and the dialog would scroll
   // to it and leave the sheet short of the bottom edge.
   target?.focus({ preventScroll: true });

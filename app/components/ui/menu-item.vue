@@ -19,6 +19,9 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // `detail` is a second, muted line under the label: a Challenge's Variant in Put on…; the item grows to hold it.
 // The label alone names the item, and the detail describes it. A check box item (`checkbox`, Put on… with "several at
 // once", #684) looks as a radio item does: ticked, the sunken fill and the trailing check.
+//
+// A label or a detail too long for the item is cut, and shows whole on hover, on the item's keyboard focus and on a long
+// press (`UiCutText`, #823).
 const props = withDefaults(defineProps<{
   /** Where the item leads: it is a link then, not a button. */
   to?: string;
@@ -119,23 +122,24 @@ function onSpace(event: KeyboardEvent) {
       size="md"
     />
     <span v-if="detail" class="flex min-w-0 flex-1 flex-col gap-1">
-      <span data-menu-label class="truncate text-left">
+      <UiCutText data-menu-label class="text-left">
         <slot />
-      </span>
-      <span
+      </UiCutText>
+      <UiCutText
         :id="detailId"
+        :text="detail"
         data-menu-detail
         aria-hidden="true"
-        class="truncate text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted"
-      >{{ detail }}</span>
+        class="text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted"
+      />
     </span>
-    <span
+    <UiCutText
       v-else
       data-menu-label
-      class="min-w-0 flex-1 truncate text-left"
+      class="flex-1 text-left"
     >
       <slot />
-    </span>
+    </UiCutText>
     <span
       v-if="meta"
       class="flex-none text-2xs [font-weight:var(--font-weight-heavy)] text-text-muted"

@@ -90,7 +90,7 @@ const reportHref = computed(() => notFound.value
           size="md"
           class="text-danger-text"
         />
-        <span class="min-w-0 truncate">{{ label }}</span>
+        <UiCutText :text="label" />
       </span>
     </template>
     <div
@@ -169,7 +169,7 @@ const reportHref = computed(() => notFound.value
         size="md"
         :class="notFound ? 'text-gone-text' : 'text-danger-text'"
       />
-      <span class="min-w-0 truncate">{{ label }}</span>
+      <UiCutText :text="label" />
     </span>
 
     <div class="mt-2.5 flex flex-wrap justify-center gap-3">

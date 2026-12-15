@@ -60,7 +60,7 @@ function meta(winnie: WinnieRow) {
         :aria-label="t('workspace.picker.trigger', { name: currentWinnie.name })"
         class="max-w-full max-sm:gap-1 max-sm:px-3 max-sm:text-[13px]"
       >
-        <span class="max-w-56 min-w-0 truncate">{{ currentWinnie.name }}</span>
+        <UiCutText :text="currentWinnie.name" class="max-w-56" />
       </UiButton>
     </template>
 

@@ -211,7 +211,7 @@ async function remove() {
             class="flex-none text-text-muted"
           />
           <span class="sr-only">{{ t("workspace.winnieSettings.discord.masked") }}</span>
-          <span class="truncate">{{ masked }}</span>
+          <UiCutText :text="masked" />
         </p>
         <div
           v-if="!confirmingRemove"

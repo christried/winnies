@@ -343,7 +343,7 @@ function said(panel: HTMLElement) {
  * @returns the games
  */
 function gamesOf(panel: HTMLElement) {
-  return within(within(panel).getByRole("list")).getAllByRole("listitem").map(item => item.querySelector("[title]")!.textContent);
+  return within(within(panel).getByRole("list")).getAllByRole("listitem").map(item => item.querySelector("[data-surprise-game]")!.textContent);
 }
 
 // The reroll's wait (27c's row 3): the row sinks, its buttons are off and it is busy; its die turns, but under reduced

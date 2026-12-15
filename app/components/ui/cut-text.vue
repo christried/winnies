@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UiTooltip from "~/components/ui/tooltip.vue";
+import { triggerAttrs } from "~/utils/tooltip";
 
 // A text that its box cuts with an ellipsis (#823, spec #806 stories 20 to 22), which then shows itself whole in the R2
 // tooltip: on a resting mouse, on the keyboard's focus and on a finger's long press. Only while it is actually cut
@@ -14,20 +15,26 @@ import UiTooltip from "~/components/ui/tooltip.vue";
 // line is measured across, two lines down: there a font's glyphs can stand a pixel or two past the line box, while a
 // hidden third line adds a whole line, so it is cut once more than half a line is hidden.
 //
-// A cut line is a Tab stop of its own, so that a keyboard user can bring the bubble up. Inside a control (a button, a
-// link, a menu item) it is none: the control keeps the one Tab stop, and its keyboard focus brings the bubble up.
+// The line shows `text`, or what its slot draws: a menu item's label, a search's marks in an option. Without `text` the
+// bubble shows the words the line reads.
+//
+// A cut line is a Tab stop of its own, so that a keyboard user can bring the bubble up; a dialog's first focus passes it
+// by (`firstStop`). Inside a control (a button, a link, a menu item, a listbox's option) it is none: the control keeps
+// the one Tab stop, and its keyboard focus brings the bubble up. Inside a part hidden from a screen reader (a picture
+// made of the app's parts, the Landing's) it is none either, and a mouse and a finger still read it.
 //
 // A line that says what a click on it does (`hint`: the game on a Workspace row opens the edit card, #665) has the tooltip
 // whether cut or not: the hint, under the whole text when the line is cut, in one bubble. It is for a mouse, whose click
 // it explains, and shows on hover only. It brings no Tab stop and no long press of its own: the focus or the long press
 // of a cut line shows the whole text alone.
 //
-// The root is the tooltip's fragment, so the caller's attributes (`class`, `data-*`, `@click`) go onto the line by hand.
+// The root is the tooltip's fragment, so the caller's attributes (`class`, `style`, `data-*`, `@click`) go onto the line
+// by hand, merged with the trigger's: its anchor name and its own click handler stay.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
-  /** The line's text, which the bubble shows whole */
-  text: string;
+  /** The line's text, which the bubble shows whole; absent, the line's slot draws it and the bubble shows its words */
+  text?: string;
   /** What a click on the line does, under the text in the bubble, for a mouse (#665) */
   hint?: string;
   /** How many lines it shows before it is cut: one, or two. */
@@ -35,6 +42,7 @@ const props = withDefaults(defineProps<{
   /** Below 640px it wraps and shows whole instead, and is cut from 640px up only. */
   wrapOnPhone?: boolean;
 }>(), {
+  text: undefined,
   hint: undefined,
   lines: 1,
   wrapOnPhone: false,
@@ -47,8 +55,8 @@ const CUT_CLASSES = {
 } as const;
 const cutClass = computed(() => CUT_CLASSES[props.lines][props.wrapOnPhone ? "wide" : "always"]);
 
-/** What takes the focus itself, so a cut text inside it takes none: a control or a link. */
-const CONTROL = "a[href], button, summary, [tabindex]:not([tabindex^='-'])";
+/** What takes the focus itself, so a cut text inside it takes none: a control, a link or a listbox's option. */
+const CONTROL = "a[href], button, summary, [role=option], [tabindex]:not([tabindex^='-'])";
 
 const line = useTemplateRef<HTMLElement>("line");
 const tip = useTemplateRef<InstanceType<typeof UiTooltip>>("tip");
@@ -56,8 +64,12 @@ const tip = useTemplateRef<InstanceType<typeof UiTooltip>>("tip");
 const cut = ref(false);
 /** Whether the line has a tooltip: when it is cut, or says what its click does. */
 const hasTooltip = computed(() => cut.value || !!props.hint);
-/** Whether a cut line is a Tab stop of its own: not inside a control. Known from the mount. */
+/** Whether a cut line is a Tab stop of its own: not inside a control or a hidden part. Known from the mount. */
 const ownStop = ref(true);
+/** The words the line reads, for a line its slot draws. */
+const read = ref("");
+/** What the bubble shows. */
+const whole = computed(() => props.text ?? read.value);
 /** The control the line sits in, whose focus brings the bubble up. */
 let control: HTMLElement | null = null;
 
@@ -68,6 +80,8 @@ function measure() {
     cut.value = false;
     return;
   }
+  if (props.text === undefined)
+    read.value = el.textContent?.trim() ?? "";
   if (props.lines === 1) {
     cut.value = el.scrollWidth > el.clientWidth;
     return;
@@ -92,8 +106,9 @@ function onControlBlur() {
 // first layout: the observer covers the first, the font's events the second.
 let observer: ResizeObserver | undefined;
 onMounted(() => {
-  control = line.value?.parentElement?.closest<HTMLElement>(CONTROL) ?? null;
-  ownStop.value = !control;
+  const parent = line.value?.parentElement;
+  control = parent?.closest<HTMLElement>(CONTROL) ?? null;
+  ownStop.value = !control && !parent?.closest("[aria-hidden='true']");
   control?.addEventListener("focus", onControlFocus);
   control?.addEventListener("blur", onControlBlur);
   measure();
@@ -111,12 +126,15 @@ onBeforeUnmount(() => {
   control?.removeEventListener("blur", onControlBlur);
 });
 onUpdated(measure);
+
+// The line itself, for a caller that selects its text: a Copy link's field (`useCopyLink`).
+defineExpose({ el: line });
 </script>
 
 <template>
   <UiTooltip
     ref="tip"
-    :text="text"
+    :text="whole"
     :describes="false"
     :enabled="hasTooltip"
     in-broadcast
@@ -125,15 +143,18 @@ onUpdated(measure);
     <template #default="{ trigger }">
       <span
         ref="line"
-        v-bind="{ ...(hasTooltip ? trigger : {}), ...$attrs }"
+        v-bind="hasTooltip ? triggerAttrs(trigger, $attrs) : $attrs"
         :tabindex="cut && ownStop ? 0 : undefined"
+        data-cut-text
         class="min-w-0"
         :class="cutClass"
-      >{{ text }}</span>
+      ><slot>{{ text }}</slot></span>
     </template>
+    <!-- Never empty: a bubble slot that draws nothing falls back to the tooltip's `text`. A hint stays in it while the
+         text is whole, the only time it is all the bubble says. -->
     <template #bubble="{ hovered }">
-      <span v-if="cut" class="block">{{ text }}</span>
-      <span v-if="hint && hovered" class="block">{{ hint }}</span>
+      <span v-if="cut" class="block">{{ whole }}</span>
+      <span v-if="hint && (hovered || !cut)" class="block">{{ hint }}</span>
     </template>
   </UiTooltip>
 </template>

@@ -52,13 +52,19 @@ describe("Profile/Sort", () => {
   for (const viewport of ["desktop", "phone"] as const) {
     for (const locale of ["en", "de"] as const) {
       it(`every sort in full, ${viewport}, ${locale}`, async () => {
-        const canvasElement = await mount(part, { motion: {}, viewport, globals: { locale } });
+        const canvasElement = await mount(part, {
+          motion: {},
+          viewport,
+          globals: { locale },
+        });
         await document.fonts.ready;
         const widths: number[] = [];
 
         for (const [index, [, key]] of SORTS.entries()) {
           const button = within(canvasElement).getByRole("button", {
-            name: t("profile.winnies.sort.name", { sort: t(key) }),
+            name: t("profile.winnies.sort.name", {
+              sort: t(key),
+            }),
           });
           expectWhole(button.querySelector("[data-sort-label]"), t(key));
           widths.push(button.getBoundingClientRect().width);

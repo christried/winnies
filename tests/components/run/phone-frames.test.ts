@@ -6,6 +6,7 @@ import { mount } from "../support/mount";
 import { expectDockedSheet, expectPhoneRowLines, expectPhoneWidth } from "../support/phone";
 import { LOSSES_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
+import { drawnText } from "../support/tooltip";
 import { holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
@@ -43,7 +44,7 @@ describe("Run/Phone frames", {
     expect(within(nav).queryByRole("button", {
       name: t("nav.createWinnie"),
     })).toBeNull();
-    expect(within(nav).getByText(LOSSES_WINNIE.name)).toBeVisible();
+    expect(drawnText(nav, LOSSES_WINNIE.name)).toBeVisible();
 
     // The summary: one column, the Total Timer's well and Pause Winnie under the name, at the card's width.
     const summary = summaryOf(canvasElement);

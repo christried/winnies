@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextFocusIndex } from "./focus-trap";
+import { firstStop, nextFocusIndex } from "./focus-trap";
 
 describe("nextFocusIndex", () => {
   it("has nowhere to go when the modal has no tabbable element", () => {
@@ -32,5 +32,37 @@ describe("nextFocusIndex", () => {
     [2, 1],
   ])("shift+Tab from stop %i of 3 goes to %i, wrapping at the start", (from, to) => {
     expect(nextFocusIndex(3, from, true)).toBe(to);
+  });
+});
+
+/**
+ * A Tab stop with the given attributes; nothing else of it is read.
+ * @param attributes the attributes it has
+ * @returns the stand-in
+ */
+function stopWith(...attributes: string[]) {
+  return ({
+    hasAttribute: (name: string) => attributes.includes(name),
+  }) as unknown as HTMLElement;
+}
+
+describe("firstStop", () => {
+  // A cut text's own stop (#823) would show its bubble unasked, and the first Esc would close the bubble, not the dialog.
+  it("passes a cut text's own stop by for the first control", () => {
+    const copy = stopWith();
+    expect(firstStop([
+      stopWith("data-cut-text"),
+      copy,
+      stopWith(),
+    ])).toBe(copy);
+  });
+
+  it("takes a cut text's stop when the dialog has no other", () => {
+    const cut = stopWith("data-cut-text");
+    expect(firstStop([cut])).toBe(cut);
+  });
+
+  it("has none in a dialog without a stop", () => {
+    expect(firstStop([])).toBeUndefined();
   });
 });

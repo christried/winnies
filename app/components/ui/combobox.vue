@@ -453,22 +453,24 @@ defineExpose({
               :key="option"
               role="option"
               :aria-selected="index === active ? 'true' : 'false'"
-              :title="option"
               class="group relative flex min-h-12 flex-none cursor-pointer items-center gap-2.5 rounded-[22px] pr-3.5 pl-4 text-text active:bg-surface-sunken active:shadow-well max-sm:min-h-13"
               :class="index === active
                 ? 'bg-surface-sunken shadow-[inset_0_0_0_3px_var(--color-focus)]'
                 : 'hover:bg-surface-sunken'"
               @click="pick(index)"
             >
-              <span
-                class="line-clamp-2 min-w-0 flex-[1_1_0] py-[11px] [overflow-wrap:anywhere] transition-transform duration-(--dur-instant) ease-(--ease-spring) group-active:translate-y-0.5 max-sm:py-[13px]"
+              <!-- Two lines, then cut; a cut option shows itself whole on hover and on a long press (#823). -->
+              <UiCutText
+                :text="option"
+                :lines="2"
+                class="flex-[1_1_0] py-[11px] [overflow-wrap:anywhere] transition-transform duration-(--dur-instant) ease-(--ease-spring) group-active:translate-y-0.5 max-sm:py-[13px]"
                 :class="kind === 'game'
                   ? '[font:400_17px/1.35_var(--font-display)]'
                   : '[font:700_16px/1.35_var(--font-body)]'"
               >
-                <template v-if="marks[index]">{{ marks[index]![0] }}<mark class="rounded-[6px] bg-complete [box-decoration-break:clone] px-px text-on-accent">{{ marks[index]![1] }}</mark>{{ marks[index]![2] }}</template>
-                <template v-else>{{ option }}</template>
-              </span>
+                <span v-if="marks[index]">{{ marks[index]![0] }}<mark class="rounded-[6px] bg-complete [box-decoration-break:clone] px-px text-on-accent">{{ marks[index]![1] }}</mark>{{ marks[index]![2] }}</span>
+                <span v-else>{{ option }}</span>
+              </UiCutText>
             </div>
           </div>
           <div

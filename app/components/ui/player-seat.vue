@@ -2,7 +2,8 @@
 <script setup lang="ts">
 // A Player's seat on the Bench (spec #481, 03-components.md `bench-seat`, frame 30b): the whole seat is one button, the
 // trigger of the Player's menu, named by the full name it shows (the chip is only its picture). Desktop: a 44px sunken pill, the 36px chip and the name beside
-// it. Phone: a 56px column of the 44px chip and the name under it, cut with an ellipsis. The caller's attributes (the
+// it. Phone: a 56px column of the 44px chip and the name under it, cut with an ellipsis, and then whole on hover, focus
+// and a long press (`UiCutText`, #823). The caller's attributes (the
 // menu's `trigger`) fall through to the button. A state's selector matches the real pseudo-class or the component test's hook class
 // (`is-hover`, `is-focus`).
 //
@@ -63,10 +64,11 @@ const phone = usePhone();
       :colour="colour"
       :size="phone ? 44 : 36"
     />
-    <span
+    <UiCutText
+      :text="name"
       data-player-name
-      class="min-w-0 truncate max-sm:w-full max-sm:text-center"
+      class="max-sm:w-full max-sm:text-center"
       :class="ghost && 'text-text-muted'"
-    >{{ name }}</span>
+    />
   </button>
 </template>

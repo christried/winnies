@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import UiCutText from "~/components/ui/cut-text.vue";
+
 // A release card's link to itself (#466, frame CL-a's copy button, R31): the round icon button "Copy link to <version>"
 // at the card's top right copies the page's address with the release's anchor. It behaves as the Shared View's Copy
 // link does (`useCopyLink`): "Copied!" in place for 2 s with the check, no toast; a clipboard that refuses shows the
@@ -15,7 +17,8 @@ const emit = defineEmits<{
   refused: [];
 }>();
 
-const field = useTemplateRef<HTMLElement>("field");
+const fieldPart = useTemplateRef<InstanceType<typeof UiCutText>>("field");
+const field = computed(() => fieldPart.value?.el ?? null);
 const { copied, refused, copy } = useCopyLink(field);
 const link = ref("");
 
@@ -41,11 +44,12 @@ async function copyLink(event: MouseEvent) {
       class="mt-2.5 flex-none"
       @click="copyLink"
     />
-    <span
+    <UiCutText
       v-if="refused"
       ref="field"
+      :text="link"
       data-release-link
-      class="order-last block h-[50px] min-w-0 basis-full truncate rounded-pill bg-surface-sunken px-[22px] text-base leading-[50px] font-bold shadow-[var(--shadow-well),0_0_0_3px_var(--color-focus)] select-all"
-    >{{ link }}</span>
+      class="order-last h-[50px] basis-full rounded-pill bg-surface-sunken px-[22px] text-base leading-[50px] font-bold shadow-[var(--shadow-well),0_0_0_3px_var(--color-focus)] select-all"
+    />
   </div>
 </template>

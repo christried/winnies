@@ -30,8 +30,9 @@ import { STATE_TONES } from "~/utils/state-pill";
 // While its Winnie tracks Losses (#620, frame 06a's SharedViewP6), the row shows the Challenge's Losses before its Counter:
 // `heart_broken`, the count and its word on a danger pill, read as text ("31 losses"). It is no control.
 //
-// Long content (spec #432): the game and the Variant wrap to two lines each and are then cut with an ellipsis,
-// with no tooltip, which the Broadcast Dialect has none of. The Counter's and the Challenge Timer's columns never shrink.
+// Long content (spec #432): the game and the Variant wrap to two lines each and are then cut with an ellipsis, and a cut
+// one shows its whole text on hover, focus and a long press (`UiCutText`, #823); on a phone they wrap whole. The
+// Counter's and the Challenge Timer's columns never shrink.
 //
 // The surfaces, the ring, the tape and the sticker are the Workspace row's: Broadcast differs by its Dialect's tokens
 // only (`--row-h`, `--row-radius`, `--row-ring`). The change highlight (B01, #438) goes in the `highlight` slot, over
@@ -283,10 +284,13 @@ defineExpose({
 
         <div class="flex min-w-0 flex-col gap-px max-sm:col-span-2 max-sm:gap-0.5">
           <div class="flex min-w-0 items-center gap-2">
-            <span
+            <UiCutText
+              :text="challenge.game"
+              :lines="2"
+              wrap-on-phone
               data-name
-              class="min-w-0 font-display text-[20px]/[1.4] [overflow-wrap:anywhere] max-sm:text-[18px]/[1.35] sm:line-clamp-2"
-            >{{ challenge.game }}</span>
+              class="font-display text-[20px]/[1.4] [overflow-wrap:anywhere] max-sm:text-[18px]/[1.35]"
+            />
             <!-- No pill (#499): the pin's word, for a screen reader only; the tape shows it. -->
             <span
               v-if="challenge.pinned"
@@ -305,11 +309,14 @@ defineExpose({
               />
             </span>
           </div>
-          <span
+          <UiCutText
             v-if="challenge.spec"
+            :text="challenge.spec"
+            :lines="2"
+            wrap-on-phone
             data-spec
-            class="font-body text-[15px]/[1.3] font-[500] [overflow-wrap:anywhere] text-text-muted max-sm:text-[14px]/[1.4] max-sm:font-[600] sm:line-clamp-2"
-          >{{ challenge.spec }}</span>
+            class="font-body text-[15px]/[1.3] font-[500] [overflow-wrap:anywhere] text-text-muted max-sm:text-[14px]/[1.4] max-sm:font-[600]"
+          />
         </div>
 
         <!-- A Gauntlet's totals on a phone (frame 25h-phone): a line of their own under the game, with the row's Lives. -->

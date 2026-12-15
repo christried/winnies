@@ -179,10 +179,11 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
           </div>
 
           <div class="flex items-center gap-2">
-            <span
+            <UiCutText
+              :text="link.url"
               :data-share-address="link.key"
-              class="block h-(--btn-h-sm) min-w-0 flex-1 truncate rounded-pill bg-surface-sunken px-4 text-sm leading-(--btn-h-sm) font-bold shadow-well select-all"
-            >{{ link.url }}</span>
+              class="h-(--btn-h-sm) flex-1 rounded-pill bg-surface-sunken px-4 text-sm leading-(--btn-h-sm) font-bold shadow-well select-all"
+            />
             <UiButton
               size="sm"
               :variant="copied === link.key ? 'won' : 'secondary'"

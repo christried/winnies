@@ -89,7 +89,11 @@ watch(() => props.look.tone, (tone, before) => {
       </span>
       <div class="flex min-w-0 flex-col gap-0.5 max-sm:gap-px">
         <span data-fresh-text class="font-display text-[19px]/[1.4] whitespace-nowrap max-sm:text-[17px]/[1.3] max-sm:whitespace-normal">{{ look.text }}</span>
-        <span class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted max-sm:text-[14px]/[1.5] max-sm:font-semibold max-sm:text-pretty max-sm:whitespace-normal">{{ look.detail }}</span>
+        <UiCutText
+          :text="look.detail"
+          wrap-on-phone
+          class="font-body text-[15px]/[1.4] font-bold text-text-muted max-sm:text-[14px]/[1.5] max-sm:font-semibold max-sm:text-pretty"
+        />
       </div>
     </div>
   </div>

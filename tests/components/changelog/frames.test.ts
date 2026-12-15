@@ -517,7 +517,7 @@ describe("Changelog/Frames", {
 
     await step("no line of any entry leaves it", () => {
       for (const link of links) {
-        for (const line of link.querySelectorAll<HTMLElement>("[title]"))
+        for (const line of linesOf(link))
           expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(link.getBoundingClientRect().right);
       }
     });

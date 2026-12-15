@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import UiButton from "../../../app/components/ui/button.vue";
 import UiCutText from "../../../app/components/ui/cut-text.vue";
-import { finish, parkPointer } from "../support/component-checks";
+import UiMenuItem from "../../../app/components/ui/menu-item.vue";
+import UiMenu from "../../../app/components/ui/menu.vue";
+import { finish, parkPointer, settled } from "../support/component-checks";
 import { withDialect } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { expectPhoneWidth } from "../support/phone";
-import { expectHidden, expectNoTooltip, expectShown, expectTooltip, isShown, tap } from "../support/tooltip";
+import { expectHidden, expectNoTooltip, expectShown, expectTooltip, isShown, tap, tooltipOf } from "../support/tooltip";
 import { card, page, sleep } from "../support/ui-kit";
 
 // The kit's cut text (#823, spec #806 stories 20 to 22): a text that its box cuts with an ellipsis shows itself whole in
@@ -182,6 +184,18 @@ describe("UI/Cut text", () => {
       await expectTooltip(two, LONGER, false);
       await expectNoTooltip(lineOf(canvasElement, "two-short"));
       await expectTooltip(wraps, LONG, false);
+
+      // The bubble stands over its line, the line's own style beside the anchor it needs: on top of it, and across it.
+      await userEvent.hover(two);
+      await expectShown(two);
+      await settled();
+      const bubble = tooltipOf(two)!.querySelector("[data-bubble]")!.getBoundingClientRect();
+      const box = two.getBoundingClientRect();
+      expect(box.top - bubble.bottom).toBeCloseTo(10, 0);
+      expect(bubble.left).toBeLessThan(box.right);
+      expect(bubble.right).toBeGreaterThan(box.left);
+      await userEvent.unhover(two);
+      await expectHidden(two);
     });
 
     await parkPointer();
@@ -203,6 +217,77 @@ describe("UI/Cut text", () => {
       await expectShown(two);
       await tap(canvasElement.querySelector("h1")!);
       await expectHidden(two);
+    });
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("a menu item's cut label shows the words it reads, on hover and on the item's keyboard focus", async () => {
+    const canvasElement = await mount(() => page(
+      "Cut text in a menu",
+      h(UiMenu, {}, {
+        trigger: ({ trigger }: { trigger: Record<string, unknown> }) => h(UiButton, { ...trigger }, () => "Open the menu"),
+        default: () => [
+          h(UiMenuItem, {}, () => LONG),
+          h(UiMenuItem, {}, () => SHORT),
+        ],
+      }),
+    ), { motion: {} });
+    const trigger = canvasElement.querySelector("button")!;
+
+    await withDialect(null, async () => {
+      trigger.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      const menu = await waitFor(() => document.querySelector<HTMLElement>("[role=menu]")!);
+      const [long, short] = [
+        ...menu.querySelectorAll<HTMLElement>("[role=menuitem]"),
+      ];
+      const label = long!.querySelector<HTMLElement>("[data-menu-label]")!;
+      await waitFor(() => expect(long).toHaveFocus());
+      await waitFor(() => expect(label.scrollWidth).toBeGreaterThan(label.clientWidth));
+      expect(label).not.toHaveAttribute("tabindex");
+      expect(long).toHaveAccessibleName(LONG);
+      expect(tooltipOf(label)).toHaveTextContent(LONG);
+
+      // The opening's focus is the keyboard's: the bubble is up; the next item's is not cut and has none.
+      await expectShown(label);
+      await userEvent.keyboard("{ArrowDown}");
+      expect(short).toHaveFocus();
+      await expectHidden(label);
+      expect(tooltipOf(short!.querySelector("[data-menu-label]")!)).toBeNull();
+
+      await userEvent.hover(label);
+      await expectShown(label);
+      await userEvent.unhover(label);
+      await expectHidden(label);
+      await userEvent.keyboard("{Escape}");
+    });
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("inside a part hidden from a screen reader, a cut text is no Tab stop; a mouse still reads it", async () => {
+    const canvasElement = await mount(() => page(
+      "Cut text in a picture",
+      card(
+        "Hidden",
+        240,
+        h("div", { "aria-hidden": "true" }, [
+          h(UiCutText, { "text": LONG, "data-line": "hidden" }),
+        ]),
+      ),
+    ), { motion: {} });
+    const line = lineOf(canvasElement, "hidden");
+    await waitFor(() => expect(line.scrollWidth).toBeGreaterThan(line.clientWidth));
+    expect(line).not.toHaveAttribute("tabindex");
+
+    await withDialect(null, async () => {
+      await userEvent.hover(line);
+      await expectShown(line);
+      await userEvent.unhover(line);
+      await expectHidden(line);
     });
 
     await parkPointer();

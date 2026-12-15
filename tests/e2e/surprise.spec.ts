@@ -26,12 +26,12 @@ test("an Owner lets Winnies surprise them with A day, rerolls one, removes anoth
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(1);
   await expect(panel.getByRole("list")).not.toContainText(/\d+\s*(h|min|s)\b|:\d\d/);
-  const gameOf = (index: number) => rows.nth(index).locator("[title]").first().textContent();
+  const gameOf = (index: number) => rows.nth(index).locator("[data-surprise-game]").textContent();
 
   // A reroll swaps the first in its place.
   const first = await gameOf(0);
   await rows.nth(0).getByRole("button", { name: /^Reroll, / }).click();
-  await expect(rows.nth(0).locator("[title]").first()).not.toHaveText(first!);
+  await expect(rows.nth(0).locator("[data-surprise-game]")).not.toHaveText(first!);
 
   // A removal takes the second out.
   const count = await rows.count();

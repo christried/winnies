@@ -37,3 +37,14 @@ export function tabbablesIn(root: HTMLElement | null | undefined): HTMLElement[]
   ]
     .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
 }
+
+/**
+ * Where a dialog's first focus goes when nothing asks for it: its first stop that is not a cut text's own (`UiCutText`,
+ * #823). That stop is there for the keyboard to bring the text's bubble up, which a first focus would do unasked, and
+ * the first Esc would then close the bubble instead of the dialog.
+ * @param stops the dialog's Tab stops, in document order
+ * @returns the stop to focus, or undefined when there is none
+ */
+export function firstStop(stops: readonly HTMLElement[]): HTMLElement | undefined {
+  return stops.find(el => !el.hasAttribute("data-cut-text")) ?? stops[0];
+}

@@ -2,7 +2,7 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import UiSheet from "~/components/ui/sheet.vue";
 import { dialogClosed, dialogOpened, isTopDialog } from "~/utils/dialog-stack";
-import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
+import { firstStop, nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { DISC_TONES, discTone } from "~/utils/modal-disc";
 import { isPhoneWidth } from "~/utils/phone-width";
 
@@ -162,7 +162,7 @@ const action = computed(() => ({
   "busyLabel": props.busyLabel,
 }));
 
-/** Where the focus lands when the modal opens: the field that asks for it, else the safe action, else the first stop. */
+/** Where the focus lands when the modal opens: the field that asks for it, else the safe action, else the first stop (`firstStop`). */
 function focusInitial() {
   const root = card.value;
   if (!root)
@@ -171,7 +171,7 @@ function focusInitial() {
     ?? (props.destructive || props.mist || props.heavy
       ? root.querySelector<HTMLElement>("[data-modal-cancel]")
       : null)
-    ?? tabbables()[0];
+    ?? firstStop(tabbables());
   target?.focus();
 }
 
@@ -398,13 +398,14 @@ defineExpose({ open, close, focusAction });
               >
                 {{ title }}
               </h2>
-              <!-- The prototype's subtitle (SharedViewP6.dc.html, `pSub`): 700 15px/1.4, muted, one line; on a phone it wraps, so a long name is not lost. -->
-              <p
+              <!-- The prototype's subtitle (SharedViewP6.dc.html, `pSub`): 700 15px/1.4, muted, one line, whole in the cut
+                   text's tooltip where it is cut (#823); on a phone it wraps, so a long name is not lost. -->
+              <UiCutText
                 v-if="subtitle"
-                class="m-0 font-body text-[15px] leading-[1.4] font-bold [overflow-wrap:anywhere] text-text-muted sm:truncate"
-              >
-                {{ subtitle }}
-              </p>
+                :text="subtitle"
+                wrap-on-phone
+                class="font-body text-[15px] leading-[1.4] font-bold [overflow-wrap:anywhere] text-text-muted"
+              />
             </div>
           </div>
           <!-- The settings size's body scrolls between two 2px lines, which stay put with the header and the actions. -->

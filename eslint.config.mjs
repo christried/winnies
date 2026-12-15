@@ -177,6 +177,19 @@ export default withNuxt(
     },
   },
   {
+    // "Every text the app cuts shows in full" (CODING_STANDARDS.md § Design, #823): the classes that cut a text with an
+    // ellipsis, at any breakpoint, are `UiCutText`'s alone, which shows the whole text on hover, focus and a long press.
+    // The rule reads the `class` attribute and `:class`'s strings, arrays and objects, not a ternary's branches. Left
+    // out: the Overlay, a picture for a stream that nobody points at or tabs to, whose game and Variant are cut with no
+    // tooltip (18i).
+    name: "cut-text",
+    files: ["app/**/*.vue"],
+    ignores: ["app/components/ui/cut-text.vue", "app/components/overlay/**"],
+    rules: {
+      "vue/no-restricted-class": ["error", "/^(?:\\S+:)?!?(?:truncate|text-ellipsis|line-clamp-\\S+)!?$/"],
+    },
+  },
+  {
     // "Every word a person reads or hears comes from the message files" (CODING_STANDARDS.md § Copy, spec #483, #549): a
     // template's text and its text attributes, the app's own components' `label`, `hint`, `tooltip` and `subject`
     // included, are a `$t(...)`. Allowed bare: punctuation and symbols (the rule's own list plus the app's), digits (a

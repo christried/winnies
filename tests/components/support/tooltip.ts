@@ -131,3 +131,12 @@ export async function expectInfoPopover(button: HTMLElement, text: string) {
   await tap(button);
   await expectHidden(button);
 }
+
+/**
+ * A text as the page draws it, never its copy in a bubble: while `UiCutText` cuts a text, its tooltip holds the text
+ * whole as well (#823), so a plain `getByText` would find it twice.
+ * @param container where the text is
+ * @param text the text
+ * @returns the element that draws it
+ */
+export const drawnText = (container: HTMLElement, text: string) => within(container).getByText(text, { ignore: "script, style, [data-tooltip] *" });

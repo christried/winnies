@@ -15,6 +15,7 @@ import { LONG_GAME, LONG_SPEC } from "../support/run-fixtures";
 import { expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, spokenStates } from "../support/run-rows";
 import { SHARED_COMPLETE, SHARED_NOTES, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { step } from "../support/step";
+import { expectTooltip, tooltipOf } from "../support/tooltip";
 import { page } from "../support/ui-kit";
 import { t } from "../support/words";
 
@@ -101,8 +102,8 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; st
 ];
 
 // Long content (spec #432): a game and a Variant of 80 characters each wrap to two lines and are then cut with an
-// ellipsis, with no tooltip; the Counter and the Challenge Timer keep their size. The rows are 720px wide, so both texts
-// run past two lines.
+// ellipsis, and a cut one shows itself whole in its tooltip (`UiCutText`, #823); the Counter and the Challenge Timer keep
+// their size. The rows are 640px wide, so both texts run past two lines (at 720px the Variant fills its two lines just).
 const MARIO = SHARED_SAMPLE.challenges.find(c => c.game === "Super Mario 64")!;
 
 const MARIO_LONG: SharedChallenge = {
@@ -222,7 +223,7 @@ describe("Shared/Challenge row", () => {
   });
 
   it("long Content", async () => {
-    const canvasElement = await mount(rows("Shared View rows with long content", [MARIO, MARIO_LONG], "running", 720)(), { motion: MOTION });
+    const canvasElement = await mount(rows("Shared View rows with long content", [MARIO, MARIO_LONG], "running", 640)(), { motion: MOTION });
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(2));
     const [short, long] = canvas.getAllByRole("listitem") as [HTMLElement, HTMLElement];
@@ -240,13 +241,18 @@ describe("Shared/Challenge row", () => {
       }
     });
 
-    await step("a text that fits is one line and not cut, and no text has a tooltip", () => {
+    await step("a text that fits is one line, not cut and without a tooltip", () => {
       for (const selector of ["[data-name]", "[data-spec]"]) {
         const el = part(short, selector);
         expect(lines(el), selector).toBe(1);
         expect(el.scrollHeight, selector).toBe(el.clientHeight);
+        expect(tooltipOf(el), selector).toBeNull();
       }
-      expect(document.querySelectorAll("[role=tooltip]")).toHaveLength(0);
+    });
+
+    await step("a cut text shows itself whole on hover and on the keyboard's focus", async () => {
+      await expectTooltip(part(long, "[data-name]"), LONG_GAME, false);
+      await expectTooltip(part(long, "[data-spec]"), LONG_SPEC, false);
     });
 
     await step("the Counter and the Challenge Timer never shrink", () => {

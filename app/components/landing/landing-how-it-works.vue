@@ -298,10 +298,11 @@ const winnieRows = [
                   :mood="row.mood"
                   :size="40"
                 />
-                <span
+                <UiCutText
+                  :text="row.game"
                   data-game
-                  class="min-w-0 flex-1 truncate font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]"
-                >{{ row.game }}</span>
+                  class="flex-1 font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]"
+                />
                 <span
                   v-if="row.word"
                   class="flex flex-none items-center gap-1 font-body text-sm/none font-[800]"

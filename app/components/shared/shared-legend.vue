@@ -29,7 +29,7 @@ const headingId = useId();
         class="inline-flex min-w-0 items-center gap-[9px] font-body text-[15px] leading-[1.2] font-[800] text-text"
       >
         <UiPlayerChip :initials="player.initials" :colour="player.colour" />
-        <span class="min-w-0 truncate">{{ player.name }}</span>
+        <UiCutText :text="player.name" />
       </li>
     </ul>
   </section>

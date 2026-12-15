@@ -60,7 +60,7 @@ onBeforeUnmount(() => entrance.forEach(clearTimeout));
         size="md"
         class="text-gone-text"
       />
-      <span class="min-w-0 truncate">{{ link }}</span>
+      <UiCutText :text="link" />
     </span>
     <UiButton
       variant="primary"

@@ -8,6 +8,7 @@ import { finish, parkPointer, settled, withClipboard } from "../support/componen
 import { frames } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
+import { drawnText, expectHidden, expectShown } from "../support/tooltip";
 
 // The Share menu (#396, frame 08b; copy from #187 as #189 amends it): a popover dialog under the nav's Share button with
 // the Shared View's and the Overlay's address, each with Copy and Open in a new tab. Copy reads "Copied!" for 2 seconds
@@ -63,8 +64,8 @@ describe("Shell/Share menu", () => {
     expect(within(dialog).getByText("Both links update live while you play.")).toBeInTheDocument();
     expect(within(dialog).getByText("A read-only page anyone with the link can open.")).toBeInTheDocument();
     expect(within(dialog).getByText("Add it to OBS as a Browser Source at 1920 × 1080.")).toBeInTheDocument();
-    expect(within(dialog).getByText(SHARE_URL)).toBeInTheDocument();
-    expect(within(dialog).getByText(OVERLAY_URL)).toBeInTheDocument();
+    expect(drawnText(dialog, SHARE_URL)).toBeInTheDocument();
+    expect(drawnText(dialog, OVERLAY_URL)).toBeInTheDocument();
 
     const [viewOpen, overlayOpen] = within(dialog).getAllByRole("link", { name: "Open in a new tab" });
     expect(viewOpen).toHaveAttribute("href", SHARE_URL);
@@ -78,17 +79,29 @@ describe("Shell/Share menu", () => {
     expect(settings).not.toHaveAttribute("target");
 
     // The focus is held inside, in 07-accessibility.md's order: Copy, Open, Copy, Open, then Overlay settings (#688), and
-    // round again.
+    // round again. An address that its field cuts is a stop of its own before its Copy, and its focus shows it whole (#823);
+    // the first focus passes it by.
     const [viewCopy, overlayCopy] = within(dialog).getAllByRole("button", { name: "Copy" });
+    const viewField = drawnText(dialog, SHARE_URL);
+    const overlayField = drawnText(dialog, OVERLAY_URL);
+    for (const field of [viewField, overlayField])
+      expect(field.scrollWidth, "the address is cut").toBeGreaterThan(field.clientWidth);
     expect(viewCopy).toHaveFocus();
     await userEvent.tab();
     expect(viewOpen).toHaveFocus();
     await userEvent.tab();
+    expect(overlayField).toHaveFocus();
+    await expectShown(overlayField);
+    await userEvent.tab();
     expect(overlayCopy).toHaveFocus();
+    await expectHidden(overlayField);
     await userEvent.tab();
     expect(overlayOpen).toHaveFocus();
     await userEvent.tab();
     expect(settings).toHaveFocus();
+    await userEvent.tab();
+    expect(viewField).toHaveFocus();
+    await expectShown(viewField);
     await userEvent.tab();
     expect(viewCopy).toHaveFocus();
 

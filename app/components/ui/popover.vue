@@ -3,7 +3,7 @@
 import type { AnchoredPopoverCloseOptions } from "~/composables/use-anchored-popover";
 import type { MaterialIconName } from "~/utils/material-icons";
 import UiSheet from "~/components/ui/sheet.vue";
-import { nextFocusIndex } from "~/utils/focus-trap";
+import { firstStop, nextFocusIndex } from "~/utils/focus-trap";
 
 // A raised popover that is not a menu (#396): the Share menu's dialog of fields and links, and the theme popover's
 // radiogroup plus switch (#397). `UiMenu` is `role="menu"` with the item keys and close-on-choose; this one holds any
@@ -57,7 +57,7 @@ const panel = useTemplateRef<HTMLElement>("panel");
 const sheetBody = useTemplateRef<HTMLElement>("sheetBody");
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiMenu`. The first focus is the popover's own:
-// `initialFocus`, else the first Tab stop, else the panel itself.
+// `initialFocus`, else the first Tab stop (`firstStop`), else the panel itself.
 const anchoredPopover = useAnchoredPopover({
   popover,
   panel,
@@ -67,7 +67,7 @@ const anchoredPopover = useAnchoredPopover({
     const wanted = props.initialFocus
       ? el.querySelector<HTMLElement>(props.initialFocus)
       : null;
-    (wanted ?? tabbables()[0] ?? el).focus();
+    (wanted ?? firstStop(tabbables()) ?? el).focus();
   },
   onToggle: open => emit("toggle", open),
 });
