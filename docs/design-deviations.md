@@ -1762,3 +1762,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #823 of spec #806 (story 22): the spec's four sorts (D1 of the #725 entry) are longer than the export's, and „Zuletzt gespielt, älteste zuerst“ was cut in the 260px menu. At 390px the full-width button holds „Zuletzt gespielt, neueste zuerst“ only without „Sortieren:“ beside it.
 
 **What the handoff needs to take it in.** In 21d and 21d-phone, the four sorts in English and German at their full length: the menu as wide as the longest, and the phone's button without "Sort:". Then this entry goes.
+
+## 2026-12-15 · #823 · A cut address in a copy field is a Tab stop
+
+**What changed.** A field that shows a link to copy (the Share menu's two addresses, `share-menu.vue`; the field that the Shared View's and a release's Copy link show when the clipboard refuses) shows its whole address in the R2 tooltip while the field cuts it (`UiCutText`), and is then a Tab stop of its own before its Copy, whose keyboard focus brings the bubble up. `07-accessibility.md` gives the Share menu's order as Copy → Open in a new tab → Copy → Open in a new tab: with both addresses cut, it is the Shared View's Copy → Open → the Overlay's address → Copy → Open → Overlay settings → the Shared View's address. The first focus still lands on the first Copy (`firstStop`). This is a component change, not a token block.
+
+**Why.** Ticket #823 of spec #806 (story 20): every text the app cuts shows in full on hover, on focus and on a long press, and a keyboard user can only bring a line's bubble up by focusing it.
+
+**What the handoff needs to take it in.** In `07-accessibility.md`'s focus orders, the Share menu's cut addresses as stops before their Copy. Then this entry goes.
