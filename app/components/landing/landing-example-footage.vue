@@ -4,7 +4,7 @@ import record from "~/assets/footage/footage.json";
 import { exampleFootageAt, exampleFootageOrder } from "~/utils/example-run";
 
 // The game footage behind the example run's Overlay (#577, spec #565), where the handoff has its CSS gameplay stand-in;
-// the Overlay's own stories keep the stand-ins. Seven short clips of real games, 720p and silent, each with a still of
+// the Overlay's own component tests keep the stand-ins. Seven short clips of real games, 720p and silent, each with a still of
 // its first frame, made by `pnpm footage` and belonging to their publishers (`app/assets/footage/`). They fill the box
 // they are put in, behind the card, and are decorative: muted, inline, without controls, hidden from assistive
 // technology.

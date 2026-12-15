@@ -29,10 +29,10 @@ export interface CreateWinnieFormDeps<T> {
   create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null, surprise: SurpriseChoice | null) => Promise<T>;
   /**
    * Sends the test message to a webhook sent along, before the Winnie exists (#623), with the name typed so far, trimmed,
-   * which the message says; null while the name would be refused (#633). A story without Winnie settings leaves it out.
+   * which the message says; null while the name would be refused (#633). A component test without Winnie settings leaves it out.
    */
   testWebhook?: (webhook: string, winnie: string | null) => Promise<{ delivery: DiscordDelivery }>;
-  /** The modal's Surprise (#714), which Create sends the list of; a story without one leaves it out. */
+  /** The modal's Surprise (#714), which Create sends the list of; a component test without one leaves it out. */
   surprise?: SurpriseForm;
   /** After the server created it. */
   onCreated: (created: T) => void;
@@ -71,7 +71,7 @@ export interface CreateWinnieForm {
    * until Create sends them; the test message sends it along.
    */
   discord: DiscordSettingsForm;
-  /** The Surprise of Create Winnie (#714), or null where the form has none (a story's). */
+  /** The Surprise of Create Winnie (#714), or null where the form has none (a component test's). */
   surprise: SurpriseForm | null;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;

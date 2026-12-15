@@ -8,7 +8,7 @@ import { createSurfaceMotion } from "./surface";
 
 // The engine runs over the recorder here: jsdom has no Web Animations, so these tests see what the host asks of the
 // engine and of its animations (start, pause, play, startTime, cancel). That a browser aligns the phase and resumes
-// after `startTime` is assigned is proven in the motion stories (#305, #306).
+// after `startTime` is assigned is proven in the motion component tests (#305, #306).
 
 const stops: (() => void)[] = [];
 afterEach(() => {

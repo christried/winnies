@@ -53,14 +53,14 @@ export interface Hold {
   stop: () => void;
 }
 
-/** What a story provides to give the hold buttons below it a clock it moves by hand; the default is the browser's. */
+/** What a component test provides to give the hold buttons below it a clock it moves by hand; the default is the browser's. */
 export const holdClockKey: InjectionKey<TimerClock> = Symbol("hold-clock");
 
 /**
  * One button's hold.
  *
  * @param on what the hold reports
- * @param clock the time and the timers it uses; a test or a story passes one it moves by hand
+ * @param clock the time and the timers it uses; a test passes one it moves by hand
  * @returns the calls the button makes
  */
 export function createHold(on: HoldEvents, clock: TimerClock = realTimerClock): Hold {

@@ -194,7 +194,7 @@ export const WINNIES_CLOCK_KEY: InjectionKey<SurfaceClock> = Symbol("winnies-clo
  * Creates the surface's one clock and provides it to everything below the layout. Call it in the layout's
  * `<script setup>`, before any `await`: a provide after an await is lost.
  *
- * @param options a source and a ref to write, for stories and tests; the product passes none
+ * @param options a source and a ref to write, for the component tests and the unit tests; the product passes none
  * @param options.source the time source; the server-corrected clock by default
  * @param options.now the ref the reading goes into; `useState("surface:now")` by default, so the server's value rides
  * the payload and a consumer hydrates without a mismatch

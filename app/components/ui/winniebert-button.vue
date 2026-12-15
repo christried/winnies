@@ -39,7 +39,7 @@ const { t } = useI18n();
 const name = computed(() => t("common.boopWinniebert"));
 
 const m = useWinniesMotion();
-// The timer the Cheer face is held with: the browser's, unless a story provides one it moves by hand.
+// The timer the Cheer face is held with: the browser's, unless a component test provides one it moves by hand.
 const clock = inject(cheerClockKey, realTimerClock);
 const winniebert = useTemplateRef<{
   /** The wrapper that hops. */

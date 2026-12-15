@@ -4,7 +4,7 @@ import type { ChallengeRow } from "~/stores/winnies";
 // The Challenge's overflow menu (#418, frame 08e): the handoff's `row.menu` on R2's `UiMenu`, in the prototype's order
 // (WinniesWorkspace.dc.html `rowVM`; the Note's item from WorkspaceP6 `rowVM`, #581): Edit, Add counter or Remove
 // counter, Add note or Edit note, Pin or Unpin, Reset timer, Duplicate, a rule,
-// Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the stories need no store.
+// Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the component tests need no store.
 // `UiMenu` gives the focus back to the trigger when it closes, by a choice, by Esc or by Tab. It keeps the side it opened
 // on until it closes (#501): the pointer that moves into it must not see it jump to the row's other side. On a Given up
 // Winnie (spec #165, frame 23c) it still opens, with every item off: the Challenge stands still. In order (#739) offers

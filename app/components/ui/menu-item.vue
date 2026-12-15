@@ -7,7 +7,7 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // (`tabindex="-1"`, it moves it with the keys) and reads `[data-menu-label]` for type-ahead.
 // The look is the prototype's item: 44px, radius 22px (no token). In a phone's sheet it is 52px at 16px, radius 20px (#673). Hover and focus fill with the sunken colour and the ring
 // sits inside the item (offset -2px), so the panel's `overflow` never clips it. R32: no transition on either. A state's
-// selector matches the real pseudo-class or the story's hook class (`is-hover`, `is-focus`). No comment sits between the
+// selector matches the real pseudo-class or the component test's hook class (`is-hover`, `is-focus`). No comment sits between the
 // two roots of the template: it would make the root a fragment, and `@click` would reach no button.
 //
 // With `to` the item is a link instead (#584, the account menu's Admin): a `<NuxtLink role="menuitem">` of the same

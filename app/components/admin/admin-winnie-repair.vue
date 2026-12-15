@@ -12,7 +12,7 @@ import { renameOutcome } from "~/utils/winnie-name";
 // order, each with its game, Variant, Note, Counter and Target and whether it is Won. The Admin renames the Winnie
 // and deletes it, edits a Challenge in a dialog and deletes it. Each delete asks first, in the Workspace's own dialogs:
 // Delete Winnie names the Winnie and how many Challenges go with it, Delete Challenge the game and what goes with it.
-// It draws and asks: the writes are the page's (`actions`), so a story renders it with its own. A plain table on a
+// It draws and asks: the writes are the page's (`actions`), so a component test renders it with its own. A plain table on a
 // raised card in the Workspace's look, as the list of Winnies; the hand-off has no admin panel
 // (`docs/design-deviations.md`).
 const props = defineProps<{

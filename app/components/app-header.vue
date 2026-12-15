@@ -4,7 +4,7 @@ import { shareLinks } from "#shared/utils/share-links";
 import { useWinnieStore } from "~/stores/winnies";
 
 // The nav's container (#394): it reads the session, the store, the runtime config and the request, hands them to
-// `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their stories need none of this.
+// `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their component tests need none of this.
 const winnieStore = useWinnieStore();
 const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();

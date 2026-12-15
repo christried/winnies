@@ -9,7 +9,7 @@ import { softCounter } from "~/utils/winnie-name";
 // `challenge-row` editing): the row turned into a card with its Face, Game, Variant and Target, the Target's info popover (spec #629), Cancel
 // and Save, and under them the Note (#581, frame 09a). Enter in a field saves, Esc cancels; in the Note Shift+Enter starts
 // a new line. It only draws: the form comes in as one prop, an `editChallengeForm`
-// (the product's container is `WorkspaceChallengeEditCard`), so a story renders every state from fixtures. It has no
+// (the product's container is `WorkspaceChallengeEditCard`), so a component test renders every state from fixtures. It has no
 // grip: the row being edited cannot be picked up.
 //
 // The focus-coloured ring is the first shadow, so it is drawn over the raised shadow and shows on all four sides; the
@@ -25,7 +25,7 @@ import { softCounter } from "~/utils/winnie-name";
 // and typing filters them.
 
 const props = withDefaults(defineProps<{
-  /** The form's state and actions: the product's from its container, a story's from fixtures. */
+  /** The form's state and actions: the product's from its container, a component test's from fixtures. */
   form: EditChallengeForm;
   /** The Face's Mood, as the row showed it */
   mood: FaceMood;

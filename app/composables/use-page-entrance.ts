@@ -1,4 +1,4 @@
-// Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a story can import this file.
+// Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a component test can import this file.
 import type { EntrancePage, EntrancesHad, EntranceStart } from "../utils/motion/entrance";
 import { onBeforeUnmount, onMounted, watch } from "vue";
 import { startEntrance, takeEntrance } from "../utils/motion/entrance";

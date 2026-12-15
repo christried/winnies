@@ -24,7 +24,7 @@ import { ALL } from "~/utils/players";
 // where All stands (`allAt`), and it drags onto a row as a seat does. The All seat itself stays on the Bench whatever it
 // is put on. With "several at once" Put on… has check boxes, a seat's and All's (`several`).
 //
-// Presentational: it only asks, and `WorkspaceBench` does it, so the stories need no store.
+// Presentational: it only asks, and `WorkspaceBench` does it, so the component tests need no store.
 const props = withDefaults(defineProps<{
   /** The team, in the order the Players were added; `pending` marks one the server has not named yet. */
   players: readonly ShownPlayer[];

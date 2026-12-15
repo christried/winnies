@@ -1,7 +1,7 @@
 // The clay of the handoff's pressable discs and pills: `UiButton` (`.w-btn`) and `UiWinToggle` (`.w-win`) read it from
 // here, so the lip, the lift, the press and the cursors are written once (#326's review item). Each class reads two
 // custom properties the component sets: `--lip`, the colour of the lip under it, and `--btn-lip`, the lip's depth (a
-// button by its size, the Win toggle `--lip-md`). A state's selector matches the real pseudo-class or the story's hook
+// button by its size, the Win toggle `--lip-md`). A state's selector matches the real pseudo-class or the component test's hook
 // class (`is-hover`, `is-active`), so one definition serves both; a hover is `hovering:`, which main.css guards with
 // `(hover: hover)`. A toggled-on button (`aria-pressed="true"`, #310) holds the press-down look, so it matches where
 // `:active` does and never lifts.

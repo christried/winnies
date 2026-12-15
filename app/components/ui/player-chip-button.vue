@@ -7,7 +7,7 @@ import { triggerAttrs } from "~/utils/tooltip";
 // desktop. 30px on a desktop row; 36px on a phone with 4px around it, a 44px target. A press that moves drags the
 // Player (`touch-action: none`, so a finger that starts on a chip drags it rather than scrolling the page); one that does
 // not opens the menu. Hover lifts it by 2px, a press sinks it, the focus ring sits outside the chip's own ring. A state's
-// selector matches the real pseudo-class or the story's hook class (`is-hover`, `is-focus`). The caller's attributes
+// selector matches the real pseudo-class or the component test's hook class (`is-hover`, `is-focus`). The caller's attributes
 // (the menu's `trigger`) fall through to the button. While the chip is carried the button stays as its dashed ghost
 // (`ghost`, frame 30a "left behind").
 //

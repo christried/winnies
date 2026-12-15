@@ -75,7 +75,7 @@ watch(text, (next) => {
 
 /**
  * A clock beat: hops the digits that changed, once Vue has drawn them. A change that came with no beat (a prop, a
- * story's replay) moves the digits with no hop, and so does a hidden tab: the clock keeps running there, silently.
+ * component test's replay) moves the digits with no hop, and so does a hidden tab: the clock keeps running there, silently.
  */
 async function onBeat() {
   const changed = changedTimerSlots(drawn, text.value);

@@ -1,4 +1,4 @@
-// Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a story can import this file.
+// Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a component test can import this file.
 import { pendingArrival } from "../utils/section-arrival";
 import { usePageEntrance } from "./use-page-entrance";
 
