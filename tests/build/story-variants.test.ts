@@ -291,17 +291,15 @@ describe("which story runs in which variant", () => {
     expect(storyFiles.filter(({ source }) => /frameTag\(/.test(source)).map(({ file }) => file)).toEqual([]);
   });
 
-  // The Overlay's stories set theirs through `OVERLAY_GLOBALS` (stories/support/overlay-frame.ts): light and Broadcast.
   it("renders a Broadcast or Showcase frame story in its own Dialect in the reduced-motion run too", () => {
-    const pins = (source: string, dialect: string) => source.includes(`dialect: "${dialect}"`)
-      || (dialect === "broadcast" && source.includes("globals: OVERLAY_GLOBALS"));
+    const pins = (source: string, dialect: string) => source.includes(`dialect: "${dialect}"`);
     const unpinned = storyFiles.flatMap(({ file, source }) => framesOf(source)
       .filter(dialect => dialect !== "workspace" && !pins(source, dialect))
       .map(dialect => ({ file, dialect })));
     expect(unpinned).toEqual([]);
   });
 
-  it("declares the frames of the Shared View and the Overlay", () => {
+  it("declares the frames of the Shared View", () => {
     const frames = Object.fromEntries(storyFiles.filter(({ source }) => framesOf(source).length > 0)
       .map(({ file, source }) => [
         file,
@@ -309,7 +307,6 @@ describe("which story runs in which variant", () => {
       ]));
     expect(frames).toMatchObject({
       "shared/frames.stories.ts": ["broadcast"],
-      "overlay/overlay-card.stories.ts": ["broadcast"],
     });
   });
 });

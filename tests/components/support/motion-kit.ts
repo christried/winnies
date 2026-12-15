@@ -5,7 +5,7 @@ import type { Ref, VNode, VNodeChild } from "vue";
 // The contract the play functions rely on, as attributes:
 //   data-replay   "all" on the group button, the section's id on a section's button
 //   data-section  a section's id
-//   data-loop     a loop's name (stories/motion/loops.stories.ts)
+//   data-loop     a loop's name (tests/components/motion/loops.test.ts)
 //   data-probe    one of the two same-named loops whose phase the loops story compares
 import { h, onBeforeUnmount, ref, watch } from "vue";
 import { attributesApplied, chip, headingCss } from "./html";
