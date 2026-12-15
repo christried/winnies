@@ -15,7 +15,7 @@ export const settingsPopover = (page: Page) => page.getByRole("group", { name: N
 
 /** The theme radio that is checked; the popover has to be open. */
 export function checkedTheme(page: Page) {
-  return settingsPopover(page).getByRole("radiogroup", { name: /^(?:Theme|Design)$/ }).getByRole("radio", { checked: true });
+  return settingsPopover(page).getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { checked: true });
 }
 
 /**

@@ -9,6 +9,7 @@ import SharedReconnectBanner from "../../../app/components/shared/shared-reconne
 import SharedView from "../../../app/components/shared/shared-view.vue";
 import { freshnessLine } from "../../../app/utils/freshness-line";
 import { reconnectBanner } from "../../../app/utils/reconnect-banner";
+import { STATE_PILLS } from "../../../app/utils/state-pill";
 import { cheerClockKey } from "../../../app/utils/winniebert";
 import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { createFakeClock } from "../support/fake-clock";
@@ -204,6 +205,25 @@ function shownSummaryPills(canvasElement: HTMLElement) {
 }
 
 /**
+ * Checks that no row shows a status chip (#820), in any state, and that each row's Challenge Timer still says its
+ * state to a screen reader.
+ * @param canvasElement the part's container
+ * @param states each game's spoken state, as `ui.timer.state`'s key
+ */
+function expectNoStatusChips(canvasElement: HTMLElement, states: Record<string, "notStarted" | "running" | "paused" | "won">) {
+  for (const li of within(canvasElement).getAllByRole("listitem")) {
+    expect(li.querySelector("[data-status-chip]"), "a row's status chip").toBeNull();
+    for (const variant of ["running", "paused", "not-started"] as const)
+      expect(within(li).queryAllByText(t(STATE_PILLS[variant].word)), variant).toHaveLength(0);
+  }
+  for (const [game, state] of Object.entries(states)) {
+    expect(within(rowOf(canvasElement, game)).getByRole("timer", {
+      name: `${t("shared.list.challengeTimer")}, ${game}`,
+    }), game).toHaveTextContent(endsWith(`, ${t(`ui.timer.state.${state}`)}`));
+  }
+}
+
+/**
  * The row's own box: its surface, inside its list item.
  * @param row the list item
  * @returns the surface
@@ -211,16 +231,17 @@ function shownSummaryPills(canvasElement: HTMLElement) {
 const surfaceOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-mid] > div")!;
 
 /**
- * Checks frame 26e's Mid-run, at either width: Minimal with no Winniebert and no Face, the summary's pill Running,
- * the rows' marks and chips, no glow and no ★ sticker, Minimal's corners on the rows.
+ * Checks frame 26e's Mid-run, at either width: Minimal with no Winniebert and no Face, no state pill on the summary and
+ * no status chip on a row (#820), each state said by its timer, the rows' marks, no glow and no ★ sticker, Minimal's corners on the rows.
  * @param canvasElement the part's container
  * @param rowRadius the rows' corners: 16px on a desktop, 14px on a phone
  */
 function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
   expectMinimal(canvasElement);
-  expect(shownSummaryPills(canvasElement)).toEqual([
-    t("profile.winnies.state.running"),
-  ]);
+  expect(shownSummaryPills(canvasElement)).toEqual([]);
+  expect(within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByRole("timer", {
+    name: startsWith(t("ui.timer.total")),
+  })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.running")}`));
   const marks = stateMarksOf(canvasElement);
   expect(marks).toEqual(SHARED_SAMPLE.challenges.map(c => c.status === "won"
     ? "won"
@@ -231,15 +252,14 @@ function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
     expect(mark.getBoundingClientRect().width).toBe(24);
   expect(canvasElement.querySelector("[data-ring]"), "the running row's glow").toBeNull();
   expect(canvasElement.querySelector("[data-sticker]"), "the Won row's sticker").toBeNull();
-  const chipOf = (game: string) => rowOf(canvasElement, game).querySelector<HTMLElement>("[data-status-chip]")!;
-  expect(chipOf("Elden Ring")).toHaveTextContent(t("shared.list.status.running"));
-  expect(chipOf("Super Mario 64")).toHaveTextContent(t("shared.list.status.paused"));
-  expect(chipOf("Celeste")).toHaveTextContent(t("shared.list.status.notStarted"));
-  expect(chipOf("Hollow Knight")).toHaveTextContent(t("shared.list.status.won"));
-  for (const li of within(canvasElement).getAllByRole("listitem")) {
-    expect(li.querySelector("[data-status-chip]")!.checkVisibility(), "a row without its chip").toBe(true);
+  expectNoStatusChips(canvasElement, {
+    "Elden Ring": "running",
+    "Super Mario 64": "paused",
+    "Celeste": "notStarted",
+    "Hollow Knight": "won",
+  });
+  for (const li of within(canvasElement).getAllByRole("listitem"))
     expect(getComputedStyle(surfaceOf(li)).borderRadius).toBe(rowRadius);
-  }
   // The running row is its 2px ring alone, with no lip and no drop under it; a Won row its 1px line.
   expect(getComputedStyle(surfaceOf(rowOf(canvasElement, "Elden Ring"))).boxShadow).toMatch(/^rgb\([^)]*\) 0px 0px 0px 2px$/);
   expect(getComputedStyle(surfaceOf(rowOf(canvasElement, "Hollow Knight"))).boxShadow).toMatch(/^rgb\([^)]*\) 0px 0px 0px 1px$/);
@@ -250,15 +270,14 @@ function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
 
 /**
  * Checks frame 26e's Complete, at either width: the `done` card under the summary, its trophy in a 52px disc that
- * stands still, the same title and line and a 1px line in the Complete colour; the summary's pill says Complete.
+ * stands still, the same title and line and a 1px line in the Complete colour; no state pill and no status chip (#820).
  * @param canvasElement the part's container
  * @param radius the card's corners: 20px on a desktop, 16px on a phone
  */
 function checkMinimalComplete(canvasElement: HTMLElement, radius: string) {
   expectMinimal(canvasElement);
-  expect(shownSummaryPills(canvasElement)).toEqual([
-    t("profile.winnies.state.complete"),
-  ]);
+  expect(shownSummaryPills(canvasElement)).toEqual([]);
+  expectNoStatusChips(canvasElement, {});
   const region = canvas(canvasElement).getByRole("region", {
     name: t("workspace.complete.label"),
   });
@@ -898,7 +917,7 @@ describe("Shared/Frames", {
       motion: MOTION,
     });
     const canvas = within(canvasElement);
-    expect(canvas.getByText("Nur zuschauen")).toBeVisible();
+    expect(canvas.getByText("Zuschauer")).toBeVisible();
     expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Link kopieren", "Einstellungen", "Winniebert anstupsen"]);
     const hero = within(canvas.getByRole("region", { name: "Winnie-Übersicht" }));
     expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
@@ -1045,12 +1064,13 @@ describe("Shared/Frames", {
       }
     });
 
-    await step("each row's chips say its state and Losses in words, with the timer at the right", () => {
+    await step("no row has a status chip, its timer says the state; the Losses in words, with the timer at the right", () => {
       const elden = rowOf(canvasElement, "Elden Ring");
-      expect(elden.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.running"));
+      expectNoStatusChips(canvasElement, {
+        "Elden Ring": "running",
+        "Hollow Knight": "won",
+      });
       expect(elden.querySelector("[data-losses-pill]")).toHaveTextContent(`31 ${t("ui.lossCounter.word", {}, 31)}`);
-      const won = canvas(canvasElement).getAllByRole("listitem").find(li => li.querySelector("[data-state=won]"))!;
-      expect(won.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.won"));
       const timer = within(elden).getByRole("timer");
       expect(timer.getBoundingClientRect().right).toBeGreaterThan(elden.getBoundingClientRect().right - 40);
     });
@@ -1227,11 +1247,6 @@ describe("Shared/Frames", {
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
     checkMinimalMidRun(canvasElement, "16px");
-    // On a desktop the chip has its own place, after the Counter and before the Challenge Timer.
-    const mario = rowOf(canvasElement, "Super Mario 64");
-    const chip = mario.querySelector<HTMLElement>("[data-status-chip]")!;
-    expect(chip.getBoundingClientRect().left).toBeGreaterThan(mario.querySelector<HTMLElement>("[data-counter]")!.getBoundingClientRect().right);
-    expect(chip.getBoundingClientRect().right).toBeLessThan(within(mario).getByRole("timer").getBoundingClientRect().left);
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
@@ -1247,12 +1262,6 @@ describe("Shared/Frames", {
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
     expectPhoneFloor(canvasElement);
     checkMinimalMidRun(canvasElement, "14px");
-    // The pill stands on its own line under the progress line.
-    const pill = [
-      ...canvasElement.querySelectorAll<HTMLElement>("[data-hero] [data-state]:not([role=timer])"),
-    ].find(p => p.checkVisibility())!;
-    const bar = canvasElement.querySelector<HTMLElement>("[data-hero] [role=progressbar]")!;
-    expect(pill.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
@@ -1267,12 +1276,9 @@ describe("Shared/Frames", {
     const canvasElement = await mount(sharedFrame(SHARED_NOT_STARTED)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_NOT_STARTED.challenges.length));
     expectMinimal(canvasElement);
-    expect(shownSummaryPills(canvasElement)).toEqual([
-      t("profile.winnies.state.notStarted"),
-    ]);
+    expect(shownSummaryPills(canvasElement)).toEqual([]);
     expect(stateMarksOf(canvasElement).every(mark => mark === "")).toBe(true);
-    for (const li of canvas(canvasElement).getAllByRole("listitem"))
-      expect(li.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.notStarted"));
+    expectNoStatusChips(canvasElement, Object.fromEntries(SHARED_NOT_STARTED.challenges.map(c => [c.game, "notStarted"])));
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
@@ -1287,10 +1293,12 @@ describe("Shared/Frames", {
     const canvasElement = await mount(sharedFrame(SHARED_PAUSED)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_PAUSED.challenges.length));
     expectMinimal(canvasElement);
-    expect(shownSummaryPills(canvasElement)).toEqual([
-      t("profile.winnies.state.paused"),
-    ]);
+    expect(shownSummaryPills(canvasElement)).toEqual([]);
+    expect(within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByRole("timer", {
+      name: startsWith(t("ui.timer.total")),
+    })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.paused")}`));
     expect(stateMarksOf(canvasElement).filter(mark => mark === "running")).toHaveLength(0);
+    expectNoStatusChips(canvasElement, {});
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

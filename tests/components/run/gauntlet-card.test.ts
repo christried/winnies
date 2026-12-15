@@ -221,8 +221,8 @@ function expectPhoneCard(card: HTMLElement) {
   expect(box(well).height).toBe(84);
 }
 /**
- * Checks the cards in Minimal (33c): no Winniebert, the state's pill with the progress, and the Gauntlet line under the
- * name, the Lives with the chips.
+ * Checks the cards in Minimal (33c): no Winniebert, no state pill (#820), and the Gauntlet line under the name, the Lives
+ * with the chips.
  * @param canvasElement the part's container
  */
 function expectMinimalCards(canvasElement: HTMLElement) {
@@ -231,10 +231,9 @@ function expectMinimalCards(canvasElement: HTMLElement) {
   const [notStarted, threeOfFive] = [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-hero]"),
   ];
-  // The pill is drawn for a desktop and for a phone, and one of them shows
-  const pillShows = (card: HTMLElement, word: string) => within(card).getAllByText(word).some(pill => pill.checkVisibility());
-  expect(pillShows(notStarted!, t(STATE_PILLS["not-started"].word)), "the Not started pill").toBe(true);
-  expect(pillShows(threeOfFive!, t(STATE_PILLS.running.word)), "the Running pill").toBe(true);
+  // No state pill (#820): the Total Timer says the state.
+  expect(within(notStarted!).queryAllByText(t(STATE_PILLS["not-started"].word)), "the Not started pill").toHaveLength(0);
+  expect(within(threeOfFive!).queryAllByText(t(STATE_PILLS.running.word)), "the Running pill").toHaveLength(0);
   const line = threeOfFive!.querySelector<HTMLElement>("[data-gauntlet-line]")!;
   expect(line).toContainElement(threeOfFive!.querySelector<HTMLElement>("[data-lives]"));
   const name = within(threeOfFive!).getByRole("heading", { level: 1 });

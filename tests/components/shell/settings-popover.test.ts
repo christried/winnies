@@ -186,6 +186,12 @@ describe("Shell/Settings popover", {
     const themes = within(group).getByRole("radiogroup", { name: "Theme" });
     const radios = within(themes).getAllByRole("radio");
     expect(radios.map(r => r.textContent?.trim())).toEqual(["Light", "Dark", "System"]);
+    // "Theme" stands above Light, Dark and System, as "Look" does above its two, so the two choices don't blur.
+    const themeLabel = within(group).getByText("Theme");
+    expect(themeLabel).toBeVisible();
+    expect(themeLabel.getBoundingClientRect().bottom).toBeLessThanOrEqual(themes.getBoundingClientRect().top);
+    const lookLabel = within(group).getByText("Look");
+    expect(lookLabel.getBoundingClientRect().top).toBeGreaterThanOrEqual(themes.getBoundingClientRect().bottom);
     const looks = within(group).getByRole("radiogroup", { name: "Look" });
     expect(within(looks).getAllByRole("radio").map(r => r.textContent?.trim())).toEqual(["Kawaii", "Minimal"]);
     // Winniebert with his headband for Kawaii, the outlined circle for Minimal (#822).
@@ -223,6 +229,28 @@ describe("Shell/Settings popover", {
 
     // The picture is the open popover.
     await openSettings(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // On a phone the popover is a sheet; "Theme" stands over its switch there too (#819).
+  it("the Theme label above its switch, phone", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, on a phone", args), { motion: {}, viewport: "phone" });
+    await userEvent.click(triggerOf(canvasElement));
+    const group = await within(document.body).findByRole("group", { name: NAME });
+    await settled();
+    const themes = within(group).getByRole("radiogroup", { name: "Theme" });
+    const themeLabel = within(group).getByText("Theme");
+    expect(themeLabel).toBeVisible();
+    expect(themeLabel.getBoundingClientRect().bottom).toBeLessThanOrEqual(themes.getBoundingClientRect().top);
+    expect(within(group).getByText("Look").getBoundingClientRect().top).toBeGreaterThanOrEqual(themes.getBoundingClientRect().bottom);
+    await userEvent.keyboard("{Escape}");
     await parkPointer();
     await finish(canvasElement);
   });
@@ -319,7 +347,9 @@ describe("Shell/Settings popover", {
     await waitFor(() => expect(deutsch).toHaveAttribute("aria-checked", "true"));
     expect(popoverOf(canvasElement)).toHaveAccessibleName("Einstellungen");
     expect(triggerOf(canvasElement)).toHaveAccessibleName("Einstellungen");
-    expect(within(group).getByRole("radiogroup", { name: "Design" })).toBeVisible();
+    expect(within(group).getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+    // The label above the switch is „Theme“ in German too, as the Look's is „Look“.
+    expect(within(group).getByText("Theme")).toBeVisible();
     expect(within(group).getAllByRole("radio").map(r => r.textContent?.trim()))
       .toEqual([
         "Hell",
@@ -365,6 +395,7 @@ describe("Shell/Settings popover", {
     const group = await openSettings(canvasElement);
     expect(checkedOf(group)).toEqual(["System", "Kawaii", "Deutsch"]);
     expect(within(group).getByRole("radiogroup", { name: "Look" })).toBeVisible();
+    expect(within(group).getByText("Theme")).toBeVisible();
     const motion = within(group).getByRole("switch", { name: "Weniger Bewegung" });
     expect(motion).toHaveAccessibleDescription("Dein Gerät bittet um weniger Bewegung.");
 
@@ -513,7 +544,7 @@ describe("Shell/Settings popover", {
   });
 
   // Frame 08c as specs #384 and #483 have it: the theme and the language are the nav's cog, and the account menu holds
-  // only "Signed in as {name}", Profile (#612) and Sign out (#186 item 7; the handoff's 08c puts the theme and Language in the menu).
+  // only "Signed in as {name}", Profile (#612), Overlay settings (#819) and Sign out (#186 item 7; the handoff's 08c puts the theme and Language in the menu).
   it("frame 08c", async () => {
     const args = {
       onTheme: vi.fn(),
@@ -527,7 +558,7 @@ describe("Shell/Settings popover", {
     const menu = await within(document.body).findByRole("menu", { name: `Account, ${OWNER.name}` });
     await settled();
     expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeInTheDocument();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profile", "Sign out"]);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profile", "Overlay settings", "Sign out"]);
     expect(within(menu).queryByRole("radiogroup")).toBeNull();
 
     await parkPointer();
