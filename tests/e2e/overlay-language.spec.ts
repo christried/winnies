@@ -8,7 +8,7 @@ import { openingTag, servedHtml } from "./support/served-html";
 // The Overlay speaks its Owner's language (#545, spec #483): OBS has no Preference, so the snapshot carries the Owner's
 // and the page renders in it, from the server on, and follows a change at its next poll without anyone touching OBS.
 // The reader here is a signed-out browser that asks for en-US, like most OBS installs; a Viewer's Shared View keeps the
-// Viewer's language. Gone has no Owner and speaks English. Which words fit is the stories' (`overlay-german.stories.ts`).
+// Viewer's language. Gone has no Owner and speaks English. Which words fit is the component test's (`overlay-german.test.ts`).
 
 /** The poll's 5 s, and room for the request, the German messages and the render. */
 const POLL_WAIT_MS = 5_000 + 5_000;

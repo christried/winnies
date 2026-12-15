@@ -9,7 +9,7 @@ import { seedSpeedrunWinnie } from "./support/winnies";
 // card's header shows the offline chip and nothing else, and the timers keep counting; an Overlay link whose Winnie is
 // deleted, or that no Winnie ever had, shows the Gone card, on load and when a poll answers 404, and never the 404 or
 // the 500 page. The Owner acts through the API (`ownerPage.request`); the default `page` is a signed-out Streamer's
-// browser source. The look of each state is the stories' (`stories/overlay/overlay-connection.stories.ts`).
+// browser source. The look of each state is the component test's (`tests/components/overlay/overlay-connection.test.ts`).
 
 const NAME = "Overlay connection test Winnie";
 
