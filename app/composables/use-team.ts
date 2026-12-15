@@ -84,7 +84,7 @@ export function useTeam() {
     colours,
     /** The Open Challenges, in the list's order. */
     places,
-    /** The Players on no Open Challenge. */
+    /** The Players on no Open Challenge: none while All is on one under the one-Challenge rule (#798). */
     bench,
     /** Nothing takes a change: the Winnie is Given up. */
     givenUp,

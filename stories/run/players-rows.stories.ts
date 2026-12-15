@@ -6,7 +6,7 @@ import { defineComponent, h, ref } from "vue";
 import PlayerBench from "../../app/components/player/player-bench.vue";
 import PlayerChips from "../../app/components/player/player-chips.vue";
 import PlayerWinners from "../../app/components/player/player-winners.vue";
-import { ALL, allOn, chipsOn, placesOf, predictAssign, predictRemovePlayer, winnersOn } from "../../app/utils/players";
+import { ALL, allOn, chipsOn, placesOf, predictAssign, predictRemovePlayer, benchOf as seatedOf, winnersOn } from "../../app/utils/players";
 import { initials } from "../../shared/utils/initials";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
@@ -160,7 +160,8 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
 
       return () => {
         const shown = winnie();
-        const playing = players.value.filter(p => placesOf(shown, p.id).length > 0).map(p => p.id);
+        const seated = seatedOf(shown);
+        const playing = players.value.filter(p => !seated.includes(p)).map(p => p.id);
         const where = (who: string) => placesOf(shown, who);
         return h("div", { class: "flex flex-col gap-3", style: "box-sizing:border-box;width:100%;max-width:1080px;margin:0 auto;padding:16px" }, [
           h(PlayerBench, {
@@ -701,8 +702,25 @@ export const AllOnOneChallenge: Story = {
       allChipOf(canvasElement, "Celeste"),
     ]));
     expect(rowOf(canvasElement, "Cuphead").querySelector("[data-row-players]")).toBeNull();
+    // Every Player is on Celeste with All (#798): the Bench seats none of them, keeps the All seat and the whole count
+    expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+    ]);
+    expect(within(region).getByText(t("workspace.bench.everyonePlaying"))).toBeVisible();
+    expect(within(region).getByText(t("workspace.bench.count", { n: 5, max: 12 }))).toBeVisible();
 
-    // A single Player put on another Challenge takes All off: the others are on the Bench
+    // All back on the Bench: the Players are on it again
+    menu = await openPutOn(within(region).getByRole("button", { name: allName }), allName);
+    await userEvent.click(within(menu).getByRole("menuitemradio", {
+      name: t("workspace.bench.benchPlace"),
+    }));
+    await waitFor(() => expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+      ...NAMES.slice(0, 5),
+    ]));
+    expect(rowOf(canvasElement, "Celeste").querySelector("[data-row-players]")).toBeNull();
+
+    // A single Player put on a Challenge: the others stay on the Bench
     menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
     await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Elden Ring" }));
     await waitFor(() => expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Chris"]));

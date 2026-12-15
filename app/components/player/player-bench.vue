@@ -13,15 +13,16 @@ import { ALL } from "~/utils/players";
 // Bench, full width: a 56px seat is too narrow to type in. After the field closes the focus goes back to the seat, or to
 // + Player for a new one; after a remove, to + Player or else the first seat.
 //
-// Who plays what (#683): the Bench seats only the Players on no Challenge, and with nobody free it says "Everyone is on a
-// Challenge." The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), and a seat drags its
-// Player onto a row (`press`): while it is carried the seat stays as its dashed ghost. While a chip carried from a row
+// Who plays what (#683): the Bench seats only the Players on no Challenge (`playing`), and with nobody free it says
+// "Everyone is on a Challenge." Under the one-Challenge rule All on a Challenge is every Player on it (#798), so then
+// nobody is free (`benchOf`). The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), and a
+// seat drags its Player onto a row (`press`): while it is carried the seat stays as its dashed ghost. While a chip carried from a row
 // would land back on the Bench, the Bench wears the focus ring and says "Back to the Bench" (`dropTarget`).
 //
 // All (#684, frames 30b and 30c): from 2 Players the All seat stands first, with "Everyone is on a Challenge." too, its
 // chip All's disc in the team's colours (#798). It is never renamed or removed: its menu holds Put on… alone, marked
-// where All stands (`allAt`), and it drags onto a row as a seat does. It stays on the Bench whatever it is put on. With
-// "several at once" Put on… has check boxes, a seat's and All's (`several`).
+// where All stands (`allAt`), and it drags onto a row as a seat does. The All seat itself stays on the Bench whatever it
+// is put on. With "several at once" Put on… has check boxes, a seat's and All's (`several`).
 //
 // Presentational: it only asks, and `WorkspaceBench` does it, so the stories need no store.
 const props = withDefaults(defineProps<{

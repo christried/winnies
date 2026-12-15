@@ -120,6 +120,34 @@ describe("benchOf and placesOf", () => {
     expect(placesOf(shown, "chris")).toEqual(["celeste", "elden"]);
     expect(placesOf(shown, "all")).toEqual(["celeste"]);
   });
+
+  it("seats nobody while All is on an Open Challenge under the one-Challenge rule (#798)", () => {
+    expect(benchOf(winnie([], {
+      all: ["elden"],
+    }))).toEqual([]);
+  });
+
+  it("seats the Players again when All's Challenge is Won (#798)", () => {
+    expect(benchOf(winnie([], {
+      all: ["hades"],
+    }))).toEqual([
+      CHRIS,
+      LARS,
+      STEFFI,
+    ]);
+  });
+
+  it("keeps seating the free Players while All is on a Challenge with \"several at once\" (#684)", () => {
+    expect(benchOf(winnie([
+      { challengeId: "celeste", playerId: "lars" },
+    ], {
+      severalAtOnce: true,
+      all: ["elden"],
+    }))).toEqual([
+      CHRIS,
+      STEFFI,
+    ]);
+  });
 });
 
 describe("allOn", () => {
