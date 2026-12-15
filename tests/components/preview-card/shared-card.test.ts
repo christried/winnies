@@ -58,7 +58,7 @@ function cardTest(name: string, args: CardArgs, line: string, more?: (root: HTML
 }
 
 describe("Preview Card/Shared View", () => {
-  cardTest("Running", {
+  cardTest("a Running Winnie", {
     name: "Kitty vs. the world",
     won: 3,
     total: 8,
@@ -69,7 +69,7 @@ describe("Preview Card/Shared View", () => {
     expect(root.querySelector("[data-figure=locked-in]")).not.toBeNull();
   });
 
-  cardTest("Not Started", {
+  cardTest("a Not started Winnie", {
     name: "Fresh start",
     won: 0,
     total: 3,
@@ -79,7 +79,7 @@ describe("Preview Card/Shared View", () => {
     expect(within(root).queryByText("and more")).toBeNull();
   });
 
-  cardTest("No Challenges", {
+  cardTest("no Challenges", {
     name: "Empty for now",
     won: 0,
     total: 0,
@@ -88,18 +88,18 @@ describe("Preview Card/Shared View", () => {
     expect(root.querySelector("[data-testid=challenges]")).toBeNull();
   });
 
-  cardTest("Ten Challenges", { name: "Ten in a row", won: 4, total: 10 }, "4 / 10 won");
+  cardTest("ten Challenges", { name: "Ten in a row", won: 4, total: 10 }, "4 / 10 won");
 
-  cardTest("Eleven Challenges", { name: "One too many", won: 4, total: 11 }, "4 / 11 won", (root) => {
+  cardTest("eleven Challenges", { name: "One too many", won: 4, total: 11 }, "4 / 11 won", (root) => {
     expect(root.querySelector("[data-testid=pips]")).toBeNull();
   });
 
-  cardTest("Complete", { name: "Done and dusted", won: 6, total: 6 }, "6 / 6 won", (root) => {
+  cardTest("a Complete Winnie", { name: "Done and dusted", won: 6, total: 6 }, "6 / 6 won", (root) => {
     expect(within(root).getByText("Complete!")).toBeVisible();
     expect(root.querySelector("[data-figure=party]")).not.toBeNull();
   });
 
-  cardTest("Long Names", {
+  cardTest("long names", {
     name: "The longest Winnie name ever!!",
     won: 2,
     total: 7,
@@ -110,7 +110,7 @@ describe("Preview Card/Shared View", () => {
     ],
   }, "2 / 7 won");
 
-  cardTest("Cjk And Emoji Name", {
+  cardTest("a CJK and emoji name", {
     name: "ゆめ日記 🏆🎮 速通",
     won: 1,
     total: 3,
@@ -120,7 +120,7 @@ describe("Preview Card/Shared View", () => {
   // The Owner's language, whatever the toolbar's: the card's words from the message files in German.
   const de = speaking("de");
 
-  cardTest("German", {
+  cardTest("in German", {
     name: "Kitty gegen den Rest",
     won: 2,
     total: 5,
@@ -130,7 +130,7 @@ describe("Preview Card/Shared View", () => {
     expect(within(root).getByText(de("previewCard.footer"))).toBeVisible();
   });
 
-  cardTest("German Complete", {
+  cardTest("a Complete Winnie in German", {
     name: "Alles geschafft",
     won: 2,
     total: 2,
@@ -141,7 +141,7 @@ describe("Preview Card/Shared View", () => {
 
   // A Gauntlet's card (spec #698, #737; not drawn, docs/design-deviations.md): the Gauntlet and its Run in a chip under the
   // name, in the Gauntlet chip's Cherry pair; the name keeps one line for it.
-  cardTest("Gauntlet", {
+  cardTest("a Gauntlet", {
     name: "Kitty vs. the world",
     won: 1,
     total: 4,

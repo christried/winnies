@@ -153,13 +153,13 @@ function insideSource(el: HTMLElement) {
 describe("Overlay/Placement and size", {
   tags: ["frame:broadcast"],
 }, () => {
-  corner("Bottom right (default)", "bottom-right", ["right", "bottom"]);
+  corner("bottom right (default)", "bottom-right", ["right", "bottom"]);
 
-  corner("Bottom left", "bottom-left", ["left", "bottom"]);
+  corner("bottom left", "bottom-left", ["left", "bottom"]);
 
-  corner("Top right", "top-right", ["right", "top"]);
+  corner("top right", "top-right", ["right", "top"]);
 
-  corner("Top left", "top-left", ["left", "top"]);
+  corner("top left", "top-left", ["left", "top"]);
 
   it("sidebar left", async () => {
     // Frame 18b's page while the Winnie tracks Losses: every row has a pill on its second line.
@@ -193,17 +193,17 @@ describe("Overlay/Placement and size", {
     await picture(canvasElement);
   });
 
-  wide("Corner, narrow", { placement: "bottom-right", width: "narrow" }, 540);
+  wide("corner, narrow", { placement: "bottom-right", width: "narrow" }, 540);
 
-  wide("Corner, wide", { placement: "bottom-right", width: "wide" }, 800);
+  wide("corner, wide", { placement: "bottom-right", width: "wide" }, 800);
 
-  wide("Sidebar, narrow", { placement: "sidebar-right", width: "narrow" }, 440);
+  wide("sidebar, narrow", { placement: "sidebar-right", width: "narrow" }, 440);
 
-  wide("Sidebar, wide", { placement: "sidebar-right", width: "wide" }, 620);
+  wide("sidebar, wide", { placement: "sidebar-right", width: "wide" }, 620);
 
-  sized("Size S", "s", 0.8);
+  sized("size S", "s", 0.8);
 
-  sized("Size XL", "xl", 1.4);
+  sized("size XL", "xl", 1.4);
 
   it("top left, Complete", async () => {
     // The source has no room above a top corner's card: the Complete banner hangs below it.

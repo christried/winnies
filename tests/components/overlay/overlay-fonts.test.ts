@@ -76,7 +76,7 @@ function emojiWidth(el: HTMLElement, emoji: string): number {
  */
 function inFont(font: OverlayFont) {
   const { family, weight } = OVERLAY_FONT_FACES[font];
-  it(family, async () => {
+  it(`in ${family}`, async () => {
     const canvasElement = await mount(overlayFrame(GERMAN_WINNIE, "busy", undefined, {}, "de", {
       ...OVERLAY_SETTINGS_DEFAULTS,
       font,
@@ -132,7 +132,7 @@ function emojiShown(font: OverlayFont) {
       ? { ...c, game: "Größenwahn 🏰" }
       : c),
   };
-  it(`${OVERLAY_FONT_FACES[font].family}, emoji`, async () => {
+  it(`emoji in ${OVERLAY_FONT_FACES[font].family}`, async () => {
     const canvasElement = await mount(overlayFrame(winnie, "busy", undefined, {}, "de", { ...OVERLAY_SETTINGS_DEFAULTS, font }), { ...OVERLAY_MOUNT, motion: MOTION });
     await enteredCard(canvasElement);
     await document.fonts.ready;

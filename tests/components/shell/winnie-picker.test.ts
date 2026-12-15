@@ -363,9 +363,9 @@ describe("Shell/Winnie Picker", () => {
     await finish(canvasElement);
   });
 
-  germanPicker("Many Winnies, German", MANY_WINNIES, true);
+  germanPicker("many Winnies, German", MANY_WINNIES, true);
 
-  germanPicker("One Winnie, German", [CURRENT_WINNIE], false);
+  germanPicker("one Winnie, German", [CURRENT_WINNIE], false);
 
   it("cut name", async () => {
     const args = {
