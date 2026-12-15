@@ -133,18 +133,19 @@ self-hosted fonts. The toolbar sets the three switches as the app does: theme (`
 plain `.stories.ts` files in `stories/`; the config is in `.storybook/`. The addon-a11y panel runs axe on a story;
 the check that fails on a violation is the `stories` job (`pnpm test:stories`, see § Tests): it runs axe on every story
 and fails on one (`a11y.test` is `"error"`). `pnpm build-storybook` builds the static Storybook, which only proves every
-story compiles. A story can import a `.vue` file of `app/` and it renders without the Nuxt app: `.storybook/nuxt/`
+story compiles. A story can import a `.vue` file of `app/` and it renders without the Nuxt app: `tests/components/nuxt/`
 resolves its auto-imports as Nuxt does (composables, utils, Vue APIs, components in templates, `~/`, `#shared/`,
 `#components`, `import.meta.dev`), with a stub for `Icon`, `NuxtLink` (a plain `<a>`) and `useState` and nothing else. A
-component that reaches another Nuxt-only name (`useRoute`, `$fetch`, ...) fails its own story, in the browser and in the `stories`
-job; the fix is a stub beside `useState` or a prop instead of the global.
+component that reaches another Nuxt-only name (`useRoute`, `$fetch`, ...) fails its own story and its component test, in the
+browser and in the `stories` and `components` jobs; the fix is a stub beside `useState` or a prop instead of the global.
 
 A Storybook that outlives the shell that started it (a stopped background task leaves it listening) keeps port 6006. On Windows, `Get-NetTCPConnection -LocalPort 6006 -State Listen | Select-Object OwningProcess` in PowerShell names the process, and `Stop-Process -Id <that id>` ends it.
 
 CI runs lint, typecheck, the Storybook build, test, build and the build test (the `check` job), the API tests (the
 `api-tests` job) and the browser tests (the `e2e` job) on every pull request and every push to `main`, `staging` and `next`; any other branch is checked by its PR. The story run (the
-`stories` job, one entry per variant) runs only on a pull request into `staging`, `next` or `main`, once the work is ready (ADR-0006);
-its check `stories` is green when every variant passed.
+`stories` job, one entry per variant) and the component run (the `components` job, one entry per variant) run only on a pull
+request into `staging`, `next` or `main`, once the work is ready (ADR-0006); their checks `stories` and `components` are green
+when every variant passed.
 
 ## Tests
 
@@ -160,7 +161,8 @@ its check `stories` is green when every variant passed.
   `pnpm build-storybook` first: it fails if a minified `--dur-*` reads as another time than the token file's (#378).
   The variants test, `tests/build/story-variants.test.ts`, needs no build: it pins the story run's twelve variants, which
   story runs in which variant and the `stories` job's matrix, and fails if a picture or a screenshot matcher comes back
-  (ADR-0006).
+  (ADR-0006). `tests/build/component-variants.test.ts` does the same for the component run: the `components` job's matrix,
+  and no picture.
 - The API tests build the app, start it, and call it over HTTP, signed in as a throwaway Owner,
   against a local Postgres that they empty on every run:
   1. Install [Podman](https://podman.io) with its compose provider (`winget install RedHat.Podman`,
@@ -188,9 +190,26 @@ its check `stories` is green when every variant passed.
     In CI the `e2e` job uploads `playwright-report/` and `test-results/` as the `playwright-report` artifact.
   - CI runs the e2e tests in the `mcr.microsoft.com/playwright:v<X.Y.Z>-noble` image
     (ADR-0004). The image tags and `@playwright/test` in `package.json` move together.
+- The component run, `pnpm test:components`, mounts parts of the app in a real Chromium through Vitest's browser mode
+  (ADR 0015) in each of the twelve variants of the story run, runs each test, then axe with the story run's rules. It takes
+  no picture (ADR-0006). It takes the stories' place folder by folder, until Storybook goes (spec #769).
+  - The config is `vitest.components.config.ts`, one project per variant; the variants are in
+    `tests/components/support/variants.ts`, which the story run reads too. The setup (`tests/components/support/setup.ts`)
+    loads the app's stylesheet and jest-dom's matchers, as `storybook/test` had them, and skips a test in a variant it
+    does not run in.
+  - `mount` of `tests/components/support/mount.ts` mounts a part as the story preview did: with vue-i18n, the Nuxt stubs
+    of `tests/components/nuxt/` and the Look, the variant's theme, Dialect, Look, language and motion set on the page.
+    Axe runs when the test has passed. A test that pins a language or a Look whatever the variant says so:
+    `mount(part, { globals: { locale: "de" } })`.
+  - A test file is `tests/components/<folder>/<name>.test.ts`. The tags of its `describe` (or of one test) say which
+    variants it runs in, as a story's tags did: `frame:workspace` (or `frame:broadcast`, `frame:showcase`) for a frame,
+    which also sets the frame's Dialect, and `look:minimal` for a part the Minimal Look changes (`runsIn`). In a variant it
+    does not run in, a test reports skipped.
+  - It runs where the story run runs, with the same Chromium; in CI the `components` job runs it in the pinned image.
+  - One test file in one variant: `pnpm test:components --project workspace-light tests/components/tokens/colors.test.ts`.
 - The story run, `pnpm test:stories`, renders the stories in Storybook in each of twelve variants, runs their play
   functions and runs axe on them. It takes no picture: the maintainer checks the look on staging (ADR-0006). The variants are in
-  `.storybook/story-variants.ts`: light and dark for each of the three Dialects, `browser-prefers-reduced`, which
+  `tests/components/support/variants.ts`: light and dark for each of the three Dialects, `browser-prefers-reduced`, which
   emulates the browser's own preference for reduced motion, so `withMotion("full")` skips its step there and says why
   under it, `german`, which runs the frame stories only, in German (#549), and four for the Minimal Look (spec #653),
   light and dark for the Workspace and Broadcast. A story with no play function is rendered and checked by axe.
@@ -205,7 +224,7 @@ its check `stories` is green when every variant passed.
     four. A Showcase page stays Kawaii, so no Showcase frame carries the tag. A story that shows one Look whatever the
     variant sets `globals: { look: "minimal" }` (or `"kawaii"`).
   - A frame's play function looks for words in the story's language: `t("common.close")` of
-    `stories/support/words.ts`, not "Close", and `inLanguage({ en, de })` for a date or a number in the language's form.
+    `tests/components/support/words.ts`, not "Close", and `inLanguage({ en, de })` for a date or a number in the language's form.
   - It runs on a bare machine, natively on Windows, with the Chromium of `pnpm exec playwright install chromium`; it needs
     no database, no `.env` and no container. In CI the `stories` job runs it in the pinned image, whose browsers are
     installed there.
