@@ -228,6 +228,42 @@ describe("Shared/Header", {
     await finish(canvasElement);
   });
 
+  // The chip top left names who the person is on the page: „Zuschauer“ in German (#819), "View only" in English.
+  it("the chip says Zuschauer to a German Viewer, desktop", async () => {
+    const canvasElement = await mount(playableView(spies()), {
+      globals: { locale: "de" },
+      motion: MOTION,
+    });
+    await parkPointer();
+    const chip = canvasElement.querySelector<HTMLElement>("[data-view-only]")!;
+    expect(chip.textContent?.trim()).toBe("Zuschauer");
+    expect(chip.getBoundingClientRect().width).toBeGreaterThan(1);
+    await finish(canvasElement);
+  });
+
+  it("the chip says Zuschauer to a German Viewer, phone", async () => {
+    const canvasElement = await mount(playableView(spies()), {
+      globals: { locale: "de" },
+      viewport: "phone",
+      motion: MOTION,
+    });
+    await parkPointer();
+    const chip = canvasElement.querySelector<HTMLElement>("[data-view-only]")!;
+    expect(chip.textContent?.trim()).toBe("Zuschauer");
+    expect(chip.getBoundingClientRect().width).toBeGreaterThan(1);
+    await finish(canvasElement);
+  });
+
+  it("the chip says View only to an English Viewer", async () => {
+    const canvasElement = await mount(playableView(spies()), {
+      globals: { locale: "en" },
+      motion: MOTION,
+    });
+    await parkPointer();
+    expect(canvasElement.querySelector<HTMLElement>("[data-view-only]")!.textContent?.trim()).toBe("View only");
+    await finish(canvasElement);
+  });
+
   // The cog shows the Look of the Preference it is handed, not the Look in force (spec #653, `SettingsController`): here a
   // Kawaii page with Minimal chosen, as a page that holds its own Look would be.
   it("the cog shows the Preference's Look", async () => {

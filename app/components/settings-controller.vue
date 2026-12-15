@@ -4,7 +4,7 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The settings controller (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): a cog
 // named "Settings" opens a popover with the Preference's four groups: R2's three-way theme switch, the Look (spec #653,
-// frame 26h: Kawaii or Minimal, right under the theme), the Reduce motion switch and the language, each language named
+// frame 26h: Kawaii or Minimal, right under the theme, each with its word above it), the Reduce motion switch and the language, each language named
 // in itself. On a Showcase page (`showcase`) the Look carries an ⓘ that says the page stays Kawaii, tied to its group: the
 // choice is saved, and the page does not change, as the Showcase layout holds Kawaii. The popover stays open after a pick, also while the page
 // changes language around it; it closes on a press outside, on Esc (the focus back on the button), when the focus
@@ -95,12 +95,16 @@ defineExpose({
     </template>
 
     <div class="flex w-max max-w-full flex-col gap-4 p-4 max-sm:w-full max-sm:px-0 max-sm:pt-1">
-      <UiThemeSwitch
-        :model-value="shown"
-        :system-theme="systemTheme"
-        :swap="swap"
-        @update:model-value="value => picked = value"
-      />
+      <!-- The Theme's word over its three choices, as the Look's below: the radiogroup carries the name for a screen reader. -->
+      <div class="flex flex-col gap-2">
+        <span aria-hidden="true" class="px-1.5 text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">{{ $t("settings.theme.label") }}</span>
+        <UiThemeSwitch
+          :model-value="shown"
+          :system-theme="systemTheme"
+          :swap="swap"
+          @update:model-value="value => picked = value"
+        />
+      </div>
 
       <!-- The kit's `cog-group`: the Look's word over its two choices. On a Showcase page the `cog-note` is the ⓘ beside the
            word (#796), whose explanation describes the choices too. -->
