@@ -9,7 +9,7 @@ Rejected: keeping 2.0 on `staging` (it blocks testing fixes for production on st
 - `next`'s first merge of `staging` brings #749's revert with it; that merge also reverts the revert, so 2.0's files stay on `next` and every later merge of `staging` into `next` is clean.
 - `next` has its own Neon branch `next` and its own Vercel variables, bound to the `next` branch, as staging's are to `staging` (ADR-0005).
 - `stage.ts` (`STAGING_BRANCHES`) and `vercel.json` name `next` beside `staging`.
-- The story run and its required check `stories` also run on a pull request into `next` (ADR-0006). (Superseded by ADR 0015: the component run and its check `components` do.)
+- The story run and its required check `stories` also run on a pull request into `next` (ADR-0006). (Superseded by ADR 0015: the component run and its required check `components` do.)
 - `Closes #n` in a PR into `next` does not close the issue: `next` is not the default branch. A 2.0 ticket's issue is closed by hand.
 
 ## A migration on `staging` while `next` has its own

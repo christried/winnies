@@ -264,9 +264,9 @@ jobs:
       - name: Component tests
         run: pnpm test:components --project ${{ matrix.variant }}
 
-  # The one check branch protection requires on `staging`: a matrix entry's check is named after its variant, so the list
-  # of required checks would change with the variants. Green when every variant passed; skipped, like the entries, where
-  # the component run does not run.
+  # The one check branch protection requires on `staging`, `next` and `main`: a matrix entry's check is named after its
+  # variant, so the list of required checks would change with the variants. Green when every variant passed; skipped, like
+  # the entries, where the component run does not run.
   components-result:
     if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
     name: components
