@@ -69,6 +69,9 @@ describe("Overlay settings/Look", {
     expect(within(group).getByText(t("overlaySettings.look.lead"))).toBeVisible();
     expect(note).toBeVisible();
     expect(looks).toHaveAttribute("aria-describedby", note.id);
+    // Each Look's picture (#822): Winniebert with his headband for Kawaii, the outlined circle for Minimal.
+    expect(kawaii.querySelector("[data-look-picture] svg[data-figure=\"locked-in\"]")).not.toBeNull();
+    expect(minimal.querySelector("[data-look-picture] svg:not([data-figure])")).not.toBeNull();
 
     await step("Kawaii by default: every switch, the Faces in the preview", async () => {
       expect(kawaii).toBeChecked();
