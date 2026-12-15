@@ -1762,6 +1762,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #806, stories 8 to 11 (the second review of 2.0.0): the timer already says the state, so the chips said it twice, and Kawaii's bar did not belong to the Minimal page.
 
 **What the handoff needs to take it in.** Frames 26b, 26b-phone, 26e and 26e-phone without the summary's state pill and the rows' status chips, 17b-phone without the rows' status chips, and a Minimal freshness bar with its 1px edges, the still dot and Minimal's weights. Then this entry goes.
+
 ## 2026-12-15 · #824 · The Profile's Winnies in pages, with page controls the hand-off doesn't draw
 
 **What changed.** The Profile's list of the Owner's Winnies (`profile/profile-winnies.vue`, frames 21d and 21d-phone) shows four rows a page, 12 Winnies at three columns, 8 at two and 4 at one, where the frames draw every Winnie. Under the list, once there is more than one page, the page controls (`ui/page-controls.vue`): "Page 2 of 5" („Seite 2 von 5“) in the muted strong text at the left, then Back with `arrow_back`, the page numbers and Next with `arrow_forward`, the kit's small buttons, the current page the accent button and the others ghost buttons, a "…" where numbers are left out (seven places at most). On a phone Back, the count and Next share the first line and the numbers stand centred under them. No frame and no part of `03-components.md` draws page controls; they are built from the kit's buttons.
