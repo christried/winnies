@@ -1,4 +1,4 @@
-// The auto-imports of the app's own code in the component tests and Storybook, from the engine Nuxt itself uses
+// The auto-imports of the app's own code in the component tests, from the engine Nuxt itself uses
 // (`unimport`), with the options Nuxt gives it (node_modules/nuxt/dist/index.mjs, "src/imports/module.ts"). The result
 // should match the names Nuxt wrote into `.nuxt/imports.d.ts`.
 import type { UnimportPluginOptions } from "unimport/unplugin";
@@ -37,7 +37,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * @returns the options; `dts` is off, TypeScript never sees these imports
  */
 export function importsOptions(root: string): Partial<UnimportPluginOptions> {
-  const sources = ["app", "shared", ".storybook/fixtures"].map(dir => escape(path.join(root, dir).replaceAll("\\", "/")));
+  const sources = ["app", "shared", "tests/components/seam/fixtures"].map(dir => escape(path.join(root, dir).replaceAll("\\", "/")));
   return {
     dirs: IMPORT_DIRS.map(dir => path.join(root, dir)),
     dirsScanOptions: { fileFilter: isScanned },
@@ -57,8 +57,8 @@ export function importsOptions(root: string): Partial<UnimportPluginOptions> {
     injectAtEnd: true,
     addons: { vueTemplate: true, vueDirectives: true },
     dts: false,
-    // The app's own sources only (and the Storybook fixture, until #818). Tests and stories keep explicit imports: `tsc`
-    // has no Nuxt globals there.
+    // The app's own sources only, and the seam's fixture (`tests/components/seam/auto-imports.test.ts`). Tests keep
+    // explicit imports: `tsc` has no Nuxt globals there.
     include: [
       new RegExp(`^(?:${sources.join("|")})/.*\\.(?:vue|ts)(?:\\?vue.*)?$`),
     ],

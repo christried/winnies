@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // No import at all, on purpose: `useSurfaceClock` is an app composable, `computed` a Vue API and `UiIcon` a component
-// of app/components. Storybook has to resolve all three as Nuxt does (stories/storybook/auto-imports.stories.ts).
+// of app/components. The component run has to resolve all three as Nuxt does (tests/components/seam/auto-imports.test.ts).
 const clock = useSurfaceClock();
 const iso = computed(() => new Date(clock.now.value).toISOString());
-// Set by Storybook as Nuxt sets it for the app (tests/components/nuxt/import-meta.ts).
+// Set by the component run as Nuxt sets it for the app (tests/components/nuxt/import-meta.ts).
 const dev = import.meta.dev;
 </script>
 

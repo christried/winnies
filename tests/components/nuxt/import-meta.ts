@@ -23,14 +23,14 @@ export function replaceImportMeta(code: string): string | undefined {
 }
 
 /**
- * The plugin for the app's own sources and the fixtures: a test or story file keeps its `import.meta` as written, so a
+ * The plugin for the app's own sources and the seam's fixtures: a test file keeps its `import.meta` as written, so a
  * test reads what the app's code reads only through a component.
  *
  * @param root the repository root
  * @returns the Vite plugin
  */
 export function importMetaPlugin(root: string): Plugin {
-  const sources = ["app", "shared", ".storybook/fixtures"].map(dir => path.join(root, dir) + path.sep);
+  const sources = ["app", "shared", "tests/components/seam/fixtures"].map(dir => path.join(root, dir) + path.sep);
   return {
     name: "winnies:import-meta",
     enforce: "pre",
