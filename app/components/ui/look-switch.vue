@@ -4,9 +4,10 @@ import type { MessageKey } from "~/utils/translate";
 import { LOOKS } from "~~/shared/constants";
 import { PILL_RADIO } from "~/utils/clay";
 import { stepIndex } from "~/utils/radiogroup";
+import { winniebertPicture } from "~/utils/winniebert-picture";
 
 // The Look radiogroup (spec #653, frame 26h, the kit's `cog`): Kawaii and Minimal over the cog's whole width, each with a
-// tiny picture of its Look (`look-mini`) before its word. The theme switch's look, and in Minimal the kit's `seg`: the
+// tiny picture of its Look before its word. The theme switch's look, and in Minimal the kit's `seg`: the
 // chosen one carries a 1px ring instead of a lip. It holds no state: the parent takes the value.
 const props = defineProps<{
   /** The Look chosen. The parent holds it: the switch only emits. */
@@ -25,12 +26,11 @@ const LABELS = {
   minimal: "settings.look.minimal",
 } as const satisfies Record<Look, MessageKey>;
 
-// The kit's specimens, a picture of each Look whatever the page's: fixed colours, never themed (`look-mini--kawaii`,
-// `look-mini--minimal`). Kawaii's polka dots on pink with a Bubblegum edge; Minimal's two lines on warm grey.
-const PICTURES = {
-  kawaii: "bg-[radial-gradient(#FFCADD_22%,transparent_24%)_0_0/8px_8px,#FFE3EC] shadow-[inset_0_0_0_1.5px_#FF6FAE]",
-  minimal: "bg-[linear-gradient(#FFFFFF_0_0)_4px_4px/18px_3px_no-repeat,linear-gradient(#E3E0DC_0_0)_4px_10px/12px_3px_no-repeat,#F6F5F3] shadow-[inset_0_0_0_1.5px_#8C8580]",
-} as const satisfies Record<Look, string>;
+// Each Look's picture (#822, spec #806 stories 14 to 16): Winniebert tiny with his headband for Kawaii, his static Locked
+// in picture as the Preview Card draws it (`winniebertPicture`), and Material Symbols' outlined circle for Minimal. They are
+// decorative, and the word beside them names the radio. Winniebert's colours are fixed and never themed; the circle takes
+// the radio's ink.
+const WINNIEBERT = winniebertPicture("locked-in", 18).markup;
 
 const radios = useTemplateRef<HTMLElement[]>("radios");
 
@@ -86,9 +86,21 @@ function onKeydown(event: KeyboardEvent, index: number) {
     >
       <span
         aria-hidden="true"
-        class="inline-block h-[18px] w-[26px] flex-none rounded-[5px]"
-        :class="PICTURES[look]"
-      />{{ $t(LABELS[look]) }}
+        :data-look-picture="look"
+        class="inline-flex h-[26px] w-[26px] flex-none items-center justify-center"
+      >
+        <!-- eslint-disable-next-line vue/no-v-html -- our own drawing (`winniebertPicture`), never user input -->
+        <span
+          v-if="look === 'kawaii'"
+          class="inline-flex"
+          v-html="WINNIEBERT"
+        />
+        <UiIcon
+          v-else
+          name="radio_button_unchecked"
+          size="sm"
+        />
+      </span>{{ $t(LABELS[look]) }}
     </button>
   </div>
 </template>

@@ -3,7 +3,8 @@ import type { ProfileOrderWinnie, ProfileWinnie } from "./profile-winnies";
 import { profileOrder, profileWinnieState } from "./profile-winnies";
 
 // How the Profile shows the Owner's Winnies (#725, spec #165 stories 108 to 116): one of four sorts and the chips of the
-// Winnie states that are on. The choice lives in the address only, `?sort=…&state=…`, and nothing stores it.
+// Winnie states that are on. The choice lives in the address only, `?sort=…&state=…`, and nothing stores it. Beside them
+// the page of the list (#824, spec #806 story 27), `&page=…`.
 
 /** The four sorts, the default first: Last played and Created, each newest or oldest first. */
 export const PROFILE_SORTS = [
@@ -26,16 +27,25 @@ export const PROFILE_FILTER_STATES = [
   "complete",
 ] as const satisfies readonly WinnieState[];
 
-/** What the Profile shows: its sort, and the Winnie states whose chips are on (none on is All). */
+/** What the Profile shows: its sort, the Winnie states whose chips are on (none on is All) and the page of the list. */
 export interface ProfileView {
   sort: ProfileSort;
   /** In the chips' order, each once. */
   states: readonly WinnieState[];
+  /** The page of the sorted and filtered list, from 1. One past the last shows the last. */
+  page: number;
 }
 
-/** The address's two keys. */
+/** How a new view goes into the address. */
+export interface ProfileViewWrite {
+  /** Over the address's entry, not as a new one: a resize moved the page. */
+  replace: boolean;
+}
+
+/** The address's three keys. */
 const SORT_KEY = "sort";
 const STATE_KEY = "state";
+const PAGE_KEY = "page";
 
 /**
  * When a Winnie was Last played, for the oldest-first order: a Running Winnie counts as played now (`GLOSSARY.md`).
@@ -119,7 +129,7 @@ function strings(value: QueryValue): string[] {
 
 /**
  * The Profile's view as the address says it. What it doesn't know falls back: an unknown sort to the default, an
- * unknown state is left out.
+ * unknown state is left out, a page that is not a whole number from 1 up to page 1.
  * @param query the address's query
  * @returns the sort and the states on
  */
@@ -129,21 +139,26 @@ export function readProfileView(query: Record<string, QueryValue>): ProfileView 
     ? sorts[0] as ProfileSort
     : DEFAULT_PROFILE_SORT;
   const named = new Set(strings(query[STATE_KEY]).flatMap(v => v.split(",")));
+  const pages = strings(query[PAGE_KEY]);
+  const page = pages.length === 1 && /^[1-9]\d*$/.test(pages[0]!)
+    ? Number(pages[0])
+    : 1;
   return {
     sort,
     states: PROFILE_FILTER_STATES.filter(s => named.has(s)),
+    page,
   };
 }
 
 /**
- * The address's query for a view: the rest of the query as it was, the sort and the states written, the default sort
- * and no state left out.
+ * The address's query for a view: the rest of the query as it was, the sort, the states and the page written, the
+ * default sort, no state and page 1 left out.
  * @param query the address's query now
  * @param view the view to write
  * @returns the new query
  */
 export function profileViewQuery<Q extends Record<string, QueryValue>>(query: Q, view: ProfileView): Record<string, QueryValue> {
-  const { [SORT_KEY]: _sort, [STATE_KEY]: _state, ...rest } = query;
+  const { [SORT_KEY]: _sort, [STATE_KEY]: _state, [PAGE_KEY]: _page, ...rest } = query;
   return {
     ...rest,
     ...(view.sort === DEFAULT_PROFILE_SORT
@@ -153,6 +168,11 @@ export function profileViewQuery<Q extends Record<string, QueryValue>>(query: Q,
       ? {}
       : {
           [STATE_KEY]: view.states.join(","),
+        }),
+    ...(view.page === 1
+      ? {}
+      : {
+          [PAGE_KEY]: String(view.page),
         }),
   };
 }
