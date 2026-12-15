@@ -1,26 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, within } from "storybook/test";
+import { within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h } from "vue";
-import OfflineBanner from "../../app/components/offline-banner.vue";
+import OfflineBanner from "../../../app/components/offline-banner.vue";
 import { finish } from "../support/component-checks";
+import { mount } from "../support/mount";
 
 // The offline banner (#401, frame 11, 03-components.md `offline-banner`): the Mist pill under the nav, with and
 // without "Last saved". The Workspace's container decides when it shows and passes the time; here it is a fixture.
 
-const meta = {
-  title: "Shell/Offline banner",
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const SENTENCE = "Offline. Changes won’t save until you’re back.";
 
 /**
- * The banner in a column, as it sits under the nav, inside a landmark with the story's heading.
+ * The banner in a column, as it sits under the nav, inside a landmark with the test's heading.
  *
  * @param lastSaved the "{m:ss}" since the last save, or null
- * @returns the story's view
+ * @returns the test's view
  */
 function column(lastSaved: string | null) {
   return h("div", {
@@ -35,9 +29,9 @@ function column(lastSaved: string | null) {
 }
 
 /**
- * The banner of the story.
+ * The banner of the test.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the banner
  */
 function bannerOf(canvasElement: HTMLElement) {
@@ -46,9 +40,9 @@ function bannerOf(canvasElement: HTMLElement) {
   return banner!;
 }
 
-export const NothingSaved: Story = {
-  render: () => () => column(null),
-  async play({ canvasElement }) {
+describe("Shell/Offline banner", () => {
+  it("nothing saved", async () => {
+    const canvasElement = await mount(() => column(null));
     const banner = bannerOf(canvasElement);
     expect(within(banner).getByText(SENTENCE)).toBeVisible();
     // Nothing was saved in this tab, so the line is left out.
@@ -57,28 +51,24 @@ export const NothingSaved: Story = {
     expect(banner).not.toHaveAttribute("role");
     expect(banner).not.toHaveAttribute("aria-live");
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LastSaved: Story = {
-  render: () => () => column("0:42"),
-  async play({ canvasElement }) {
+  it("last saved", async () => {
+    const canvasElement = await mount(() => column("0:42"));
     const banner = bannerOf(canvasElement);
     expect(within(banner).getByText(SENTENCE)).toBeVisible();
     expect(within(banner).getByText("Last saved 0:42 ago")).toBeVisible();
     await finish(canvasElement);
-  },
-};
+  });
 
-// The banner in German (#543, spec #483).
-export const LastSavedGerman: Story = {
-  name: "Last saved, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => column("0:42"),
-  async play({ canvasElement }) {
+  // The banner in German (#543, spec #483).
+  it("last saved, auf Deutsch", async () => {
+    const canvasElement = await mount(() => column("0:42"), {
+      globals: { locale: "de" },
+    });
     const banner = bannerOf(canvasElement);
     expect(within(banner).getByText("Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.")).toBeVisible();
     expect(within(banner).getByText("Zuletzt gespeichert vor 0:42")).toBeVisible();
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,30 +1,22 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, within } from "storybook/test";
+import { within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
+import AppFooter from "../../../app/components/app-footer.vue";
 import { finish, parkPointer } from "../support/component-checks";
+import { mount } from "../support/mount";
 import { VERSION } from "../support/shell-fixtures";
 
 // The footer (#394, 03-components.md `site-footer`, the prototype's footer): Home (#533), Imprint, Privacy Policy, Changelog and
 // Report an issue (#497, in place of GitHub), and the version. The layouts hand it the version; the data is the shell's fixtures.
 
-const meta = {
-  title: "Shell/Footer",
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {
-  // The footer is the page's `contentinfo` landmark only outside every other landmark, as it is in the layouts: the story's
-  // heading sits in a landmark of its own beside it.
-  render: () => () => h("div", { style: "box-sizing:border-box;width:100%;padding-top:24px" }, [
-    h("main", { "aria-label": "Footer" }, [
-      h("h1", { class: "sr-only" }, "Footer"),
-    ]),
-    h(AppFooter, { version: VERSION }),
-  ]),
-  async play({ canvasElement }) {
+describe("Shell/Footer", () => {
+  it("default", async () => {
+    const canvasElement = await mount(() => h("div", { style: "box-sizing:border-box;width:100%;padding-top:24px" }, [
+      h("main", { "aria-label": "Footer" }, [
+        h("h1", { class: "sr-only" }, "Footer"),
+      ]),
+      h(AppFooter, { version: VERSION }),
+    ]));
     const footer = within(canvasElement).getByRole("contentinfo");
     const link = (name: string) => within(footer).getByRole("link", { name });
 
@@ -56,5 +48,5 @@ export const Default: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

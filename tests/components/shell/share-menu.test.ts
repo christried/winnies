@@ -1,11 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import AppNav from "../../app/components/app-nav.vue";
-import LiveRegion from "../../app/components/live-region.vue";
+import AppNav from "../../../app/components/app-nav.vue";
+import LiveRegion from "../../../app/components/live-region.vue";
 import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The Share menu (#396, frame 08b; copy from #187 as #189 amends it): a popover dialog under the nav's Share button with
@@ -13,15 +14,7 @@ import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixt
 // and says so in the Workspace's live region; a blocked clipboard selects the address and says the toast's text there. The
 // page is the nav as the top of the Workspace, with the live region the default layout renders. The toast itself, and
 // that a copy that worked shows none, are checked in the built app (`tests/e2e/share-menu.spec.ts`): `useToast` needs
-// the Nuxt globals, which a story file cannot import.
-
-const meta = {
-  title: "Shell/Share menu",
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
+// the Nuxt globals, which a test file cannot import.
 
 const OVERLAY_URL = `${SHARE_URL}/overlay`;
 
@@ -60,9 +53,9 @@ async function openShare(canvasElement: HTMLElement) {
   return dialog;
 }
 
-export const Open: Story = {
-  render: () => workspaceTop,
-  async play({ canvasElement }) {
+describe("Shell/Share menu", () => {
+  it("open", async () => {
+    const canvasElement = await mount(workspaceTop, { motion: {} });
     const trigger = triggerOf(canvasElement);
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
 
@@ -108,13 +101,11 @@ export const Open: Story = {
     await openShare(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Copy: Story = {
-  render: () => workspaceTop,
-  async play({ canvasElement }) {
-    const writeText = fn(async (_text: string) => undefined);
+  it("copy", async () => {
+    const canvasElement = await mount(workspaceTop, { motion: {} });
+    const writeText = vi.fn(async (_text: string) => undefined);
     await withClipboard({ writeText }, async () => {
       const dialog = await openShare(canvasElement);
       const [viewCopy] = within(dialog).getAllByRole("button", { name: "Copy" });
@@ -138,12 +129,10 @@ export const Copy: Story = {
     await userEvent.keyboard("{Escape}");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ClipboardBlocked: Story = {
-  render: () => workspaceTop,
-  async play({ canvasElement }) {
+  it("clipboard blocked", async () => {
+    const canvasElement = await mount(workspaceTop, { motion: {} });
     await withClipboard(undefined, async () => {
       const dialog = await openShare(canvasElement);
       const [, overlayCopy] = within(dialog).getAllByRole("button", { name: "Copy" });
@@ -160,5 +149,5 @@ export const ClipboardBlocked: Story = {
     await userEvent.keyboard("{Escape}");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

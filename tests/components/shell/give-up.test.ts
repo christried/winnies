@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import UiButton from "../../app/components/ui/button.vue";
-import GiveUpModal from "../../app/components/winnie/give-up-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
+import GiveUpModal from "../../../app/components/winnie/give-up-modal.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectHoldLine, expectSheet, expectStackedActions } from "../support/phone";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 import { colourOf, cutMarkup } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -71,17 +72,8 @@ function frame() {
   ]);
 }
 
-const meta = {
-  title: "Shell/Give up",
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
- * The dialog's name, in the story's language.
+ * The dialog's name, in the test's language.
  * @returns its title for the frame's Winnie
  */
 const title = () => t("workspace.giveUp.title", { name: CURRENT_WINNIE.name });
@@ -113,7 +105,7 @@ function drawsFlag(el: Element): boolean {
 
 /**
  * Opens the dialog with the trigger and waits for its content.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {
@@ -137,10 +129,9 @@ function expectLook(dialog: HTMLElement, confirm: HTMLElement) {
   expect(drawsFlag(confirm)).toBe(true);
 }
 
-export const Frame23bConfirm: Story = {
-  name: "23b confirm",
-  render: () => () => frame(),
-  async play({ canvasElement }) {
+describe("Shell/Give up", () => {
+  it("23b confirm", async () => {
+    const canvasElement = await mount(() => frame(), { motion: {} });
     const dialog = await open(canvasElement);
     expect(within(dialog).getByRole("heading", {
       name: title(),
@@ -181,15 +172,14 @@ export const Frame23bConfirm: Story = {
     await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// The Give up dialog in German (spec #165 story 94): its words, "du" and "die Winnie", are the German message file's.
-export const Frame23bConfirmGerman: Story = {
-  name: "23b confirm, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(),
-  async play({ canvasElement }) {
+  // The Give up dialog in German (spec #165 story 94): its words, "du" and "die Winnie", are the German message file's.
+  it("23b confirm, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const dialog = await open(canvasElement);
     expect(dialog).toHaveTextContent(t("workspace.giveUp.body"));
     await waitFor(() => expect(within(dialog).getByRole("button", {
@@ -204,16 +194,12 @@ export const Frame23bConfirmGerman: Story = {
     expect(current?.confirms()).toBe(0);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (spec #165 story 95; D36, D44, #674): the dialog is a sheet docked to the bottom edge, its Mist disc kept,
-// Cancel over the held Give up at full width with the hold line under it, and the hold works there.
-export const Frame23bConfirmPhone: Story = {
-  name: "23b confirm, phone",
-  parameters: PHONE,
-  render: () => () => frame(),
-  async play({ canvasElement }) {
+  // On a phone (spec #165 story 95; D36, D44, #674): the dialog is a sheet docked to the bottom edge, its Mist disc kept,
+  // Cancel over the held Give up at full width with the hold line under it, and the hold works there.
+  it("23b confirm, phone", async () => {
+    const canvasElement = await mount(() => frame(), { motion: {}, viewport: "phone" });
     const root = document.documentElement;
     expect(root.clientWidth).toBe(390);
     const dialog = await open(canvasElement);
@@ -236,5 +222,5 @@ export const Frame23bConfirmPhone: Story = {
     await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

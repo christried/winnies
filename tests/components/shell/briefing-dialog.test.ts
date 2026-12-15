@@ -1,15 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ModalApi } from "../support/modal-frame";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import BriefingModal from "../../app/components/winnie/briefing-modal.vue";
-import { fieldErrorMessage } from "../../app/utils/api-error";
-import { briefingSchema } from "../../shared/schemas/winnie";
+import BriefingModal from "../../../app/components/winnie/briefing-modal.vue";
+import { fieldErrorMessage } from "../../../app/utils/api-error";
+import { briefingSchema } from "../../../shared/schemas/winnie";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { modalFrame } from "../support/modal-frame";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectSheet, expectStackedActions } from "../support/phone";
 import { BRIEFING } from "../support/run-fixtures";
 import { colourOf } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -24,7 +25,7 @@ import { t } from "../support/words";
 let saved: string | null | undefined;
 
 /**
- * The container the stories render: the dialog with a Winnie's Briefing, saved at once and closed.
+ * The container the tests render: the dialog with a Winnie's Briefing, saved at once and closed.
  * @param briefing the Winnie's Briefing when the dialog opens, null for none
  * @returns the component
  */
@@ -84,18 +85,9 @@ function frame(briefing: string | null) {
   }, harness(briefing));
 }
 
-const meta = {
-  title: "Shell/Briefing dialog",
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * Opens the dialog with the page's button, and waits for it to stand still with the caret in its field.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param title the dialog's title
  * @returns the dialog and its field
  */
@@ -130,9 +122,9 @@ function saveOf(dialog: HTMLElement) {
  */
 const countOf = (dialog: HTMLElement) => within(dialog).getByText(/^\d+ \/ 1000/);
 
-export const Empty: Story = {
-  render: frame(null),
-  async play({ canvasElement }) {
+describe("Shell/Briefing dialog", () => {
+  it("empty", async () => {
+    const canvasElement = await mount(frame(null)(), { motion: {} });
     const { dialog, field } = await open(canvasElement, t("workspace.briefingModal.addTitle"));
     // The caret is in the field, the Sky disc beside the title, and the line under it says who reads it.
     await waitFor(() => expect(field).toHaveFocus());
@@ -155,12 +147,10 @@ export const Empty: Story = {
     await open(canvasElement, t("workspace.briefingModal.addTitle"));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Filled: Story = {
-  render: frame(BRIEFING),
-  async play({ canvasElement }) {
+  it("filled", async () => {
+    const canvasElement = await mount(frame(BRIEFING)(), { motion: {} });
     const { dialog, field } = await open(canvasElement, t("workspace.briefingModal.editTitle"));
     expect(field).toHaveValue(BRIEFING);
     expect(countOf(dialog)).toHaveTextContent(`${BRIEFING.length} / 1000`);
@@ -182,13 +172,10 @@ export const Filled: Story = {
     await open(canvasElement, t("workspace.briefingModal.editTitle"));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const OverTheLimit: Story = {
-  name: "Over the limit",
-  render: frame(BRIEFING),
-  async play({ canvasElement }) {
+  it("over the limit", async () => {
+    const canvasElement = await mount(frame(BRIEFING)(), { motion: {} });
     const { dialog, field } = await open(canvasElement, t("workspace.briefingModal.editTitle"));
     // The text may run past 1000: the field takes it, the count turns Cherry.
     await userEvent.paste("x".repeat(1013 - BRIEFING.length));
@@ -204,15 +191,12 @@ export const OverTheLimit: Story = {
     expect(saved).toBeUndefined();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Blanks and line breaks around the text are dropped on Save, so the count leaves them out too: a text over 1000 only by
-// them counts 1000, stays muted, and saves.
-export const BlanksAround: Story = {
-  name: "Blanks around the text",
-  render: frame(null),
-  async play({ canvasElement }) {
+  // Blanks and line breaks around the text are dropped on Save, so the count leaves them out too: a text over 1000 only by
+  // them counts 1000, stays muted, and saves.
+  it("blanks around the text", async () => {
+    const canvasElement = await mount(frame(null)(), { motion: {} });
     const { dialog, field } = await open(canvasElement, t("workspace.briefingModal.addTitle"));
     await userEvent.paste(`  ${"x".repeat(1000)}\n\n  `);
     expect(field).toHaveValue(`  ${"x".repeat(1000)}\n\n  `);
@@ -223,14 +207,11 @@ export const BlanksAround: Story = {
     await userEvent.click(saveOf(dialog));
     expect(saved).toBe("x".repeat(1000));
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (31b-phone): the dialog is a sheet, Cancel over Save at full width.
-export const Phone: Story = {
-  parameters: PHONE,
-  render: frame(BRIEFING),
-  async play({ canvasElement }) {
+  // On a phone (31b-phone): the dialog is a sheet, Cancel over Save at full width.
+  it("phone", async () => {
+    const canvasElement = await mount(frame(BRIEFING)(), { motion: {}, viewport: "phone" });
     const root = document.documentElement;
     expect(root.clientWidth).toBe(390);
     const { dialog, field } = await open(canvasElement, t("workspace.briefingModal.editTitle"));
@@ -250,5 +231,5 @@ export const Phone: Story = {
     expect(saved).toBeUndefined();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

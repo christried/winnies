@@ -1,19 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { DeleteWinnieFixture } from "../support/shell-fixtures";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import UiButton from "../../app/components/ui/button.vue";
-import DeleteWinnieModal from "../../app/components/winnie/delete-winnie-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
+import DeleteWinnieModal from "../../../app/components/winnie/delete-winnie-modal.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { frames } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectHoldLine, expectSheet, expectStackedActions } from "../support/phone";
 import { SEVERAL_CHALLENGES } from "../support/shell-fixtures";
 import { t } from "../support/words";
 
-// The Delete Winnie modal of #400, one story per frame of the handoff: 14a asks, 14b is busy, 14c has failed. The dialog
+// The Delete Winnie modal of #400, one test per frame of the handoff: 14a asks, 14b is busy, 14c has failed. The dialog
 // is presentational: the Workspace's container deletes and tells it `pending` and `failed`. Here a small harness plays
 // that container, with a delete that never answers (14b) or that fails (14c).
 
@@ -97,15 +98,6 @@ function frame(winnie: DeleteWinnieFixture, outcome: Outcome) {
   ]);
 }
 
-const meta = {
-  title: "Shell/Delete Winnie",
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const TITLE = `Delete ${SEVERAL_CHALLENGES.name}?`;
 // The confirm is held, not clicked (#507), and its name says so.
 const CONFIRM = "Delete Winnie, hold to confirm";
@@ -118,10 +110,14 @@ async function open(canvasElement: HTMLElement) {
   return within(canvasElement).findByRole("dialog", { name: TITLE });
 }
 
-export const Frame14aConfirm: Story = {
-  name: "14a confirm",
-  render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
-  async play({ canvasElement }) {
+// Delete Winnie in German (#543, spec #483): the frames for an Owner who chose Deutsch, the count in number and case. The
+// trigger is the test's own fixture.
+const DE_TITLE = `${SEVERAL_CHALLENGES.name} löschen?`;
+const DE_BODY = "Damit werden auch ihre 8 Challenges gelöscht. Das lässt sich nicht rückgängig machen.";
+
+describe("Shell/Delete Winnie", () => {
+  it("14a confirm", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "hold"), { motion: {} });
     const dialog = await open(canvasElement);
     // In the document, not "visible": under full motion the card is still fading in.
     expect(within(dialog).getByRole("heading", { name: TITLE })).toBeInTheDocument();
@@ -152,13 +148,10 @@ export const Frame14aConfirm: Story = {
     await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Frame14bBusy: Story = {
-  name: "14b busy",
-  render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
-  async play({ canvasElement }) {
+  it("14b busy", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "hold"), { motion: {} });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
 
@@ -180,13 +173,10 @@ export const Frame14bBusy: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Frame14cError: Story = {
-  name: "14c error",
-  render: () => () => frame(SEVERAL_CHALLENGES, "fail"),
-  async play({ canvasElement }) {
+  it("14c error", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "fail"), { motion: {} });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
 
@@ -210,19 +200,13 @@ export const Frame14cError: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Delete Winnie in German (#543, spec #483): the frames for an Owner who chose Deutsch, the count in number and case. The
-// trigger is the story's own fixture.
-const DE_TITLE = `${SEVERAL_CHALLENGES.name} löschen?`;
-const DE_BODY = "Damit werden auch ihre 8 Challenges gelöscht. Das lässt sich nicht rückgängig machen.";
-
-export const Frame14aConfirmGerman: Story = {
-  name: "14a confirm, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
-  async play({ canvasElement }) {
+  it("14a confirm, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "hold"), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
     expect(dialog).toHaveTextContent(DE_BODY);
@@ -232,28 +216,26 @@ export const Frame14aConfirmGerman: Story = {
     expect(await within(canvasElement).findByText("Zum Bestätigen halten")).toBeInTheDocument();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Frame14bBusyGerman: Story = {
-  name: "14b busy, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
-  async play({ canvasElement }) {
+  it("14b busy, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "hold"), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
     await holdButton(within(dialog).getByRole("button", { name: "Winnie löschen, zum Bestätigen halten" }));
     expect(await within(dialog).findByRole("button", { name: "Wird gelöscht…" })).toHaveAttribute("aria-busy", "true");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Frame14cErrorGerman: Story = {
-  name: "14c error, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(SEVERAL_CHALLENGES, "fail"),
-  async play({ canvasElement }) {
+  it("14c error, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "fail"), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
     await holdButton(within(dialog).getByRole("button", { name: "Winnie löschen, zum Bestätigen halten" }));
@@ -264,16 +246,12 @@ export const Frame14cErrorGerman: Story = {
     expect(dialog).toHaveTextContent(DE_BODY);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Delete Winnie on a phone (14a-phone, D36, D44; #674): a sheet docked to the bottom edge, Cancel over the held confirm
-// at full width, the hold line under it; a 30-character name wraps on whole words. A failure keeps the sheet.
-export const Frame14aConfirmPhone: Story = {
-  name: "14a confirm, phone",
-  parameters: PHONE,
-  render: () => () => frame(SEVERAL_CHALLENGES, "fail"),
-  async play({ canvasElement }) {
+  // Delete Winnie on a phone (14a-phone, D36, D44; #674): a sheet docked to the bottom edge, Cancel over the held confirm
+  // at full width, the hold line under it; a 30-character name wraps on whole words. A failure keeps the sheet.
+  it("14a confirm, phone", async () => {
+    const canvasElement = await mount(() => frame(SEVERAL_CHALLENGES, "fail"), { motion: {}, viewport: "phone" });
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     const cancel = within(dialog).getByRole("button", { name: "Cancel" });
@@ -288,5 +266,5 @@ export const Frame14aConfirmPhone: Story = {
     expect(within(dialog).getByRole("button", { name: RETRY })).toHaveFocus();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

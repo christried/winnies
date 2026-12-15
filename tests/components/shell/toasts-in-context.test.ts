@@ -1,15 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { ToastAction } from "../../app/utils/toast-action";
-import type { ToastKind } from "../../app/utils/toast-timer";
-import { expect, fn, within } from "storybook/test";
+import type { ToastAction } from "../../../app/utils/toast-action";
+import type { ToastKind } from "../../../app/utils/toast-timer";
+import { within } from "@testing-library/dom";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
-import AppNav from "../../app/components/app-nav.vue";
-import OfflineBanner from "../../app/components/offline-banner.vue";
-import UiToastStack from "../../app/components/ui/toast-stack.vue";
+import AppFooter from "../../../app/components/app-footer.vue";
+import AppNav from "../../../app/components/app-nav.vue";
+import OfflineBanner from "../../../app/components/offline-banner.vue";
+import UiToastStack from "../../../app/components/ui/toast-stack.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
 import { t } from "../support/words";
 
@@ -18,7 +18,7 @@ import { t } from "../support/words";
 // differs, the spec wins (exploration § 4, item 11): no second lines, and the error's action reads "Try again". The
 // Workspace's body is a stand-in panel with the current Winnie's name: the Winnie card reads the store.
 
-// What the stack's `toasts` prop holds (`Toast` of `useToast`, which a story cannot import: it needs the Nuxt globals).
+// What the stack's `toasts` prop holds (`Toast` of `useToast`, which a test cannot import: it needs the Nuxt globals).
 interface Toast {
   id: string;
   message: string;
@@ -28,12 +28,12 @@ interface Toast {
 }
 
 // The handoff's sample success and info lines, as the frame draws them; the error is the app's own message, in the
-// story's language, read when the story renders (`support/words.ts`).
+// test's language, read when the test renders (`support/words.ts`).
 const SUCCESS = "Speedrun marked Won. 3 / 8 done.";
 const INFO = "Your Overlay updates live. No need to refresh OBS.";
 const error = () => t("errors.offline");
 
-const tryAgain = fn();
+const tryAgain = vi.fn();
 
 /**
  * The three toasts, held still for the picture: the success and the info would time out in the app, the error is sticky
@@ -66,15 +66,6 @@ function toasts(): Toast[] {
     },
   ];
 }
-
-const meta = {
-  title: "Shell/Toasts in context",
-  tags: ["frame:workspace"],
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /**
  * The Workspace as the layout and `app/pages/index.vue` put it together: the nav, the offline banner, the body and the
@@ -109,10 +100,11 @@ function frame() {
   ]);
 }
 
-export const Default: Story = {
-  name: "11 Toasts in context",
-  render: frame(),
-  async play({ canvasElement }) {
+describe("Shell/Toasts in context", {
+  tags: ["frame:workspace"],
+}, () => {
+  it("11 Toasts in context", async () => {
+    const canvasElement = await mount(frame()(), { motion: {} });
     const page = within(canvasElement);
     expect(page.getByRole("navigation", {
       name: t("nav.main"),
@@ -139,5 +131,5 @@ export const Default: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

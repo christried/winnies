@@ -1,16 +1,17 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { MadeCopy } from "../../app/utils/play-myself-prompt";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { MadeCopy } from "../../../app/utils/play-myself-prompt";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import { i18n } from "../../.storybook/i18n";
-import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
-import UiButton from "../../app/components/ui/button.vue";
-import { duplicateDialog } from "../../app/utils/duplicate-winnie";
+import SharedPlayMyselfPrompt from "../../../app/components/shared/play-myself-prompt.vue";
+import UiButton from "../../../app/components/ui/button.vue";
+import { duplicateDialog } from "../../../app/utils/duplicate-winnie";
 import { finish, openNameDialog, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { i18n } from "../support/i18n";
+import { mount } from "../support/mount";
+import { expectHoldLine, expectSheet, expectStackedActions } from "../support/phone";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 import { t } from "../support/words";
 
@@ -40,7 +41,7 @@ const SOURCE = {
   ],
 };
 
-/** The stories' clock: the Winnie Quota's wait is worded against it. */
+/** The tests' clock: the Winnie Quota's wait is worded against it. */
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 
 /** What `$fetch` throws for the Winnie Quota's refusal: the oldest of today's ten turns 24 hours old in 3 h 12 min. */
@@ -145,31 +146,21 @@ function frame(copy: (name: string) => Promise<MadeCopy>) {
   ]);
 }
 
-const meta = {
-  title: "Shell/Duplicate Winnie",
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
 const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: "Name your copy" });
 
 /**
  * Opens the dialog with the trigger and waits for the focus in the field.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 function open(canvasElement: HTMLElement) {
   return openNameDialog(canvasElement, within(canvasElement).getByRole("button", { name: TRIGGER }), TITLE, "Name your copy");
 }
 
-export const Dialog: Story = {
-  name: "Duplicate dialog",
-  render: () => () => frame(async name => ({ id: "winnie-copy", name, challengeCount: 8 })),
-  async play({ canvasElement }) {
+describe("Shell/Duplicate Winnie", () => {
+  it("duplicate dialog", async () => {
+    const canvasElement = await mount(() => frame(async name => ({ id: "winnie-copy", name, challengeCount: 8 })), { motion: {} });
     let dialog = await open(canvasElement);
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
     expect(fieldOf(dialog)).toHaveValue(`${NAME} (copy)`);
@@ -210,15 +201,12 @@ export const Dialog: Story = {
     await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const WinnieQuota: Story = {
-  name: "Duplicate dialog, the Winnie Quota refuses",
-  render: () => () => frame(async () => {
-    throw WINNIE_QUOTA;
-  }),
-  async play({ canvasElement }) {
+  it("duplicate dialog, the Winnie Quota refuses", async () => {
+    const canvasElement = await mount(() => frame(async () => {
+      throw WINNIE_QUOTA;
+    }), { motion: {} });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
@@ -229,15 +217,12 @@ export const WinnieQuota: Story = {
     expect(current?.made()).toEqual([]);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ChallengeQuota: Story = {
-  name: "Duplicate dialog, the Challenge Quota refuses",
-  render: () => () => frame(async () => {
-    throw CHALLENGE_QUOTA;
-  }),
-  async play({ canvasElement }) {
+  it("duplicate dialog, the Challenge Quota refuses", async () => {
+    const canvasElement = await mount(() => frame(async () => {
+      throw CHALLENGE_QUOTA;
+    }), { motion: {} });
     const dialog = await open(canvasElement);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
@@ -247,16 +232,15 @@ export const ChallengeQuota: Story = {
     expect(current?.made()).toEqual([]);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ChallengeQuotaGerman: Story = {
-  name: "Duplicate dialog, the Challenge Quota refuses, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(async () => {
-    throw CHALLENGE_QUOTA;
-  }),
-  async play({ canvasElement }) {
+  it("duplicate dialog, the Challenge Quota refuses, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(async () => {
+      throw CHALLENGE_QUOTA;
+    }), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const dialog = await openNameDialog(canvasElement, within(canvasElement).getByRole("button", { name: TRIGGER }), "Winnie duplizieren", "Benenne deine Kopie");
     await holdButton(within(dialog).getByRole("button", { name: /^Duplizieren/ }));
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
@@ -266,16 +250,12 @@ export const ChallengeQuotaGerman: Story = {
     expect(current?.made()).toEqual([]);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (20b-phone, D36, D44; #674): the Copy dialog is a sheet docked to the bottom edge, its body scrolling, Cancel
-// over the held Duplicate at full width, and the hold line under it.
-export const DialogPhone: Story = {
-  name: "20b Duplicate dialog, phone",
-  parameters: PHONE,
-  render: () => () => frame(async name => ({ id: "winnie-copy", name, challengeCount: 8 })),
-  async play({ canvasElement }) {
+  // On a phone (20b-phone, D36, D44; #674): the Copy dialog is a sheet docked to the bottom edge, its body scrolling, Cancel
+  // over the held Duplicate at full width, and the hold line under it.
+  it("20b Duplicate dialog, phone", async () => {
+    const canvasElement = await mount(() => frame(async name => ({ id: "winnie-copy", name, challengeCount: 8 })), { motion: {}, viewport: "phone" });
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     const confirm = within(dialog).getByRole("button", { name: CONFIRM });
@@ -298,5 +278,5 @@ export const DialogPhone: Story = {
     await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

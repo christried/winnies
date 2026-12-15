@@ -9,7 +9,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
 // The admin panel's confirm before deleting an Owner (#586, spec #566 story 49), modelled on the Delete Winnie modal
-// (`stories/shell/delete-winnie.stories.ts`): it names the Owner and how many Winnies go with them, and the delete is
+// (`tests/components/shell/delete-winnie.test.ts`): it names the Owner and how many Winnies go with them, and the delete is
 // held. A small harness plays the page, with a delete that fails. Every name here is made up.
 
 /** What the harness hands out: the dialog's `open`, and how many deletes were asked for. */

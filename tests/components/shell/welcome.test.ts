@@ -1,20 +1,21 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
 import type { ModalApi } from "../support/modal-frame";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import AppFooter from "../../app/components/app-footer.vue";
-import AppNav from "../../app/components/app-nav.vue";
-import WelcomeCard from "../../app/components/welcome-card.vue";
-import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
-import { createWinnieForm } from "../../app/utils/create-winnie-form";
-import { surpriseForm } from "../../app/utils/surprise-form";
+import AppFooter from "../../../app/components/app-footer.vue";
+import AppNav from "../../../app/components/app-nav.vue";
+import WelcomeCard from "../../../app/components/welcome-card.vue";
+import CreateWinnieModal from "../../../app/components/winnie/create-winnie-modal.vue";
+import { createWinnieForm } from "../../../app/utils/create-winnie-form";
+import { surpriseForm } from "../../../app/utils/surprise-form";
 import { parkPointer, settled } from "../support/component-checks";
 import { created, FAILURE, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneWidth, expectSheet, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectPhoneWidth, expectSheet } from "../support/phone";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { draws, HADES, rerolls, SIX } from "../support/surprise-fixtures";
 import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
@@ -26,7 +27,7 @@ import { escapeRegExp, t } from "../support/words";
 // (`createWinnieForm`), its request a fixture, and a cancel gives the dialog's last name back to the field. Winniebert
 // stands above the title, Ready, and can be booped.
 
-/** What the stories record of the product's request: the names Create sent. */
+/** What the tests record of the product's request: the names Create sent. */
 const sent: string[] = [];
 
 /**
@@ -107,16 +108,7 @@ function frame() {
   ]));
 }
 
-const meta = {
-  title: "Shell/Welcome",
-  tags: ["frame:workspace"],
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-// The card's words in the story's language: read inside a play function, never at the top level (`support/words.ts`).
+// The card's words in the test's language: read inside a play function, never at the top level (`support/words.ts`).
 const title = () => t("workspace.welcome.title", { name: OWNER.name });
 
 function cardOf(canvasElement: HTMLElement) {
@@ -137,7 +129,7 @@ function createOf(card: HTMLElement) {
 
 /**
  * Waits for the Create Winnie dialog the welcome opened, with the focus in its name field.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog and its field
  */
 async function dialogOf(canvasElement: HTMLElement) {
@@ -153,7 +145,7 @@ async function dialogOf(canvasElement: HTMLElement) {
 
 /**
  * Waits until the dialog has closed and its leave has played.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function closedDialog(canvasElement: HTMLElement) {
   await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole("dialog")).toBeNull());
@@ -163,7 +155,7 @@ async function closedDialog(canvasElement: HTMLElement) {
 /**
  * The card as frame 02 draws it: the title, the lead's one sentence, Winniebert above the title as the boopable one, the
  * field and Create Winnie, and nothing more.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the card
  */
 function checkCard(canvasElement: HTMLElement) {
@@ -195,10 +187,24 @@ function checkCard(canvasElement: HTMLElement) {
   return card;
 }
 
-export const Default: Story = {
-  name: "02 Welcome",
-  render: frame(),
-  async play({ canvasElement }) {
+/**
+ * The welcome in Minimal (spec #653, frame 26b "No Winnies yet"): no Winniebert, so the card starts with its heading.
+ * @param canvasElement the test's canvas
+ */
+function checkMinimalWelcome(canvasElement: HTMLElement) {
+  expectMinimal(canvasElement);
+  const card = cardOf(canvasElement);
+  const heading = within(card).getByRole("heading", { level: 1 });
+  expect(heading).toHaveTextContent(title());
+  expect(heading.getBoundingClientRect().top - card.getBoundingClientRect().top).toBeLessThan(80);
+  expect(fieldOf(card)).toBeVisible();
+}
+
+describe("Shell/Welcome", {
+  tags: ["frame:workspace"],
+}, () => {
+  it("02 Welcome", async () => {
+    const canvasElement = await mount(frame()(), { motion: {} });
     const canvas = within(canvasElement);
     const card = checkCard(canvasElement);
     expect(card.textContent).not.toMatch(/up to 50|Overlay/);
@@ -227,13 +233,10 @@ export const Default: Story = {
 
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const OpensCreateWinnie: Story = {
-  name: "02 Welcome, opens Create Winnie with its name",
-  render: frame(),
-  async play({ canvasElement }) {
+  it("02 Welcome, opens Create Winnie with its name", async () => {
+    const canvasElement = await mount(frame()(), { motion: {} });
     const card = cardOf(canvasElement);
     const field = fieldOf(card);
 
@@ -263,13 +266,10 @@ export const OpensCreateWinnie: Story = {
 
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const OpensCreateWinnieEmpty: Story = {
-  name: "02 Welcome, opens Create Winnie without a name",
-  render: frame(),
-  async play({ canvasElement }) {
+  it("02 Welcome, opens Create Winnie without a name", async () => {
+    const canvasElement = await mount(frame()(), { motion: {} });
     const card = cardOf(canvasElement);
 
     // With the field empty the dialog opens empty, and the dialog is what refuses no name.
@@ -290,14 +290,10 @@ export const OpensCreateWinnieEmpty: Story = {
 
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const Phone: Story = {
-  name: "02-phone Welcome",
-  parameters: PHONE,
-  render: frame(),
-  async play({ canvasElement }) {
+  it("02-phone Welcome", async () => {
+    const canvasElement = await mount(frame()(), { motion: {}, viewport: "phone" });
     expectPhoneWidth();
     const card = checkCard(canvasElement);
 
@@ -317,44 +313,24 @@ export const Phone: Story = {
 
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-/**
- * The welcome in Minimal (spec #653, frame 26b "No Winnies yet"): no Winniebert, so the card starts with its heading.
- * @param canvasElement the story's canvas
- */
-function checkMinimalWelcome(canvasElement: HTMLElement) {
-  expectMinimal(canvasElement);
-  const card = cardOf(canvasElement);
-  const heading = within(card).getByRole("heading", { level: 1 });
-  expect(heading).toHaveTextContent(title());
-  expect(heading.getBoundingClientRect().top - card.getBoundingClientRect().top).toBeLessThan(80);
-  expect(fieldOf(card)).toBeVisible();
-}
-
-export const MinimalDefault: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "02 Welcome, Minimal",
-  render: frame(),
-  async play({ canvasElement }) {
+  it("02 Welcome, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(frame()(), { motion: {}, globals: MINIMAL_GLOBALS });
     checkMinimalWelcome(canvasElement);
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const MinimalDefaultPhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "02-phone Welcome, Minimal",
-  parameters: PHONE,
-  render: frame(),
-  async play({ canvasElement }) {
+  it("02-phone Welcome, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(frame()(), { motion: {}, globals: MINIMAL_GLOBALS, viewport: "phone" });
     expectPhoneWidth();
     checkMinimalWelcome(canvasElement);
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
+});

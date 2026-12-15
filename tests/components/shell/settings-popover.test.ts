@@ -1,45 +1,32 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Language, Look, ThemePreference } from "../../shared/constants";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h, ref } from "vue";
-import { i18n } from "../../.storybook/i18n";
-import AppNav from "../../app/components/app-nav.vue";
-import LandingNav from "../../app/components/landing/landing-nav.vue";
+import type { Mock } from "vitest";
+import type { Language, Look, ThemePreference } from "../../../shared/constants";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { defineComponent, h, ref } from "vue";
+import AppNav from "../../../app/components/app-nav.vue";
+import LandingNav from "../../../app/components/landing/landing-nav.vue";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
+import { i18n } from "../support/i18n";
 import { revealMark, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 import { expectInfoPopover } from "../support/tooltip";
 
 // The settings popover (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): the nav's
 // cog, named "Settings", opens the Preference's four groups: R2's three-way theme switch, the Look (spec #653, frame
 // 26h: Kawaii or Minimal, under the theme), the Reduce motion switch and the language, each language named in itself.
-// On a Showcase page the Look's word carries an ⓘ that says the page stays Kawaii (#796). The stories run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
+// On a Showcase page the Look's word carries an ⓘ that says the page stays Kawaii (#796). The tests run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
 // reports the theme then); a language pick turns the page's words in place; the popover stays open through both. It closes on a press outside, on Esc with the focus back
 // on the button, when the focus leaves it, and on a page change, which the container (`app-header.vue`) signals through
 // the nav's exposed `closePopovers()`. The page is the nav as the top of the Workspace, its state held here as the
 // container holds `usePreference()` in the app; the page's own theme stays the variant's, so the pictures do not move.
 
-const meta = {
-  title: "Shell/Settings popover",
-  tags: ["look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onTheme: fn(),
-    onMotion: fn(),
-    onLanguage: fn(),
-    onLook: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-type Spy = ReturnType<typeof fn>;
+type Spy = Mock<(...args: unknown[]) => unknown>;
 interface Spied { onTheme: Spy; onMotion: Spy; onLanguage: Spy; onLook: Spy }
 const spied = (args: unknown) => args as Spied;
 
-/** What the page starts with, and what a story's state is put back to. */
+/** What the page starts with, and what a test's state is put back to. */
 interface Start {
   theme?: ThemePreference;
   reduceMotion?: boolean;
@@ -58,15 +45,15 @@ let nav: { closePopovers: () => void } | null = null;
  * The top of the Workspace: the nav, holding the Preference the way its container does.
  *
  * @param title the landmark's name
- * @param args the story's spies
+ * @param args the test's spies
  * @param start the Preference and the form
  * @returns the page
  */
 function workspaceTop(title: string, args: unknown, start: Start = {}) {
   const theme = ref<ThemePreference>(start.theme ?? "system");
   const reduceMotion = ref(start.reduceMotion ?? false);
-  // The page's language is vue-i18n's locale, as in the app, where the Preference tells the i18n module. The toolbar's
-  // decorator puts it back to the variant's before the next story renders.
+  // The page's language is vue-i18n's locale, as in the app, where the Preference tells the i18n module. `mount` puts it
+  // back to the variant's before the next part.
   const language = ref<Language>(start.language ?? "en");
   i18n.global.locale.value = language.value;
   const look = ref<Look>(start.look ?? "kawaii");
@@ -117,10 +104,10 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
 
 /**
  * The top of the Landing, a Showcase page: its nav, holding the Preference as the Landing's container does. The page
- * stays Kawaii whatever the Look chosen (the story pins the Look in force).
+ * stays Kawaii whatever the Look chosen (the test pins the Look in force).
  *
  * @param title the landmark's name
- * @param args the story's spies
+ * @param args the test's spies
  * @param start the Look chosen
  * @returns the page
  */
@@ -173,9 +160,17 @@ function expectClosed(canvasElement: HTMLElement) {
   );
 }
 
-export const Open: Story = {
-  render: args => workspaceTop("Settings popover", args),
-  async play({ args, canvasElement }) {
+describe("Shell/Settings popover", {
+  tags: ["look:minimal"],
+}, () => {
+  it("open", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover", args), { motion: {} });
     const trigger = triggerOf(canvasElement);
     // A cog named "Settings"; a disclosure, not a menu or a dialog.
     expect(trigger).toHaveAccessibleName("Settings");
@@ -226,12 +221,16 @@ export const Open: Story = {
     await openSettings(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Reveal: Story = {
-  render: args => workspaceTop("Settings popover, a pick with the reveal", args, { theme: "light" }),
-  async play({ args, canvasElement }) {
+  it("reveal", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, a pick with the reveal", args, { theme: "light" }), { motion: {} });
     await withMotion("full", async () => {
       const group = await openSettings(canvasElement);
       await userEvent.click(within(group).getByRole("radio", { name: "Dark" }));
@@ -247,12 +246,16 @@ export const Reveal: Story = {
     });
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
-  },
-};
+  });
 
-export const ReduceMotion: Story = {
-  render: args => workspaceTop("Settings popover, Reduce motion", args),
-  async play({ args, canvasElement }) {
+  it("reduce motion", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, Reduce motion", args), { motion: {} });
     const group = await openSettings(canvasElement);
     const motion = switchOf(group);
     await userEvent.click(motion);
@@ -264,12 +267,16 @@ export const ReduceMotion: Story = {
     await waitFor(() => expect(motion).toHaveAttribute("aria-checked", "false"));
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
-  },
-};
+  });
 
-export const DeviceReducesMotion: Story = {
-  render: args => workspaceTop("Settings popover, the device asks for reduced motion", args, { deviceReducesMotion: true }),
-  async play({ canvasElement }) {
+  it("device reduces motion", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, the device asks for reduced motion", args, { deviceReducesMotion: true }), { motion: {} });
     const group = await openSettings(canvasElement);
     // On and locked, whatever the Preference says, with the line that says why (#326 decision 2).
     const motion = switchOf(group);
@@ -280,12 +287,16 @@ export const DeviceReducesMotion: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ChoosingLanguage: Story = {
-  render: args => workspaceTop("Settings popover, the language", args),
-  async play({ args, canvasElement }) {
+  it("choosing language", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, the language", args), { motion: {} });
     const group = await openSettings(canvasElement);
     const languages = within(group).getByRole("radiogroup", { name: "Language" });
     const english = within(languages).getByRole("radio", { name: "English" });
@@ -334,12 +345,19 @@ export const ChoosingLanguage: Story = {
     expect(popoverOf(canvasElement)).toHaveAccessibleName("Settings");
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
-  },
-};
+  });
 
-export const Deutsch: Story = {
-  render: args => workspaceTop("Einstellungen, Deutsch von Anfang an", args, { language: "de", deviceReducesMotion: true }),
-  async play({ canvasElement }) {
+  it("auf Deutsch from the start", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    // Built as the part mounts, after `mount` has set the variant's language: the page's own Preference has the last word.
+    const canvasElement = await mount(defineComponent({
+      setup: () => workspaceTop("Einstellungen, Deutsch von Anfang an", args, { language: "de", deviceReducesMotion: true }),
+    }), { motion: {} });
     const group = await openSettings(canvasElement);
     expect(checkedOf(group)).toEqual(["System", "Kawaii", "Deutsch"]);
     expect(within(group).getByRole("radiogroup", { name: "Look" })).toBeVisible();
@@ -348,12 +366,16 @@ export const Deutsch: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ChoosingLook: Story = {
-  render: args => workspaceTop("Settings popover, the Look", args),
-  async play({ args, canvasElement }) {
+  it("choosing look", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, the Look", args), { motion: {} });
     const group = await openSettings(canvasElement);
     const looks = within(group).getByRole("radiogroup", { name: "Look" });
     const kawaii = within(looks).getByRole("radio", { name: "Kawaii" });
@@ -377,14 +399,20 @@ export const ChoosingLook: Story = {
     expect(kawaii).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
-  },
-};
+  });
 
-// Frame 26h: Minimal chosen, the page in Minimal, the popover open.
-export const MinimalChosen: Story = {
-  globals: { look: "minimal" },
-  render: args => workspaceTop("Settings popover, Minimal chosen", args, { look: "minimal", theme: "light" }),
-  async play({ canvasElement }) {
+  // Frame 26h: Minimal chosen, the page in Minimal, the popover open.
+  it("with Minimal chosen", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, Minimal chosen", args, { look: "minimal", theme: "light" }), {
+      motion: {},
+      globals: { look: "minimal" },
+    });
     const group = await openSettings(canvasElement);
     expect(checkedOf(group)).toEqual(["Light", "Minimal", "English"]);
     expect(within(group).getByRole("radiogroup", { name: "Look" })).not.toHaveAccessibleDescription();
@@ -393,15 +421,21 @@ export const MinimalChosen: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Frame 26h, on the Landing: the Look is in the cog as everywhere, with an ⓘ beside its word that says the page stays
-// Kawaii, tied to the group (#796). The page itself is Kawaii whatever the variant's Look, as the Showcase layout holds it.
-export const OnShowcasePage: Story = {
-  globals: { look: "kawaii" },
-  render: args => landingTop("Settings popover on the Landing, Minimal chosen", args, { look: "minimal" }),
-  async play({ args, canvasElement }) {
+  // Frame 26h, on the Landing: the Look is in the cog as everywhere, with an ⓘ beside its word that says the page stays
+  // Kawaii, tied to the group (#796). The page itself is Kawaii whatever the variant's Look, as the Showcase layout holds it.
+  it("on Showcase page", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(landingTop("Settings popover on the Landing, Minimal chosen", args, { look: "minimal" }), {
+      motion: {},
+      globals: { look: "kawaii" },
+    });
     const group = await openSettings(canvasElement);
     const looks = within(group).getByRole("radiogroup", { name: "Look" });
     expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true");
@@ -421,12 +455,16 @@ export const OnShowcasePage: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Closing: Story = {
-  render: args => workspaceTop("Settings popover, closing", args),
-  async play({ canvasElement }) {
+  it("closing", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, closing", args), { motion: {} });
     const trigger = triggerOf(canvasElement);
 
     // The focus leaving it closes it, and stays where it went: Tab from its last control, the language, goes on to the
@@ -448,12 +486,16 @@ export const Closing: Story = {
     nav?.closePopovers();
     await expectClosed(canvasElement);
     expect(trigger).not.toHaveFocus();
-  },
-};
+  });
 
-export const SignedOut: Story = {
-  render: args => workspaceTop("Settings popover, signed out", args, { form: "signed-out", theme: "light" }),
-  async play({ args, canvasElement }) {
+  it("signed out", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, signed out", args, { form: "signed-out", theme: "light" }), { motion: {} });
     // A visitor gets the same cog and popover.
     expect(triggerOf(canvasElement)).toHaveAccessibleName("Settings");
     const group = await openSettings(canvasElement);
@@ -464,14 +506,18 @@ export const SignedOut: Story = {
     });
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
-  },
-};
+  });
 
-// Frame 08c as specs #384 and #483 have it: the theme and the language are the nav's cog, and the account menu holds
-// only "Signed in as {name}", Profile (#612) and Sign out (#186 item 7; the handoff's 08c puts the theme and Language in the menu).
-export const Frame08c: Story = {
-  render: args => workspaceTop("Frame 08c, the account menu with the settings in the nav", args, { theme: "dark" }),
-  async play({ canvasElement }) {
+  // Frame 08c as specs #384 and #483 have it: the theme and the language are the nav's cog, and the account menu holds
+  // only "Signed in as {name}", Profile (#612) and Sign out (#186 item 7; the handoff's 08c puts the theme and Language in the menu).
+  it("frame 08c", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Frame 08c, the account menu with the settings in the nav", args, { theme: "dark" }), { motion: {} });
     const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
     await userEvent.click(avatar);
     const menu = await within(document.body).findByRole("menu", { name: `Account, ${OWNER.name}` });
@@ -482,5 +528,5 @@ export const Frame08c: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,39 +1,30 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { Mock } from "vitest";
+import type { SignInProvider } from "../../../shared/utils/sign-in-provider";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import SignInButton from "../../app/components/sign-in-button.vue";
-import SignInMenu from "../../app/components/sign-in-menu.vue";
-import SignInPair from "../../app/components/sign-in-pair.vue";
-import { SIGN_IN_WORDS } from "../../app/utils/sign-in-words";
-import { SIGN_IN_PROVIDERS } from "../../shared/utils/sign-in-provider";
+import SignInButton from "../../../app/components/sign-in-button.vue";
+import SignInMenu from "../../../app/components/sign-in-menu.vue";
+import SignInPair from "../../../app/components/sign-in-pair.vue";
+import { SIGN_IN_WORDS } from "../../../app/utils/sign-in-words";
+import { SIGN_IN_PROVIDERS } from "../../../shared/utils/sign-in-provider";
 import { finish, freezeSpinners, openMenu, settled } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { realPointer } from "../support/real-pointer";
 import { labelled, page, row } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // The sign-in buttons (#574, spec #565; 03-components.md `provider-button`, frames 15b and 15c): each provider's button
 // in its brand colour with its white mark, idle and busy, and the pair with one of them on its way, which dims the
-// other. axe checks the white label on both fills in every variant's theme; the German stories check its words there.
+// other. axe checks the white label on both fills in every variant's theme; the German tests check its words there.
 // A nav's Sign in (#575): one button that opens a menu with both providers, and turns busy while any sign-in is on its way.
 
-const meta = {
-  title: "Shell/Sign in",
-  decorators: [withMotionSurface],
-  args: {
-    onSignIn: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-const spy = (args: unknown) => (args as { onSignIn: ReturnType<typeof fn> }).onSignIn;
+const spy = (args: unknown) => (args as { onSignIn: Mock<(...args: unknown[]) => unknown> }).onSignIn;
 
 /**
  * Each provider's button at both sizes.
- * @param args the story's spy
+ * @param args the test's spy
  * @param busy the sign-ins are under way
  * @returns the render function
  */
@@ -58,7 +49,7 @@ function buttons(args: unknown, busy: boolean) {
 
 /**
  * The pair at both sizes, and in a column too narrow for both, where one stands under the other.
- * @param args the story's spy
+ * @param args the test's spy
  * @param signingInWith the provider the browser is leaving for
  * @returns the render function
  */
@@ -83,9 +74,36 @@ function pair(args: unknown, signingInWith?: SignInProvider) {
   );
 }
 
-export const Idle: Story = {
-  render: args => buttons(args, false)(),
-  async play({ args, canvasElement }) {
+// The brands' own colours (#574): an independent record of them, not the button's classes.
+const BRAND_FILLS: Record<SignInProvider, string> = {
+  discord: "rgb(88, 101, 242)",
+  twitch: "rgb(145, 70, 255)",
+};
+
+/**
+ * A nav's Sign in at the right of a nav-wide row, as the navs place it.
+ * @param args the test's spy
+ * @param signingInWith the provider the browser is leaving for
+ * @returns the render function
+ */
+function menu(args: unknown, signingInWith?: SignInProvider) {
+  return () => page(
+    "Sign in, a nav's menu",
+    h("div", { style: "display:flex;justify-content:flex-end" }, [
+      h(SignInMenu, {
+        signingInWith,
+        onSignIn: spy(args),
+      }),
+    ]),
+  );
+}
+
+describe("Shell/Sign in", () => {
+  it("idle", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(buttons(args, false)(), { motion: {} });
     const canvas = within(canvasElement);
     for (const provider of SIGN_IN_PROVIDERS) {
       const [md, lg] = canvas.getAllByRole("button", {
@@ -101,12 +119,13 @@ export const Idle: Story = {
     expect(spy(args)).toHaveBeenCalledTimes(2);
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Busy: Story = {
-  render: args => buttons(args, true)(),
-  async play({ args, canvasElement }) {
+  it("busy", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(buttons(args, true)(), { motion: {} });
     const canvas = within(canvasElement);
     freezeSpinners(canvasElement);
     for (const provider of SIGN_IN_PROVIDERS) {
@@ -123,12 +142,13 @@ export const Busy: Story = {
     expect(spy(args)).not.toHaveBeenCalled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Pair: Story = {
-  render: args => pair(args)(),
-  async play({ args, canvasElement }) {
+  it("pair", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(pair(args)(), { motion: {} });
     const canvas = within(canvasElement);
     const discord = canvas.getAllByRole("button", {
       name: t("account.signInWithDiscord"),
@@ -152,12 +172,13 @@ export const Pair: Story = {
     expect(spy(args)).toHaveBeenLastCalledWith("discord");
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const PairOneBusy: Story = {
-  render: args => pair(args, "twitch")(),
-  async play({ args, canvasElement }) {
+  it("pair, one busy", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(pair(args, "twitch")(), { motion: {} });
     const canvas = within(canvasElement);
     freezeSpinners(canvasElement);
     for (const busy of canvas.getAllByRole("button", {
@@ -177,15 +198,18 @@ export const PairOneBusy: Story = {
     expect(spy(args)).not.toHaveBeenCalled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// Deutsch (spec #483): the buttons' words in German, in every variant's theme. The toolbar's language is German for
-// these stories alone.
-export const PairDeutsch: Story = {
-  globals: { locale: "de" },
-  render: args => pair(args)(),
-  async play({ canvasElement }) {
+  // Deutsch (spec #483): the buttons' words in German, in every variant's theme. The toolbar's language is German for
+  // these tests alone.
+  it("pair, auf Deutsch", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(pair(args)(), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const canvas = within(canvasElement);
     expect(canvas.getAllByRole("button", { name: "Mit Discord anmelden" })).toHaveLength(3);
     expect(canvas.getAllByRole("button", { name: "Mit Twitch anmelden" })).toHaveLength(3);
@@ -193,13 +217,16 @@ export const PairDeutsch: Story = {
     expect(narrow.scrollWidth).toBeLessThanOrEqual(narrow.clientWidth);
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const PairOneBusyDeutsch: Story = {
-  globals: { locale: "de" },
-  render: args => pair(args, "discord")(),
-  async play({ canvasElement }) {
+  it("pair, one busy, auf Deutsch", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(pair(args, "discord")(), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const canvas = within(canvasElement);
     freezeSpinners(canvasElement);
     expect(canvas.getAllByRole("button", { name: "Weiter zu Discord…" })).toHaveLength(3);
@@ -207,36 +234,13 @@ export const PairOneBusyDeutsch: Story = {
       expect(other).toBeDisabled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// The brands' own colours (#574): an independent record of them, not the button's classes.
-const BRAND_FILLS: Record<SignInProvider, string> = {
-  discord: "rgb(88, 101, 242)",
-  twitch: "rgb(145, 70, 255)",
-};
-
-/**
- * A nav's Sign in at the right of a nav-wide row, as the navs place it.
- * @param args the story's spy
- * @param signingInWith the provider the browser is leaving for
- * @returns the render function
- */
-function menu(args: unknown, signingInWith?: SignInProvider) {
-  return () => page(
-    "Sign in, a nav's menu",
-    h("div", { style: "display:flex;justify-content:flex-end" }, [
-      h(SignInMenu, {
-        signingInWith,
-        onSignIn: spy(args),
-      }),
-    ]),
-  );
-}
-
-export const Menu: Story = {
-  render: args => menu(args)(),
-  async play({ args, canvasElement }) {
+  it("menu", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(menu(args)(), { motion: {} });
     const canvas = within(canvasElement);
     const trigger = canvas.getByRole("button", {
       name: t("account.signIn"),
@@ -306,31 +310,30 @@ export const Menu: Story = {
 
     // A real press, as a person's: the browser runs the menu's close before the item hears the click, and the item's
     // sign-in must still start (#575). The dispatched press above cannot catch that; the runner's own pointer can.
-    const pointer = await realPointer();
-    if (pointer) {
-      open = await openMenu(trigger, t("account.signIn"));
-      await pointer.click(within(open).getByRole("menuitem", {
-        name: t("account.signInWithTwitch"),
-      }));
-      expect(spy(args)).toHaveBeenLastCalledWith("twitch");
-      expect(spy(args)).toHaveBeenCalledTimes(3);
-    }
+    const pointer = (await realPointer())!;
+    open = await openMenu(trigger, t("account.signIn"));
+    await pointer.click(within(open).getByRole("menuitem", {
+      name: t("account.signInWithTwitch"),
+    }));
+    expect(spy(args)).toHaveBeenLastCalledWith("twitch");
+    expect(spy(args)).toHaveBeenCalledTimes(3);
 
     // The picture, and axe, of the open menu.
     await openMenu(trigger, t("account.signIn"));
     await finish(canvasElement);
-  },
-};
+  });
 
-export const MenuBusy: Story = {
-  render: args => () => page(
-    "Sign in, a nav's menu, busy",
-    h("div", { style: "display:flex;flex-direction:column;gap:16px;align-items:flex-end" }, SIGN_IN_PROVIDERS.map(provider => h(SignInMenu, {
-      signingInWith: provider,
-      onSignIn: spy(args),
-    }))),
-  ),
-  async play({ args, canvasElement }) {
+  it("menu, busy", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(() => page(
+      "Sign in, a nav's menu, busy",
+      h("div", { style: "display:flex;flex-direction:column;gap:16px;align-items:flex-end" }, SIGN_IN_PROVIDERS.map(provider => h(SignInMenu, {
+        signingInWith: provider,
+        onSignIn: spy(args),
+      }))),
+    ), { motion: {} });
     const canvas = within(canvasElement);
     freezeSpinners(canvasElement);
     // While busy, the trigger wears the brand fill of the provider it redirects to, with white label and spinner, as
@@ -357,14 +360,17 @@ export const MenuBusy: Story = {
     expect(spy(args)).not.toHaveBeenCalled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// Deutsch (spec #483): the menu's words in German, in every variant's theme.
-export const MenuDeutsch: Story = {
-  globals: { locale: "de" },
-  render: args => menu(args)(),
-  async play({ canvasElement }) {
+  // Deutsch (spec #483): the menu's words in German, in every variant's theme.
+  it("menu, auf Deutsch", async () => {
+    const args = {
+      onSignIn: vi.fn(),
+    };
+    const canvasElement = await mount(menu(args)(), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const trigger = within(canvasElement).getByRole("button", { name: "Anmelden" });
     const open = await openMenu(trigger, t("account.signIn"));
     expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
@@ -376,5 +382,5 @@ export const MenuDeutsch: Story = {
     expect(within(open).getByRole("menuitem", { name: "Mit Twitch anmelden" })).toBeVisible();
 
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,16 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import { useState } from "../../.storybook/nuxt/stubs";
-import AppWordmark from "../../app/components/app-wordmark.vue";
+import AppWordmark from "../../../app/components/app-wordmark.vue";
+import { useState } from "../nuxt/stubs";
 import { expectHalo } from "../support/component-checks";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
 import { frames, runningLoops, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The living wordmark (#511): the Workspace's nav wordmark, a link home whose letters drop in once per page load and
-// then wave. One component draws it on every surface (`WordmarkLetters`), so this story stands for the Shared View's,
+// then wave. One component draws it on every surface (`WordmarkLetters`), so this test stands for the Shared View's,
 // the Landing's and the Changelog's too. "Replay after a reload" mounts it anew as a fresh page load would; "Replay after
 // coming back" mounts it anew in the same page load.
 
@@ -27,7 +29,7 @@ const WordmarkStage = defineComponent({
     const back = () => {
       mount.value++;
     };
-    // Each story starts as a fresh page load.
+    // Each test starts as a fresh page load.
     useState(DROPPED_KEY).value = false;
     return () => h("div", { style: "display:flex;flex-direction:column;gap:16px;padding:16px" }, [
       h("div", { style: "display:flex;gap:8px" }, [
@@ -41,15 +43,6 @@ const WordmarkStage = defineComponent({
   },
 });
 
-const meta = {
-  title: "Shell/Wordmark",
-  decorators: [withMotionSurface],
-  render: () => WordmarkStage,
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /** The letter boxes, which the drop moves. */
 function boxes(canvasElement: HTMLElement) {
   return [
@@ -62,8 +55,9 @@ const drops = (canvasElement: HTMLElement) => boxes(canvasElement).flatMap(el =>
 
 const header = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-wordmark-header]")!;
 
-export const Default: Story = {
-  async play({ canvasElement, step }) {
+describe("Shell/Wordmark", () => {
+  it("default", async () => {
+    const canvasElement = await mount(WordmarkStage, { motion: {} });
     const canvas = within(canvasElement);
     const link = () => canvas.getByRole("link", { name: "winnies, home" });
     await waitFor(() => expect(link()).toBeVisible());
@@ -105,5 +99,5 @@ export const Default: Story = {
     });
 
     await step("under reduced motion nothing drops and nothing waves", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

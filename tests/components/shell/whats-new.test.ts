@@ -1,17 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { ChangelogRelease } from "../../app/utils/changelog";
+import type { ChangelogRelease } from "../../../app/utils/changelog";
 import type { FixtureRelease } from "../support/changelog-fixtures";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, onMounted, ref } from "vue";
-import UiButton from "../../app/components/ui/button.vue";
-import WhatsNewModal from "../../app/components/whats-new/whats-new-modal.vue";
-import { unseenReleases } from "../../shared/utils/release-seen";
+import UiButton from "../../../app/components/ui/button.vue";
+import WhatsNewModal from "../../../app/components/whats-new/whats-new-modal.vue";
+import { unseenReleases } from "../../../shared/utils/release-seen";
 import { RELEASES } from "../support/changelog-fixtures";
 import { expectHalo, expectHaloUnclipped, expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectSheet, expectStackedActions } from "../support/phone";
 import { inLanguage, t } from "../support/words";
 
 // What's new (#631, spec #640), which the handoff doesn't have: the app's dialog with Winniebert and one card per Release
@@ -88,20 +89,11 @@ function frame(releases: readonly ChangelogRelease[]) {
   ]);
 }
 
-const meta = {
-  title: "Shell/What's new",
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
 
 /**
  * The open dialog, found by its name.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 function openDialog(canvasElement: HTMLElement) {
@@ -112,7 +104,7 @@ function openDialog(canvasElement: HTMLElement) {
 
 /**
  * Opens the dialog again with the page's button.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 async function reopen(canvasElement: HTMLElement) {
@@ -122,7 +114,7 @@ async function reopen(canvasElement: HTMLElement) {
 
 /**
  * Waits for the dialog to have closed.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function closed(canvasElement: HTMLElement) {
   await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
@@ -147,108 +139,133 @@ function cardOf(dialog: HTMLElement, version: string) {
   return within(dialog).getByRole("region", { name: version });
 }
 
-export const OneRelease: Story = {
-  name: "one Release",
-  render: frame(ONE),
-  async play({ canvasElement }) {
-    // It opens by itself, as on a page load, and takes the focus: Got it, which a key meant for the page closes on.
-    const dialog = await openDialog(canvasElement);
-    expect(within(dialog).getByRole("heading", {
-      level: 2,
-      name: t("whatsNew.title"),
-    })).toBeInTheDocument();
-    const gotIt = within(dialog).getByRole("button", {
-      name: t("whatsNew.gotIt"),
-    });
-    await waitFor(() => expect(gotIt).toHaveFocus());
+/**
+ * What's new in Minimal (spec #653, frame 26g): no Winniebert; the head's disc, 44px and sunken, carries the campaign
+ * icon; the card has 20px corners.
+ * @param dialog the open dialog
+ */
+async function checkMinimalWhatsNew(dialog: HTMLElement) {
+  expectMinimal();
+  const disc = dialog.querySelector<HTMLElement>("[data-modal-disc]")!;
+  // Once the dialog has risen to its full size
+  await waitFor(() => expect(disc.getBoundingClientRect().width).toBe(44));
+  expect(disc.querySelector("svg")).not.toBeNull();
+}
 
-    // The newest Release: its version, name and date in the language's form, and its notes in the story's language.
-    expect(versionsIn(dialog)).toEqual(["0.9.2"]);
-    const card = cardOf(dialog, "0.9.2");
-    expect(card).toHaveTextContent("Lights out");
-    expect(within(card).getByText(inLanguage({ en: "12/10/26", de: "12.10.26" })).closest("time")).toHaveAttribute("datetime", "2026-10-12");
-    expect(card).toHaveTextContent(inLanguage({ en: "Dark theme.", de: "Dunkles Design." }));
+/**
+ * The checks of one Release's dialog, in English and in German.
+ * @param canvasElement the test's canvas
+ */
+async function oneRelease(canvasElement: HTMLElement) {
+  // It opens by itself, as on a page load, and takes the focus: Got it, which a key meant for the page closes on.
+  const dialog = await openDialog(canvasElement);
+  expect(within(dialog).getByRole("heading", {
+    level: 2,
+    name: t("whatsNew.title"),
+  })).toBeInTheDocument();
+  const gotIt = within(dialog).getByRole("button", {
+    name: t("whatsNew.gotIt"),
+  });
+  await waitFor(() => expect(gotIt).toHaveFocus());
 
-    // Full changelog leads to the Changelog.
-    expect(within(dialog).getByRole("link", {
-      name: t("whatsNew.fullChangelog"),
-    })).toHaveAttribute("href", "/changelog");
+  // The newest Release: its version, name and date in the language's form, and its notes in the test's language.
+  expect(versionsIn(dialog)).toEqual(["0.9.2"]);
+  const card = cardOf(dialog, "0.9.2");
+  expect(card).toHaveTextContent("Lights out");
+  expect(within(card).getByText(inLanguage({ en: "12/10/26", de: "12.10.26" })).closest("time")).toHaveAttribute("datetime", "2026-10-12");
+  expect(card).toHaveTextContent(inLanguage({ en: "Dark theme.", de: "Dunkles Design." }));
 
-    // Got it closes it.
-    await userEvent.click(gotIt);
-    await closed(canvasElement);
-    // Escape closes it, and so does a click on the scrim.
+  // Full changelog leads to the Changelog.
+  expect(within(dialog).getByRole("link", {
+    name: t("whatsNew.fullChangelog"),
+  })).toHaveAttribute("href", "/changelog");
+
+  // Got it closes it.
+  await userEvent.click(gotIt);
+  await closed(canvasElement);
+  // Escape closes it, and so does a click on the scrim.
+  await reopen(canvasElement);
+  await userEvent.keyboard("{Escape}");
+  await closed(canvasElement);
+  await reopen(canvasElement);
+  await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-scrim]")!);
+  await closed(canvasElement);
+  // And the close button. Every way says the same: the dialog has closed, and the container marks it seen.
+  await userEvent.click(within(await reopen(canvasElement)).getByRole("button", {
+    name: t("common.close"),
+  }));
+  await closed(canvasElement);
+  expect(current?.heard()).toEqual(["closed", "closed", "closed", "closed"]);
+
+  // The test ends on the open dialog.
+  await reopen(canvasElement);
+  await parkPointer();
+  await finish(canvasElement);
+}
+
+/**
+ * The checks of three Releases' dialog, in English and in German.
+ * @param canvasElement the test's canvas
+ */
+async function threeReleases(canvasElement: HTMLElement) {
+  const dialog = await openDialog(canvasElement);
+
+  // Newest first, each a card of its own; the one without a name has its version and date.
+  expect(versionsIn(dialog)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
+  expect(cardOf(dialog, "0.4.0")).toHaveTextContent("The spreadsheet era");
+  expect(cardOf(dialog, "0.9.0")).toHaveTextContent(inLanguage({ en: "28/09/26", de: "28.09.26" }));
+  expect(cardOf(dialog, "0.9.0")).toHaveTextContent(inLanguage({ en: "The first public release.", de: "Das erste öffentliche Release." }));
+
+  // Full changelog closes it too, on its way to the Changelog (the test keeps the page where it is).
+  const link = within(dialog).getByRole("link", {
+    name: t("whatsNew.fullChangelog"),
+  });
+  link.addEventListener("click", event => event.preventDefault(), { once: true });
+  await userEvent.click(link);
+  await closed(canvasElement);
+  expect(current?.heard()).toEqual(["changelog", "closed"]);
+
+  // With Reduce motion it appears without motion.
+  await expectQuietAfter(async () => {
     await reopen(canvasElement);
-    await userEvent.keyboard("{Escape}");
-    await closed(canvasElement);
-    await reopen(canvasElement);
-    await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-scrim]")!);
-    await closed(canvasElement);
-    // And the close button. Every way says the same: the dialog has closed, and the container marks it seen.
-    await userEvent.click(within(await reopen(canvasElement)).getByRole("button", {
-      name: t("common.close"),
-    }));
-    await closed(canvasElement);
-    expect(current?.heard()).toEqual(["closed", "closed", "closed", "closed"]);
+  });
 
-    // The story ends on the open dialog.
-    await reopen(canvasElement);
-    await parkPointer();
-    await finish(canvasElement);
-  },
-};
+  await parkPointer();
+  await finish(canvasElement);
+}
 
-export const ThreeReleases: Story = {
-  name: "three Releases",
-  render: frame(THREE),
-  async play({ canvasElement }) {
-    const dialog = await openDialog(canvasElement);
+describe("Shell/What's new", () => {
+  it("one Release", async () => {
+    const canvasElement = await mount(frame(ONE)(), { motion: {} });
+    await oneRelease(canvasElement);
+  });
 
-    // Newest first, each a card of its own; the one without a name has its version and date.
-    expect(versionsIn(dialog)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
-    expect(cardOf(dialog, "0.4.0")).toHaveTextContent("The spreadsheet era");
-    expect(cardOf(dialog, "0.9.0")).toHaveTextContent(inLanguage({ en: "28/09/26", de: "28.09.26" }));
-    expect(cardOf(dialog, "0.9.0")).toHaveTextContent(inLanguage({ en: "The first public release.", de: "Das erste öffentliche Release." }));
+  it("three Releases", async () => {
+    const canvasElement = await mount(frame(THREE)(), { motion: {} });
+    await threeReleases(canvasElement);
+  });
 
-    // Full changelog closes it too, on its way to the Changelog (the story keeps the page where it is).
-    const link = within(dialog).getByRole("link", {
-      name: t("whatsNew.fullChangelog"),
+  // What's new in German (spec #483): the dialog for an Owner who chose Deutsch, with the Releases' notes in German and
+  // their names in English. The trigger is the test's own fixture.
+  it("one Release, auf Deutsch", async () => {
+    const canvasElement = await mount(frame(ONE)(), {
+      motion: {},
+      globals: { locale: "de" },
     });
-    link.addEventListener("click", event => event.preventDefault(), { once: true });
-    await userEvent.click(link);
-    await closed(canvasElement);
-    expect(current?.heard()).toEqual(["changelog", "closed"]);
+    await oneRelease(canvasElement);
+  });
 
-    // With Reduce motion it appears without motion.
-    await expectQuietAfter(async () => {
-      await reopen(canvasElement);
+  it("three Releases, auf Deutsch", async () => {
+    const canvasElement = await mount(frame(THREE)(), {
+      motion: {},
+      globals: { locale: "de" },
     });
+    await threeReleases(canvasElement);
+  });
 
-    await parkPointer();
-    await finish(canvasElement);
-  },
-};
-
-// What's new in German (spec #483): the dialog for an Owner who chose Deutsch, with the Releases' notes in German and
-// their names in English. The trigger is the story's own fixture.
-export const OneReleaseGerman: Story = {
-  ...OneRelease,
-  name: "one Release, auf Deutsch",
-  globals: { locale: "de" },
-};
-
-export const ThreeReleasesGerman: Story = {
-  ...ThreeReleases,
-  name: "three Releases, auf Deutsch",
-  globals: { locale: "de" },
-};
-
-// On a phone (20e-phone, D36; #674): a sheet docked to the bottom edge, Full changelog over Got it, Got it lowest.
-export const OneReleasePhone: Story = {
-  name: "20e one Release, phone",
-  parameters: PHONE,
-  render: frame(ONE),
-  async play({ canvasElement }) {
+  // On a phone (20e-phone, D36; #674): a sheet docked to the bottom edge, Full changelog over Got it, Got it lowest.
+  it("20e one Release, phone", async () => {
+    const canvasElement = await mount(frame(ONE)(), { motion: {}, viewport: "phone" });
     const dialog = await openDialog(canvasElement);
     const card = await expectSheet(dialog);
     const gotIt = within(dialog).getByRole("button", {
@@ -277,14 +294,10 @@ export const OneReleasePhone: Story = {
     await reopen(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ThreeReleasesPhone: Story = {
-  name: "20e three Releases, phone",
-  parameters: PHONE,
-  render: frame(THREE),
-  async play({ canvasElement }) {
+  it("20e three Releases, phone", async () => {
+    const canvasElement = await mount(frame(THREE)(), { motion: {}, viewport: "phone" });
     const dialog = await openDialog(canvasElement);
     const card = await expectSheet(dialog);
     // Got it stays in view under three long Releases.
@@ -296,48 +309,28 @@ export const ThreeReleasesPhone: Story = {
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * What's new in Minimal (spec #653, frame 26g): no Winniebert; the head's disc, 44px and sunken, carries the campaign
- * icon; the card has 20px corners.
- * @param dialog the open dialog
- */
-async function checkMinimalWhatsNew(dialog: HTMLElement) {
-  expectMinimal();
-  const disc = dialog.querySelector<HTMLElement>("[data-modal-disc]")!;
-  // Once the dialog has risen to its full size
-  await waitFor(() => expect(disc.getBoundingClientRect().width).toBe(44));
-  expect(disc.querySelector("svg")).not.toBeNull();
-}
-
-export const MinimalOneRelease: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "one Release, Minimal",
-  render: frame(ONE),
-  async play({ canvasElement }) {
+  it("one Release, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(frame(ONE)(), { motion: {}, globals: MINIMAL_GLOBALS });
     const dialog = await openDialog(canvasElement);
     await checkMinimalWhatsNew(dialog);
     expect(getComputedStyle(dialog.querySelector<HTMLElement>("[data-card]")!).borderRadius).toBe("20px");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const MinimalOneReleasePhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "one Release, phone, Minimal",
-  parameters: PHONE,
-  render: frame(ONE),
-  async play({ canvasElement }) {
+  it("one Release, phone, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(frame(ONE)(), { motion: {}, globals: MINIMAL_GLOBALS, viewport: "phone" });
     const dialog = await openDialog(canvasElement);
     const card = await expectSheet(dialog);
     await checkMinimalWhatsNew(dialog);
     expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

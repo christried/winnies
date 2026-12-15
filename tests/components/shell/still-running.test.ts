@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import UiButton from "../../app/components/ui/button.vue";
-import StillRunningModal from "../../app/components/winnie/still-running-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
+import StillRunningModal from "../../../app/components/winnie/still-running-modal.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectSheet, expectStackedActions } from "../support/phone";
 import { t } from "../support/words";
 
 // Still running? (#622, spec #603), which the hand-off doesn't have: the app's confirm dialog with the question's two
@@ -89,20 +90,11 @@ function frame(aloneSince: string) {
   ]);
 }
 
-const meta = {
-  title: "Shell/Still running?",
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
 
 /**
  * Opens the dialog with the trigger and waits for its content.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {
@@ -112,10 +104,25 @@ async function open(canvasElement: HTMLElement) {
   });
 }
 
-export const Asked: Story = {
-  name: "asked, alone since today",
-  render: () => () => frame(TODAY),
-  async play({ canvasElement }) {
+/**
+ * Still running? in Minimal (spec #653, frame 26b): the head's disc is the empty state's, 44px, sunken, its timer muted;
+ * the buttons have no lip.
+ * @param dialog the open dialog
+ */
+async function checkMinimalStillRunning(dialog: HTMLElement) {
+  expectMinimal();
+  const disc = dialog.querySelector<HTMLElement>("[data-modal-disc]")!;
+  // Once the dialog has risen to its full size
+  await waitFor(() => expect(disc.getBoundingClientRect().width).toBe(44));
+  const pause = within(dialog).getByRole("button", {
+    name: t("workspace.stillRunning.pause"),
+  });
+  expect(getComputedStyle(pause).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
+}
+
+describe("Shell/Still running?", () => {
+  it("asked, alone since today", async () => {
+    const canvasElement = await mount(() => frame(TODAY), { motion: {} });
     const dialog = await open(canvasElement);
     // In the document, not "visible": under full motion the card is still fading in.
     expect(within(dialog).getByRole("heading", { name: "Still running?" })).toBeInTheDocument();
@@ -148,30 +155,26 @@ export const Asked: Story = {
       "closed",
     ]);
 
-    // The story ends on the open dialog.
+    // The test ends on the open dialog.
     await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const AskedDaysLater: Story = {
-  name: "asked, alone since another day",
-  render: () => () => frame(TWO_DAYS_AGO),
-  async play({ canvasElement }) {
+  it("asked, alone since another day", async () => {
+    const canvasElement = await mount(() => frame(TWO_DAYS_AGO), { motion: {} });
     const dialog = await open(canvasElement);
     expect(dialog).toHaveTextContent("Only the Total Timer has been running since 06/12/26, 09:30. No Challenge Timer is.");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Still running? in German (spec #483): the question for an Owner who chose Deutsch. The trigger is the story's own fixture.
-export const AskedGerman: Story = {
-  name: "asked, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(TODAY),
-  async play({ canvasElement }) {
+  // Still running? in German (spec #483): the question for an Owner who chose Deutsch. The trigger is the test's own fixture.
+  it("asked, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(TODAY), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Läuft noch?" });
     expect(dialog).toHaveTextContent("Seit 20:05 Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.");
@@ -180,29 +183,24 @@ export const AskedGerman: Story = {
     expect(within(dialog).getByRole("button", { name: "Pausieren" })).toBeEnabled();
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const AskedDaysLaterGerman: Story = {
-  name: "asked, alone since another day, auf Deutsch",
-  globals: { locale: "de" },
-  render: () => () => frame(TWO_DAYS_AGO),
-  async play({ canvasElement }) {
+  it("asked, alone since another day, auf Deutsch", async () => {
+    const canvasElement = await mount(() => frame(TWO_DAYS_AGO), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Läuft noch?" });
     expect(dialog).toHaveTextContent("Seit dem 06.12.26, 09:30 Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// On a phone (20d-phone, D36; #674): a sheet docked to the bottom edge, Keep running over Pause, Pause lowest, nearest
-// the thumb.
-export const AskedPhone: Story = {
-  name: "20d asked, phone",
-  parameters: PHONE,
-  render: () => () => frame(TODAY),
-  async play({ canvasElement }) {
+  // On a phone (20d-phone, D36; #674): a sheet docked to the bottom edge, Keep running over Pause, Pause lowest, nearest
+  // the thumb.
+  it("20d asked, phone", async () => {
+    const canvasElement = await mount(() => frame(TODAY), { motion: {}, viewport: "phone" });
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     expect(dialog).toHaveTextContent(NAME);
@@ -216,48 +214,25 @@ export const AskedPhone: Story = {
     ]);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
-
-/**
- * Still running? in Minimal (spec #653, frame 26b): the head's disc is the empty state's, 44px, sunken, its timer muted;
- * the buttons have no lip.
- * @param dialog the open dialog
- */
-async function checkMinimalStillRunning(dialog: HTMLElement) {
-  expectMinimal();
-  const disc = dialog.querySelector<HTMLElement>("[data-modal-disc]")!;
-  // Once the dialog has risen to its full size
-  await waitFor(() => expect(disc.getBoundingClientRect().width).toBe(44));
-  const pause = within(dialog).getByRole("button", {
-    name: t("workspace.stillRunning.pause"),
   });
-  expect(getComputedStyle(pause).boxShadow).toMatch(/0px 0px 0px 1px inset$/);
-}
 
-export const MinimalAsked: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "asked, Minimal",
-  render: () => () => frame(TODAY),
-  async play({ canvasElement }) {
+  it("asked, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(() => frame(TODAY), { motion: {}, globals: MINIMAL_GLOBALS });
     await checkMinimalStillRunning(await open(canvasElement));
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const MinimalAskedPhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "asked, phone, Minimal",
-  parameters: PHONE,
-  render: () => () => frame(TODAY),
-  async play({ canvasElement }) {
+  it("asked, phone, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(() => frame(TODAY), { motion: {}, globals: MINIMAL_GLOBALS, viewport: "phone" });
     const dialog = await open(canvasElement);
     await expectSheet(dialog);
     await checkMinimalStillRunning(dialog);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

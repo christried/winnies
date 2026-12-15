@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { Mock } from "vitest";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
-import AppNav from "../../app/components/app-nav.vue";
-import ErrorState from "../../app/components/error-state.vue";
+import AppFooter from "../../../app/components/app-footer.vue";
+import AppNav from "../../../app/components/app-nav.vue";
+import ErrorState from "../../../app/components/error-state.vue";
 import { parkPointer } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { isRunningLoop, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneWidth, PHONE } from "../support/phone";
+import { mount } from "../support/mount";
+import { expectPhoneWidth } from "../support/phone";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -22,20 +24,8 @@ const MISSING_PATH = "/shared/kitty-vs-the-wrld";
 /** The ref of the 500, as the server makes one. */
 const REF = "7F3A-91C2";
 
-const meta = {
-  title: "Shell/Error page",
-  tags: ["frame:workspace"],
-  decorators: [withMotionSurface],
-  args: {
-    onRetry: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-/** The spy of Try again, from the story's args. */
-const onRetry = (args: unknown) => (args as { onRetry: ReturnType<typeof fn> }).onRetry;
+/** The spy of Try again, from the test's args. */
+const onRetry = (args: unknown) => (args as { onRetry: Mock<(...args: unknown[]) => unknown> }).onRetry;
 
 /**
  * The error page as `app/error.vue` draws it.
@@ -69,7 +59,7 @@ function errorPage(signedIn: boolean, card: Record<string, unknown>) {
 /**
  * The checks every error page shares: one heading, the nav of the session, Report an issue in the card.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param heading the page's heading
  * @param signedIn whether an Owner is signed in
  * @returns the error card
@@ -109,7 +99,7 @@ const entranceDone = () => new Promise(resolve => setTimeout(resolve, 700));
  * The checks of the 404's zero: Winniebert, Ready and 150 wide, between two decorative "4"s that are not read aloud.
  *
  * @param card the error card
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function checkNotFoundNumerals(card: HTMLElement, canvasElement: HTMLElement) {
   const [winniebert, ...others] = winniebertsIn(canvasElement);
@@ -139,7 +129,7 @@ async function checkNotFoundNumerals(card: HTMLElement, canvasElement: HTMLEleme
  * The checks of the 500's mascot: Winniebert, Sweating, 170 wide and without his headband. The prototype gives the page
  * no beat wrapper, so he breathes and does not beat with the clock.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function checkServerMascot(canvasElement: HTMLElement) {
   const [winniebert, ...others] = winniebertsIn(canvasElement);
@@ -158,9 +148,35 @@ async function checkServerMascot(canvasElement: HTMLElement) {
   });
 }
 
-export const NotFoundOwner: Story = {
-  render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
-  async play({ canvasElement }) {
+// Minimal (spec #653, #719; frames 26f and 26f-phone): no Winniebert. The 404's code, "404" in small muted letters, and
+// the 500's error chip take his place above the heading; the words, the path and the actions are Kawaii's. The card is
+// the kit's `empty` on a 20px card, with the heading at 24px.
+
+/**
+ * The checks of an error card in Minimal: Kawaii's drawings gone, the mark above the heading, the heading at 24px.
+ * @param canvasElement the test's canvas
+ * @param heading the page's heading
+ * @param mark what stands above the heading: the code or the error chip's words
+ * @returns the error card
+ */
+function checkMinimalCard(canvasElement: HTMLElement, heading: string, mark: string) {
+  expectMinimal(canvasElement);
+  expect(canvasElement.querySelector("[data-error-numerals]")).toBeNull();
+  const card = within(canvasElement).getByRole("region", { name: heading });
+  const title = within(card).getByRole("heading", { level: 1 });
+  expect(getComputedStyle(title).fontSize).toBe("24px");
+  expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
+  const marks = within(card).getAllByText(mark, { exact: true });
+  expect(marks, "the mark shows once").toHaveLength(1);
+  expect(marks[0]!.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING, "the mark stands above the heading").toBeTruthy();
+  return card;
+}
+
+describe("Shell/Error page", {
+  tags: ["frame:workspace"],
+}, () => {
+  it("not found, an Owner", async () => {
+    const canvasElement = await mount(() => errorPage(true, { kind: "not-found", path: MISSING_PATH }), { motion: {} });
     const card = checkPage(canvasElement, t("errorPage.notFound.title"), true);
     expect(within(card).getByText(t("errorPage.notFound.line"))).toBeVisible();
     await checkNotFoundNumerals(card, canvasElement);
@@ -175,12 +191,10 @@ export const NotFoundOwner: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const NotFoundVisitor: Story = {
-  render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
-  async play({ canvasElement }) {
+  it("not found, a Visitor", async () => {
+    const canvasElement = await mount(() => errorPage(false, { kind: "not-found", path: MISSING_PATH }), { motion: {} });
     const card = checkPage(canvasElement, t("errorPage.notFound.title"), false);
     await checkNotFoundNumerals(card, canvasElement);
     expect(within(card).getByRole("link", {
@@ -193,17 +207,18 @@ export const NotFoundVisitor: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const ServerErrorOwner: Story = {
-  render: args => () => errorPage(true, {
-    kind: "server",
-    path: "/",
-    errorRef: REF,
-    onRetry: onRetry(args),
-  }),
-  async play({ args, canvasElement }) {
+  it("server error, an Owner", async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(true, {
+      kind: "server",
+      path: "/",
+      errorRef: REF,
+      onRetry: onRetry(args),
+    }), { motion: {} });
     const card = checkPage(canvasElement, t("errorPage.server.title"), true);
     expect(within(card).getByText(t("errorPage.server.line"))).toBeVisible();
     await checkServerMascot(canvasElement);
@@ -223,17 +238,18 @@ export const ServerErrorOwner: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const ServerErrorVisitor: Story = {
-  render: args => () => errorPage(false, {
-    kind: "server",
-    path: "/changelog",
-    errorRef: REF,
-    onRetry: onRetry(args),
-  }),
-  async play({ canvasElement }) {
+  it("server error, a Visitor", async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(false, {
+      kind: "server",
+      path: "/changelog",
+      errorRef: REF,
+      onRetry: onRetry(args),
+    }), { motion: {} });
     const card = checkPage(canvasElement, t("errorPage.server.title"), false);
     await checkServerMascot(canvasElement);
     expect(within(card).getByText(t("errorPage.server.label", { ref: REF }))).toBeVisible();
@@ -241,16 +257,15 @@ export const ServerErrorVisitor: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-// Deutsch (spec #483, #547): the same cards in the reader's language. The toolbar's language is German for these alone.
+  // Deutsch (spec #483, #547): the same cards in the reader's language. The toolbar's language is German for these alone.
 
-export const NotFoundOwnerDeutsch: Story = {
-  name: "Not found owner, Deutsch",
-  globals: { locale: "de" },
-  render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
-  async play({ canvasElement }) {
+  it("not found owner, Deutsch", async () => {
+    const canvasElement = await mount(() => errorPage(true, { kind: "not-found", path: MISSING_PATH }), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const canvas = within(canvasElement);
     const heading = "Diese Seite hat sich verlaufen.";
     expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
@@ -265,14 +280,13 @@ export const NotFoundOwnerDeutsch: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const NotFoundVisitorDeutsch: Story = {
-  name: "Not found visitor, Deutsch",
-  globals: { locale: "de" },
-  render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
-  async play({ canvasElement }) {
+  it("not found visitor, Deutsch", async () => {
+    const canvasElement = await mount(() => errorPage(false, { kind: "not-found", path: MISSING_PATH }), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const card = within(canvasElement).getByRole("region", { name: "Diese Seite hat sich verlaufen." });
     expect(within(card).getByRole("link", { name: "winnies-Startseite" })).toHaveAttribute("href", "/");
     expect(within(card).queryByRole("link", { name: "Zu Meine Winnies" })).toBeNull();
@@ -280,19 +294,21 @@ export const NotFoundVisitorDeutsch: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const ServerErrorVisitorDeutsch: Story = {
-  name: "Server error visitor, Deutsch",
-  globals: { locale: "de" },
-  render: args => () => errorPage(false, {
-    kind: "server",
-    path: "/changelog",
-    errorRef: REF,
-    onRetry: onRetry(args),
-  }),
-  async play({ args, canvasElement }) {
+  it("server error visitor, Deutsch", async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(false, {
+      kind: "server",
+      path: "/changelog",
+      errorRef: REF,
+      onRetry: onRetry(args),
+    }), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const heading = "Bei uns ist etwas kaputtgegangen.";
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
@@ -310,19 +326,21 @@ export const ServerErrorVisitorDeutsch: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const ClientErrorTryingAgainDeutsch: Story = {
-  name: "Client error trying again, Deutsch",
-  globals: { locale: "de" },
-  render: args => () => errorPage(true, {
-    kind: "server",
-    path: "/",
-    retrying: true,
-    onRetry: onRetry(args),
-  }),
-  async play({ canvasElement }) {
+  it("client error trying again, Deutsch", async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(true, {
+      kind: "server",
+      path: "/",
+      retrying: true,
+      onRetry: onRetry(args),
+    }), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const card = within(canvasElement).getByRole("region", { name: "Bei uns ist etwas kaputtgegangen." });
     expect(within(card).getByText("Fehler 500", { exact: true })).toBeVisible();
     expect(within(card).getByRole("button", { name: "Neuer Versuch…" })).toBeVisible();
@@ -330,16 +348,17 @@ export const ClientErrorTryingAgainDeutsch: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const ClientError: Story = {
-  render: args => () => errorPage(true, {
-    kind: "server",
-    path: "/",
-    onRetry: onRetry(args),
-  }),
-  async play({ canvasElement }) {
+  it("client error", async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(true, {
+      kind: "server",
+      path: "/",
+      onRetry: onRetry(args),
+    }), { motion: {} });
     // An error the browser met on its own has no ref.
     const card = checkPage(canvasElement, t("errorPage.server.title"), true);
     expect(within(card).getByText(t("errorPage.server.labelWithoutRef"), { exact: true })).toBeVisible();
@@ -348,17 +367,18 @@ export const ClientError: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const TryingAgain: Story = {
-  render: args => () => errorPage(true, {
-    kind: "server",
-    path: "/",
-    retrying: true,
-    onRetry: onRetry(args),
-  }),
-  async play({ canvasElement }) {
+  it("trying again", async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(true, {
+      kind: "server",
+      path: "/",
+      retrying: true,
+      onRetry: onRetry(args),
+    }), { motion: {} });
     const card = checkPage(canvasElement, t("errorPage.server.title"), true);
     expect(within(card).getByRole("button", {
       name: t("errorPage.server.tryingAgain"),
@@ -367,39 +387,12 @@ export const TryingAgain: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-// Minimal (spec #653, #719; frames 26f and 26f-phone): no Winniebert. The 404's code, "404" in small muted letters, and
-// the 500's error chip take his place above the heading; the words, the path and the actions are Kawaii's. The card is
-// the kit's `empty` on a 20px card, with the heading at 24px.
-
-/**
- * The checks of an error card in Minimal: Kawaii's drawings gone, the mark above the heading, the heading at 24px.
- * @param canvasElement the story's canvas
- * @param heading the page's heading
- * @param mark what stands above the heading: the code or the error chip's words
- * @returns the error card
- */
-function checkMinimalCard(canvasElement: HTMLElement, heading: string, mark: string) {
-  expectMinimal(canvasElement);
-  expect(canvasElement.querySelector("[data-error-numerals]")).toBeNull();
-  const card = within(canvasElement).getByRole("region", { name: heading });
-  const title = within(card).getByRole("heading", { level: 1 });
-  expect(getComputedStyle(title).fontSize).toBe("24px");
-  expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
-  const marks = within(card).getAllByText(mark, { exact: true });
-  expect(marks, "the mark shows once").toHaveLength(1);
-  expect(marks[0]!.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING, "the mark stands above the heading").toBeTruthy();
-  return card;
-}
-
-export const MinimalNotFound: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "Not found, Minimal",
-  render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
-  async play({ canvasElement }) {
+  it("not found, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(() => errorPage(true, { kind: "not-found", path: MISSING_PATH }), { motion: {}, globals: MINIMAL_GLOBALS });
     checkPage(canvasElement, t("errorPage.notFound.title"), true);
     const card = checkMinimalCard(canvasElement, t("errorPage.notFound.title"), "404");
     expect(within(card).getByText("404")).toHaveAttribute("aria-hidden", "true");
@@ -410,36 +403,32 @@ export const MinimalNotFound: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const MinimalNotFoundPhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "Not found phone, Minimal",
-  parameters: PHONE,
-  render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
-  async play({ canvasElement }) {
+  it("not found phone, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const canvasElement = await mount(() => errorPage(false, { kind: "not-found", path: MISSING_PATH }), { motion: {}, globals: MINIMAL_GLOBALS, viewport: "phone" });
     expectPhoneWidth();
     checkPage(canvasElement, t("errorPage.notFound.title"), false);
     checkMinimalCard(canvasElement, t("errorPage.notFound.title"), "404");
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const MinimalServerError: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "Server error, Minimal",
-  render: args => () => errorPage(true, {
-    kind: "server",
-    path: "/",
-    errorRef: REF,
-    onRetry: onRetry(args),
-  }),
-  async play({ args, canvasElement }) {
+  it("server error, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(true, {
+      kind: "server",
+      path: "/",
+      errorRef: REF,
+      onRetry: onRetry(args),
+    }), { motion: {}, globals: MINIMAL_GLOBALS });
     checkPage(canvasElement, t("errorPage.server.title"), true);
     const card = checkMinimalCard(canvasElement, t("errorPage.server.title"), t("errorPage.server.label", { ref: REF }));
     await userEvent.click(within(card).getByRole("button", {
@@ -449,26 +438,25 @@ export const MinimalServerError: Story = {
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const MinimalServerErrorPhone: Story = {
-  tags: ["look:minimal"],
-  globals: MINIMAL_GLOBALS,
-  name: "Server error phone, Minimal",
-  parameters: PHONE,
-  render: args => () => errorPage(false, {
-    kind: "server",
-    path: "/changelog",
-    errorRef: REF,
-    onRetry: onRetry(args),
-  }),
-  async play({ canvasElement }) {
+  it("server error phone, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    const args = {
+      onRetry: vi.fn(),
+    };
+    const canvasElement = await mount(() => errorPage(false, {
+      kind: "server",
+      path: "/changelog",
+      errorRef: REF,
+      onRetry: onRetry(args),
+    }), { motion: {}, globals: MINIMAL_GLOBALS, viewport: "phone" });
     expectPhoneWidth();
     checkPage(canvasElement, t("errorPage.server.title"), false);
     checkMinimalCard(canvasElement, t("errorPage.server.title"), t("errorPage.server.label", { ref: REF }));
     await parkPointer();
     await entranceDone();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
+});

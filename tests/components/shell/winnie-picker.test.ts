@@ -1,11 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { Mock } from "vitest";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import AppNav from "../../app/components/app-nav.vue";
-import WinniePicker from "../../app/components/winnie-picker.vue";
+import AppNav from "../../../app/components/app-nav.vue";
+import WinniePicker from "../../../app/components/winnie-picker.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withDialect } from "../support/motion-play";
-import { FAKE_START, withMotionSurface } from "../support/motion-surface";
+import { FAKE_START } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, MANY_WINNIES, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 import { colourOf } from "../support/ui-kit";
 
@@ -15,19 +18,7 @@ import { colourOf } from "../support/ui-kit";
 // however long the list (#607). It only
 // draws: the nav's container switches on `update:currentWinnie` and opens the Create Winnie modal on `create`.
 
-const meta = {
-  title: "Shell/Winnie Picker",
-  decorators: [withMotionSurface],
-  args: {
-    "onUpdate:currentWinnie": fn(),
-    "onCreate": fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-type Spy = ReturnType<typeof fn>;
+type Spy = Mock<(...args: unknown[]) => unknown>;
 interface Spied { "onUpdate:currentWinnie": Spy; "onCreate": Spy }
 const spied = (args: unknown) => args as Spied;
 
@@ -37,7 +28,7 @@ const TRIGGER = `Switch Winnie, ${CURRENT_WINNIE.name}`;
  * The picker on a page: a landmark with a heading, the picker at its top left as in the nav.
  *
  * @param title the landmark's name
- * @param args the story's args, the emit spies
+ * @param args the test's args, the emit spies
  * @returns the page
  */
 function page(title: string, args: Record<string, unknown>, winnies: readonly (typeof WINNIES)[number][] = WINNIES) {
@@ -71,7 +62,7 @@ function expectWhole(el: HTMLElement, box: HTMLElement) {
 /**
  * Opens the picker with its trigger and waits for its entrance to end.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the trigger and the open menu
  */
 async function openPicker(canvasElement: HTMLElement) {
@@ -106,7 +97,7 @@ function today() {
  * today while it runs, or the day it was Last played.
  *
  * @param winnie the fixture Winnie
- * @param words the two words in the story's language
+ * @param words the two words in the test's language
  * @param words.created the word before a creation date
  * @param words.played the word before a Last played date
  * @param separator what the language writes between day, month and year
@@ -124,7 +115,7 @@ function line(winnie: (typeof WINNIES)[number], words: { created: string; played
  * Checks every Winnie's line in the open picker, and that the fixtures show both lines.
  *
  * @param menu the open menu
- * @param words the two words in the story's language
+ * @param words the two words in the test's language
  * @param words.created the word before a creation date
  * @param words.played the word before a Last played date
  * @param separator what the language writes between day, month and year
@@ -137,9 +128,46 @@ function expectLines(menu: HTMLElement, words: { created: string; played: string
   expect(lines.some(text => text.startsWith(words.played))).toBe(true);
 }
 
-export const Open: Story = {
-  render: args => () => page("The Winnie picker", args),
-  async play({ args, canvasElement }) {
+/**
+ * Both in German (#607): the list scrolls and "Winnie erstellen" stays whole below it, and with one Winnie it sits right
+ * under it.
+ *
+ * @param name the test's name
+ * @param winnies the Owner's Winnies
+ * @param scrolls whether the list is longer than it shows
+ */
+function germanPicker(name: string, winnies: readonly (typeof WINNIES)[number][], scrolls: boolean) {
+  it(name, async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("Der Winnie-Picker", args, winnies), {
+      motion: {},
+      globals: { locale: "de" },
+    });
+    const trigger = `Winnie wechseln, ${CURRENT_WINNIE.name}`;
+    await userEvent.click(within(canvasElement).getByRole("button", { name: trigger }));
+    const menu = await within(document.body).findByRole("menu", { name: trigger });
+    await settled();
+    const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
+    const create = within(menu).getByRole("menuitem", { name: "Winnie erstellen" });
+    expect(list.scrollHeight > list.clientHeight).toBe(scrolls);
+    expect(within(menu).getAllByRole("menuitem").at(-1)).toBe(create);
+    expectWhole(create, menu);
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+}
+
+describe("Shell/Winnie Picker", () => {
+  it("open", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("The Winnie picker", args), { motion: {} });
     const { menu } = await openPicker(canvasElement);
 
     // Headed "Your Winnies", with no count.
@@ -151,12 +179,13 @@ export const Open: Story = {
     expect(items).toHaveLength(WINNIES.length + 1);
     WINNIES.forEach((winnie, i) => {
       expect(items[i]).toHaveTextContent(winnie.name);
-      // The Running marker, named for a screen reader, only on a Winnie whose Total runs.
-      if (winnie.totalRunningSince)
-        expect(within(items[i]!).getByText("Running")).toBeInTheDocument();
-      else
-        expect(within(items[i]!).queryByText("Running")).toBeNull();
     });
+    // The Running marker, named for a screen reader, only on a Winnie whose Total runs.
+    const running = WINNIES.map((winnie, i) => [winnie, items[i]!] as const);
+    for (const [, item] of running.filter(([winnie]) => winnie.totalRunningSince))
+      expect(within(item).getByText("Running")).toBeInTheDocument();
+    for (const [, item] of running.filter(([winnie]) => !winnie.totalRunningSince))
+      expect(within(item).queryByText("Running")).toBeNull();
     expect(items.at(-1)).toHaveTextContent("Create Winnie");
 
     // "created" with the creation date until the Total Timer has run, then "played": today for a Running one, else the
@@ -173,15 +202,18 @@ export const Open: Story = {
     await parkPointer();
     await finish(canvasElement);
     expect(spied(args)["onUpdate:currentWinnie"]).not.toHaveBeenCalled();
-  },
-};
+  });
 
-/** Both lines in German (#569): "erstellt" and "gespielt", the date with dots. */
-export const German: Story = {
-  name: "German",
-  globals: { locale: "de" },
-  render: args => () => page("Der Winnie-Picker", args),
-  async play({ canvasElement }) {
+  /** Both lines in German (#569): "erstellt" and "gespielt", the date with dots. */
+  it("german", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("Der Winnie-Picker", args), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const name = `Winnie wechseln, ${CURRENT_WINNIE.name}`;
     await userEvent.click(within(canvasElement).getByRole("button", { name }));
     const menu = await within(document.body).findByRole("menu", { name });
@@ -193,12 +225,14 @@ export const German: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Keys: Story = {
-  render: args => () => page("The Winnie picker, by keyboard", args),
-  async play({ args, canvasElement }) {
+  it("keys", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("The Winnie picker, by keyboard", args), { motion: {} });
     let { trigger, menu } = await openPicker(canvasElement);
     const items = () => within(menu).getAllByRole("menuitem");
 
@@ -251,16 +285,18 @@ export const Keys: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * More Winnies than the list shows (#607): the list scrolls, and Create Winnie stays whole below it, scrolled or not. It
- * is the nav's own button, at the height of an item and the width of the menu.
- */
-export const ManyWinnies: Story = {
-  render: args => () => page("The Winnie picker, many Winnies", args, MANY_WINNIES),
-  async play({ args, canvasElement }) {
+  /**
+   * More Winnies than the list shows (#607): the list scrolls, and Create Winnie stays whole below it, scrolled or not. It
+   * is the nav's own button, at the height of an item and the width of the menu.
+   */
+  it("many Winnies", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("The Winnie picker, many Winnies", args, MANY_WINNIES), { motion: {} });
     const { trigger, menu } = await openPicker(canvasElement);
     const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
     const create = within(menu).getByRole("menuitem", { name: "Create Winnie" });
@@ -304,13 +340,15 @@ export const ManyWinnies: Story = {
     await openPicker(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/** One Winnie: no scrolling, Create Winnie right below it. */
-export const OneWinnie: Story = {
-  render: args => () => page("The Winnie picker, one Winnie", args, [CURRENT_WINNIE]),
-  async play({ canvasElement }) {
+  /** One Winnie: no scrolling, Create Winnie right below it. */
+  it("one Winnie", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("The Winnie picker, one Winnie", args, [CURRENT_WINNIE]), { motion: {} });
     const { menu } = await openPicker(canvasElement);
     const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
     expect(list.scrollHeight).toBe(list.clientHeight);
@@ -323,50 +361,18 @@ export const OneWinnie: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * Both in German (#607): the list scrolls and "Winnie erstellen" stays whole below it, and with one Winnie it sits right
- * under it.
- *
- * @param winnies the Owner's Winnies
- * @param scrolls whether the list is longer than it shows
- * @returns the story
- */
-function germanPicker(winnies: readonly (typeof WINNIES)[number][], scrolls: boolean): Story {
-  return {
-    globals: { locale: "de" },
-    render: args => () => page("Der Winnie-Picker", args, winnies),
-    async play({ canvasElement }) {
-      const name = `Winnie wechseln, ${CURRENT_WINNIE.name}`;
-      await userEvent.click(within(canvasElement).getByRole("button", { name }));
-      const menu = await within(document.body).findByRole("menu", { name });
-      await settled();
-      const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
-      const create = within(menu).getByRole("menuitem", { name: "Winnie erstellen" });
-      expect(list.scrollHeight > list.clientHeight).toBe(scrolls);
-      expect(within(menu).getAllByRole("menuitem").at(-1)).toBe(create);
-      expectWhole(create, menu);
+  germanPicker("Many Winnies, German", MANY_WINNIES, true);
 
-      await parkPointer();
-      await finish(canvasElement);
-    },
-  };
-}
+  germanPicker("One Winnie, German", [CURRENT_WINNIE], false);
 
-export const ManyWinniesGerman: Story = {
-  name: "Many Winnies, German",
-  ...germanPicker(MANY_WINNIES, true),
-};
-export const OneWinnieGerman: Story = {
-  name: "One Winnie, German",
-  ...germanPicker([CURRENT_WINNIE], false),
-};
-
-export const CutName: Story = {
-  render: args => () => page("The Winnie picker, a cut name", args),
-  async play({ canvasElement }) {
+  it("cut name", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+    };
+    const canvasElement = await mount(() => page("The Winnie picker, a cut name", args), { motion: {} });
     const { menu } = await openPicker(canvasElement);
     const tooltips = () => [
       ...document.querySelectorAll<HTMLElement>("[role=\"tooltip\"]"),
@@ -398,34 +404,32 @@ export const CutName: Story = {
     await userEvent.keyboard("{Escape}");
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/** Frame 08a: the Workspace's nav across a full page, the picker open on its Winnies. */
-export const Frame08a: Story = {
-  name: "08a picker",
-  parameters: { layout: "fullscreen" },
-  args: {
-    onSelect: fn(),
-    onTheme: fn(),
-    onSignIn: fn(),
-    onSignOut: fn(),
-  },
-  render: args => () => h("main", {
-    style: "box-sizing:border-box;min-height:100vh;width:100%;padding:24px 32px",
-  }, [
-    h("h1", { class: "sr-only" }, "Frame 08a, the Winnie picker"),
-    h(AppNav, {
-      ...args,
-      form: "owner",
-      themePreference: "system",
-      user: OWNER,
-      winnies: WINNIES,
-      currentWinnie: CURRENT_WINNIE,
-      shareUrl: SHARE_URL,
-    }),
-  ]),
-  async play({ args, canvasElement }) {
+  /** Frame 08a: the Workspace's nav across a full page, the picker open on its Winnies. */
+  it("08a picker", async () => {
+    const args = {
+      "onUpdate:currentWinnie": vi.fn(),
+      "onCreate": vi.fn(),
+      "onSelect": vi.fn(),
+      "onTheme": vi.fn(),
+      "onSignIn": vi.fn(),
+      "onSignOut": vi.fn(),
+    };
+    const canvasElement = await mount(() => h("main", {
+      style: "box-sizing:border-box;min-height:100vh;width:100%;padding:24px 32px",
+    }, [
+      h("h1", { class: "sr-only" }, "Frame 08a, the Winnie picker"),
+      h(AppNav, {
+        ...args,
+        form: "owner",
+        themePreference: "system",
+        user: OWNER,
+        winnies: WINNIES,
+        currentWinnie: CURRENT_WINNIE,
+        shareUrl: SHARE_URL,
+      }),
+    ]), { motion: {} });
     const { menu } = await openPicker(canvasElement);
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Create Winnie" }));
     // The nav hands the picker's Create Winnie on as its own `create`.
@@ -436,5 +440,5 @@ export const Frame08a: Story = {
     await openPicker(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

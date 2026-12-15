@@ -4,7 +4,7 @@ import { seedSpeedrunWinnie } from "./support/winnies";
 
 // The Share menu in the built app (#396): it shows the current Winnie's two addresses from the request's origin, Copy
 // writes them to the clipboard and says so in the Workspace's live region, and a blocked clipboard selects the address
-// and shows the sticky toast. The dialog's focus, Esc and look are pinned by `stories/shell/share-menu.stories.ts`.
+// and shows the sticky toast. The dialog's focus, Esc and look are pinned by `tests/components/shell/share-menu.test.ts`.
 
 test("Copy puts the Shared View address on the clipboard and announces it", async ({ ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Copy test Winnie");

@@ -1,16 +1,17 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { DiscordSummaryRow } from "../../app/utils/discord-settings";
-import type { DiscordDelivery } from "../../server/db/schema/discord";
-import type { ResetPostFacts } from "../../shared/utils/discord-posts";
+import type { DiscordSummaryRow } from "../../../app/utils/discord-settings";
+import type { DiscordDelivery } from "../../../server/db/schema/discord";
+import type { ResetPostFacts } from "../../../shared/utils/discord-posts";
 import type { ModalApi } from "../support/modal-frame";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
-import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
+import WinnieSettingsModal from "../../../app/components/winnie/winnie-settings-modal.vue";
+import { defaultWinnieSettings } from "../../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { BROKEN_WEBHOOK, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { groupOf, unfoldAll } from "../support/settings-groups";
 import { expectInfoPopover } from "../support/tooltip";
 import { t } from "../support/words";
@@ -19,10 +20,10 @@ import { t } from "../support/words";
 // invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner);
 // the Loss switch, out of reach while the Winnie tracks no Losses, with an ⓘ that says why (spec #629, #727, #796); a
 // Gauntlet's Reset switch and its post's preview (spec #698, #738, frame 25j). The dialog and the form are the product's
-// (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
+// (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the tests' own (`tests/components/support/discord-fixtures.ts`).
 
 /**
- * The container the stories render: the Winnie settings dialog with the Discord notifications over the stories'
+ * The container the tests render: the Winnie settings dialog with the Discord notifications over the tests'
  * requests.
  * @param initial the webhook saved when the dialog opens, null for none
  * @param answer what Discord answers the test message
@@ -87,17 +88,9 @@ function frame(title: string, initial: DiscordSummaryRow | null = null, answer?:
   }, harness(initial, answer, trackLosses, resetPreview));
 }
 
-const meta = {
-  title: "Shell/Discord notifications",
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * Opens the dialog with the page's button, waits for its first stop to take the focus and opens every group.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog and its Discord notifications
  */
 async function open(canvasElement: HTMLElement) {
@@ -107,7 +100,7 @@ async function open(canvasElement: HTMLElement) {
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.winnieSettings.title"),
   });
-  // The first stop is the Game Mode's head (spec #698); every group opens folded (#797), and the stories open them all
+  // The first stop is the Game Mode's head (spec #698); every group opens folded (#797), and the tests open them all
   await waitFor(() => expect(groupOf(dialog, "workspace.winnieSettings.gameMode.title").head).toHaveFocus());
   await settled();
   await unfoldAll(dialog);
@@ -153,7 +146,7 @@ function lossSwitch(section: HTMLElement) {
 
 /**
  * Leaves the frame as it should be seen: nothing moving, the pointer parked.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function end(canvasElement: HTMLElement) {
   await settled();
@@ -161,10 +154,24 @@ async function end(canvasElement: HTMLElement) {
   await finish(canvasElement);
 }
 
-export const Empty: Story = {
-  name: "02a Discord notifications, empty",
-  render: frame("Discord notifications, empty"),
-  async play({ canvasElement }) {
+/** Frame 25j's Run as if the Reset happened now: Elden Ring takes the last Life of Run 4, Lars plays it. */
+const RUN_4: ResetPostFacts = {
+  game: "Elden Ring",
+  condition: "",
+  winnie: "Kitty vs. the world",
+  run: 4,
+  runSeconds: 5_500,
+  wonInRun: 1,
+  total: 4,
+  totalSeconds: 52_327,
+  totalRunning: true,
+  link: "https://winnies.example/s/kitty-vs-the-world-x7k2qp",
+  playedBy: ["Lars"],
+};
+
+describe("Shell/Discord notifications", () => {
+  it("02a Discord notifications, empty", async () => {
+    const canvasElement = await mount(frame("Discord notifications, empty")(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // No webhook yet: the field with its hint, and both switches off and locked, saying why.
@@ -193,13 +200,10 @@ export const Empty: Story = {
       name: t("workspace.winnieSettings.discord.test"),
     })).toBeNull();
     await end(canvasElement);
-  },
-};
+  });
 
-export const RefusedAddress: Story = {
-  name: "02b Discord notifications, not a webhook",
-  render: frame("Discord notifications, not a webhook"),
-  async play({ canvasElement }) {
+  it("02b Discord notifications, not a webhook", async () => {
+    const canvasElement = await mount(frame("Discord notifications, not a webhook")(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // Saved with nothing pasted, then with another address: each says what is wrong, on the field.
@@ -215,13 +219,10 @@ export const RefusedAddress: Story = {
     await userEvent.click(saveOf(section));
     await within(section).findByRole("alert");
     await end(canvasElement);
-  },
-};
+  });
 
-export const InvalidAddress: Story = {
-  name: "02b Discord notifications, invalid webhook",
-  render: frame("Discord notifications, invalid webhook"),
-  async play({ canvasElement }) {
+  it("02b Discord notifications, invalid webhook", async () => {
+    const canvasElement = await mount(frame("Discord notifications, invalid webhook")(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // The right start with a broken id: the message calls the address invalid, not the wrong kind.
@@ -231,13 +232,10 @@ export const InvalidAddress: Story = {
     expect(fieldOf(section)).toHaveAccessibleDescription(t("errors.fields.webhookInvalid"));
     expect(wonSwitch(section)).toBeDisabled();
     await end(canvasElement);
-  },
-};
+  });
 
-export const InviteLink: Story = {
-  name: "02b Discord notifications, invite link",
-  render: frame("Discord notifications, invite link"),
-  async play({ canvasElement }) {
+  it("02b Discord notifications, invite link", async () => {
+    const canvasElement = await mount(frame("Discord notifications, invite link")(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // An invite link pasted by mistake: the message says where the webhook is.
@@ -247,13 +245,10 @@ export const InviteLink: Story = {
     expect(fieldOf(section)).toHaveAccessibleDescription(t("errors.fields.webhookInvite"));
     expect(wonSwitch(section)).toBeDisabled();
     await end(canvasElement);
-  },
-};
+  });
 
-export const Saved: Story = {
-  name: "02c Discord notifications, saved",
-  render: frame("Discord notifications, saved"),
-  async play({ canvasElement }) {
+  it("02c Discord notifications, saved", async () => {
+    const canvasElement = await mount(frame("Discord notifications, saved")(), { motion: {} });
     const { dialog, section } = await open(canvasElement);
 
     // Saved by Enter: shown only masked, by its last four characters, and the switches unlock, both off.
@@ -337,13 +332,10 @@ export const Saved: Story = {
     await userEvent.type(fieldOf(section), `${WEBHOOK}{Enter}`);
     await within(section).findByText(/••••••Xk3Q$/);
     await end(canvasElement);
-  },
-};
+  });
 
-export const LossSwitch: Story = {
-  name: "Discord notifications, tracking Losses",
-  render: frame("Discord notifications, tracking Losses", savedDiscord({ notifyWon: true }), undefined, true),
-  async play({ canvasElement }) {
+  it("discord notifications, tracking Losses", async () => {
+    const canvasElement = await mount(frame("Discord notifications, tracking Losses", savedDiscord({ notifyWon: true }), undefined, true)(), { motion: {} });
     const { dialog, section } = await open(canvasElement);
     const countOf = (count: number) => within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count }), NOT_THE_SUMMARY);
 
@@ -380,28 +372,10 @@ export const LossSwitch: Story = {
     expect(aboutLoss()).toBeNull();
     expect(countOf(2)).toBeVisible();
     await end(canvasElement);
-  },
-};
+  });
 
-/** Frame 25j's Run as if the Reset happened now: Elden Ring takes the last Life of Run 4, Lars plays it. */
-const RUN_4: ResetPostFacts = {
-  game: "Elden Ring",
-  condition: "",
-  winnie: "Kitty vs. the world",
-  run: 4,
-  runSeconds: 5_500,
-  wonInRun: 1,
-  total: 4,
-  totalSeconds: 52_327,
-  totalRunning: true,
-  link: "https://winnies.example/s/kitty-vs-the-world-x7k2qp",
-  playedBy: ["Lars"],
-};
-
-export const ResetSwitch: Story = {
-  name: "25j Discord notifications, a Gauntlet's Reset switch",
-  render: frame("Discord notifications, a Gauntlet", savedDiscord({ notifyWon: true, notifyComplete: true, notifyLoss: true }), undefined, true, RUN_4),
-  async play({ canvasElement }) {
+  it("25j Discord notifications, a Gauntlet's Reset switch", async () => {
+    const canvasElement = await mount(frame("Discord notifications, a Gauntlet", savedDiscord({ notifyWon: true, notifyComplete: true, notifyLoss: true }), undefined, true, RUN_4)(), { motion: {} });
     const { section } = await open(canvasElement);
     const resetSwitch = within(section).getByRole("switch", {
       name: t("workspace.winnieSettings.discord.events.reset.title"),
@@ -433,13 +407,10 @@ export const ResetSwitch: Story = {
     expect(within(post).getByText(t("discord.reset.lastLife", { game: "Elden Ring", winnie: "Kitty vs. the world", next: 5 }))).toBeVisible();
     expect(within(post).getByText(t("discord.played.by", { players: "Lars" }))).toBeVisible();
     await end(canvasElement);
-  },
-};
+  });
 
-export const TestSent: Story = {
-  name: "02d Discord notifications, test sent",
-  render: frame("Discord notifications, test sent", savedDiscord({ notifyWon: true, notifyComplete: true })),
-  async play({ canvasElement }) {
+  it("02d Discord notifications, test sent", async () => {
+    const canvasElement = await mount(frame("Discord notifications, test sent", savedDiscord({ notifyWon: true, notifyComplete: true }))(), { motion: {} });
     const { section } = await open(canvasElement);
     expect(wonSwitch(section)).toHaveAttribute("aria-checked", "true");
     expect(completeSwitch(section)).toHaveAttribute("aria-checked", "true");
@@ -450,13 +421,10 @@ export const TestSent: Story = {
 
     expect(await within(section).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.discord.testSent"));
     await end(canvasElement);
-  },
-};
+  });
 
-export const TestFailed: Story = {
-  name: "02e Discord notifications, test failed",
-  render: frame("Discord notifications, test failed", savedDiscord({ notifyWon: true }), UNKNOWN_WEBHOOK),
-  async play({ canvasElement }) {
+  it("02e Discord notifications, test failed", async () => {
+    const canvasElement = await mount(frame("Discord notifications, test failed", savedDiscord({ notifyWon: true }), UNKNOWN_WEBHOOK)(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // Discord's answer, and what it probably means.
@@ -477,13 +445,10 @@ export const TestFailed: Story = {
     }));
     await within(section).findByRole("alert");
     await end(canvasElement);
-  },
-};
+  });
 
-export const Paused: Story = {
-  name: "02g Discord notifications, paused",
-  render: frame("Discord notifications, paused", pausedDiscord()),
-  async play({ canvasElement }) {
+  it("02g Discord notifications, paused", async () => {
+    const canvasElement = await mount(frame("Discord notifications, paused", pausedDiscord())(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // The status says Failing; the banner says since when, and what Discord last answered.
@@ -499,13 +464,10 @@ export const Paused: Story = {
       name: t("workspace.winnieSettings.discord.test"),
     })).toBeEnabled();
     await end(canvasElement);
-  },
-};
+  });
 
-export const PausedLiftedByTest: Story = {
-  name: "02g Discord notifications, paused, lifted by a test Discord takes",
-  render: frame("Discord notifications, paused and lifted", pausedDiscord()),
-  async play({ canvasElement }) {
+  it("02g Discord notifications, paused, lifted by a test Discord takes", async () => {
+    const canvasElement = await mount(frame("Discord notifications, paused and lifted", pausedDiscord())(), { motion: {} });
     const { section } = await open(canvasElement);
     const banner = within(section).getByRole("alert");
 
@@ -518,13 +480,10 @@ export const PausedLiftedByTest: Story = {
     expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"), NOT_THE_SUMMARY)).toBeNull();
     expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
     await end(canvasElement);
-  },
-};
+  });
 
-export const PausedReplace: Story = {
-  name: "02g Discord notifications, paused, Replace from the banner",
-  render: frame("Discord notifications, paused, replacing", pausedDiscord()),
-  async play({ canvasElement }) {
+  it("02g Discord notifications, paused, Replace from the banner", async () => {
+    const canvasElement = await mount(frame("Discord notifications, paused, replacing", pausedDiscord())(), { motion: {} });
     const { section } = await open(canvasElement);
 
     // Replace opens the field for the new webhook; once saved, the pause is gone with the old one.
@@ -538,14 +497,13 @@ export const PausedReplace: Story = {
     await waitFor(() => expect(within(section).queryByRole("alert")).toBeNull());
     expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"), NOT_THE_SUMMARY)).toBeNull();
     await end(canvasElement);
-  },
-};
+  });
 
-export const InviteLinkGerman: Story = {
-  name: "02b Discord notifications, invite link, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame("Discord-Benachrichtigungen, Einladungslink"),
-  async play({ canvasElement }) {
+  it("02b Discord notifications, invite link, auf Deutsch", async () => {
+    const canvasElement = await mount(frame("Discord-Benachrichtigungen, Einladungslink")(), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const { section } = await open(canvasElement);
     expect(within(section).getByText("Nicht eingerichtet", NOT_THE_SUMMARY)).toBeVisible();
     expect(within(section).getByText("Speichere zuerst einen Webhook und wähl dann, was gepostet wird.")).toBeVisible();
@@ -554,14 +512,13 @@ export const InviteLinkGerman: Story = {
     expect(await within(section).findByRole("alert"))
       .toHaveTextContent("Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.");
     await end(canvasElement);
-  },
-};
+  });
 
-export const TestFailedGerman: Story = {
-  name: "02e Discord notifications, saved and test failed, auf Deutsch",
-  globals: { locale: "de" },
-  render: frame("Discord-Benachrichtigungen, Test fehlgeschlagen", savedDiscord({ notifyWon: true }), UNKNOWN_WEBHOOK),
-  async play({ canvasElement }) {
+  it("02e Discord notifications, saved and test failed, auf Deutsch", async () => {
+    const canvasElement = await mount(frame("Discord-Benachrichtigungen, Test fehlgeschlagen", savedDiscord({ notifyWon: true }), UNKNOWN_WEBHOOK)(), {
+      motion: {},
+      globals: { locale: "de" },
+    });
     const { section } = await open(canvasElement);
     expect(within(section).getAllByText("Eingerichtet")).not.toHaveLength(0);
     expect(within(section).getByText("1 an", NOT_THE_SUMMARY)).toBeVisible();
@@ -571,5 +528,5 @@ export const TestFailedGerman: Story = {
     expect(alert).toHaveTextContent("Discord hat die Testnachricht nicht angenommen.");
     expect(alert).toHaveTextContent("Die Antwort war 404 (Unknown Webhook), der Webhook wurde wohl in Discord gelöscht. Ersetz ihn durch einen neuen.");
     await end(canvasElement);
-  },
-};
+  });
+});
