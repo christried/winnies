@@ -1,5 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { describe, it } from "vitest";
 import { chip, grid, group, htmlStory, resolved, storyPage } from "../support/html";
+import { mount } from "../support/mount";
 import { declared } from "../support/tokens";
 
 const shadows = declared("shadow");
@@ -36,15 +37,12 @@ function textureBlock(name: string) {
     + `${chip(name)}</div>`;
 }
 
-const meta: Meta = {
-  title: "Tokens/Lips and shadows",
-  render: () => htmlStory(() => storyPage("Lips and shadows", [
-    group("Shadows", `<div style="padding-bottom:24px">${grid(shadows.map(shadowBlock), 180)}</div>`),
-    group("Lips", `<div style="padding-bottom:16px">${grid(lips.map(lipBlock), 140)}</div>`),
-    group("Textures", `<div style="padding-bottom:16px">${grid(textures.map(textureBlock), 180)}</div>`),
-  ].join(""))),
-};
-
-export default meta;
-
-export const Default: StoryObj = {};
+describe("Tokens/Lips and shadows", () => {
+  it("default", async () => {
+    await mount(htmlStory(() => storyPage("Lips and shadows", [
+      group("Shadows", `<div style="padding-bottom:24px">${grid(shadows.map(shadowBlock), 180)}</div>`),
+      group("Lips", `<div style="padding-bottom:16px">${grid(lips.map(lipBlock), 140)}</div>`),
+      group("Textures", `<div style="padding-bottom:16px">${grid(textures.map(textureBlock), 180)}</div>`),
+    ].join(""))));
+  });
+});

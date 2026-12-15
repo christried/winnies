@@ -1,5 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { describe, it } from "vitest";
 import { chip, grid, htmlStory, resolved, storyPage } from "../support/html";
+import { mount } from "../support/mount";
 import { declared } from "../support/tokens";
 
 const names = declared("radius");
@@ -10,11 +11,8 @@ function block(name: string) {
     + `${chip(name)}${chip(resolved(name))}</div>`;
 }
 
-const meta: Meta = {
-  title: "Tokens/Radii",
-  render: () => htmlStory(() => storyPage("Radii", grid(names.map(block), 120))),
-};
-
-export default meta;
-
-export const Default: StoryObj = {};
+describe("Tokens/Radii", () => {
+  it("default", async () => {
+    await mount(htmlStory(() => storyPage("Radii", grid(names.map(block), 120))));
+  });
+});

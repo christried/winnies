@@ -1,5 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { describe, it } from "vitest";
 import { chip, grid, group, htmlStory, storyPage } from "../support/html";
+import { mount } from "../support/mount";
 import { declared, registered } from "../support/tokens";
 
 const names = registered("color");
@@ -23,7 +24,7 @@ function pill(name: string) {
     + `padding:8px 16px;border-radius:var(--radius-pill);box-shadow:0 var(--lip-sm) 0 -1px var(${accent}-lip)">${name}</span>`;
 }
 
-// I1: these two are the only utilities in the stories. They prove the @theme inline registration on the installed
+// I1: these two are the only utilities in the token tests. They prove the @theme inline registration on the installed
 // Tailwind: a utility that reads `--color-surface` follows data-theme, so light and dark fill differently.
 const utilityProbe = `<div style="display:flex;flex-wrap:wrap;gap:16px">`
   + `<div style="display:flex;flex-direction:column;gap:4px;width:160px">`
@@ -32,24 +33,21 @@ const utilityProbe = `<div style="display:flex;flex-wrap:wrap;gap:16px">`
   + `<div class="bg-page" style="height:72px;border-radius:var(--radius-md);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)"></div>${chip("bg-page")}</div>`
   + `</div>`;
 
-const meta: Meta = {
-  title: "Tokens/Colours",
-  render: () => htmlStory(() => storyPage("Colours", [
-    group("Utility check (I1): bg-surface and bg-page", utilityProbe),
-    group("Surfaces and text", grid(names.filter(name => !isState(name) && !isAccent(name)).map(swatch))),
-    group("Accents", grid(names.filter(name => isAccent(name) && !isState(name)).map(swatch))),
-    group("On accent", `<div style="display:flex;flex-wrap:wrap;gap:16px">${[
-      "accent",
-      "won",
-      "pinned",
-      "complete",
-      "ready",
-    ].map(pill).join("")}</div>`),
-    group("States", grid(names.filter(isState).map(swatch))),
-    group("No utility (not registered in @theme)", grid(unregistered.map(swatch))),
-  ].join(""))),
-};
-
-export default meta;
-
-export const Default: StoryObj = {};
+describe("Tokens/Colours", () => {
+  it("default", async () => {
+    await mount(htmlStory(() => storyPage("Colours", [
+      group("Utility check (I1): bg-surface and bg-page", utilityProbe),
+      group("Surfaces and text", grid(names.filter(name => !isState(name) && !isAccent(name)).map(swatch))),
+      group("Accents", grid(names.filter(name => isAccent(name) && !isState(name)).map(swatch))),
+      group("On accent", `<div style="display:flex;flex-wrap:wrap;gap:16px">${[
+        "accent",
+        "won",
+        "pinned",
+        "complete",
+        "ready",
+      ].map(pill).join("")}</div>`),
+      group("States", grid(names.filter(isState).map(swatch))),
+      group("No utility (not registered in @theme)", grid(unregistered.map(swatch))),
+    ].join(""))));
+  });
+});

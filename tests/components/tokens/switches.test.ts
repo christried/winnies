@@ -1,8 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { describe, it } from "vitest";
 import { chip, htmlStory, resolved, storyPage } from "../support/html";
+import { mount } from "../support/mount";
 
 // No foundation card covers this one: it is a readout, so the toolbar's dialect and motion switches change a picture.
-// Each value is what `getComputedStyle` returns on <body> when the story renders, not a copy of the token file.
+// Each value is what `getComputedStyle` returns on <body> when the test mounts it, not a copy of the token file.
 const tokens = [
   "--dur-hover",
   "--hover-lift",
@@ -30,11 +31,8 @@ function readout() {
     }</tbody></table>`;
 }
 
-const meta: Meta = {
-  title: "Tokens/Switches",
-  render: () => htmlStory(() => storyPage("Switches", readout())),
-};
-
-export default meta;
-
-export const Default: StoryObj = {};
+describe("Tokens/Switches", () => {
+  it("default", async () => {
+    await mount(htmlStory(() => storyPage("Switches", readout())));
+  });
+});

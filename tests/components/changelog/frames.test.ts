@@ -1,19 +1,21 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { ChangelogRelease } from "../../app/utils/changelog";
+import type { ChangelogRelease } from "../../../app/utils/changelog";
 import type { FixtureRelease } from "../support/changelog-fixtures";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
-import ChangelogCopyLink from "../../app/components/changelog/changelog-copy-link.vue";
-import ChangelogFailure from "../../app/components/changelog/changelog-failure.vue";
-import ChangelogNav from "../../app/components/changelog/changelog-nav.vue";
-import ChangelogView from "../../app/components/changelog/changelog-view.vue";
-import { changelogReleases } from "../../app/utils/changelog";
+import AppFooter from "../../../app/components/app-footer.vue";
+import ChangelogCopyLink from "../../../app/components/changelog/changelog-copy-link.vue";
+import ChangelogFailure from "../../../app/components/changelog/changelog-failure.vue";
+import ChangelogNav from "../../../app/components/changelog/changelog-nav.vue";
+import ChangelogView from "../../../app/components/changelog/changelog-view.vue";
+import { changelogReleases } from "../../../app/utils/changelog";
 import { RELEASE_FILES, RELEASES } from "../support/changelog-fixtures";
 import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { VERSION } from "../support/shell-fixtures";
+import { step } from "../support/step";
 import { HoldClock, holdStill, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 import { inLanguage, startsWith, t } from "../support/words";
 
@@ -21,44 +23,35 @@ import { inLanguage, startsWith, t } from "../support/words";
 // `pages/changelog.vue` lay it out, from fixtures: the header, the hero, the rail and the release cards,
 // newest first, then the footer. The notes are drawn by the app's prose components, as the content renderer draws them.
 
-const meta = {
-  title: "Changelog/Frames",
-  tags: ["frame:showcase"],
-  globals: { dialect: "showcase" },
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-  args: {
-    onSignIn: fn(),
-    onCopyRefused: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
+/** The motion surface's parameters for every frame here: the dialect's backdrop all but still. */
+const MOTION = { rate: 0.000001 };
 
 /**
  * The Changelog's page.
  * @param options what the frame shows
  * @param options.owner an Owner is signed in
  * @param options.releases the releases, the fixtures' by default
+ * @param options.onCopyRefused what a copy link calls when the clipboard refuses
  * @returns the render function
  */
-function changelogFrame({ owner = false, releases = RELEASES }: { owner?: boolean; releases?: readonly ChangelogRelease[] } = {}) {
-  return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
+function changelogFrame({ owner = false, releases = RELEASES, onCopyRefused = vi.fn() }: {
+  owner?: boolean;
+  releases?: readonly ChangelogRelease[];
+  onCopyRefused?: () => void;
+} = {}) {
+  return () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
         owner,
         themePreference: "system",
         systemTheme: "light",
-        onSignIn: (args as { onSignIn: () => void }).onSignIn,
+        onSignIn: vi.fn(),
       })),
       h(ChangelogView, { releases }, {
         notes: ({ release }: { release: ChangelogRelease }) => (release.file as FixtureRelease).notes(),
         actions: ({ release }: { release: ChangelogRelease }) => h(ChangelogCopyLink, {
           version: release.version,
-          onRefused: (args as { onCopyRefused: () => void }).onCopyRefused,
+          onRefused: onCopyRefused,
         }),
       }),
     ]),
@@ -68,7 +61,7 @@ function changelogFrame({ owner = false, releases = RELEASES }: { owner?: boolea
 
 /**
  * The release cards' versions, in the page's order.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns each card's anchor
  */
 function versionsIn(canvasElement: HTMLElement) {
@@ -77,10 +70,114 @@ function versionsIn(canvasElement: HTMLElement) {
   ].map(section => section.id);
 }
 
-export const ClAReleases: Story = {
-  name: "CL-a Releases",
-  render: changelogFrame(),
-  async play({ canvasElement, step }) {
+/**
+ * A release card's copy link.
+ * @param canvasElement the test's canvas
+ * @param version the release
+ * @returns the button
+ */
+function copyLinkOf(canvasElement: HTMLElement, version: string) {
+  return within(within(canvasElement).getByRole("region", { name: version })).getByRole("button", {
+    name: t("changelog.copyLink.label", { version }),
+  });
+}
+
+/**
+ * The page's address with a release's anchor, as the copy link puts it on the clipboard.
+ * @param version the release
+ * @returns the address
+ */
+function releaseLink(version: string) {
+  const url = new URL(window.location.href);
+  url.hash = version;
+  return url.href;
+}
+
+/**
+ * Runs a press of a copy link with the 2 s timer that turns "Copied!" back never set, so the test ends on the pressed
+ * card whatever the runner's speed.
+ * @param run the press and what the test checks after it
+ * @returns when `run` has run, the timers back as they were
+ */
+async function withoutTheTurnBack(run: () => Promise<void>) {
+  const set = window.setTimeout;
+  window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
+    ms === 2000
+      ? 0
+      : set(handler, ms, ...rest)) as typeof window.setTimeout;
+  try {
+    await run();
+  }
+  finally {
+    window.setTimeout = set;
+  }
+}
+
+/**
+ * The lines of a rail entry: its version, its name if it has one, and its date.
+ * @param link the entry
+ * @returns the lines
+ */
+function linesOf(link: HTMLElement) {
+  return [
+    ...link.querySelectorAll<HTMLElement>(":scope > span:last-child > span"),
+  ];
+}
+
+const LONG_NAME = "Der große Mitternachtsmarathon der Bestzeitenjäger";
+
+// Frame CL-b (#467, `cl-b-not-found-*.jpg`): the page when its content could not be loaded, the header, the failure
+// card and the footer, as `pages/changelog.vue` draws it. Every Try again here fails, as one does while offline.
+
+/** The failure card under the page's header, with a Try again that fails each time. */
+const FailingChangelog = defineComponent({
+  name: "FailingChangelog",
+  setup() {
+    const retrying = ref(false);
+    const failedRetries = ref(0);
+    /** Looks again, and comes back empty-handed. */
+    function retry() {
+      retrying.value = true;
+      setTimeout(() => {
+        retrying.value = false;
+        failedRetries.value++;
+      }, 50);
+    }
+    return () => h("div", { "class": "contents", "data-failed-retries": failedRetries.value }, h(ChangelogFailure, {
+      retrying: retrying.value,
+      failedRetries: failedRetries.value,
+      onRetry: retry,
+    }));
+  },
+});
+
+/**
+ * Frame CL-b's page: the header and the failure card.
+ * @param options what the frame shows
+ * @param options.language the header's language, the page's by default
+ * @returns the render function
+ */
+function notFoundFrame({ language }: { language?: "de" } = {}) {
+  return () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
+    h("div", { class: "flex flex-col" }, [
+      h("header", null, h(ChangelogNav, {
+        owner: false,
+        themePreference: "system",
+        systemTheme: "light",
+        language,
+        onSignIn: vi.fn(),
+      })),
+      h(FailingChangelog),
+    ]),
+    h(AppFooter, { version: VERSION }),
+  ]));
+}
+
+describe("Changelog/Frames", {
+  tags: ["frame:showcase"],
+}, () => {
+  it("frame CL-a: releases", async () => {
+    const canvasElement = await mount(changelogFrame(), { motion: MOTION });
     const canvas = within(canvasElement);
 
     await step("the header: the wordmark to /, the theme control and Sign in", () => {
@@ -198,17 +295,16 @@ export const ClAReleases: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// Deutsch (spec #483, #547, #641): the Changelog speaks the reader's language, the frame and the release notes
-// alike, the Releases' names stay English, the dates take German's form. The toolbar's language is German for this
-// story alone, which runs in Showcase's light and dark, with axe.
-export const ClAReleasesDeutsch: Story = {
-  name: "CL-a Releases, Deutsch",
-  globals: { locale: "de" },
-  render: changelogFrame(),
-  async play({ canvasElement, step }) {
+  // Deutsch (spec #483, #547, #641): the Changelog speaks the reader's language, the frame and the release notes
+  // alike, the Releases' names stay English, the dates take German's form. The language is German for this test alone,
+  // in every variant the frames run in, with axe.
+  it("frame CL-a: releases, Deutsch", async () => {
+    const canvasElement = await mount(changelogFrame(), {
+      globals: { locale: "de" },
+      motion: MOTION,
+    });
     const canvas = within(canvasElement);
 
     await step("the hero: its h1 and its line, in German", () => {
@@ -263,13 +359,10 @@ export const ClAReleasesDeutsch: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-export const ClASignedIn: Story = {
-  name: "CL-a Signed in",
-  render: changelogFrame({ owner: true }),
-  async play({ canvasElement }) {
+  it("frame CL-a: signed in", async () => {
+    const canvasElement = await mount(changelogFrame({ owner: true }), { motion: MOTION });
     const nav = within(within(canvasElement).getByRole("navigation", {
       name: t("nav.main"),
     }));
@@ -284,45 +377,14 @@ export const ClASignedIn: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
-
-/**
- * A release card's copy link.
- * @param canvasElement the story's canvas
- * @param version the release
- * @returns the button
- */
-function copyLinkOf(canvasElement: HTMLElement, version: string) {
-  return within(within(canvasElement).getByRole("region", { name: version })).getByRole("button", {
-    name: t("changelog.copyLink.label", { version }),
   });
-}
 
-/**
- * The page's address with a release's anchor, as the copy link puts it on the clipboard.
- * @param version the release
- * @returns the address
- */
-function releaseLink(version: string) {
-  const url = new URL(window.location.href);
-  url.hash = version;
-  return url.href;
-}
-
-// #466: a release's copy link, pressed. It reads "Copied!" with the check, Matcha, and shows no toast and no field.
-// The 2 s timer that turns it back is not set, so the story ends on the pressed card whatever the runner's speed.
-export const ClACopied: Story = {
-  name: "CL-a Copied!",
-  render: changelogFrame(),
-  async play({ canvasElement }) {
-    const writeText = fn(async (_text: string) => undefined);
-    const set = window.setTimeout;
-    window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
-      ms === 2000
-        ? 0
-        : set(handler, ms, ...rest)) as typeof window.setTimeout;
-    try {
+  // #466: a release's copy link, pressed. It reads "Copied!" with the check, Matcha, and shows no toast and no field.
+  // The 2 s timer that turns it back is not set (`withoutTheTurnBack`).
+  it("frame CL-a: Copied!", async () => {
+    const canvasElement = await mount(changelogFrame(), { motion: MOTION });
+    const writeText = vi.fn(async (_text: string) => undefined);
+    await withoutTheTurnBack(async () => {
       await withClipboard({ writeText }, async () => {
         await userEvent.click(copyLinkOf(canvasElement, "0.9.0"));
         const card = within(within(canvasElement).getByRole("region", { name: "0.9.0" }));
@@ -337,23 +399,18 @@ export const ClACopied: Story = {
         expect(copyLinkOf(canvasElement, "0.9.2")).toBeVisible();
         await settled();
       });
-    }
-    finally {
-      window.setTimeout = set;
-    }
+    });
 
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// #466: the clipboard refuses, as on the Shared View: the link shows selected and ringed on a line of its own under the
-// card's heading, and the card tells the page, whose sticky error toast names the key.
-export const ClAClipboardFailure: Story = {
-  name: "CL-a Clipboard failure",
-  render: changelogFrame(),
-  async play({ canvasElement, args }) {
+  // #466: the clipboard refuses, as on the Shared View: the link shows selected and ringed on a line of its own under the
+  // card's heading, and the card tells the page, whose sticky error toast names the key.
+  it("frame CL-a: clipboard failure", async () => {
+    const onCopyRefused = vi.fn();
+    const canvasElement = await mount(changelogFrame({ onCopyRefused }), { motion: MOTION });
     await withClipboard(undefined, async () => {
       await userEvent.click(copyLinkOf(canvasElement, "0.9.0"));
       const field = await waitFor(() => {
@@ -367,7 +424,7 @@ export const ClAClipboardFailure: Story = {
       expect(getComputedStyle(field).boxShadow).toContain("0px 0px 0px 3px");
       // Under the heading, across the card: below the button, not beside it.
       expect(field.getBoundingClientRect().top).toBeGreaterThan(copyLinkOf(canvasElement, "0.9.0").getBoundingClientRect().bottom);
-      expect((args as { onCopyRefused: () => void }).onCopyRefused).toHaveBeenCalledOnce();
+      expect(onCopyRefused).toHaveBeenCalledOnce();
       expect(copyLinkOf(canvasElement, "0.9.0")).toBeVisible();
       await settled();
     });
@@ -375,16 +432,13 @@ export const ClAClipboardFailure: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// #466: the rail follows the page. A scroll moves the mark to the section in view, and the rail sticks 24px under the
-// top. A press on a rail link is a fragment navigation, which the story's runner cannot take: e2e presses it
-// (`tests/e2e/changelog.spec.ts`).
-export const ClARail: Story = {
-  name: "CL-a Rail",
-  render: changelogFrame(),
-  async play({ canvasElement }) {
+  // #466: the rail follows the page. A scroll moves the mark to the section in view, and the rail sticks 24px under the
+  // top. A press on a rail link is a fragment navigation, which the component run cannot take: e2e presses it
+  // (`tests/e2e/changelog.spec.ts`).
+  it("frame CL-a: rail", async () => {
+    const canvasElement = await mount(changelogFrame(), { motion: MOTION });
     const canvas = within(canvasElement);
     const current = () => canvasElement.querySelector("[aria-current]")?.getAttribute("href");
     expect(current()).toBe("#0.9.2");
@@ -403,28 +457,25 @@ export const ClARail: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// #571: the rail in German with a release whose name is far too long for it. Every entry is three lines of one height;
-// the long name stays inside its entry, cut with "…", its full words in the title and in the link's text.
-const LONG_NAME = "Der große Mitternachtsmarathon der Bestzeitenjäger";
-
-export const ClARailLongName: Story = {
-  name: "CL-a Rail, long name, Deutsch",
-  globals: { locale: "de" },
-  render: changelogFrame({
-    releases: changelogReleases([
-      ...RELEASE_FILES,
-      {
-        ...RELEASE_FILES[1]!,
-        version: "0.9.3",
-        date: "2026-10-20",
-        name: LONG_NAME,
-      },
-    ]),
-  }),
-  async play({ canvasElement, step }) {
+  // #571: the rail in German with a release whose name is far too long for it. Every entry is three lines of one height;
+  // the long name stays inside its entry, cut with "…", its full words in the title and in the link's text.
+  it("frame CL-a: rail, long name, Deutsch", async () => {
+    const canvasElement = await mount(changelogFrame({
+      releases: changelogReleases([
+        ...RELEASE_FILES,
+        {
+          ...RELEASE_FILES[1]!,
+          version: "0.9.3",
+          date: "2026-10-20",
+          name: LONG_NAME,
+        },
+      ]),
+    }), {
+      globals: { locale: "de" },
+      motion: MOTION,
+    });
     const rail = within(canvasElement).getByRole("navigation", { name: "Versionen" });
     const links = within(rail).getAllByRole("link");
 
@@ -444,9 +495,7 @@ export const ClARailLongName: Story = {
 
     await step("every line of every entry carries its full words as its title, the date's too", () => {
       for (const link of links) {
-        const lines = [
-          ...link.querySelectorAll<HTMLElement>(":scope > span:last-child > span"),
-        ];
+        const lines = linesOf(link);
         expect(lines.length).toBeGreaterThanOrEqual(2);
         for (const line of lines)
           expect(line).toHaveAttribute("title", line.textContent);
@@ -454,11 +503,15 @@ export const ClARailLongName: Story = {
     });
 
     await step("a release's name is muted like its date, unless it is the current entry", () => {
-      for (const link of links.filter(link => link.querySelectorAll(":scope > span:last-child > span").length === 3)) {
-        const [, name, date] = link.querySelectorAll<HTMLElement>(":scope > span:last-child > span");
+      const named = links.filter(link => linesOf(link).length === 3);
+      for (const link of named) {
+        const [, name, date] = linesOf(link);
         expect(getComputedStyle(name!).color).toBe(getComputedStyle(date!).color);
-        if (!link.hasAttribute("aria-current"))
-          expect(getComputedStyle(name!).color).not.toBe(getComputedStyle(link).color);
+      }
+      expect(named.filter(link => link.hasAttribute("aria-current"))).toHaveLength(1);
+      for (const link of named.filter(link => !link.hasAttribute("aria-current"))) {
+        const [, name] = linesOf(link);
+        expect(getComputedStyle(name!).color).not.toBe(getComputedStyle(link).color);
       }
     });
 
@@ -472,14 +525,11 @@ export const ClARailLongName: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// #466: a release's version waves per character on hover, and stands still under reduced motion.
-export const ClAVersionWave: Story = {
-  name: "CL-a Version wave",
-  render: changelogFrame(),
-  async play({ canvasElement, step }) {
+  // #466: a release's version waves per character on hover, and stands still under reduced motion.
+  it("frame CL-a: version wave", async () => {
+    const canvasElement = await mount(changelogFrame(), { motion: MOTION });
     const heading = within(canvasElement).getByRole("heading", { level: 2, name: "0.9.0" });
     const chars = () => [
       ...heading.querySelectorAll<HTMLElement>("[data-version-char]"),
@@ -504,49 +554,10 @@ export const ClAVersionWave: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// Frame CL-b (#467, `cl-b-not-found-*.jpg`): the page when its content could not be loaded, the header, the failure
-// card and the footer, as `pages/changelog.vue` draws it. Every Try again here fails, as one does while offline.
-
-/** The failure card under the page's header, with a Try again that fails each time. */
-const FailingChangelog = defineComponent({
-  name: "FailingChangelog",
-  setup() {
-    const retrying = ref(false);
-    const failedRetries = ref(0);
-    /** Looks again, and comes back empty-handed. */
-    function retry() {
-      retrying.value = true;
-      setTimeout(() => {
-        retrying.value = false;
-        failedRetries.value++;
-      }, 50);
-    }
-    return () => h("div", { "class": "contents", "data-failed-retries": failedRetries.value }, h(ChangelogFailure, {
-      retrying: retrying.value,
-      failedRetries: failedRetries.value,
-      onRetry: retry,
-    }));
-  },
-});
-
-export const ClBNotFound: Story = {
-  name: "CL-b Not found",
-  render: (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
-    h("div", { class: "flex flex-col" }, [
-      h("header", null, h(ChangelogNav, {
-        owner: false,
-        themePreference: "system",
-        systemTheme: "light",
-        onSignIn: (args as { onSignIn: () => void }).onSignIn,
-      })),
-      h(FailingChangelog),
-    ]),
-    h(AppFooter, { version: VERSION }),
-  ])),
-  async play({ canvasElement, step }) {
+  it("frame CL-b: not found", async () => {
+    const canvasElement = await mount(notFoundFrame(), { motion: MOTION });
     const canvas = within(canvasElement);
     const card = canvas.getByRole("region", {
       name: t("changelog.failure.title"),
@@ -610,26 +621,13 @@ export const ClBNotFound: Story = {
 
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
 
-export const ClBNotFoundDeutsch: Story = {
-  name: "CL-b Not found, Deutsch",
-  globals: { locale: "de" },
-  render: (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
-    h("div", { class: "flex flex-col" }, [
-      h("header", null, h(ChangelogNav, {
-        owner: false,
-        themePreference: "system",
-        systemTheme: "light",
-        language: "de",
-        onSignIn: (args as { onSignIn: () => void }).onSignIn,
-      })),
-      h(FailingChangelog),
-    ]),
-    h(AppFooter, { version: VERSION }),
-  ])),
-  async play({ canvasElement }) {
+  it("frame CL-b: not found, Deutsch", async () => {
+    const canvasElement = await mount(notFoundFrame({ language: "de" }), {
+      globals: { locale: "de" },
+      motion: MOTION,
+    });
     const canvas = within(canvasElement);
     const card = canvas.getByRole("region", { name: "Changelog nicht gefunden" });
     const status = within(card).getByRole("status");
@@ -646,5 +644,5 @@ export const ClBNotFoundDeutsch: Story = {
 
     await parkPointer();
     await stillForThePicture(canvasElement);
-  },
-};
+  });
+});

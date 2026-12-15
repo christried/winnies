@@ -1,18 +1,19 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { VNode } from "vue";
-import { expect, fn, within } from "storybook/test";
+import { within } from "@testing-library/dom";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
-import ChangelogNav from "../../app/components/changelog/changelog-nav.vue";
-import ProseA from "../../app/components/content/prose-a.vue";
-import ProseH1 from "../../app/components/content/prose-h1.vue";
-import ProseH2 from "../../app/components/content/prose-h2.vue";
-import ProseP from "../../app/components/content/prose-p.vue";
-import ProseStrong from "../../app/components/content/prose-strong.vue";
-import LegalView from "../../app/components/legal/legal-view.vue";
+import AppFooter from "../../../app/components/app-footer.vue";
+import ChangelogNav from "../../../app/components/changelog/changelog-nav.vue";
+import ProseA from "../../../app/components/content/prose-a.vue";
+import ProseH1 from "../../../app/components/content/prose-h1.vue";
+import ProseH2 from "../../../app/components/content/prose-h2.vue";
+import ProseP from "../../../app/components/content/prose-p.vue";
+import ProseStrong from "../../../app/components/content/prose-strong.vue";
+import LegalView from "../../../app/components/legal/legal-view.vue";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { VERSION } from "../support/shell-fixtures";
+import { step } from "../support/step";
 import { t } from "../support/words";
 
 // The legal pages' frame (#534, spec #518): the Imprint and the Privacy Policy as `layouts/showcase.vue` and
@@ -20,21 +21,8 @@ import { t } from "../support/words";
 // The hand-off has no such frame (docs/design-deviations.md). The text here is made up, drawn with the app's prose
 // components as the content renderer draws the markdown; the real files are the e2e test's.
 
-const meta = {
-  title: "Legal/Frames",
-  tags: ["frame:showcase"],
-  globals: { dialect: "showcase" },
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-  args: {
-    onSignIn: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
+/** The motion surface's parameters for every frame here: the dialect's backdrop all but still. */
+const MOTION = { rate: 0.000001 };
 
 const p = (...children: (string | VNode)[]) => h(ProseP, null, () => children);
 const h1 = (text: string) => h(ProseH1, null, () => text);
@@ -59,16 +47,17 @@ function legalText() {
  * A legal page.
  * @param options what the frame shows
  * @param options.owner an Owner is signed in
+ * @param options.onSignIn what Sign in calls
  * @returns the render function
  */
-function legalFrame({ owner = false } = {}) {
-  return (args: unknown) => () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
+function legalFrame({ owner = false, onSignIn = vi.fn() } = {}) {
+  return () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
         owner,
         themePreference: "system",
         systemTheme: "light",
-        onSignIn: (args as { onSignIn: () => void }).onSignIn,
+        onSignIn,
       })),
       h(LegalView, { lang: "de" }, legalText),
     ]),
@@ -76,10 +65,11 @@ function legalFrame({ owner = false } = {}) {
   ]);
 }
 
-export const SignedOut: Story = {
-  name: "Signed out",
-  render: legalFrame(),
-  async play({ canvasElement, step }) {
+describe("Legal/Frames", {
+  tags: ["frame:showcase"],
+}, () => {
+  it("signed out", async () => {
+    const canvasElement = await mount(legalFrame(), { motion: MOTION });
     const canvas = within(canvasElement);
 
     await step("the Changelog's header: the wordmark to /, the theme control and Sign in", () => {
@@ -119,13 +109,10 @@ export const SignedOut: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const SignedIn: Story = {
-  name: "Signed in",
-  render: legalFrame({ owner: true }),
-  async play({ canvasElement }) {
+  it("signed in", async () => {
+    const canvasElement = await mount(legalFrame({ owner: true }), { motion: MOTION });
     const canvas = within(canvasElement);
     const nav = within(canvas.getByRole("navigation", {
       name: t("nav.main"),
@@ -137,5 +124,5 @@ export const SignedIn: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});
