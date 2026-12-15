@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defineComponent, h } from "vue";
+import { h } from "vue";
 import { mount } from "../support/mount";
+import { seamPart } from "../support/seam-part";
 
-// A story's `parameters.viewport` named a size of the preview's (desktop, phone, the Overlay's source) or one of its own
-// (the Shared View header's laptop and tablet): `mount`'s `viewport` takes either.
-const Part = defineComponent({
-  name: "SeamPart",
-  setup: () => () => h("p", "A part"),
-});
+// A test mounts its part at a size of the app's (desktop, phone, the Overlay's source) or one of its own (the Shared View
+// header's laptop and tablet): `mount`'s `viewport` takes either.
+const Part = seamPart(() => h("p", "A part"));
 
 describe("the size a part is mounted at", () => {
   it("is the desktop the app is designed at, unless the test says otherwise", async () => {

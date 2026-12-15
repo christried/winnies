@@ -1,17 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { defineComponent, h } from "vue";
+import { h } from "vue";
 import { mount } from "../support/mount";
+import { seamPart } from "../support/seam-part";
 
-// A ported play function keeps its checks as they were (#810): the element matchers are jest-dom's, as `storybook/test`'s
+// A check ported from a story means what it meant there (#810): the element matchers are jest-dom's, as `storybook/test`'s
 // were, not Vitest's own, which compare the whole text and take a box of no size for hidden.
-const Part = defineComponent({
-  name: "SeamPart",
-  setup: () => () => h("div", [
-    h("p", { "data-testid": "line" }, "Everything new in Winnies, the newest first."),
-    h("p", { "data-testid": "faded", "style": "opacity: 0" }, "Faded"),
-    h("span", { "data-testid": "empty" }),
-  ]),
-});
+const Part = seamPart(() => h("div", [
+  h("p", { "data-testid": "line" }, "Everything new in Winnies, the newest first."),
+  h("p", { "data-testid": "faded", "style": "opacity: 0" }, "Faded"),
+  h("span", { "data-testid": "empty" }),
+]));
 
 describe("the component run's element matchers", () => {
   it("match part of an element's text, or a pattern, as a story's did", async () => {
