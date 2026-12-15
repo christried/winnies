@@ -1754,3 +1754,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
 
 **What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
+
+## 2026-12-15 · #823 · The Profile's sort fits its longest sort, and a phone's button has no "Sort:"
+
+**What changed.** The Profile's sort button (`profile/profile-sort.vue`) is as wide as its longest sort in the page's language, whichever is chosen, and its menu as wide as its longest item and never under 260px (`UiMenu`'s `fit`), where 21d draws a 270px menu and the #725 entry the kit's 260px. Below 640px the button drops the muted "Sort:" („Sortieren:“) before the sort, where 21d-phone draws it: the button's name still says it, and the sheet is titled "Sort by". This is a component change, not a token block.
+
+**Why.** Ticket #823 of spec #806 (story 22): the spec's four sorts (D1 of the #725 entry) are longer than the export's, and „Zuletzt gespielt, älteste zuerst“ was cut in the 260px menu. At 390px the full-width button holds „Zuletzt gespielt, neueste zuerst“ only without „Sortieren:“ beside it.
+
+**What the handoff needs to take it in.** In 21d and 21d-phone, the four sorts in English and German at their full length: the menu as wide as the longest, and the phone's button without "Sort:". Then this entry goes.
