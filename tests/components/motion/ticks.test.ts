@@ -1,13 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { Ref, VNode } from "vue";
-import type { TickBeat, TickKind } from "../../app/utils/motion/types";
-import { expect, waitFor, within } from "storybook/test";
+import type { TickBeat, TickKind } from "../../../app/utils/motion/types";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, particleCount, tickFaults, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The timer's ticks (T01 to T06, #305), on a clock at rate 4, so a beat comes every 250 ms and a run of six takes
 // 1.5 s. Four displays of six digit slots tick together: the page's Total and Row, and the Overlay's. Each beat only
@@ -209,16 +211,8 @@ const Ticks = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Ticks",
-  decorators: [withMotionSurface],
-  parameters: {
-    motion: { rate: 4 },
-  },
-  render: () => Ticks,
-} satisfies Meta;
-
-export default meta;
+/** The motion surface's parameters. */
+const MOTION = { rate: 4 };
 
 /** What the sampler saw of the Total digits during a run. */
 interface Seen {
@@ -255,12 +249,13 @@ function sampleTotals(root: ParentNode) {
   };
 }
 
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step, parameters }) {
+describe("Motion/Ticks", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Ticks, { motion: MOTION });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
-    const interval = 1000 / (parameters.motion as { rate: number }).rate;
+    const interval = 1000 / MOTION.rate;
 
     /** Clicks a section's Replay and returns what the Total digits did until the run ended. */
     async function runAndSample(id: Run) {
@@ -375,5 +370,5 @@ export const Default: StoryObj<typeof meta> = {
 
     // The last Replay of the check above is still counting its ticks: let it end, so no timer is left.
     await waitFor(() => expect(runState()).toBe("idle"), { timeout: 6000 });
-  },
-};
+  });
+});

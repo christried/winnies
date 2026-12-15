@@ -1,16 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { FaceMood } from "../../shared/utils/mood";
-import { expect, waitFor, within } from "storybook/test";
+import type { FaceMood } from "../../../shared/utils/mood";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
-import UiFace from "../../app/components/ui/face.vue";
-import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
-import { playGiveUpInView, provideGiveUpFaces } from "../../app/composables/use-give-up-faces";
-import { GIVE_UP_LEAD } from "../../app/utils/give-up-moment";
+import UiFace from "../../../app/components/ui/face.vue";
+import WinnieSummary from "../../../app/components/winnie/winnie-summary.vue";
+import { playGiveUpInView, provideGiveUpFaces } from "../../../app/composables/use-give-up-faces";
+import { GIVE_UP_LEAD } from "../../../app/utils/give-up-moment";
 import { finish } from "../support/component-checks";
 import { page, section } from "../support/motion-kit";
 import { clickReplay, frames, isLoop, isRunningLoop, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { PAUSED_WINNIE } from "../support/run-fixtures";
+import { step } from "../support/step";
 
 // The give-up moment on the Workspace (C06, spec #763; 04-motion-and-sound.md Part 14), on the real summary and Faces:
 // a Paused Winnie is given up, and in the render that shows it Glum, every part takes back the Mood it had. 160 ms on,
@@ -81,15 +83,6 @@ const GiveUp = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Give up",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => GiveUp,
-} satisfies Meta;
-
-export default meta;
-
 const winniebertOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-hero] [data-winniebert]")!;
 function facesOf(canvasElement: HTMLElement) {
   return [
@@ -98,8 +91,9 @@ function facesOf(canvasElement: HTMLElement) {
 }
 const moodsOf = (canvasElement: HTMLElement) => facesOf(canvasElement).map(face => face.dataset.mood);
 
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Give up", () => {
+  it("default", async () => {
+    const canvasElement = await mount(GiveUp, { motion: {} });
     await within(canvasElement).findAllByText(PAUSED_WINNIE.name);
 
     await step("at rest, Winniebert and every Face are Glum, Won and never-started ones included", async () => {
@@ -155,5 +149,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await finish(canvasElement);
-  },
-};
+  });
+});

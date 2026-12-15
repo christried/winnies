@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { TransitionHooks } from "../../app/composables/use-motion-transition";
-import { expect, waitFor, within } from "storybook/test";
+import type { TransitionHooks } from "../../../app/composables/use-motion-transition";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, onBeforeUnmount, ref, Teleport, Transition, vShow, withDirectives } from "vue";
-import { useMotionTransition } from "../../app/composables/use-motion-transition";
-import { isPlainAnimation } from "../../app/utils/motion/surface";
+import { useMotionTransition } from "../../../app/composables/use-motion-transition";
+import { isPlainAnimation } from "../../../app/utils/motion/surface";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, replayButton, reset, section, stage } from "../support/motion-kit";
 import { clickReplay, frames, live, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The popups (R04 to R10, #305): a menu, a modal, two toasts and a tooltip. The first three are a `<Transition
 // :css="false">` driven by `useMotionTransition`, the way the app's components use it (#302), so the story is also the
@@ -326,17 +328,9 @@ const Popups = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Popups",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Popups,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Popups", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Popups, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const hostOf = (id: Popup) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
@@ -415,5 +409,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

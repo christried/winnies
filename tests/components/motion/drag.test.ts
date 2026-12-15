@@ -1,12 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { VNode } from "vue";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, onBeforeUnmount, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { animations, clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // Dragging a row (R19 to R22, #305): the pick up, the siblings making room (the recipe `over`, #421: the handoff has a
 // stylesheet transition of the same timing), the drop and the revert. A row is an outer box that moves and a `data-mid` block that tilts and squashes.
@@ -141,17 +143,9 @@ const Drag = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Drag",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Drag,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Drag", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Drag, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const mid = (id: string) => canvasElement.querySelector<HTMLElement>(`[data-section="${id}"] [data-mid]`)!;
@@ -182,5 +176,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

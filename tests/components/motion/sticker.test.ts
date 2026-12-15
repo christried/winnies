@@ -1,10 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, reset, section } from "../support/motion-kit";
 import { clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The Won sticker's slap (R17's landing, #326's review item): `m.sticker`, the ★ disc a Won row lands with. One element,
 // played by the engine's recipe; the list calls it through `travelRows` once the row has travelled to the Won Group.
@@ -40,17 +42,9 @@ const Sticker = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Sticker",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Sticker,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Sticker", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Sticker, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
@@ -63,5 +57,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

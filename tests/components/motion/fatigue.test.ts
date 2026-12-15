@@ -1,12 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { FatigueStage } from "../../app/utils/motion/types";
-import { expect, waitFor, within } from "storybook/test";
+import type { FatigueStage } from "../../../app/utils/motion/types";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // Winniebert's fatigue (T07, T08, #305): the six beats a face plays on the tick, one per stage, and the jelly with a
 // puff that a change of stage plays. The blocks are textless; the stage names sit in a chip beside them.
@@ -73,17 +75,9 @@ const Fatigue = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Fatigue",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Fatigue,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Fatigue", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Fatigue, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
@@ -99,5 +93,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

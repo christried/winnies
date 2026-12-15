@@ -1,11 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { page, readout, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, particleCount, revealCentre, revealMark, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // The theme reveal (#506, in place of R28's wipe): the page swaps inside a View Transition, and its new picture spreads
 // as a circle from the button that was pressed. Nothing is drawn over the page. The recipe never touches `data-theme`;
@@ -59,17 +61,9 @@ const Reveal = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Reveal",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Reveal,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Reveal", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Reveal, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const swapped = () => canvasElement.querySelector<HTMLElement>("[data-swapped]")?.dataset.swapped;
@@ -103,5 +97,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

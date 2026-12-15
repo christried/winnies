@@ -1,13 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import WinnieCompleteArea from "../../app/components/winnie/winnie-complete-area.vue";
-import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
-import { playCompleteBurst } from "../../app/utils/complete-burst";
+import WinnieCompleteArea from "../../../app/components/winnie/winnie-complete-area.vue";
+import WinnieSummary from "../../../app/components/winnie/winnie-summary.vue";
+import { playCompleteBurst } from "../../../app/utils/complete-burst";
 import { page, section } from "../support/motion-kit";
 import { animations, clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { COMPLETE_WINNIE } from "../support/run-fixtures";
+import { step } from "../support/step";
 
 // The first Complete of a Winnie on the Workspace (C02, #425), on the real summary and Complete area: the area waits
 // folded while the completing row would travel, then unfurls, the confetti rains, Winniebert jumps in Party with his
@@ -57,22 +59,14 @@ const CompleteBurst = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Complete",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => CompleteBurst,
-} satisfies Meta;
-
-export default meta;
-
 /** The Complete area's animations: its unfurl. */
 function areaAnimations(canvasElement: HTMLElement): Animation[] {
   return within(canvasElement).getByRole("region", { name: "Winnie Complete" }).getAnimations();
 }
 
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Complete", () => {
+  it("default", async () => {
+    const canvasElement = await mount(CompleteBurst, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
 
@@ -101,5 +95,5 @@ export const Default: StoryObj<typeof meta> = {
         expect(particleCount()).toBe(0);
       });
     }));
-  },
-};
+  });
+});

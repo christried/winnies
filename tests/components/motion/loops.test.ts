@@ -1,14 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { VNode, VNodeChild } from "vue";
-import type { LoopName } from "../../app/utils/motion/types";
-import { expect, waitFor, within } from "storybook/test";
+import type { LoopName } from "../../../app/utils/motion/types";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, onBeforeUnmount, ref, withDirectives } from "vue";
-import { useLoopDirective } from "../../app/composables/use-loop-directive";
-import { LOOPS } from "../../app/utils/motion/loops";
+import { useLoopDirective } from "../../../app/composables/use-loop-directive";
+import { LOOPS } from "../../../app/utils/motion/loops";
 import { resolved } from "../support/html";
 import { block, onSwitches, page, readout, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, live, runningLoops, withDialect, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // Every ambient loop and the two Responsive ones (A01 to A11, face accents, Glum's two of C06, spin, skel), one cell each, on the real
 // `v-loop` directive. A loop that moves a layer sits in a clipped parent, as in the product. The two `breathe` probes
@@ -252,15 +253,6 @@ const Loops = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Loops",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Loops,
-} satisfies Meta;
-
-export default meta;
-
 const names = Object.keys(LOOPS).toSorted();
 function loopEls(root: HTMLElement) {
   return [
@@ -273,8 +265,9 @@ const animOf = (el: HTMLElement) => el.getAnimations()[0]!;
 const progress = (a: Animation) => a.effect!.getComputedTiming().progress!;
 const breatheAmplitude = (a: Animation) => Number.parseFloat(/scale\(([\d.]+)/.exec(String((a.effect as KeyframeEffect).getKeyframes()[1]!.transform))![1]!);
 
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Loops", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Loops, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     // Every loop cell has its loop: an existence count, not "is moving". A cell below the fold is paused on purpose by the
@@ -386,5 +379,5 @@ export const Default: StoryObj<typeof meta> = {
       }
       await waitFor(() => expect(animOf(probeEl(canvasElement, "b")).playState).toBe("running"));
     }));
-  },
-};
+  });
+});

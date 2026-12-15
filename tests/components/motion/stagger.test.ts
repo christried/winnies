@@ -1,11 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, nextTick, onBeforeUnmount, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
+import { step } from "../support/step";
 
 // Staggers (R26, R27, R29, R30, #305): a list that goes out and comes back in turn, a page that slides, a progress
 // bar with its pill, and a skeleton that loads into rows. The shimmer a skeleton loops is the Loops story's.
@@ -163,17 +165,9 @@ const Stagger = defineComponent({
   },
 });
 
-const meta = {
-  title: "Motion/Stagger",
-  decorators: [withMotionSurface],
-  parameters: { motion: {} },
-  render: () => Stagger,
-} satisfies Meta;
-
-export default meta;
-
-export const Default: StoryObj<typeof meta> = {
-  async play({ canvasElement, step }) {
+describe("Motion/Stagger", () => {
+  it("default", async () => {
+    const canvasElement = await mount(Stagger, { motion: {} });
     // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const shown = (selector: string) => [
@@ -208,5 +202,5 @@ export const Default: StoryObj<typeof meta> = {
     }));
 
     await step("a replay creates no animation when reduced", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});
