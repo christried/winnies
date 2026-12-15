@@ -52,11 +52,11 @@ const bareInput = {
 };
 
 // A read of `iterations`: `a.effect.getComputedTiming().iterations`, `t["iterations"]`, `const { iterations } = t`. Not an
-// options object (`{ iterations: 2 }`), which is how a loop is made, not read (#355, #361). Restricted in the stories and in
-// the component tests alike.
+// options object (`{ iterations: 2 }`), which is how a loop is made, not read (#355, #361). Restricted in the component
+// tests.
 const iterationsRead = {
   selector: "MemberExpression[computed=false] > Identifier.property[name=\"iterations\"], MemberExpression[computed=true] > Literal.property[value=\"iterations\"], ObjectPattern > Property[key.name=\"iterations\"], ObjectPattern > Property[key.value=\"iterations\"]",
-  message: "Do not read `iterations` in a story or a component test: an infinite animation can be paused, and a paused one is not moving (#355). Ask `runningLoops` or `isLoop` of tests/components/support/motion-play.ts.",
+  message: "Do not read `iterations` in a component test: an infinite animation can be paused, and a paused one is not moving (#355). Ask `runningLoops` or `isLoop` of tests/components/support/motion-play.ts.",
 };
 
 export default withNuxt(
@@ -104,8 +104,6 @@ export default withNuxt(
       "docs/research/**",
       ".nuxt/**",
       ".output/**",
-      // The static Storybook build (`pnpm build-storybook`): generated, never committed.
-      "storybook-static/**",
       "**/migrations/**",
       ".pnpm-store/**",
       // Claude Code's own folder.
@@ -117,13 +115,12 @@ export default withNuxt(
   }),
   {
     // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
-    // environment (the Playwright config only asks whether it runs in CI, the story and component configs which
-    // Chromium to start).
+    // environment (the Playwright config only asks whether it runs in CI, the component config which Chromium
+    // to start).
     name: "tests",
     files: [
       "tests/**",
       "playwright.config.ts",
-      "vitest.storybook.config.ts",
       "vitest.components.config.ts",
     ],
     rules: {
@@ -132,31 +129,11 @@ export default withNuxt(
     },
   },
   {
-    // Stories (`.storybook/main.ts` picks up `../stories/**/*.stories.ts`). `no-restricted-syntax` is ONE rule: antfu sets it
-    // for every file, and the options of a later block replace its list instead of adding to it. So the two selectors antfu
-    // ships are restated here, and every restriction on stories goes into this array, never into a second block
-    // (#361's `iterations` selector is here).
-    name: "stories",
-    files: ["stories/**/*.stories.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        "TSEnumDeclaration[const=true]",
-        "TSExportAssignment",
-        {
-          // Any "!test" string in a story file: a tag in the meta or in one story, a const the tag is read from, a template
-          // literal. A story kept off needs a ticket.
-          selector: ":matches(Literal[value=\"!test\"], TemplateElement[value.cooked=\"!test\"])",
-          message: "A story kept off needs a ticket, not a \"!test\" tag: fix the story, or open the ticket.",
-        },
-        iterationsRead,
-      ],
-    },
-  },
-  {
-    // The component tests (`vitest.components.config.ts`), which take over from the stories (ADR 0015). The same one
-    // `no-restricted-syntax` as the stories' block, for the same reason. A test kept off needs a ticket, as a story did: no
-    // `it.skip` or `describe.skip`. Which variants a test runs in is its tags' business (tests/components/support/variants.ts).
+    // The component tests (`vitest.components.config.ts`, ADR 0015). `no-restricted-syntax` is ONE rule: antfu sets it for
+    // every file, and the options of a later block replace its list instead of adding to it. So the two selectors antfu ships
+    // are restated here, and every restriction on component tests goes into this array, never into a second block (#361's
+    // `iterations` selector is here). A test kept off needs a ticket: no `it.skip` or `describe.skip`. Which variants a test
+    // runs in is its tags' business (tests/components/support/variants.ts).
     name: "component-tests",
     files: ["tests/components/**/*.test.ts"],
     rules: {
@@ -167,7 +144,7 @@ export default withNuxt(
         iterationsRead,
       ],
       "test/no-disabled-tests": "error",
-      // A file's one top-level `describe` names the part as its story's title did ("Preview Card/Shared View").
+      // A file's one top-level `describe` names the part, as a title ("Preview Card/Shared View").
       "test/prefer-lowercase-title": [
         "error",
         { ignoreTopLevelDescribe: true },
