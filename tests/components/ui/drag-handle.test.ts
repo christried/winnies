@@ -10,7 +10,7 @@ import { labelled, page } from "../support/ui-kit";
 
 // The app's own UiDragHandle (#421, #422): the handoff's `drag-handle` (03-components.md), the `drag_indicator` grip in its
 // 22px column. It only says that a pointer took hold of it; the list it belongs to does the dragging, and its row
-// decides when it shows (`stories/run/reorder.stories.ts`). The name is the row's wording with a story's game.
+// decides when it shows (`tests/components/run/reorder.test.ts`). The name is the row's wording with a story's game.
 
 const NAME = "Drag to reorder, Celeste";
 

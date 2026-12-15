@@ -90,7 +90,7 @@ const PlaceholderList = defineComponent({
           : "todo" as const,
       })),
       rows: rowEls,
-      // The live region is the Run/Row travel story's.
+      // The live region is the Run/Row travel test's.
       announce: () => {},
     });
 

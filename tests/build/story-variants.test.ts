@@ -299,14 +299,13 @@ describe("which story runs in which variant", () => {
     expect(unpinned).toEqual([]);
   });
 
-  it("declares the frames of the Workspace and the Shared View", () => {
+  it("declares the frames of the Shared View", () => {
     const frames = Object.fromEntries(storyFiles.filter(({ source }) => framesOf(source).length > 0)
       .map(({ file, source }) => [
         file,
         framesOf(source),
       ]));
     expect(frames).toMatchObject({
-      "run/workspace-frames.stories.ts": ["workspace"],
       "shared/frames.stories.ts": ["broadcast"],
     });
   });
