@@ -298,17 +298,6 @@ describe("which story runs in which variant", () => {
       .map(dialect => ({ file, dialect })));
     expect(unpinned).toEqual([]);
   });
-
-  it("declares the frames of the Workspace", () => {
-    const frames = Object.fromEntries(storyFiles.filter(({ source }) => framesOf(source).length > 0)
-      .map(({ file, source }) => [
-        file,
-        framesOf(source),
-      ]));
-    expect(frames).toMatchObject({
-      "run/workspace-frames.stories.ts": ["workspace"],
-    });
-  });
 });
 
 describe("the stories job of CI", () => {

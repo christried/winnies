@@ -4,7 +4,7 @@ import { expect, test, visit } from "./fixtures";
 
 // The edit card in the built app (#419): a click on the game and the menu's Edit and Add counter open it, Save is the
 // one write of all three fields (#411), and a failed save leaves it open. The card's look, its refusals and one card at a
-// time are pinned in its stories (`stories/run/edit-card.stories.ts`), the form's rules in its unit test.
+// time are pinned in its component tests (`tests/components/run/edit-card.test.ts`), the form's rules in its unit test.
 
 /**
  * Counts the writes the page sends about Challenges, by route.
