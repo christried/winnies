@@ -1,5 +1,5 @@
 // The component seam (ADR 0015): `mount` puts a part of the app into the page as the app would show it in the test's
-// variant, and checks it with axe when the test ends. What a story's preview and decorators did, in one call.
+// variant, and checks it with axe when the test ends.
 import type { VueWrapper } from "@vue/test-utils";
 import type { Component } from "vue";
 import type { A11yParameters } from "./axe";
@@ -27,20 +27,23 @@ export const VIEWPORTS = {
   source: { width: 1920, height: 1080 },
 } as const;
 
-/** How a part is mounted. Each option is what a story said elsewhere: in its args, its globals or its parameters. */
+/** How a part is mounted. */
 export interface MountOptions {
-  /** The part's props: a story's `args`. */
+  /** The part's props. */
   props?: Record<string, unknown>;
   /**
-   * What the test pins of the variant's globals, as a story's `globals` did: `{ locale: "de" }` mounts it in German in
-   * every variant it runs in. A frame's Dialect needs no pin: its tag pins it (`frameTag`).
+   * What the test pins of the variant's globals: `{ locale: "de" }` mounts the part in German in every variant it runs
+   * in. A frame's Dialect needs no pin: its tag pins it (`frameTag`).
    */
   globals?: Partial<Globals>;
-  /** Mounts the part under a motion surface with these parameters (a story's `withMotionSurface` and `parameters.motion`). */
+  /** Mounts the part under a motion surface with these parameters: its clock, its rate and what it starts with. */
   motion?: MotionParameters;
-  /** The viewport: one of `VIEWPORTS`, `desktop` by default, or a size of the test's own (a story's `parameters.viewport`). */
+  /** The viewport: one of `VIEWPORTS`, `desktop` by default, or a size of the test's own. */
   viewport?: keyof typeof VIEWPORTS | { width: number; height: number };
-  /** What the test changes of axe's check (a story's `parameters.a11y`). */
+  /**
+   * What the test changes of axe's check. axe runs once, on the whole page, when the test ends: with the change of the
+   * test's latest mount that gives one.
+   */
   a11y?: A11yParameters;
 }
 
@@ -66,6 +69,9 @@ config.global.config.warnHandler = (message, _instance, trace) => {
 
 /** The parts mounted in the running test, unmounted when it ends. */
 const mounted: VueWrapper[] = [];
+
+/** What the running test changes of axe's check: the latest mount's change. */
+let a11yOfTest: A11yParameters | undefined;
 
 /**
  * The variant the test runs in: the project's (`vitest.components.config.ts`).
@@ -122,12 +128,28 @@ function applyGlobals(globals: Globals) {
 }
 
 /**
+ * What Test Utils mounts for a part: the part with its props, or, with `motion`, a motion surface around it.
+ * @param part the part
+ * @param options how the part is mounted
+ * @returns the component and its props
+ */
+function mountable(part: Component, options: MountOptions): { component: Component; props?: Record<string, unknown> } {
+  if (!options.motion)
+    return { component: part, props: options.props };
+  const params = options.motion;
+  return {
+    component: () => h(MotionSurface, { params }, () => h(part, options.props)),
+  };
+}
+
+/**
  * Mounts a part of the app in the page, in the variant's globals and the test's pins, and runs axe on the page when the
  * test has passed, before the part is unmounted.
  *
- * @param part the component, or a render function (a story's `render`)
- * @param options what the story said in its args, globals and parameters
- * @returns the canvas: the element the part is mounted in, its root the first child (a story's `canvasElement`)
+ * @param part the component, or a render function
+ * @param options how the part is mounted
+ * @returns the part's container, which tests call `canvasElement`: the element the part is mounted in, the part's root
+ * its first child
  */
 export async function mount(part: Component, options: MountOptions = {}): Promise<HTMLElement> {
   applyGlobals(globalsOf(options.globals));
@@ -136,23 +158,21 @@ export async function mount(part: Component, options: MountOptions = {}): Promis
     ? VIEWPORTS[viewport]
     : viewport;
   await page.viewport(width, height);
-  const wrapper = mountPart(options.motion
-    ? () => h(MotionSurface, { params: options.motion }, () => h(part, options.props))
-    : part, {
-    props: options.motion ? undefined : options.props,
-    attachTo: document.body,
-  });
+  const { component, props } = mountable(part, options);
+  const wrapper = mountPart(component, { props, attachTo: document.body });
   if (mounted.length === 0) {
+    a11yOfTest = undefined;
     onTestFinished(async ({ task }) => {
       try {
         if (task.result?.state !== "fail")
-          await expectNoAxeViolations(options.a11y);
+          await expectNoAxeViolations(a11yOfTest);
       }
       finally {
         mounted.splice(0).forEach(each => each.unmount());
       }
     });
   }
+  a11yOfTest = options.a11y ?? a11yOfTest;
   mounted.push(wrapper);
   return wrapper.element.parentElement!;
 }
