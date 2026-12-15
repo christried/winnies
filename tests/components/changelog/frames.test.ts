@@ -16,6 +16,7 @@ import { frames, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { VERSION } from "../support/shell-fixtures";
 import { step } from "../support/step";
+import { drawnText, tooltipOf } from "../support/tooltip";
 import { HoldClock, holdStill, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 import { inLanguage, startsWith, t } from "../support/words";
 
@@ -483,22 +484,25 @@ describe("Changelog/Frames", {
       expect(new Set(links.map(link => link.getBoundingClientRect().height)).size).toBe(1);
     });
 
-    await step("the long name is one line, cut inside its entry, its full words in its title and the link's text", () => {
+    await step("the long name is one line, cut inside its entry, its full words in its tooltip and the link's text", () => {
       const link = within(rail).getByRole("link", { name: /^0\.9\.3/ });
-      expect(link).toHaveTextContent(`0.9.3${LONG_NAME}20.10.26`);
-      const name = within(link).getByTitle(LONG_NAME);
-      expect(name).toHaveTextContent(LONG_NAME);
+      expect(linesOf(link).map(line => line.textContent)).toEqual(["0.9.3", LONG_NAME, "20.10.26"]);
+      const name = drawnText(link, LONG_NAME);
+      expect(tooltipOf(name)).toHaveTextContent(LONG_NAME);
       expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
       expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
       expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(link.getBoundingClientRect().right);
     });
 
-    await step("every line of every entry carries its full words as its title, the date's too", () => {
+    await step("a cut line of any entry, the date's too, has its full words in its tooltip, and a whole one has none (#823)", () => {
       for (const link of links) {
         const lines = linesOf(link);
         expect(lines.length).toBeGreaterThanOrEqual(2);
-        for (const line of lines)
-          expect(line).toHaveAttribute("title", line.textContent);
+        for (const line of lines) {
+          expect(line).not.toHaveAttribute("title");
+          const cut = line.scrollWidth > line.clientWidth;
+          expect(tooltipOf(line)?.textContent?.trim() ?? null, line.textContent!).toBe(cut ? line.textContent : null);
+        }
       }
     });
 
