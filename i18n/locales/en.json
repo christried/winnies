@@ -815,6 +815,13 @@
       "count": "{left} / {lives} Life | {left} / {lives} Lives",
       "lastLife": "Last Life",
       "short": "{left} / {lives}"
+    },
+    "pages": {
+      "label": "Pages",
+      "back": "Back",
+      "next": "Next",
+      "page": "Page {page}",
+      "count": "Page {page} of {count}"
     }
   },
   "briefing": {
