@@ -1,28 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Role } from "../../shared/constants";
-import type { AdminOwner } from "../../shared/utils/admin-owner";
-import { expect, userEvent, within } from "storybook/test";
+import type { Role } from "../../../shared/constants";
+import type { AdminOwner } from "../../../shared/utils/admin-owner";
+import { within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminNav from "../../app/components/admin/admin-nav.vue";
-import AdminOwners from "../../app/components/admin/admin-owners.vue";
+import AdminNav from "../../../app/components/admin/admin-nav.vue";
+import AdminOwners from "../../../app/components/admin/admin-owners.vue";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { inLanguage, t } from "../support/words";
 
 // The admin panel's list of Owners (#586, spec #566 stories 44 to 48) under the panel's nav, as the page hands it what
 // the admin API answered. A small harness plays the page: it takes the role the switch asks for at once. The hand-off
 // has no admin panel: it is built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name and
 // email here is made up.
-
-const meta = {
-  title: "Admin/Owners",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const ADMIN_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -115,9 +107,12 @@ function page(owners: AdminOwner[], width = "1240px") {
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole("row").slice(1);
 
-export const Default: Story = {
-  render: () => () => page(OWNERS),
-  async play({ canvasElement }) {
+describe("Admin/Owners", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("default", async () => {
+    const canvasElement = await mount(() => page(OWNERS), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 1,
@@ -180,12 +175,11 @@ export const Default: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNames: Story = {
-  render: () => () => page(LONG),
-  async play({ canvasElement }) {
+  it("long names", async () => {
+    const canvasElement = await mount(() => page(LONG), { motion: {} });
+
     expect(rowsOf(canvasElement)).toHaveLength(3);
     // The whole email is there, wrapped, not cut.
     expect(within(canvasElement).getByText(`${"m".repeat(64)}@example.com`)).toBeVisible();
@@ -193,27 +187,25 @@ export const LongNames: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Below 1280px (spec #566, story 51) the table scrolls inside its card.
-export const LongNamesNarrow: Story = {
-  render: () => () => page(LONG, "640px"),
-  async play({ canvasElement }) {
+  // Below 1280px (spec #566, story 51) the table scrolls inside its card.
+  it("long names narrow", async () => {
+    const canvasElement = await mount(() => page(LONG, "640px"), { motion: {} });
+
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Empty: Story = {
-  render: () => () => page([]),
-  async play({ canvasElement }) {
+  it("empty", async () => {
+    const canvasElement = await mount(() => page([]), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.owners.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,19 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import { useState } from "../../.storybook/nuxt/stubs";
-import LandingFinalCall from "../../app/components/landing/landing-final-call.vue";
-import LandingFooter from "../../app/components/landing/landing-footer.vue";
-import LandingHero from "../../app/components/landing/landing-hero.vue";
-import LandingHowItWorks from "../../app/components/landing/landing-how-it-works.vue";
-import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
-import { useLandingEntrance } from "../../app/composables/use-landing-entrance";
-import { ENTRANCES_HAD } from "../../app/composables/use-page-entrance";
+import LandingFinalCall from "../../../app/components/landing/landing-final-call.vue";
+import LandingFooter from "../../../app/components/landing/landing-footer.vue";
+import LandingHero from "../../../app/components/landing/landing-hero.vue";
+import LandingHowItWorks from "../../../app/components/landing/landing-how-it-works.vue";
+import LandingVideoFrame from "../../../app/components/landing/landing-video-frame.vue";
+import { useLandingEntrance } from "../../../app/composables/use-landing-entrance";
+import { ENTRANCES_HAD } from "../../../app/composables/use-page-entrance";
+import { useState } from "../nuxt/stubs";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
 import { frames, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { VERSION } from "../support/shell-fixtures";
+import { step } from "../support/step";
 import { t } from "../support/words";
 
 // The Landing's entrance below the hero (#650): the hero clip and the sections come in as they scroll into view, once
@@ -69,23 +70,10 @@ const Stage = defineComponent({
   },
 });
 
-const meta = {
-  title: "Landing/Entrance",
-  decorators: [withMotionSurface],
-  globals: { dialect: "showcase" },
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-  render: () => Stage,
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * The parts the test follows: How it works' heading, a part well below the first screen, and the footer, at the page's
  * end.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the heading and the footer
  */
 function parts(canvasElement: HTMLElement) {
@@ -99,8 +87,16 @@ function parts(canvasElement: HTMLElement) {
   };
 }
 
-export const BelowTheHero: Story = {
-  async play({ canvasElement, step }) {
+/** How long a part may take to come in once it is in view, on a busy machine. */
+const COMES_IN = 10_000;
+
+describe("Landing/Entrance", () => {
+  it("below the hero", async () => {
+    const canvasElement = await mount(Stage, {
+      globals: { dialect: "showcase" },
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { level: 1, name: "winnies" });
 
@@ -112,7 +108,9 @@ export const BelowTheHero: Story = {
       expect(footer).not.toBeVisible();
 
       heading.scrollIntoView({ block: "center" });
-      await waitFor(() => expect(heading).toBeVisible(), { timeout: 3000 });
+      // It comes in about 1.2 s after the reload (the clip's turn) and the parts above it, on the wall clock: a busy
+      // machine's frames can take much longer, which is not what this checks.
+      await waitFor(() => expect(heading).toBeVisible(), { timeout: COMES_IN });
       await Promise.all(heading.getAnimations().map(a => a.finished));
       // The footer was never in view: it still waits.
       expect(footer).not.toBeVisible();
@@ -126,7 +124,7 @@ export const BelowTheHero: Story = {
       expect(heading).toBeVisible();
 
       footer.scrollIntoView({ block: "end" });
-      await waitFor(() => expect(footer).toBeVisible(), { timeout: 3000 });
+      await waitFor(() => expect(footer).toBeVisible(), { timeout: COMES_IN });
     }));
 
     await step("coming back in the same page load shows every part at once", () => withMotion("full", async () => {
@@ -158,5 +156,5 @@ export const BelowTheHero: Story = {
     });
 
     await step("under reduced motion nothing moves", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
+});

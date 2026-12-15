@@ -1,36 +1,21 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor } from "storybook/test";
+import { waitFor } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h } from "vue";
-import LandingExampleFootage from "../../app/components/landing/landing-example-footage.vue";
+import LandingExampleFootage from "../../../app/components/landing/landing-example-footage.vue";
 import { finish } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 
 // The game footage behind the Landing's example run's Overlay (#577, spec #565): seven clips of real games, played one
 // after the other, and the still of the first one where they do not play. The player fills the 16:9 box it is put in,
 // as in the Overlay part's stage. Whether a clip plays depends on the browser's codecs, so what this story checks is the
 // still, which is what reduced motion, paused ambient motion and a clip that cannot play all show.
 
-const meta = {
-  title: "Landing/Example footage",
-  tags: ["frame:showcase"],
-  decorators: [withMotionSurface],
-  globals: { dialect: "showcase" },
-  render: () => () => h("div", { class: "mx-auto max-w-[1044px] p-6" }, [
-    h("div", { class: "relative aspect-[16/9] w-full overflow-hidden rounded-[36px] bg-surface-sunken" }, [
-      h(LandingExampleFootage),
-    ]),
-  ]),
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const player = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-example-footage]")!;
 
 /**
  * Checks that the player shows one still and no clip.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function showsTheStill(canvasElement: HTMLElement) {
   await waitFor(() => {
@@ -42,8 +27,16 @@ async function showsTheStill(canvasElement: HTMLElement) {
   expect(still).toHaveAttribute("alt", "");
 }
 
-export const WithItsStill: Story = {
-  async play({ canvasElement }) {
+describe("Landing/Example footage", {
+  tags: ["frame:showcase"],
+}, () => {
+  it("with its still", async () => {
+    const canvasElement = await mount(() => h("div", { class: "mx-auto max-w-[1044px] p-6" }, [
+      h("div", { class: "relative aspect-[16/9] w-full overflow-hidden rounded-[36px] bg-surface-sunken" }, [
+        h(LandingExampleFootage),
+      ]),
+    ]), { motion: {} });
+
     // Decorative: nothing of it reaches assistive technology.
     expect(player(canvasElement)).toHaveAttribute("aria-hidden", "true");
 
@@ -61,5 +54,5 @@ export const WithItsStill: Story = {
     });
 
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,14 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
-import { expect, fn, userEvent, within } from "storybook/test";
+import type { SignInProvider } from "../../../shared/utils/sign-in-provider";
+import { within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import { useState } from "../../.storybook/nuxt/stubs";
-import LandingFooter from "../../app/components/landing/landing-footer.vue";
-import LandingHero from "../../app/components/landing/landing-hero.vue";
-import LandingNav from "../../app/components/landing/landing-nav.vue";
-import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
+import LandingFooter from "../../../app/components/landing/landing-footer.vue";
+import LandingHero from "../../../app/components/landing/landing-hero.vue";
+import LandingNav from "../../../app/components/landing/landing-nav.vue";
+import LandingVideoFrame from "../../../app/components/landing/landing-video-frame.vue";
+import { useState } from "../nuxt/stubs";
 import { expectHalo, finish } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { t } from "../support/words";
 
@@ -19,39 +20,27 @@ import { t } from "../support/words";
 // The hero is at rest in every story, whichever runs first: its drop was had earlier in the page load, so the wordmark,
 // the headline and the buttons are there at once (#639). The drop and the rise after it are the Hero motion story's.
 
-const meta = {
-  title: "Landing/Frames",
-  tags: ["frame:showcase"],
-  decorators: [withMotionSurface],
-  globals: { dialect: "showcase" },
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-  args: {
-    onTheme: fn(),
-    onMotion: fn(),
-    onSignIn: fn(),
-    onSection: fn(),
-    onSignOut: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-type Spy = ReturnType<typeof fn>;
-interface Spied { onTheme: Spy; onMotion: Spy; onSignIn: Spy; onSection: Spy; onSignOut: Spy }
-const spied = (args: unknown) => args as Spied;
+/** A spy for each event of the nav and the hero, as the story's args had them. */
+function spies() {
+  return {
+    onTheme: vi.fn(),
+    onMotion: vi.fn(),
+    onSignIn: vi.fn(),
+    onSection: vi.fn(),
+    onSignOut: vi.fn(),
+  };
+}
+type Spies = ReturnType<typeof spies>;
 
 /**
  * The Landing's page: the Showcase layout's 1440px frame with the nav, the hero in `main`, and the footer.
- * @param args the story's spies
+ * @param args the test's spies
  * @param signingInWith the provider the browser is leaving for, while a sign-in is under way
  * @param owner the signed-in Owner the Landing is shown to at `/home`, or null for a visitor at `/`
  * @returns the render function
  */
-function landingFrame(args: unknown, signingInWith?: SignInProvider, owner: typeof OWNER | null = null, language: "en" | "de" = "en") {
-  const { onTheme, onMotion, onSignIn, onSection, onSignOut } = spied(args);
+function landingFrame(args: Spies, signingInWith?: SignInProvider, owner: typeof OWNER | null = null, language: "en" | "de" = "en") {
+  const { onTheme, onMotion, onSignIn, onSection, onSignOut } = args;
   useState("landing:wordmark-dropped").value = true;
   const path = owner
     ? "/home"
@@ -87,9 +76,15 @@ function landingFrame(args: unknown, signingInWith?: SignInProvider, owner: type
 
 const BANNED = /\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i;
 
-export const Landing: Story = {
-  render: args => landingFrame(args),
-  async play({ args, canvasElement }) {
+describe("Landing/Frames", {
+  tags: ["frame:showcase"],
+}, () => {
+  it("landing", async () => {
+    const args = spies();
+    const canvasElement = await mount(landingFrame(args), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
     const banner = within(canvas.getByRole("banner"));
     const main = within(canvas.getByRole("main"));
@@ -207,30 +202,32 @@ export const Landing: Story = {
     await userEvent.click(await within(document.body).findByRole("menuitem", {
       name: t("account.signInWithDiscord"),
     }));
-    expect(spied(args).onSignIn).toHaveBeenCalledTimes(2);
+    expect(args.onSignIn).toHaveBeenCalledTimes(2);
     // The hero's two and the menu say which one was chosen (#574, #575).
-    expect(spied(args).onSignIn).toHaveBeenNthCalledWith(1, "discord");
-    expect(spied(args).onSignIn).toHaveBeenNthCalledWith(2, "discord");
+    expect(args.onSignIn).toHaveBeenNthCalledWith(1, "discord");
+    expect(args.onSignIn).toHaveBeenNthCalledWith(2, "discord");
     await userEvent.click(main.getByRole("button", {
       name: t("account.signInWithTwitch"),
     }));
-    expect(spied(args).onSignIn).toHaveBeenLastCalledWith("twitch");
+    expect(args.onSignIn).toHaveBeenLastCalledWith("twitch");
 
     // A press asks the page to go to the section, and the story's frame stays where it is.
     await userEvent.click(sections.getByRole("link", {
       name: t("nav.sections.exampleRun"),
     }));
-    expect(spied(args).onSection).toHaveBeenCalledWith("example-run");
+    expect(args.onSection).toHaveBeenCalledWith("example-run");
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// The Landing as a signed-in Owner sees it at `/home` (#533): "My Winnies" where a visitor has the sign-ins, in
-// the nav and the hero, and the avatar with Sign out. No Winnie picker, Create Winnie or Share.
-export const Owner: Story = {
-  render: args => landingFrame(args, undefined, OWNER),
-  async play({ args, canvasElement }) {
+  // The Landing as a signed-in Owner sees it at `/home` (#533): "My Winnies" where a visitor has the sign-ins, in
+  // the nav and the hero, and the avatar with Sign out. No Winnie picker, Create Winnie or Share.
+  it("owner", async () => {
+    const args = spies();
+    const canvasElement = await mount(landingFrame(args, undefined, OWNER), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
     const banner = within(canvas.getByRole("banner"));
     const main = within(canvas.getByRole("main"));
@@ -312,17 +309,19 @@ export const Owner: Story = {
     await userEvent.click(within(document.body).getByRole("menuitem", {
       name: t("account.signOut"),
     }));
-    expect(spied(args).onSignOut).toHaveBeenCalledTimes(1);
-    expect(spied(args).onSignIn).not.toHaveBeenCalled();
+    expect(args.onSignOut).toHaveBeenCalledTimes(1);
+    expect(args.onSignIn).not.toHaveBeenCalled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// The nav's Sign in is busy too, whichever button of the page was pressed (#575).
-export const Redirecting: Story = {
-  render: args => landingFrame(args, "discord"),
-  async play({ args, canvasElement }) {
+  // The nav's Sign in is busy too, whichever button of the page was pressed (#575).
+  it("redirecting", async () => {
+    const args = spies();
+    const canvasElement = await mount(landingFrame(args, "discord"), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
     const busy = [
       within(canvas.getByRole("banner")).getByRole("button", {
@@ -345,18 +344,20 @@ export const Redirecting: Story = {
     });
     expect(other).toBeDisabled();
     await userEvent.click(other, { pointerEventsCheck: 0 });
-    expect(spied(args).onSignIn).not.toHaveBeenCalled();
+    expect(args.onSignIn).not.toHaveBeenCalled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// Deutsch (spec #483, #546): the hero and the video frame speak the reader's language; the chips' numbers stay as they
-// are. The toolbar's language is German for this story alone.
-export const LandingDeutsch: Story = {
-  globals: { locale: "de" },
-  render: args => landingFrame(args, undefined, null, "de"),
-  async play({ canvasElement }) {
+  // Deutsch (spec #483, #546): the hero and the video frame speak the reader's language; the chips' numbers stay as they
+  // are. The toolbar's language is German for this story alone.
+  it("landing Deutsch", async () => {
+    const args = spies();
+    const canvasElement = await mount(landingFrame(args, undefined, null, "de"), {
+      globals: { locale: "de" },
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
     const main = within(canvas.getByRole("main"));
 
@@ -378,5 +379,5 @@ export const LandingDeutsch: Story = {
     expect(canvasElement.textContent).not.toMatch(/make it a party/);
 
     await finish(canvasElement);
-  },
-};
+  });
+});

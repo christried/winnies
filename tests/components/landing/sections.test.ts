@@ -1,34 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import LandingFinalCall from "../../app/components/landing/landing-final-call.vue";
-import LandingHowItWorks from "../../app/components/landing/landing-how-it-works.vue";
+import LandingFinalCall from "../../../app/components/landing/landing-final-call.vue";
+import LandingHowItWorks from "../../../app/components/landing/landing-how-it-works.vue";
 import { finish } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { control, endsWith, t } from "../support/words";
 
 // The Landing's two sections of plain content (#461, spec #456, frame 19a; #528): How it works and the final call.
 // Each is a frame of its own here, the way `components/landing/landing-page.vue` lays it out in the Showcase layout's
 // 1440px column. Showcase whatever the toolbar's Dialect says, in its light and dark.
-
-const meta = {
-  title: "Landing/Sections",
-  tags: ["frame:showcase"],
-  decorators: [withMotionSurface],
-  globals: { dialect: "showcase" },
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-  args: {
-    onSignIn: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-type Spy = ReturnType<typeof fn>;
-const signInSpy = (args: unknown) => (args as { onSignIn: Spy }).onSignIn;
 
 /**
  * Lays a section out as the page does: the Showcase layout's column, the section in `main`.
@@ -46,7 +28,7 @@ function inMain(section: typeof LandingHowItWorks | typeof LandingFinalCall, pro
 
 /**
  * The games of the rows in How it works' picture of a Winnie, top to bottom.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns each row's game
  */
 function winnieRowGames(canvasElement: HTMLElement) {
@@ -58,9 +40,14 @@ function winnieRowGames(canvasElement: HTMLElement) {
 // What no copy of the Landing says (#187, #189, #191, spec #456): free, beta, soon, the daily cap, 50 Challenges, a demo.
 const BANNED = /\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b|up to \d+|\b50 Challenges|\bidle\b|\bnini\b/i;
 
-export const HowItWorks: Story = {
-  render: () => inMain(LandingHowItWorks)(),
-  async play({ canvasElement }) {
+describe("Landing/Sections", {
+  tags: ["frame:showcase"],
+}, () => {
+  it("how it works", async () => {
+    const canvasElement = await mount(inMain(LandingHowItWorks)(), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
 
     // A plain heading (#528): no pill above it that says the same words again.
@@ -153,14 +140,16 @@ export const HowItWorks: Story = {
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const FinalCall: Story = {
-  render: args => inMain(LandingFinalCall, {
-    onSignIn: signInSpy(args),
-  }),
-  async play({ args, canvasElement }) {
+  it("final call", async () => {
+    const onSignIn = vi.fn();
+    const canvasElement = await mount(inMain(LandingFinalCall, {
+      onSignIn,
+    }), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
 
     expect(canvas.getByRole("heading", {
@@ -174,24 +163,26 @@ export const FinalCall: Story = {
     await userEvent.click(canvas.getByRole("button", {
       name: t("account.signInWithDiscord"),
     }));
-    expect(signInSpy(args)).toHaveBeenLastCalledWith("discord");
+    expect(onSignIn).toHaveBeenLastCalledWith("discord");
     await userEvent.click(canvas.getByRole("button", {
       name: t("account.signInWithTwitch"),
     }));
-    expect(signInSpy(args)).toHaveBeenLastCalledWith("twitch");
-    expect(signInSpy(args)).toHaveBeenCalledTimes(2);
+    expect(onSignIn).toHaveBeenLastCalledWith("twitch");
+    expect(onSignIn).toHaveBeenCalledTimes(2);
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// For a signed-in Owner at `/home` (#533): "My Winnies", a link to the Workspace, where a visitor has Sign in.
-export const FinalCallOwner: Story = {
-  render: args => inMain(LandingFinalCall, {
-    owner: true,
-    onSignIn: signInSpy(args),
-  }),
-  async play({ canvasElement }) {
+  // For a signed-in Owner at `/home` (#533): "My Winnies", a link to the Workspace, where a visitor has Sign in.
+  it("final call Owner", async () => {
+    const onSignIn = vi.fn();
+    const canvasElement = await mount(inMain(LandingFinalCall, {
+      owner: true,
+      onSignIn,
+    }), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
 
     expect(canvas.getByRole("heading", {
@@ -209,15 +200,17 @@ export const FinalCallOwner: Story = {
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const FinalCallRedirecting: Story = {
-  render: args => inMain(LandingFinalCall, {
-    signingInWith: "twitch",
-    onSignIn: signInSpy(args),
-  }),
-  async play({ args, canvasElement }) {
+  it("final call redirecting", async () => {
+    const onSignIn = vi.fn();
+    const canvasElement = await mount(inMain(LandingFinalCall, {
+      signingInWith: "twitch",
+      onSignIn,
+    }), {
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
 
     const button = canvas.getByRole("button", {
@@ -234,18 +227,19 @@ export const FinalCallRedirecting: Story = {
     });
     expect(other).toBeDisabled();
     await userEvent.click(other, { pointerEventsCheck: 0 });
-    expect(signInSpy(args)).not.toHaveBeenCalled();
+    expect(onSignIn).not.toHaveBeenCalled();
 
     await finish(canvasElement);
-  },
-};
+  });
 
-// Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Variant stay as
-// they are, as an Owner typed them. The toolbar's language is German for these stories alone.
-export const HowItWorksDeutsch: Story = {
-  globals: { locale: "de" },
-  render: () => inMain(LandingHowItWorks)(),
-  async play({ canvasElement }) {
+  // Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Variant stay as
+  // they are, as an Owner typed them. The toolbar's language is German for these stories alone.
+  it("how it works Deutsch", async () => {
+    const canvasElement = await mount(inMain(LandingHowItWorks)(), {
+      globals: { locale: "de" },
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
 
     expect(canvas.getByRole("heading", { level: 2, name: "So funktioniert’s" })).toBeVisible();
@@ -286,15 +280,17 @@ export const HowItWorksDeutsch: Story = {
     expect(canvasElement.textContent).not.toMatch(/How it works|A Challenge|A Winnie|Parts of|more Challenges|\bwon\b/);
 
     await finish(canvasElement);
-  },
-};
+  });
 
-export const FinalCallDeutsch: Story = {
-  globals: { locale: "de" },
-  render: args => inMain(LandingFinalCall, {
-    onSignIn: signInSpy(args),
-  }),
-  async play({ canvasElement }) {
+  it("final call Deutsch", async () => {
+    const onSignIn = vi.fn();
+    const canvasElement = await mount(inMain(LandingFinalCall, {
+      onSignIn,
+    }), {
+      globals: { locale: "de" },
+      motion: { rate: 0.000001 },
+    });
+
     const canvas = within(canvasElement);
 
     expect(canvas.getByRole("heading", { level: 2, name: "Deine erste Winnie ist nur 30 Sekunden entfernt" })).toBeVisible();
@@ -303,5 +299,5 @@ export const FinalCallDeutsch: Story = {
     expect(canvas.getByRole("button", { name: "Mit Twitch anmelden" })).toBeVisible();
 
     await finish(canvasElement);
-  },
-};
+  });
+});

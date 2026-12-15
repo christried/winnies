@@ -1,24 +1,17 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { AdminWinnie } from "../../shared/utils/admin-winnie";
-import { expect, within } from "storybook/test";
+import type { AdminWinnie } from "../../../shared/utils/admin-winnie";
+import { within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h } from "vue";
-import AdminWinnies from "../../app/components/admin/admin-winnies.vue";
+import AdminWinnies from "../../../app/components/admin/admin-winnies.vue";
 import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
+import { mount } from "../support/mount";
 import { inLanguage, t } from "../support/words";
 
 // The admin panel's list of Winnies (#584, spec #566 story 34), as the page hands it what the admin API answered. The
 // hand-off has no admin panel: it is built from the kit in the Workspace's look (`docs/design-deviations.md`). Every
 // name here is made up.
-
-const meta = {
-  title: "Admin/Winnies",
-  tags: ["frame:workspace", "look:minimal"],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const WINNIES: AdminWinnie[] = [
   {
@@ -95,9 +88,12 @@ function page(winnies: AdminWinnie[], width?: string) {
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole("row").slice(1);
 
-export const Default: Story = {
-  render: () => () => page(WINNIES),
-  async play({ canvasElement }) {
+describe("Admin/Winnies", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("default", async () => {
+    const canvasElement = await mount(() => page(WINNIES));
+
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 1,
@@ -142,12 +138,11 @@ export const Default: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNames: Story = {
-  render: () => () => page(LONG),
-  async play({ canvasElement }) {
+  it("long names", async () => {
+    const canvasElement = await mount(() => page(LONG));
+
     expect(rowsOf(canvasElement)).toHaveLength(3);
     // The whole name is there, wrapped, not cut.
     expect(within(canvasElement).getByRole("rowheader", {
@@ -157,22 +152,20 @@ export const LongNames: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// 1280px is the width the panel has to be usable at (spec #566, story 51); below it the table scrolls inside its card.
-export const LongNamesNarrow: Story = {
-  render: () => () => page(LONG, "640px"),
-  async play({ canvasElement }) {
+  // 1280px is the width the panel has to be usable at (spec #566, story 51); below it the table scrolls inside its card.
+  it("long names narrow", async () => {
+    const canvasElement = await mount(() => page(LONG, "640px"));
+
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Empty: Story = {
-  render: () => () => page([]),
-  async play({ canvasElement }) {
+  it("empty", async () => {
+    const canvasElement = await mount(() => page([]));
+
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 1,
@@ -183,5 +176,5 @@ export const Empty: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,15 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { CatalogTarget } from "../../app/utils/admin-catalog-target";
-import type { ExpectedTimeTarget } from "../../app/utils/admin-expected-time";
-import type { Review } from "../../shared/constants";
-import type { AdminGameDetail, AdminWinCondition } from "../../shared/utils/admin-catalog";
-import { expect, userEvent, within } from "storybook/test";
+import type { CatalogTarget } from "../../../app/utils/admin-catalog-target";
+import type { ExpectedTimeTarget } from "../../../app/utils/admin-expected-time";
+import type { Review } from "../../../shared/constants";
+import type { AdminGameDetail, AdminWinCondition } from "../../../shared/utils/admin-catalog";
+import { within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminGame from "../../app/components/admin/admin-game.vue";
+import AdminGame from "../../../app/components/admin/admin-game.vue";
 import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // A Game's page in the admin panel (spec #654, #703): its name, its Review, its Variants with theirs and their
@@ -19,15 +20,6 @@ import { t } from "../support/words";
 // and Set Genres ask the page for is kept for the play to look at.
 // The hand-off has no admin panel: it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
-
-const meta = {
-  title: "Admin/Game",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const GAME: AdminGameDetail = {
   id: "00000000-0000-4000-8000-0000000000c1",
@@ -246,9 +238,27 @@ function tableOf(canvasElement: HTMLElement, heading: string): HTMLElement {
   return within(within(canvasElement).getByRole("group", { name: heading })).getByRole("table");
 }
 
-export const Default: Story = {
-  render: () => () => adminPage(h(Harness, { game: GAME })),
-  async play({ canvasElement }) {
+/**
+ * The Genres part of the Game's page (#711): the names it lists and the line that says who set them.
+ * @param canvasElement the test's canvas
+ * @returns the Genres' names and the line
+ */
+function genresPart(canvasElement: HTMLElement) {
+  const part = canvasElement.querySelector<HTMLElement>("[data-admin-game-genres]")!;
+  return {
+    part,
+    names: [
+      ...part.querySelectorAll("[data-admin-genres] li"),
+    ].map(one => one.textContent?.trim()),
+  };
+}
+
+describe("Admin/Game", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("default", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: GAME })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", { level: 1, name: "Elden Ring" })).toBeVisible();
     expect(canvas.getByRole("link", {
@@ -335,14 +345,13 @@ export const Default: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Fixed names (#704): the Game's says it holds, a Variant's is marked, and each can be cleared; "no Variant"
-// has no name to fix.
-export const NameFixed: Story = {
-  render: () => () => adminPage(h(Harness, { game: FIXED })),
-  async play({ canvasElement }) {
+  // Fixed names (#704): the Game's says it holds, a Variant's is marked, and each can be cleared; "no Variant"
+  // has no name to fix.
+  it("name fixed", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: FIXED })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.game.nameFixedNote"))).toBeVisible();
     expect(canvas.getByRole("button", {
@@ -375,14 +384,13 @@ export const NameFixed: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Merge into… (#707): on the Game, and on a Variant with a name while the Game has another with one; "no Variant"
-// neither merges nor takes another. Each asks the page for the one to merge into.
-export const Merge: Story = {
-  render: () => () => adminPage(h(Harness, { game: GAME })),
-  async play({ canvasElement }) {
+  // Merge into… (#707): on the Game, and on a Variant with a name while the Game has another with one; "no Variant"
+  // neither merges nor takes another. Each asks the page for the one to merge into.
+  it("merge", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: GAME })), { motion: {} });
+
     const canvas = within(canvasElement);
     mergeAsked.length = 0;
     await userEvent.click(canvas.getByRole("button", {
@@ -403,14 +411,13 @@ export const Merge: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// The Admin's Expected time (#706): it is the Expected time, with the median beside it, none when nothing is counted;
-// a Variant without one says nothing of it. Removing it brings the median back, setting it asks the page.
-export const AdminTime: Story = {
-  render: () => () => adminPage(h(Harness, { game: TIMED })),
-  async play({ canvasElement }) {
+  // The Admin's Expected time (#706): it is the Expected time, with the median beside it, none when nothing is counted;
+  // a Variant without one says nothing of it. Removing it brings the median back, setting it asks the page.
+  it("admin time", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: TIMED })), { motion: {} });
+
     const canvas = within(canvasElement);
     const winConditions = tableOf(canvasElement, t("admin.catalog.game.winConditions"));
     const rows = rowsOf(winConditions);
@@ -460,29 +467,13 @@ export const AdminTime: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * The Genres part of the Game's page (#711): the names it lists and the line that says who set them.
- * @param canvasElement the story's canvas
- * @returns the Genres' names and the line
- */
-function genresPart(canvasElement: HTMLElement) {
-  const part = canvasElement.querySelector<HTMLElement>("[data-admin-game-genres]")!;
-  return {
-    part,
-    names: [
-      ...part.querySelectorAll("[data-admin-genres] li"),
-    ].map(one => one.textContent?.trim()),
-  };
-}
+  // A Game without Genres (#711): it says Winnies sorts it when an Admin asks, and Set Genres asks the page; there is
+  // nothing to hand back.
+  it("genres none", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: GAME })), { motion: {} });
 
-// A Game without Genres (#711): it says Winnies sorts it when an Admin asks, and Set Genres asks the page; there is
-// nothing to hand back.
-export const GenresNone: Story = {
-  render: () => () => adminPage(h(Harness, { game: GAME })),
-  async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const { part, names } = genresPart(canvasElement);
     expect(within(part).getByRole("heading", {
@@ -504,14 +495,13 @@ export const GenresNone: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Genres Winnies set (#711): named in the list's order, said to be Winnies'; an Admin can change them, and there is
-// nothing to hand back.
-export const GenresByWinnies: Story = {
-  render: () => () => adminPage(h(Harness, { game: BY_WINNIES })),
-  async play({ canvasElement }) {
+  // Genres Winnies set (#711): named in the list's order, said to be Winnies'; an Admin can change them, and there is
+  // nothing to hand back.
+  it("genres by Winnies", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: BY_WINNIES })), { motion: {} });
+
     const canvas = within(canvasElement);
     const { part, names } = genresPart(canvasElement);
     expect(names).toEqual([
@@ -530,13 +520,12 @@ export const GenresByWinnies: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Genres an Admin set (#711): said to hold against any sorting; handing the Game back to Winnies leaves it none.
-export const GenresByAdmin: Story = {
-  render: () => () => adminPage(h(Harness, { game: BY_ADMIN })),
-  async play({ canvasElement }) {
+  // Genres an Admin set (#711): said to hold against any sorting; handing the Game back to Winnies leaves it none.
+  it("genres by Admin", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: BY_ADMIN })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(genresPart(canvasElement).names).toEqual([
       t("common.genres.soulslike"),
@@ -555,16 +544,15 @@ export const GenresByAdmin: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// A Game Winnies found no Genre of today's list for (#712): it says so, and that a changed list sorts it again, in place
-// of waiting for its first sorting.
-export const FitsNoGenre: Story = {
-  render: () => () => adminPage(h(Harness, {
-    game: { ...GAME, review: "approved", fitsNoGenre: true },
-  })),
-  async play({ canvasElement }) {
+  // A Game Winnies found no Genre of today's list for (#712): it says so, and that a changed list sorts it again, in place
+  // of waiting for its first sorting.
+  it("fits no Genre", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, {
+      game: { ...GAME, review: "approved", fitsNoGenre: true },
+    })), { motion: {} });
+
     const { part, names } = genresPart(canvasElement);
     expect(names).toEqual([]);
     expect(part).toHaveTextContent(t("admin.catalog.game.fitsNoGenre"));
@@ -573,13 +561,12 @@ export const FitsNoGenre: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// A Rejected Game: it says that none of it is suggested, and its Variants keep their own Reviews.
-export const Rejected: Story = {
-  render: () => () => adminPage(h(Harness, { game: REJECTED })),
-  async play({ canvasElement }) {
+  // A Rejected Game: it says that none of it is suggested, and its Variants keep their own Reviews.
+  it("rejected", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: REJECTED })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.game.rejectedNote"))).toBeVisible();
     // Its one Variant is "no Variant", which takes no merge (#707)
@@ -608,42 +595,39 @@ export const Rejected: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNames: Story = {
-  render: () => () => adminPage(h(Harness, { game: LONG })),
-  async play({ canvasElement }) {
+  it("long names", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: LONG })), { motion: {} });
+
     expect(within(canvasElement).getByText("y".repeat(80))).toBeVisible();
     expect(within(canvasElement).getByText("x".repeat(80))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Below 1280px (spec #654) the tables scroll inside the card.
-export const LongNamesNarrow: Story = {
-  render: () => () => adminPage(h(Harness, { game: LONG }), "640px"),
-  async play({ canvasElement }) {
+  // Below 1280px (spec #654) the tables scroll inside the card.
+  it("long names narrow", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: LONG }), "640px"), { motion: {} });
+
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// A Game no Challenge points to anymore: no spellings.
-export const Empty: Story = {
-  render: () => () => adminPage(h(Harness, {
-    game: {
-      ...REJECTED,
-      review: "unreviewed",
-      spellings: [],
-      winConditions: [],
-    },
-  })),
-  async play({ canvasElement }) {
+  // A Game no Challenge points to anymore: no spellings.
+  it("empty", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, {
+      game: {
+        ...REJECTED,
+        review: "unreviewed",
+        spellings: [],
+        winConditions: [],
+      },
+    })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.game.noSpellings"))).toBeVisible();
     expect(canvas.getByText(t("admin.catalog.game.noWinConditions"))).toBeVisible();
@@ -651,5 +635,5 @@ export const Empty: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

@@ -1,11 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminDeleteOwnerModal from "../../app/components/admin/admin-delete-owner-modal.vue";
-import UiButton from "../../app/components/ui/button.vue";
+import AdminDeleteOwnerModal from "../../../app/components/admin/admin-delete-owner-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's confirm before deleting an Owner (#586, spec #566 story 49), modelled on the Delete Winnie modal
@@ -74,21 +75,11 @@ function frame(name: string, winnieCount: number) {
   ]);
 }
 
-const meta = {
-  title: "Admin/Delete Owner",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 const LONG_NAME = "an-owner-with-a-name-that-goes-on-and-on-and-on-and-on-and-on-and-on";
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param name the Owner's name, in the title
  * @returns the dialog
  */
@@ -104,9 +95,12 @@ async function open(canvasElement: HTMLElement, name: string) {
 /** The confirm's accessible name: it is held, and says so. */
 const held = (label: string) => t("ui.hold.label", { label });
 
-export const Confirm: Story = {
-  render: () => () => frame("kittyspeedruns", 7),
-  async play({ canvasElement }) {
+describe("Admin/Delete Owner", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("confirm", async () => {
+    const canvasElement = await mount(() => frame("kittyspeedruns", 7), { motion: {} });
+
     const dialog = await open(canvasElement, "kittyspeedruns");
     expect(dialog).toHaveTextContent(t("admin.deleteOwner.body", { count: 7 }, 7));
     // The safe action takes the first focus, as in the Delete Winnie modal.
@@ -121,12 +115,11 @@ export const Confirm: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNameNoWinnies: Story = {
-  render: () => () => frame(LONG_NAME, 0),
-  async play({ canvasElement }) {
+  it("long name no Winnies", async () => {
+    const canvasElement = await mount(() => frame(LONG_NAME, 0), { motion: {} });
+
     const dialog = await open(canvasElement, LONG_NAME);
     expect(dialog).toHaveTextContent(t("admin.deleteOwner.body", { count: 0 }, 0));
     // The title stays inside the card.
@@ -136,12 +129,11 @@ export const LongNameNoWinnies: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Failed: Story = {
-  render: () => () => frame("kittyspeedruns", 1),
-  async play({ canvasElement }) {
+  it("failed", async () => {
+    const canvasElement = await mount(() => frame("kittyspeedruns", 1), { motion: {} });
+
     const dialog = await open(canvasElement, "kittyspeedruns");
     await holdButton(within(dialog).getByRole("button", {
       name: held(t("admin.deleteOwner.action")),
@@ -156,5 +148,5 @@ export const Failed: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

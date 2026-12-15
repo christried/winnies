@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Genre } from "../../shared/utils/genres";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { Genre } from "../../../shared/utils/genres";
+import { waitFor, within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminGenresModal from "../../app/components/admin/admin-genres-modal.vue";
-import UiButton from "../../app/components/ui/button.vue";
-import { GENRES } from "../../shared/utils/genres";
+import AdminGenresModal from "../../../app/components/admin/admin-genres-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
+import { GENRES } from "../../../shared/utils/genres";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's Genres of a Game (spec #655 stories 9 and 14, #711): every Genre of Winnies' list as a toggle, one
@@ -72,19 +73,9 @@ function frame(genres: Genre[]) {
   ]);
 }
 
-const meta = {
-  title: "Admin/Genres",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog, a Genre's toggle and Save
  */
 async function open(canvasElement: HTMLElement) {
@@ -107,11 +98,14 @@ async function open(canvasElement: HTMLElement) {
   };
 }
 
+describe("Admin/Genres", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
 // Every Genre of the list is a toggle, none on for a Game without Genres; the ones turned on are saved in the list's
 // order.
-export const Set: Story = {
-  render: () => () => frame([]),
-  async play({ canvasElement }) {
+  it("set", async () => {
+    const canvasElement = await mount(() => frame([]), { motion: {} });
+
     const { dialog, group, toggle, save } = await open(canvasElement);
     expect(dialog).toHaveTextContent(t("admin.catalog.genres.hint"));
     const toggles = within(group).getAllByRole("button");
@@ -130,13 +124,12 @@ export const Set: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Editing: the Game's Genres open on; with three on the others wait until one is turned off.
-export const Editing: Story = {
-  render: () => () => frame(["action", "rpg", "soulslike"]),
-  async play({ canvasElement }) {
+  // Editing: the Game's Genres open on; with three on the others wait until one is turned off.
+  it("editing", async () => {
+    const canvasElement = await mount(() => frame(["action", "rpg", "soulslike"]), { motion: {} });
+
     const { toggle, save } = await open(canvasElement);
     for (const genre of ["action", "rpg", "soulslike"] as const)
       expect(toggle(genre)).toHaveAttribute("aria-pressed", "true");
@@ -155,13 +148,12 @@ export const Editing: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// None is refused under the toggles, and nothing is saved; turning one on takes the refusal away.
-export const NoneRefused: Story = {
-  render: () => () => frame(["party"]),
-  async play({ canvasElement }) {
+  // None is refused under the toggles, and nothing is saved; turning one on takes the refusal away.
+  it("none refused", async () => {
+    const canvasElement = await mount(() => frame(["party"]), { motion: {} });
+
     const { dialog, toggle, save } = await open(canvasElement);
     await userEvent.click(toggle("party"));
     await userEvent.click(save);
@@ -179,5 +171,5 @@ export const NoneRefused: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

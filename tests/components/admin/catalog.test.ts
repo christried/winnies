@@ -1,18 +1,19 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Review, TimeCheckResult } from "../../shared/constants";
-import type { AdminGame, AdminTimeCheck, GameFilter } from "../../shared/utils/admin-catalog";
-import type { GenreSortingResult, GenreSortingState } from "../../shared/utils/genre-sorting";
-import { expect, userEvent, within } from "storybook/test";
+import type { Review, TimeCheckResult } from "../../../shared/constants";
+import type { AdminGame, AdminTimeCheck, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { GenreSortingResult, GenreSortingState } from "../../../shared/utils/genre-sorting";
+import { within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminCatalogTabs from "../../app/components/admin/admin-catalog-tabs.vue";
-import AdminGames from "../../app/components/admin/admin-games.vue";
-import AdminGenreSorting from "../../app/components/admin/admin-genre-sorting.vue";
-import AdminNav from "../../app/components/admin/admin-nav.vue";
-import AdminTimeChecks from "../../app/components/admin/admin-time-checks.vue";
+import AdminCatalogTabs from "../../../app/components/admin/admin-catalog-tabs.vue";
+import AdminGames from "../../../app/components/admin/admin-games.vue";
+import AdminGenreSorting from "../../../app/components/admin/admin-genre-sorting.vue";
+import AdminNav from "../../../app/components/admin/admin-nav.vue";
+import AdminTimeChecks from "../../../app/components/admin/admin-time-checks.vue";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's Catalog (spec #654, #702, #703, #705): the nav with the count of what waits, the switch between the
@@ -21,15 +22,6 @@ import { t } from "../support/words";
 // press of Sort into Genres at once, and filter the Games they were given by the Review, or whether they fit no Genre,
 // and the search. The hand-off has no admin panel: it is built from the kit in the Workspace's look
 // (`docs/design-deviations.md`). Every name here is made up.
-
-const meta = {
-  title: "Admin/Catalog",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const GAMES: AdminGame[] = [
   {
@@ -302,9 +294,38 @@ function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH, sorting?: Re
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole("row").slice(1);
 const namesOf = (canvasElement: HTMLElement) => rowsOf(canvasElement).map(row => row.querySelector("th")?.textContent?.trim());
 
-export const Default: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "all", more: true })),
-  async play({ canvasElement }) {
+/**
+ * The part of the page with Sort into Genres.
+ * @param canvasElement the test's canvas
+ * @returns the part, and its button
+ */
+function sortingPart(canvasElement: HTMLElement) {
+  const part = within(canvasElement).getByRole("region", {
+    name: t("admin.catalog.genreSorting.heading"),
+  });
+  return {
+    part,
+    button: within(part).getByRole("button"),
+  };
+}
+
+/**
+ * A Time check's cells as the list shows them, each line of a cell after the other.
+ * @param row the Time check's row
+ * @returns the texts of its first six cells
+ */
+function lines(row: HTMLElement) {
+  return [
+    ...row.querySelectorAll("th, td"),
+  ].slice(0, 6).map(cell => [...cell.childNodes].map(node => node.textContent?.trim()).filter(Boolean).join(" · "));
+}
+
+describe("Admin/Catalog", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("default", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all", more: true })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 1,
@@ -401,12 +422,11 @@ export const Default: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Filtered: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "unreviewed" })),
-  async play({ canvasElement }) {
+  it("filtered", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "unreviewed" })), { motion: {} });
+
     const canvas = within(canvasElement);
     // Unreviewed at first, as the page opens.
     const filter = canvas.getByRole("radiogroup", {
@@ -437,13 +457,12 @@ export const Filtered: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// The Games Winnies found no Genre of the list for (#712): a filter of their own beside the Reviews'.
-export const FitsNoGenre: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "unreviewed" })),
-  async play({ canvasElement }) {
+  // The Games Winnies found no Genre of the list for (#712): a filter of their own beside the Reviews'.
+  it("fits no Genre", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "unreviewed" })), { motion: {} });
+
     const canvas = within(canvasElement);
     const filter = canvas.getByRole("radiogroup", {
       name: t("admin.catalog.gameList.filter"),
@@ -458,31 +477,15 @@ export const FitsNoGenre: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
-
-/**
- * The part of the page with Sort into Genres.
- * @param canvasElement the story's canvas
- * @returns the part, and its button
- */
-function sortingPart(canvasElement: HTMLElement) {
-  const part = within(canvasElement).getByRole("region", {
-    name: t("admin.catalog.genreSorting.heading"),
   });
-  return {
-    part,
-    button: within(part).getByRole("button"),
-  };
-}
 
-// Sort into Genres (#712): how many Approved Games Winnies may sort beside the button; a press says what it did, as a
-// status, and how many are left.
-export const GenreSorting: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
-    state: { gamesToSort: 142, available: true },
-  })),
-  async play({ canvasElement }) {
+  // Sort into Genres (#712): how many Approved Games Winnies may sort beside the button; a press says what it did, as a
+  // status, and how many are left.
+  it("genre sorting", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
+      state: { gamesToSort: 142, available: true },
+    })), { motion: {} });
+
     const { part, button } = sortingPart(canvasElement);
     expect(part).toHaveTextContent(t("admin.catalog.genreSorting.gamesToSort", { count: 142 }, 142));
     expect(button).toHaveAccessibleName(t("admin.catalog.genreSorting.sort"));
@@ -500,16 +503,15 @@ export const GenreSorting: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// While a press is on its way the button says so and takes no other press.
-export const GenreSortingBusy: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
-    state: { gamesToSort: 142, available: true },
-    sorting: true,
-  })),
-  async play({ canvasElement }) {
+  // While a press is on its way the button says so and takes no other press.
+  it("genre sorting busy", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
+      state: { gamesToSort: 142, available: true },
+      sorting: true,
+    })), { motion: {} });
+
     const { part, button } = sortingPart(canvasElement);
     expect(button).toHaveAccessibleName(t("admin.catalog.genreSorting.sorting"));
     expect(button).toHaveAttribute("aria-busy", "true");
@@ -519,15 +521,14 @@ export const GenreSortingBusy: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Without a key for Claude the button is off, keeps its focus, and says why.
-export const GenreSortingOff: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
-    state: { gamesToSort: 142, available: false },
-  })),
-  async play({ canvasElement }) {
+  // Without a key for Claude the button is off, keeps its focus, and says why.
+  it("genre sorting off", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" }), ADMIN_PAGE_WIDTH, h(SortingHarness, {
+      state: { gamesToSort: 142, available: false },
+    })), { motion: {} });
+
     const { part, button } = sortingPart(canvasElement);
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription(t("admin.catalog.genreSorting.off"));
@@ -537,15 +538,14 @@ export const GenreSortingOff: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Nothing to sort: the button is off, and the count says so.
-export const GenreSortingNothing: Story = {
-  render: () => () => page(h(Harness, { games: GAMES, filter: "all" }), "640px", h(SortingHarness, {
-    state: { gamesToSort: 0, available: true },
-  })),
-  async play({ canvasElement }) {
+  // Nothing to sort: the button is off, and the count says so.
+  it("genre sorting nothing", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" }), "640px", h(SortingHarness, {
+      state: { gamesToSort: 0, available: true },
+    })), { motion: {} });
+
     const { part, button } = sortingPart(canvasElement);
     expect(part).toHaveTextContent(t("admin.catalog.genreSorting.gamesToSort", { count: 0 }, 0));
     expect(button).toHaveAttribute("aria-disabled", "true");
@@ -553,34 +553,31 @@ export const GenreSortingNothing: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNames: Story = {
-  render: () => () => page(h(Harness, { games: LONG, filter: "all" })),
-  async play({ canvasElement }) {
+  it("long names", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: LONG, filter: "all" })), { motion: {} });
+
     expect(rowsOf(canvasElement)).toHaveLength(2);
     expect(within(canvasElement).getByText("x".repeat(80))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Below 1280px (spec #654) the table scrolls inside its card.
-export const LongNamesNarrow: Story = {
-  render: () => () => page(h(Harness, { games: LONG, filter: "all" }), "640px"),
-  async play({ canvasElement }) {
+  // Below 1280px (spec #654) the table scrolls inside its card.
+  it("long names narrow", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: LONG, filter: "all" }), "640px"), { motion: {} });
+
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Empty: Story = {
-  render: () => () => page(h(Harness, { games: [], filter: "unreviewed", more: true })),
-  async play({ canvasElement }) {
+  it("empty", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: [], filter: "unreviewed", more: true })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.gameList.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
@@ -590,25 +587,13 @@ export const Empty: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-/**
- * A Time check's cells as the list shows them, each line of a cell after the other.
- * @param row the Time check's row
- * @returns the texts of its first six cells
- */
-function lines(row: HTMLElement) {
-  return [
-    ...row.querySelectorAll("th, td"),
-  ].slice(0, 6).map(cell => [...cell.childNodes].map(node => node.textContent?.trim()).filter(Boolean).join(" · "));
-}
+  // The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Variant's
+  // Expected time and counted times, a link to the Winnie, and Counts and Doesn't count.
+  it("time checks", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS, more: true })), { motion: {} });
 
-// The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Variant's
-// Expected time and counted times, a link to the Winnie, and Counts and Doesn't count.
-export const TimeChecks: Story = {
-  render: () => () => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS, more: true })),
-  async play({ canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
       level: 1,
@@ -689,34 +674,31 @@ export const TimeChecks: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const TimeChecksLongNames: Story = {
-  render: () => () => page(h(TimeChecksHarness, { timeChecks: LONG_TIME_CHECKS })),
-  async play({ canvasElement }) {
+  it("time checks long names", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: LONG_TIME_CHECKS })), { motion: {} });
+
     expect(rowsOf(canvasElement)).toHaveLength(1);
     expect(within(canvasElement).getByText("x".repeat(80))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Below 1280px (spec #654) the table scrolls inside its card.
-export const TimeChecksLongNamesNarrow: Story = {
-  render: () => () => page(h(TimeChecksHarness, { timeChecks: LONG_TIME_CHECKS }), "640px"),
-  async play({ canvasElement }) {
+  // Below 1280px (spec #654) the table scrolls inside its card.
+  it("time checks long names narrow", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: LONG_TIME_CHECKS }), "640px"), { motion: {} });
+
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const TimeChecksEmpty: Story = {
-  render: () => () => page(h(TimeChecksHarness, { timeChecks: [], more: true })),
-  async play({ canvasElement }) {
+  it("time checks empty", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: [], more: true })), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.timeCheckList.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
@@ -726,5 +708,5 @@ export const TimeChecksEmpty: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

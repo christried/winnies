@@ -1,10 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminFixNameModal from "../../app/components/admin/admin-fix-name-modal.vue";
-import UiButton from "../../app/components/ui/button.vue";
+import AdminFixNameModal from "../../../app/components/admin/admin-fix-name-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's fix of a Game's or a Variant's name (spec #654 stories 18, 21, 22 and 34, #704): one field,
@@ -77,19 +78,9 @@ function frame(name: string) {
   ]);
 }
 
-const meta = {
-  title: "Admin/Fix Name",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param name the name shown now, in the title
  * @returns the dialog and its field
  */
@@ -106,9 +97,12 @@ async function open(canvasElement: HTMLElement, name: string) {
   return { dialog, field };
 }
 
-export const Fixed: Story = {
-  render: () => () => frame("Elden Rign"),
-  async play({ canvasElement }) {
+describe("Admin/Fix Name", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("fixed", async () => {
+    const canvasElement = await mount(() => frame("Elden Rign"), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, "Elden Rign");
     // The field opens with the name shown now, and takes the focus.
     expect(field).toHaveValue("Elden Rign");
@@ -127,12 +121,11 @@ export const Fixed: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Refused: Story = {
-  render: () => () => frame("Elden Rign"),
-  async play({ canvasElement }) {
+  it("refused", async () => {
+    const canvasElement = await mount(() => frame("Elden Rign"), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, "Elden Rign");
     await userEvent.clear(field);
     await userEvent.type(field, "elden ring");
@@ -147,5 +140,5 @@ export const Refused: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

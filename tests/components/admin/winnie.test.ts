@@ -1,31 +1,22 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { AdminChallengeBody } from "../../app/utils/admin-challenge-form";
-import type { AdminWinnieActions } from "../../app/utils/admin-winnie-actions";
-import type { AdminWinnieDetail } from "../../shared/utils/admin-winnie";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { AdminChallengeBody } from "../../../app/utils/admin-challenge-form";
+import type { AdminWinnieActions } from "../../../app/utils/admin-winnie-actions";
+import type { AdminWinnieDetail } from "../../../shared/utils/admin-winnie";
+import { waitFor, within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminWinnieRepair from "../../app/components/admin/admin-winnie-repair.vue";
+import AdminWinnieRepair from "../../../app/components/admin/admin-winnie-repair.vue";
 import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's Winnie (#585, spec #566 stories 35 to 43, 49): any Owner's Winnie with its Challenges, to rename,
 // delete, and edit or delete a Challenge, each delete asked first in the Workspace's own dialogs. A small harness plays
 // the page: it records each write and applies the fields as the server would store them. The hand-off has no admin
 // panel (`docs/design-deviations.md`). Every name here is made up.
-
-const meta = {
-  title: "Admin/Winnie",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const WINNIE: AdminWinnieDetail = {
   id: "00000000-0000-4000-8000-0000000000a1",
@@ -144,9 +135,12 @@ const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).getAllByRol
 /** The confirm's accessible name when it is held. */
 const held = (label: string) => t("ui.hold.label", { label });
 
-export const Default: Story = {
-  render: () => () => page(WINNIE),
-  async play({ canvasElement }) {
+describe("Admin/Winnie", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("default", async () => {
+    const canvasElement = await mount(() => page(WINNIE), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
     expect(canvas.getByText(t("admin.winnie.owner", { name: "kittyspeedruns" }))).toBeVisible();
@@ -193,12 +187,11 @@ export const Default: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const EditChallenge: Story = {
-  render: () => () => page(WINNIE),
-  async play({ canvasElement }) {
+  it("edit Challenge", async () => {
+    const canvasElement = await mount(() => page(WINNIE), { motion: {} });
+
     await userEvent.click(within(canvasElement).getByRole("button", {
       name: t("admin.winnie.editChallenge", { game: "Hades" }),
     }));
@@ -248,12 +241,11 @@ export const EditChallenge: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const EditRefused: Story = {
-  render: () => () => page(WINNIE),
-  async play({ canvasElement }) {
+  it("edit refused", async () => {
+    const canvasElement = await mount(() => page(WINNIE), { motion: {} });
+
     await userEvent.click(within(canvasElement).getByRole("button", {
       name: t("admin.winnie.editChallenge", { game: "Celeste" }),
     }));
@@ -276,12 +268,11 @@ export const EditRefused: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const DeleteWinnie: Story = {
-  render: () => () => page(WINNIE),
-  async play({ canvasElement }) {
+  it("delete Winnie", async () => {
+    const canvasElement = await mount(() => page(WINNIE), { motion: {} });
+
     await userEvent.click(within(canvasElement).getByRole("button", {
       name: t("admin.winnie.delete"),
     }));
@@ -297,15 +288,14 @@ export const DeleteWinnie: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const DeleteChallengeCompletes: Story = {
-  render: () => () => page({
-    ...WINNIE,
-    challenges: WINNIE.challenges.slice(0, 2),
-  }),
-  async play({ canvasElement }) {
+  it("delete Challenge completes", async () => {
+    const canvasElement = await mount(() => page({
+      ...WINNIE,
+      challenges: WINNIE.challenges.slice(0, 2),
+    }), { motion: {} });
+
     await userEvent.click(within(canvasElement).getByRole("button", {
       name: t("admin.winnie.deleteChallenge", { game: "Celeste" }),
     }));
@@ -329,12 +319,11 @@ export const DeleteChallengeCompletes: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const LongNames: Story = {
-  render: () => () => page(LONG),
-  async play({ canvasElement }) {
+  it("long names", async () => {
+    const canvasElement = await mount(() => page(LONG), { motion: {} });
+
     expect(rowsOf(canvasElement)).toHaveLength(2);
     expect(within(canvasElement).getByRole("rowheader", {
       name: "G".repeat(80),
@@ -343,27 +332,25 @@ export const LongNames: Story = {
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// 1280px is the width the panel has to be usable at (spec #566, story 51); below it the table scrolls inside its card.
-export const LongNamesNarrow: Story = {
-  render: () => () => page(LONG, "640px"),
-  async play({ canvasElement }) {
+  // 1280px is the width the panel has to be usable at (spec #566, story 51); below it the table scrolls inside its card.
+  it("long names narrow", async () => {
+    const canvasElement = await mount(() => page(LONG, "640px"), { motion: {} });
+
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const NoChallenges: Story = {
-  render: () => () => page({ ...WINNIE, challenges: [], state: "not-started" }),
-  async play({ canvasElement }) {
+  it("no challenges", async () => {
+    const canvasElement = await mount(() => page({ ...WINNIE, challenges: [], state: "not-started" }), { motion: {} });
+
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.winnie.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

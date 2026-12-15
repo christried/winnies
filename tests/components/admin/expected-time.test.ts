@@ -1,10 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminExpectedTimeModal from "../../app/components/admin/admin-expected-time-modal.vue";
-import UiButton from "../../app/components/ui/button.vue";
+import AdminExpectedTimeModal from "../../../app/components/admin/admin-expected-time-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
 import { finish, parkPointer } from "../support/component-checks";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's Expected time of a Variant (spec #654 stories 60 to 62, #706): hours and minutes, whole minutes
@@ -67,19 +68,9 @@ function frame(seconds: number | null) {
   ]);
 }
 
-const meta = {
-  title: "Admin/Expected Time",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the dialog and its fields
  */
 async function open(canvasElement: HTMLElement) {
@@ -101,10 +92,13 @@ async function open(canvasElement: HTMLElement) {
   };
 }
 
+describe("Admin/Expected Time", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
 // Without an Admin's time the fields are empty; hours and minutes make the seconds.
-export const Set: Story = {
-  render: () => () => frame(null),
-  async play({ canvasElement }) {
+  it("set", async () => {
+    const canvasElement = await mount(() => frame(null), { motion: {} });
+
     const { dialog, hours, minutes, save } = await open(canvasElement);
     expect(hours).toHaveValue(null);
     expect(minutes).toHaveValue(null);
@@ -120,13 +114,12 @@ export const Set: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// With one set, the fields open with it, and minutes alone are a time.
-export const Changed: Story = {
-  render: () => () => frame(7500),
-  async play({ canvasElement }) {
+  // With one set, the fields open with it, and minutes alone are a time.
+  it("changed", async () => {
+    const canvasElement = await mount(() => frame(7500), { motion: {} });
+
     const { hours, minutes, save } = await open(canvasElement);
     expect(hours).toHaveValue(2);
     expect(minutes).toHaveValue(5);
@@ -141,13 +134,12 @@ export const Changed: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Nothing, and more than 999 hours, are refused under the fields, and nothing is saved; the bounds are not.
-export const OutOfRange: Story = {
-  render: () => () => frame(null),
-  async play({ canvasElement }) {
+  // Nothing, and more than 999 hours, are refused under the fields, and nothing is saved; the bounds are not.
+  it("out of range", async () => {
+    const canvasElement = await mount(() => frame(null), { motion: {} });
+
     const { dialog, hours, minutes, save } = await open(canvasElement);
     await waitFor(() => expect(hours).toHaveFocus());
     await userEvent.click(save);
@@ -171,5 +163,5 @@ export const OutOfRange: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

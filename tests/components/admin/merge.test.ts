@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { CatalogChoice } from "../../app/utils/admin-catalog-merge";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { CatalogChoice } from "../../../app/utils/admin-catalog-merge";
+import { waitFor, within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import AdminMergeModal from "../../app/components/admin/admin-merge-modal.vue";
-import UiButton from "../../app/components/ui/button.vue";
-import { catalogKey } from "../../shared/utils/catalog-key";
+import AdminMergeModal from "../../../app/components/admin/admin-merge-modal.vue";
+import UiButton from "../../../app/components/ui/button.vue";
+import { catalogKey } from "../../../shared/utils/catalog-key";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { namesOf, rest } from "../support/suggestion-checks";
 import { t } from "../support/words";
 
@@ -115,22 +116,12 @@ function frame(kind: "game" | "win-condition", name: string, choices: CatalogCho
   ]);
 }
 
-const meta = {
-  title: "Admin/Merge",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /** The confirm's accessible name: it is held, and says so. */
 const held = (label: string) => t("ui.hold.label", { label });
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param title the dialog's title
  * @param label the field's label
  * @returns the dialog and its field
@@ -153,11 +144,14 @@ function listOf(label: string) {
   return within(document.body).findByRole("listbox", { name: label });
 }
 
+describe("Admin/Merge", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
 // A Game: "count" finds three Games, one is picked, and the body says what the merge does to both; the held merge goes
 // to the page, which closes the dialog.
-export const SearchedGame: Story = {
-  render: () => () => frame("game", "CS2", GAMES),
-  async play({ canvasElement }) {
+  it("searched Game", async () => {
+    const canvasElement = await mount(() => frame("game", "CS2", GAMES), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, t("admin.catalog.merge.gameTitle", { name: "CS2" }), t("admin.catalog.merge.gameLabel"));
     await waitFor(() => expect(field).toHaveFocus());
     expect(dialog).toHaveTextContent(t("admin.catalog.merge.gameHint"));
@@ -180,13 +174,12 @@ export const SearchedGame: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// A held merge with nothing picked merges nothing: the field says to pick one first.
-export const NothingPicked: Story = {
-  render: () => () => frame("game", "CS2", GAMES),
-  async play({ canvasElement }) {
+  // A held merge with nothing picked merges nothing: the field says to pick one first.
+  it("nothing picked", async () => {
+    const canvasElement = await mount(() => frame("game", "CS2", GAMES), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, t("admin.catalog.merge.gameTitle", { name: "CS2" }), t("admin.catalog.merge.gameLabel"));
     // A name typed but not one of the Catalog's is no pick either
     await userEvent.type(field, "Counter Strike 3");
@@ -201,13 +194,12 @@ export const NothingPicked: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// A Variant: the field lists the Game's others as it takes the focus, and typing narrows them.
-export const ChosenWinCondition: Story = {
-  render: () => () => frame("win-condition", "No hit", WIN_CONDITIONS),
-  async play({ canvasElement }) {
+  // A Variant: the field lists the Game's others as it takes the focus, and typing narrows them.
+  it("chosen win condition", async () => {
+    const canvasElement = await mount(() => frame("win-condition", "No hit", WIN_CONDITIONS), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, t("admin.catalog.merge.winConditionTitle", { name: "No hit" }), t("admin.catalog.merge.winConditionLabel"));
     const list = await listOf(t("admin.catalog.merge.winConditionList"));
     expect(namesOf(list)).toEqual(["Hitless", "All bosses"]);
@@ -226,13 +218,12 @@ export const ChosenWinCondition: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// The page refuses the merge: the error box says why, the pick stays, and the action reads Try again.
-export const Refused: Story = {
-  render: () => () => frame("game", "Gone Hom", GAMES),
-  async play({ canvasElement }) {
+  // The page refuses the merge: the error box says why, the pick stays, and the action reads Try again.
+  it("refused", async () => {
+    const canvasElement = await mount(() => frame("game", "Gone Hom", GAMES), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, t("admin.catalog.merge.gameTitle", { name: "Gone Hom" }), t("admin.catalog.merge.gameLabel"));
     await userEvent.type(field, "gone");
     await userEvent.click(within(await listOf(t("admin.catalog.merge.gameList"))).getByRole("option", { name: GONE }));
@@ -249,15 +240,14 @@ export const Refused: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-// Long names wrap inside the card.
-export const LongNames: Story = {
-  render: () => () => frame("game", LONG_NAME, [
-    { id: "00000000-0000-4000-8000-0000000000e9", name: `${LONG_NAME}, Remastered` },
-  ]),
-  async play({ canvasElement }) {
+  // Long names wrap inside the card.
+  it("long names", async () => {
+    const canvasElement = await mount(() => frame("game", LONG_NAME, [
+      { id: "00000000-0000-4000-8000-0000000000e9", name: `${LONG_NAME}, Remastered` },
+    ]), { motion: {} });
+
     const { dialog, field } = await open(canvasElement, t("admin.catalog.merge.gameTitle", { name: LONG_NAME }), t("admin.catalog.merge.gameLabel"));
     await userEvent.type(field, "remastered");
     await userEvent.click(within(await listOf(t("admin.catalog.merge.gameList"))).getByRole("option"));
@@ -269,5 +259,5 @@ export const LongNames: Story = {
 
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

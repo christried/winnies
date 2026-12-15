@@ -1,15 +1,17 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
+import type { SignInProvider } from "../../../shared/utils/sign-in-provider";
 import type { FakeSource } from "../support/motion-surface";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h, onBeforeUnmount, ref } from "vue";
-import { useState } from "../../.storybook/nuxt/stubs";
-import LandingHero from "../../app/components/landing/landing-hero.vue";
+import LandingHero from "../../../app/components/landing/landing-hero.vue";
+import { useState } from "../nuxt/stubs";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
 import { frames, layerEl, runningLoops, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { useMotionStory } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { realPointer } from "../support/real-pointer";
+import { step } from "../support/step";
 import { t } from "../support/words";
 
 // The Landing hero's motion (#459, frame 19e): S03 the wordmark drop and the hero's entrance with it (#650), S04 the
@@ -81,19 +83,6 @@ const HeroStage = defineComponent({
   },
 });
 
-const meta = {
-  title: "Landing/Hero motion",
-  decorators: [withMotionSurface],
-  parameters: {
-    // The clock stands still unless a story says otherwise, so no nudge comes in between.
-    motion: { rate: 0.000001 },
-  },
-  render: () => HeroStage,
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /** The wordmark's letter boxes, which the drop moves. */
 function letters(canvasElement: HTMLElement) {
   return [
@@ -122,8 +111,66 @@ function winniebert(canvasElement: HTMLElement) {
   });
 }
 
-export const WordmarkDrop: Story = {
-  async play({ canvasElement, step }) {
+/** The five chips' gliding boxes. */
+function chipBoxes(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-hero-chip]"),
+  ];
+}
+
+/** Moves the pointer over the hero, as a fraction of its width and height. */
+function pointAt(canvasElement: HTMLElement, x: number, y: number) {
+  const hero = canvasElement.querySelector("section")!;
+  const r = hero.getBoundingClientRect();
+  hero.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.left + r.width * x, clientY: r.top + r.height * y }));
+}
+
+/** Where a chip has glided to, in px, from its resting place. */
+function offset(el: HTMLElement) {
+  const t = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  return { x: t.m41, y: t.m42 };
+}
+
+/**
+ * Waits until neither sign-in wiggles and neither is about to: no wiggle for five frames on end. A wiggle that has just
+ * ended has left the button's animations before it hands the turn to Twitch, a frame later, so an empty list for a
+ * moment is not the end of the pair's turns. The two nudges of a step can be under way at once, each with its own pair.
+ */
+async function stillAfterTheirTurns() {
+  await waitFor(async () => {
+    for (let frame = 0; frame < 5; frame++) {
+      expect([
+        ...wiggles("discord"),
+        ...wiggles("twitch"),
+      ]).toHaveLength(0);
+      await frames(1);
+    }
+  }, { timeout: 4000 });
+}
+
+/**
+ * Moves the test's clock on, and waits for the beat that the move makes.
+ *
+ * @param ms how far, in the clock's own time
+ * @returns what that beat met and did
+ */
+async function pass(ms: number): Promise<Beat> {
+  const source = stage.source!;
+  const heard = stage.beats.length;
+  source.set(source.now() + ms);
+  await waitFor(() => expect(stage.beats).toHaveLength(heard + 1));
+  return stage.beats[heard]!;
+}
+
+/** The clock stands still unless a test says otherwise, so no nudge comes in between. */
+const STILL = { rate: 0.000001 };
+
+describe("Landing/Hero motion", () => {
+  it("wordmark drop", async () => {
+    const canvasElement = await mount(HeroStage, {
+      motion: STILL,
+    });
+
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { level: 1, name: "winnies" });
 
@@ -177,31 +224,13 @@ export const WordmarkDrop: Story = {
       ])
         expect(el).toBeVisible();
     }));
-  },
-};
+  });
 
-/** The five chips' gliding boxes. */
-function chipBoxes(canvasElement: HTMLElement) {
-  return [
-    ...canvasElement.querySelectorAll<HTMLElement>("[data-hero-chip]"),
-  ];
-}
+  it("parallax chips", async () => {
+    const canvasElement = await mount(HeroStage, {
+      motion: STILL,
+    });
 
-/** Moves the pointer over the hero, as a fraction of its width and height. */
-function pointAt(canvasElement: HTMLElement, x: number, y: number) {
-  const hero = canvasElement.querySelector("section")!;
-  const r = hero.getBoundingClientRect();
-  hero.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.left + r.width * x, clientY: r.top + r.height * y }));
-}
-
-/** Where a chip has glided to, in px, from its resting place. */
-function offset(el: HTMLElement) {
-  const t = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-  return { x: t.m41, y: t.m42 };
-}
-
-export const ParallaxChips: Story = {
-  async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { level: 1, name: "winnies" });
 
@@ -243,29 +272,14 @@ export const ParallaxChips: Story = {
     }));
 
     await step("under reduced motion a fresh hero has no loop", () => expectQuietWhenReduced(canvasElement));
-  },
-};
+  });
 
-/**
- * Moves the story's clock on, and waits for the beat that the move makes.
- *
- * @param ms how far, in the clock's own time
- * @returns what that beat met and did
- */
-async function pass(ms: number): Promise<Beat> {
-  const source = stage.source!;
-  const heard = stage.beats.length;
-  source.set(source.now() + ms);
-  await waitFor(() => expect(stage.beats).toHaveLength(heard + 1));
-  return stage.beats[heard]!;
-}
+  it("sign in nudge", async () => {
+    const canvasElement = await mount(HeroStage, {
+      // The clock stands still until the test moves it: a beat comes when a step asks for one, never in between.
+      motion: { ...STILL, byHand: true },
+    });
 
-export const SignInNudge: Story = {
-  parameters: {
-    // The clock stands still until the story moves it: a beat comes when a step asks for one, never in between.
-    motion: { byHand: true },
-  },
-  async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
     const signIn = await canvas.findByRole("button", {
       name: t("account.signInWithDiscord"),
@@ -278,10 +292,7 @@ export const SignInNudge: Story = {
       expect((await pass(1000)).nudged).toBe(true);
       expect((await pass(7000)).nudged).toBe(false);
       expect((await pass(1000)).nudged).toBe(true);
-      await waitFor(() => expect([
-        ...wiggles("discord"),
-        ...wiggles("twitch"),
-      ]).toHaveLength(0), { timeout: 3000 });
+      await stillAfterTheirTurns();
     }));
 
     await step("Twitch wiggles right after Discord's wiggle ends, the same keyframes and 900 ms", () => withMotion("full", async () => {
@@ -317,21 +328,19 @@ export const SignInNudge: Story = {
       signIn.blur();
     }));
 
-    const pointer = await realPointer();
-    if (pointer) {
-      await step("not while it is hovered", () => withMotion("full", async () => {
-        await pointer.hover(signIn);
-        const beat = await pass(8000);
-        await pointer.unhover(document.body);
-        // The pointer was on the button at the beat itself, and the beat left it alone.
-        expect(beat).toEqual({ hovered: true, nudged: false });
-      }));
-    }
+    const pointer = (await realPointer())!;
+    await step("not while it is hovered", () => withMotion("full", async () => {
+      await pointer.hover(signIn);
+      const beat = await pass(8000);
+      await pointer.unhover(document.body);
+      // The pointer was on the button at the beat itself, and the beat left it alone.
+      expect(beat).toEqual({ hovered: true, nudged: false });
+    }));
 
     await step("not under reduced motion", () => withMotion("reduce", async () => {
       // Two beats, the second 8 s after the first: one of them is due whatever the steps before did.
       expect((await pass(8000)).nudged).toBe(false);
       expect((await pass(8000)).nudged).toBe(false);
     }));
-  },
-};
+  });
+});
