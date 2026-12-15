@@ -228,7 +228,7 @@ when every variant passed.
   - It runs on a bare machine, natively on Windows, with the Chromium of `pnpm exec playwright install chromium`; it needs
     no database, no `.env` and no container. In CI the `stories` job runs it in the pinned image, whose browsers are
     installed there.
-  - One story file in one variant: `pnpm test:stories --project workspace-light stories/ui/button.stories.ts`.
+  - One story file in one variant: `pnpm test:stories --project workspace-light stories/<folder>/<name>.stories.ts`.
 - The one flow automation cannot cover is signing in with Discord or Twitch.
 
 ## Deployment
