@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The empty Winnie of frame 03 (#414, 03-components.md `empty-state`, WW "noCh"): in the list's place while the Winnie
-// has no Challenges. Its button asks the add row to take the focus; the caller does that.
+// has no Challenges. Its button asks the add row to take the focus; the caller does that. It comes in with the
+// Workspace's entrance (#821).
 
 defineEmits<{
   /** "Add your first Challenge" was pressed. */
@@ -13,6 +14,7 @@ const { t } = useI18n();
 <template>
   <div
     data-stag
+    data-entrance="rise"
     class="flex flex-col items-center gap-3.5 rounded-(--row-radius) bg-surface-sunken px-6 pt-11 pb-[46px] text-center shadow-well sm:px-10"
   >
     <!-- The Face slot: the caller puts #408's Face there, Ready, 72px. Empty, the space is kept, so the frame does not move. -->

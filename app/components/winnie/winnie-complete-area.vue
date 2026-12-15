@@ -6,7 +6,8 @@ import { completeLine } from "~/utils/complete-area";
 // the Total Timer's time, "Share the win" and "Run it again". No "Complete" pill (#499): the section's name, "Winnie
 // Complete", and its heading say it. The prototype's block reserved for
 // statistics is not built, and the card keeps no room for it (`docs/design-deviations.md`). It only draws: the container
-// `WorkspaceCompleteArea` copies the Share Link and opens the Duplicate dialog.
+// `WorkspaceCompleteArea` copies the Share Link and opens the Duplicate dialog. It comes in with the Workspace's entrance
+// (#821), in both Looks.
 //
 // In Minimal (spec #653, frames 26b and 26b-phone, the kit's `done`) it is one calm card: the trophy in a 52px Butter disc
 // beside the same title and line, the same actions at its end, with a 1px line in the Complete colour and no lip; on a
@@ -51,6 +52,7 @@ defineExpose({
     ref="root"
     data-stag
     data-completion
+    data-entrance="rise"
     :aria-label="t('workspace.complete.label')"
     class="relative z-2 flex items-center gap-5 rounded-[20px] bg-complete-surface px-6 py-[22px] text-text shadow-[inset_0_0_0_1px_var(--color-complete-lip)] max-sm:flex-col max-sm:items-stretch max-sm:gap-3.5 max-sm:rounded-[16px] max-sm:p-[18px]"
   >
@@ -96,6 +98,7 @@ defineExpose({
     ref="root"
     data-stag
     data-completion
+    data-entrance="rise"
     :aria-label="t('workspace.complete.label')"
     class="relative z-2 flex origin-top flex-col items-start gap-3.5 rounded-(--card-radius) bg-complete-surface px-9 py-8 [box-shadow:0_8px_0_-2px_var(--color-complete-lip),0_18px_30px_-14px_var(--color-drop)]"
   >

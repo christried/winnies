@@ -37,19 +37,36 @@ const PINNED: readonly FixtureChallenge[] = [
 
 /** The cases: a chip on the first row, in each Look. */
 const CASES: { name: string; chip: string; look: Look; list: () => ReturnType<typeof challengeList> }[] = (["kawaii", "minimal"] as const).flatMap(look => [
-  { name: `Up now, ${look}`, chip: "[data-up-now]", look, list: () => challengeList(IN_ORDER.challenges, "paused", { gauntlet: IN_ORDER }) },
-  { name: `the Pinned tape, ${look}`, chip: "[data-tape]", look, list: () => challengeList(PINNED, "paused") },
+  {
+    name: `Up now, ${look}`,
+    chip: "[data-up-now]",
+    look,
+    list: () => challengeList(IN_ORDER.challenges, "paused", { gauntlet: IN_ORDER }),
+  },
+  {
+    name: `the Pinned tape, ${look}`,
+    chip: "[data-tape]",
+    look,
+    list: () => challengeList(PINNED, "paused"),
+  },
 ]);
 
-describe("Run/List heading", { tags: ["look:minimal"] }, () => {
+describe("Run/List heading", {
+  tags: ["look:minimal"],
+}, () => {
   for (const { name, chip, look, list } of CASES) {
     it(`${name}: the first row's chip stays clear of the heading`, async () => {
       const canvasElement = await mount(() => h("main", { class: "mx-auto flex max-w-270 flex-col gap-2 p-4" }, [
         h(ChallengeHeading),
         list(),
-      ]), { globals: { look }, motion: { rate: 0.000001 } });
+      ]), {
+        globals: { look },
+        motion: { rate: 0.000001 },
+      });
       await parkPointer();
-      const heading = within(canvasElement).getByRole("heading", { name: t("workspace.heading") });
+      const heading = within(canvasElement).getByRole("heading", {
+        name: t("workspace.heading"),
+      });
       const sticker = canvasElement.querySelector<HTMLElement>(chip);
       expect(sticker, `the first row shows ${chip}`).not.toBeNull();
       // The heading's whole line, and the chip's box with its tilt (a rotated element's box holds its corners).
