@@ -149,7 +149,10 @@ describe("Shared/Freshness line", () => {
 
   it("tones, phone", async () => {
     turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
-    const canvasElement = await mount(tones(), { motion: { rate: 0.000001 }, viewport: "phone" });
+    const canvasElement = await mount(tones(), {
+      motion: { rate: 0.000001 },
+      viewport: "phone",
+    });
     expect(within(canvasElement).getByText("Updated just now")).toBeVisible();
     expectKawaiiBar(canvasElement, true);
     await parkPointer();
@@ -160,7 +163,10 @@ describe("Shared/Freshness line", () => {
     tags: ["look:minimal"],
   }, async () => {
     turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
-    const canvasElement = await mount(tones(), { globals: MINIMAL_GLOBALS, motion: { rate: 0.000001 } });
+    const canvasElement = await mount(tones(), {
+      globals: MINIMAL_GLOBALS,
+      motion: { rate: 0.000001 },
+    });
     expect(within(canvasElement).getByText("Updated just now")).toBeVisible();
     await withMotion("full", async () => {
       await frames(2);
@@ -174,7 +180,11 @@ describe("Shared/Freshness line", () => {
     tags: ["look:minimal"],
   }, async () => {
     turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
-    const canvasElement = await mount(tones(), { globals: MINIMAL_GLOBALS, motion: { rate: 0.000001 }, viewport: "phone" });
+    const canvasElement = await mount(tones(), {
+      globals: MINIMAL_GLOBALS,
+      motion: { rate: 0.000001 },
+      viewport: "phone",
+    });
     expect(within(canvasElement).getByText("Updated just now")).toBeVisible();
     expectMinimalBar(canvasElement);
     await parkPointer();
