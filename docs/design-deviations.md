@@ -1754,3 +1754,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
 
 **What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
+
+## 2026-12-15 · #824 · The Profile's Winnies in pages, with page controls the hand-off doesn't draw
+
+**What changed.** The Profile's list of the Owner's Winnies (`profile/profile-winnies.vue`, frames 21d and 21d-phone) shows four rows a page, 12 Winnies at three columns, 8 at two and 4 at one, where the frames draw every Winnie. Under the list, once there is more than one page, the page controls (`ui/page-controls.vue`): "Page 2 of 5" („Seite 2 von 5“) in the muted strong text at the left, then Back with `arrow_back`, the page numbers and Next with `arrow_forward`, the kit's small buttons, the current page the accent button and the others ghost buttons, a "…" where numbers are left out (seven places at most). On a phone Back, the count and Next share the first line and the numbers stand centred under them. No frame and no part of `03-components.md` draws page controls; they are built from the kit's buttons.
+
+**Why.** Ticket #824 of spec #806 (2.0.0 review 2, stories 23 to 28): the list grew without end.
+
+**What the handoff needs to take it in.** In 21d and 21d-phone, the list in pages with the controls under it, and the page controls as a component in `03-components.md`. Then this entry goes.
