@@ -1,3 +1,4 @@
+import type { Dialect } from "../components/support/variants";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -143,7 +144,7 @@ describe("the component run's variants", () => {
 });
 
 describe("which test runs in which variant", () => {
-  const variantsOf = (frame?: "workspace" | "broadcast" | "showcase", minimal = false) =>
+  const variantsOf = (frame?: Dialect, minimal = false) =>
     VARIANTS.filter(variant => runsIn(variant, frame, minimal)).map(({ name }) => name);
 
   it("runs a component test in all seven English variants, not in the German run", () => {
