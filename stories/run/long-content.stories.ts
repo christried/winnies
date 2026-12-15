@@ -8,7 +8,7 @@ import { rowOf } from "../support/run-rows";
 import { holdStill } from "../support/winniebert-picture";
 
 // Frame 12 of the Workspace (`12-long-content-*.jpg`, #427): a Winnie named with its full 30 characters, and two Challenges
-// whose game and Win Condition have their full 80. The name wraps in the summary; the texts stay on one line and are cut
+// whose game and Variant have their full 80. The name wraps in the summary; the texts stay on one line and are cut
 // with an ellipsis, and the Counter and the Challenge Timer keep their columns. The clock stands still at the fixtures'
 // start. How the cut text brings its tooltip is played in `Run/Challenge row`, `LongContent`.
 
@@ -40,8 +40,8 @@ export const Frame12LongContent: Story = {
     expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(summary.getBoundingClientRect().right);
     expect(summary.scrollWidth).toBeLessThanOrEqual(summary.clientWidth);
 
-    // The 80-character texts stay on one line each. The games, in Mochiy at 19px, are cut in both rows; Elden Ring's Win
-    // Condition, in 14px with no Counter beside it, still fits the row's 632px.
+    // The 80-character texts stay on one line each. The games, in Mochiy at 19px, are cut in both rows; Elden Ring's
+    // Variant, in 14px with no Counter beside it, still fits the row's 632px.
     expect(LONG_GAME).toHaveLength(80);
     expect(LONG_SPEC).toHaveLength(80);
     const row = rowOf(canvasElement, LONG_GAME);

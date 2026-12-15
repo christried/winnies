@@ -3,11 +3,13 @@ import type { CountedChallenge } from "../../shared/utils/counter";
 import type { GauntletLives, ResettingChallenge } from "../../shared/utils/gauntlet";
 import type { LossStep } from "../../shared/utils/losses";
 import type { WinnableChallenge } from "../../shared/utils/win";
+import type { Winner, WinnersWinnie } from "./players";
 import { retargetedChallenge } from "../../shared/utils/counter";
 import { isGauntlet, isResetLoss, playedRun, resetChallenge, resetWinnie } from "../../shared/utils/gauntlet";
 import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
+import { predictUnwonPlayers, predictWinners } from "./players";
 
 // What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522), a Delete Challenge
 // (#524), a Loss (#619) or a Gauntlet's Reset (#735) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
@@ -33,18 +35,23 @@ export interface PredictedWinnie {
   challenges: (WinnableChallenge & { id: string; runningSince: string | null; resumeOnStart: boolean })[];
 }
 
+/** What a Won or an un-win reads and changes of a Winnie: its timers and Challenges, and its team and Winners (#799). */
+export type WinPredictedWinnie = PredictedWinnie & WinnersWinnie;
+
 /**
- * Makes a Won or an un-win on a Winnie, in place, as the server will: a Won stops its Challenge's timer, and a Won that
- * makes every Challenge Won stops every timer. An un-win puts a Counter at its Target one below and restarts nothing.
+ * Makes a Won or an un-win on a Winnie, in place, as the server will: a Won stops its Challenge's timer, records its
+ * Winners and sends its Players back to the Bench (#683, #799), and a Won that makes every Challenge Won stops every
+ * timer. An un-win puts a Counter at its Target one below, restarts nothing, moves nobody and forgets its Winners.
  * @param winnie the Winnie that is shown
  * @param challengeId the Challenge to win or un-win
  * @param won whether it is to be Won
  * @param now the moment of the press, by the server's clock
  */
-export function predictWin(winnie: PredictedWinnie, challengeId: string, won: boolean, now: number): void {
+export function predictWin(winnie: WinPredictedWinnie, challengeId: string, won: boolean, now: number): void {
   const challenge = winnie.challenges.find(c => c.id === challengeId);
   if (!challenge)
     return;
+  predictWinners(winnie, challengeId, won);
 
   if (!won) {
     Object.assign(challenge, unwonChallenge(challenge));
@@ -163,6 +170,8 @@ export interface ResetPredictedWinnie extends GauntletLives {
   runPlayed: boolean;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
+  /** Each Won Challenge's Winners (#799); absent is none */
+  winners?: Winner[];
   challenges: (ResettingChallenge & {
     id: string;
     runningSince: string | null;
@@ -192,4 +201,6 @@ export function predictReset(winnie: ResetPredictedWinnie, challengeId: string, 
   for (const challenge of winnie.challenges)
     Object.assign(challenge, resetChallenge(challenge, now));
   Object.assign(winnie, resetWinnie(winnie, now));
+  // Every Challenge is Open again: who won them is forgotten (#799)
+  predictUnwonPlayers(winnie);
 }

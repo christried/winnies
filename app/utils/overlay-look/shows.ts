@@ -13,7 +13,7 @@ export interface OverlayRowParts {
   face: boolean;
   /** The Pinned marker before the game: a Pinned Challenge that is not Won, as the Workspace's tape */
   pin: boolean;
-  /** The Win Condition's line under the game, or null for none */
+  /** The Variant's line under the game, or null for none */
   condition: string | null;
   /** The Losses pill: the Winnie tracks them */
   losses: boolean;
@@ -27,10 +27,10 @@ export interface OverlayRowParts {
 
 /**
  * Which parts a row shows by the Owner's settings and what the Challenge has.
- * @param challenge what the row shows: its Win Condition, whether it is Pinned and Won, its Target
+ * @param challenge what the row shows: its Variant, whether it is Pinned and Won, its Target
  * @param settings the Owner's choices of what shows, or the defaults
  * @param trackLosses whether its Winnie tracks Losses (#620)
- * @returns which of the Face, the Pinned marker, the Win Condition, the pills and the Challenge Timer show
+ * @returns which of the Face, the Pinned marker, the Variant, the pills and the Challenge Timer show
  */
 export function overlayRowParts(challenge: OverlayRowChallenge, settings: OverlaySettings, trackLosses: boolean): OverlayRowParts {
   return {

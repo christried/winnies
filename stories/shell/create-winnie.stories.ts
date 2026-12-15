@@ -17,7 +17,9 @@ import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { expectFolded, groupOf, unfold, unfoldAll } from "../support/settings-groups";
 import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
+import { cutMarkup } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
@@ -31,6 +33,9 @@ type Create = (name: string, settings: WinnieSettings, discord: DiscordDraft | n
 
 /** What the Surprise's draw and reroll answer, unless a story says otherwise: six, and Hades for a reroll (27c). */
 type SurpriseAnswers = Pick<SurpriseFormDeps, "draw" | "reroll">;
+
+/** How often the modal said it had closed: `WorkspaceCreateWinnieModal` hands the open's outcome back on it (#793). */
+let closings = 0;
 
 /**
  * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
@@ -74,6 +79,9 @@ function harness(create: Create, answers: Partial<SurpriseAnswers>) {
           modal = instance as ModalApi | null;
         },
         form,
+        onClosed: () => {
+          closings += 1;
+        },
       });
     },
   });
@@ -156,11 +164,14 @@ export const Default: Story = {
     expect(fieldOf(dialog)).toHaveValue("");
     expect(fieldOf(dialog)).toHaveAttribute("placeholder", "e.g. Kitty vs. the world");
     expect(fieldOf(dialog)).not.toHaveAttribute("aria-describedby");
-    // Advanced settings, collapsed; Cancel and Create Winnie, then Close last in the tab order.
+    // The settings groups, each folded with its summary (#797); Cancel and Create Winnie, then Close last in the tab order.
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
       "Or let Winnies surprise you",
-      "Advanced settings",
+      "Game Mode, Standard",
+      "Losses, Off",
+      "Discord notifications, Not set up",
+      "Players, Off",
       "Cancel",
       "Create Winnie",
       "Close",
@@ -170,17 +181,81 @@ export const Default: Story = {
   },
 };
 
-// Advanced settings (#618): a disclosure under the name, collapsed whenever the modal opens. Opened, it shows the Winnie
-// settings, and Create sends them with the name.
-const ADVANCED = "Advanced settings";
-const TRACK_LOSSES = "Track losses";
 /**
- * What the collapsed Advanced settings say a new Winnie gets, in the story's language.
- * @returns the summary line
+ * Cancels the open dialog and opens it again while its leave plays, as the nav's Create Winnie may while the welcome's
+ * dialog is going, then lets every animation end.
+ * @param trigger the page's button that opened it
+ * @param dialog the open dialog
  */
-const summaryLine = () => t("workspace.createModal.advancedSummary");
+async function reopenDuringLeave(trigger: HTMLElement, dialog: HTMLElement) {
+  closings = 0;
+  await userEvent.click(within(dialog).getByRole("button", {
+    name: t("ui.modal.cancel"),
+  }));
+  // Its leave is playing: the dialog is still up, its content going.
+  expect(dialog.closest("dialog") ?? dialog).toHaveAttribute("open");
+  // The page under the leaving dialog is inert to the pointer: the open comes as the button's own click.
+  trigger.click();
+  await settled();
+}
 
-/** What the stories' server was sent last, by the Advanced settings stories. */
+// Opened again while its leave plays, the dialog stays open and says nothing of having closed: the container would
+// otherwise hand the new open's name back while it is still open (#793).
+export const ReopenedDuringLeave: Story = {
+  name: "13a Create Winnie, opened again while it closes",
+  render: frame("Create Winnie", created),
+  async play({ canvasElement }) {
+    const trigger = triggerOf(canvasElement);
+    const dialog = await open(canvasElement);
+    await userEvent.type(fieldOf(dialog), NAME);
+    // Without a leave (reduced motion) the dialog closes at once and there is nothing to open again.
+    await withMotion("full", async () => {
+      await reopenDuringLeave(trigger, dialog);
+
+      expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
+      expect(closings).toBe(0);
+
+      await userEvent.keyboard("{Escape}");
+      await expectDialogClosed(canvasElement, triggerOf);
+      expect(closings).toBe(1);
+    });
+  },
+};
+
+export const ReopenedDuringLeavePhone: Story = {
+  name: "13a Create Winnie, opened again while it closes, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, on a phone", created),
+  async play({ canvasElement }) {
+    const trigger = triggerOf(canvasElement);
+    const dialog = await open(canvasElement);
+    await expectSheet(dialog);
+    // Without a leave (reduced motion) the dialog closes at once and there is nothing to open again.
+    await withMotion("full", async () => {
+      await reopenDuringLeave(trigger, dialog);
+
+      expect(within(canvasElement).getByRole("dialog", { name: TITLE })).toBeVisible();
+      expect(closings).toBe(0);
+    });
+  },
+};
+
+// The settings groups (#797): the Winnie settings' groups under the name and Surprise me, in the wide dialog of the
+// Winnie settings (#727), each folded whenever the modal opens and saying in one line what a new Winnie gets. Create
+// sends them with the name; a group left untouched gives the defaults.
+const TRACK_LOSSES = "Track losses";
+
+/** What each folded group says of a new Winnie, in the story's language. */
+function NEW_WINNIE() {
+  return {
+    "workspace.winnieSettings.gameMode.title": t("workspace.winnieSettings.gameMode.standard.name"),
+    "workspace.winnieSettings.losses.title": t("workspace.winnieSettings.off"),
+    "workspace.winnieSettings.discord.title": t("workspace.winnieSettings.discord.notSetUp"),
+    "workspace.winnieSettings.players.title": t("workspace.winnieSettings.off"),
+  };
+}
+
+/** What the stories' server was sent last, by the settings groups' stories. */
 let sent: { name: string; settings: WinnieSettings; discord: DiscordDraft | null } | null = null;
 
 /**
@@ -195,39 +270,51 @@ function recorded(name: string, settings: WinnieSettings, discord: DiscordDraft 
   return created(name);
 }
 
-export const AdvancedSettings: Story = {
-  name: "13a Create Winnie, Advanced settings open",
-  render: frame("Create Winnie, Advanced settings open", recorded),
+export const SettingsGroups: Story = {
+  name: "13a Create Winnie, the settings groups",
+  render: frame("Create Winnie, the settings groups", recorded),
   async play({ canvasElement }) {
     sent = null;
     let dialog = await open(canvasElement);
-    let disclosure = within(dialog).getByRole("button", { name: ADVANCED });
+    // Its entrance ends first: until then the card is still fading in, and a line in it is not yet visible.
+    await settled();
 
-    // Collapsed at first: it says so and what a new Winnie gets, and the settings are not there.
-    expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() => expect(within(dialog).getByText(summaryLine())).toBeVisible());
-    expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+    // The wide dialog of the Winnie settings (#727), every group folded with what a new Winnie gets.
+    expect(dialog.querySelector("[data-card]")!.getBoundingClientRect().width).toBe(800);
+    expectFolded(dialog, NEW_WINNIE());
 
-    // Opened by keyboard, it says so and shows Track losses, off.
-    disclosure.focus();
+    // Untouched, Create sends a new Winnie's defaults.
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: {
+        trackLosses: false,
+        playersOn: false,
+        severalAtOnce: false,
+        ...STANDARD,
+      },
+      discord: null,
+    });
+
+    // Opened by keyboard, Losses shows Track losses, off; the other groups stay folded.
+    dialog = await open(canvasElement);
+    await settled();
+    const { region: losses, head } = groupOf(dialog, "workspace.winnieSettings.losses.title");
+    head.focus();
     await userEvent.keyboard("{Enter}");
-    expect(disclosure).toHaveAttribute("aria-expanded", "true");
-    let trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
-    expect(document.getElementById(disclosure.getAttribute("aria-controls")!)).toContainElement(trackLosses);
+    expect(head).toHaveAttribute("aria-expanded", "true");
+    let trackLosses = within(losses).getByRole("switch", { name: TRACK_LOSSES });
+    expect(document.getElementById(head.getAttribute("aria-controls")!)).toContainElement(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
     expect(trackLosses).toHaveAccessibleDescription(/Every Challenge gets a Loss counter\./);
-    // The same groups as the Winnie settings (#727), and the summary gives way to them.
-    expect(within(dialog).getByRole("region", {
-      name: t("workspace.winnieSettings.losses.title"),
-    })).toContainElement(trackLosses);
-    expect(within(dialog).getByRole("region", {
-      name: t("workspace.winnieSettings.discord.title"),
-    })).toBeVisible();
-    expect(within(dialog).queryByText(summaryLine())).toBeNull();
+    expect(groupOf(dialog, "workspace.winnieSettings.discord.title").head).toHaveAttribute("aria-expanded", "false");
 
-    // Switched on, Create sends it with the name.
+    // Switched on and folded, its head says so; Create sends it with the name.
     await userEvent.click(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(head);
+    expect(within(head).getByText(t("workspace.winnieSettings.on"))).toBeVisible();
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
@@ -241,32 +328,13 @@ export const AdvancedSettings: Story = {
       discord: null,
     });
 
-    // Opened again, it is collapsed and the settings are a new Winnie's. Its entrance ends first: until then the card is
-    // still fading in, and a line in it is not yet visible.
+    // Opened again, every group is folded and the settings are a new Winnie's. The frame: Losses open, Track losses on.
     dialog = await open(canvasElement);
     await settled();
-    disclosure = within(dialog).getByRole("button", { name: ADVANCED });
-    expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(disclosure);
-    trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    expectFolded(dialog, NEW_WINNIE());
+    trackLosses = within(await unfold(dialog, "workspace.winnieSettings.losses.title")).getByRole("switch", { name: TRACK_LOSSES });
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
-
-    // Closed again by a press, it says what a new Winnie gets; once Track losses is on, that is no longer so, and it
-    // says nothing. Opened to the frame: Track losses on.
-    await userEvent.click(disclosure);
-    expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
-    expect(within(dialog).getByText(summaryLine())).toBeVisible();
-    await userEvent.click(disclosure);
-    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
-    await userEvent.click(disclosure);
-    expect(within(dialog).queryByText(summaryLine())).toBeNull();
-    await userEvent.click(disclosure);
-    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
-    await userEvent.click(disclosure);
-    expect(within(dialog).getByText(summaryLine())).toBeVisible();
-    await userEvent.click(disclosure);
-    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    await userEvent.click(trackLosses);
     fieldOf(dialog).focus();
     await settled();
     await parkPointer();
@@ -274,7 +342,7 @@ export const AdvancedSettings: Story = {
   },
 };
 
-// The Discord notifications under Advanced settings (#623): before the Winnie exists, a webhook is checked and kept,
+// The Discord notifications in Create Winnie (#623): before the Winnie exists, a webhook is checked and kept,
 // its test message sent along, and Create sends it with its switches.
 export const Discord: Story = {
   name: "13a Create Winnie, Discord webhook",
@@ -282,7 +350,8 @@ export const Discord: Story = {
   async play({ canvasElement }) {
     sent = null;
     let dialog = await open(canvasElement);
-    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    await settled();
+    await unfold(dialog, "workspace.winnieSettings.discord.title");
     const won = () => within(dialog).getByRole("switch", { name: "A Challenge is Won" });
     expect(won()).toBeDisabled();
 
@@ -316,7 +385,8 @@ export const Discord: Story = {
 
     // Opened again, it is gone; kept again, the test message goes out before the Winnie exists. The frame.
     dialog = await open(canvasElement);
-    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    await settled();
+    await unfold(dialog, "workspace.winnieSettings.discord.title");
     expect(within(dialog).queryByText(/••••••Xk3Q$/)).toBeNull();
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Webhook URL" }), `${WEBHOOK}{Enter}`);
     await userEvent.click(await within(dialog).findByRole("button", { name: "Send test message" }));
@@ -327,7 +397,7 @@ export const Discord: Story = {
   },
 };
 
-// The Players group under Advanced settings (#682, frame 30f): the same as in the Winnie settings, and Create sends the
+// The Players group in Create Winnie (#682, frame 30f): the same as in the Winnie settings, and Create sends the
 // switch with the name, so the Winnie starts with a Bench.
 export const PlayersOn: Story = {
   name: "13a Create Winnie, Players on",
@@ -336,10 +406,7 @@ export const PlayersOn: Story = {
     sent = null;
     const dialog = await open(canvasElement);
     await settled();
-    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
-    const group = within(dialog).getByRole("region", {
-      name: t("workspace.winnieSettings.players.title"),
-    });
+    const group = await unfold(dialog, "workspace.winnieSettings.players.title");
     expect(within(group).getByText(t("workspace.winnieSettings.players.description"))).toBeVisible();
     expect(within(group).getByText(t("workspace.winnieSettings.players.public"))).toBeVisible();
     const players = within(group).getByRole("switch", {
@@ -350,8 +417,7 @@ export const PlayersOn: Story = {
       name: t("workspace.winnieSettings.severalAtOnce.title"),
     })).toBeNull();
 
-    // Switched on, the collapsed disclosure no longer says the defaults are kept, and Create sends it, with the second
-    // switch that follows it (#684).
+    // Switched on, the folded group says so (#797), and Create sends it, with the second switch that follows it (#684).
     await userEvent.click(players);
     expect(players).toHaveAttribute("aria-checked", "true");
     const several = within(group).getByRole("switch", {
@@ -359,9 +425,9 @@ export const PlayersOn: Story = {
     });
     expect(several).toHaveAttribute("aria-checked", "false");
     await userEvent.click(several);
-    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
-    expect(within(dialog).queryByText(summaryLine())).toBeNull();
-    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    const head = groupOf(dialog, "workspace.winnieSettings.players.title").head;
+    await userEvent.click(head);
+    expect(within(head).getByText(t("workspace.winnieSettings.on"))).toBeVisible();
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
@@ -377,7 +443,8 @@ export const PlayersOn: Story = {
 
     // The frame: opened again, Players on.
     const again = await open(canvasElement);
-    await userEvent.click(within(again).getByRole("button", { name: ADVANCED }));
+    await settled();
+    await unfold(again, "workspace.winnieSettings.players.title");
     await userEvent.click(within(again).getByRole("switch", {
       name: t("workspace.winnieSettings.playersOn.title"),
     }));
@@ -543,7 +610,10 @@ export const DefaultGerman: Story = {
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
       "Oder lass dich von Winnies überraschen",
-      "Erweiterte Einstellungen",
+      "Spielmodus, Standard",
+      "Niederlagen, Aus",
+      "Discord-Benachrichtigungen, Nicht eingerichtet",
+      "Spieler, Aus",
       "Abbrechen",
       "Winnie erstellen",
       "Schließen",
@@ -553,17 +623,20 @@ export const DefaultGerman: Story = {
   },
 };
 
-export const AdvancedSettingsGerman: Story = {
-  name: "13a Create Winnie, Advanced settings open, auf Deutsch",
+export const SettingsGroupsGerman: Story = {
+  name: "13a Create Winnie, the settings groups, auf Deutsch",
   globals: { locale: "de" },
-  render: frame("Winnie erstellen, Erweiterte Einstellungen offen", created, DE_TITLE),
+  render: frame("Winnie erstellen, die Einstellungsgruppen", created, DE_TITLE),
   async play({ canvasElement }) {
     const dialog = await openGerman(canvasElement);
-    const disclosure = within(dialog).getByRole("button", { name: "Erweiterte Einstellungen" });
-    expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() => expect(within(dialog).getByText(summaryLine())).toBeVisible());
-    await userEvent.click(disclosure);
-    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    await settled();
+    expectFolded(dialog, {
+      "workspace.winnieSettings.gameMode.title": "Standard",
+      "workspace.winnieSettings.losses.title": "Aus",
+      "workspace.winnieSettings.discord.title": "Nicht eingerichtet",
+      "workspace.winnieSettings.players.title": "Aus",
+    });
+    await unfoldAll(dialog);
     expect(within(dialog).getByRole("region", {
       name: t("workspace.winnieSettings.discord.title"),
     })).toBeVisible();
@@ -629,10 +702,10 @@ export const BusyGerman: Story = {
   },
 };
 
-// On a phone (13a-phone, D36; #674): a sheet docked to the bottom edge, Advanced settings open shows the groups stacked
-// in its scrolling body, and Create Winnie stays the lowest button, nearest the thumb, Cancel above it.
-export const AdvancedSettingsPhone: Story = {
-  name: "13a Create Winnie, Advanced settings open, phone",
+// On a phone (13a-phone, D36; #674): a sheet docked to the bottom edge, the groups folded and, opened, stacked in its
+// scrolling body, and Create Winnie stays the lowest button, nearest the thumb, Cancel above it.
+export const SettingsGroupsPhone: Story = {
+  name: "13a Create Winnie, the settings groups, phone",
   parameters: PHONE,
   render: frame("Create Winnie, on a phone", recorded),
   async play({ canvasElement }) {
@@ -645,7 +718,11 @@ export const AdvancedSettingsPhone: Story = {
     const create = within(dialog).getByRole("button", { name: TITLE });
     expectStackedActions(card, [cancel, create]);
 
-    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    await settled();
+    expectFolded(dialog, NEW_WINNIE());
+    for (const head of dialog.querySelectorAll("[data-fold-head]"))
+      expect(head.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await unfold(dialog, "workspace.winnieSettings.losses.title");
     const trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
     const losses = t("workspace.winnieSettings.losses.title");
     const heading = within(within(dialog).getByRole("region", { name: losses })).getByRole("heading", { name: losses });
@@ -678,13 +755,13 @@ export const AdvancedSettingsPhone: Story = {
   },
 };
 
-// The Game Mode (spec #698, frame 25a): the first group under Advanced settings. Standard is picked; Gauntlet opens its
+// The Game Mode (spec #698, frame 25a): the first group under the name and the Surprise. Standard is picked; Gauntlet opens its
 // card under the picker with the Lives and Shared or Per Challenge, and Track losses shows On, out of reach, with why.
 // The Lives field refuses what is not 1 to 99 and Create waits until it is fixed; back on Standard, the Gauntlet's
 // settings are its defaults again and Track losses shows what the Owner had set.
 
 /**
- * Opens Create Winnie with Advanced settings open.
+ * Opens Create Winnie with every settings group open.
  * @param canvasElement the story's canvas
  * @returns the dialog and its Game Mode group
  */
@@ -692,7 +769,7 @@ async function openGameMode(canvasElement: HTMLElement) {
   const dialog = await open(canvasElement);
   // The focus lands while the dialog's entrance (R06) still plays: a read before it ends can catch the card at opacity 0.
   await settled();
-  await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+  await unfoldAll(dialog);
   const group = within(dialog).getByRole("region", {
     name: t("workspace.winnieSettings.gameMode.title"),
   });
@@ -753,7 +830,8 @@ export const GameMode: Story = {
     expect(within(group).queryByRole("spinbutton")).toBeNull();
     expect(trackLosses).not.toBeDisabled();
 
-    // The arrows pick Gauntlet: its Lives at 1, − out of reach; Shared, with its line; Track losses On and locked.
+    // The arrows pick Gauntlet: its Lives at 1, − out of reach; Shared, a tile with its line (#797); Track losses On and
+    // locked.
     standard.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(gauntlet).toHaveAttribute("aria-checked", "true");
@@ -764,7 +842,9 @@ export const GameMode: Story = {
     expect(within(group).getByRole("radio", {
       name: t("workspace.winnieSettings.gameMode.livesAre.shared"),
     })).toHaveAttribute("aria-checked", "true");
-    expect(within(group).getByText(t("workspace.winnieSettings.gameMode.livesAre.sharedLine"))).toBeVisible();
+    expect(within(group).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.livesAre.shared"),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.gameMode.livesAre.sharedLine"));
     expect(trackLosses).toHaveAttribute("aria-checked", "true");
     expect(trackLosses).toBeDisabled();
     expect(trackLosses).toHaveAccessibleDescription(t("workspace.winnieSettings.trackLosses.gauntlet"));
@@ -790,7 +870,9 @@ export const GameMode: Story = {
     await userEvent.click(within(group).getByRole("radio", {
       name: t("workspace.winnieSettings.gameMode.livesAre.perChallenge"),
     }));
-    expect(within(group).getByText(t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine"))).toBeVisible();
+    expect(within(group).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.livesAre.perChallenge"),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine"));
     // In order (#739), off by default
     const inOrder = within(group).getByRole("switch", {
       name: t("workspace.winnieSettings.gameMode.inOrder.title"),
@@ -902,7 +984,8 @@ const sx = {
   go: () => t("workspace.createModal.surprise.go"),
   rerollAll: () => t("workspace.createModal.surprise.rerollAll"),
   hours: () => t("workspace.createModal.surprise.hoursName"),
-  pick: (key: "evening" | "afternoon" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
+  genres: () => t("workspace.createModal.surprise.genres"),
+  pick: (key: "halfDay" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
   reroll: (challenge: string) => t("workspace.createModal.surprise.reroll", { challenge }),
   remove: (challenge: string) => t("workspace.createModal.surprise.remove", { challenge }),
 };
@@ -922,6 +1005,27 @@ async function openSurprise(canvasElement: HTMLElement) {
     name: sx.toggle(),
   });
   return { dialog, panel };
+}
+
+/**
+ * The Genres' fold, its header.
+ * @param panel the Surprise's panel
+ * @returns the header's button
+ */
+function genresHeader(panel: HTMLElement) {
+  return within(panel).getByRole("button", {
+    name: new RegExp(`^${sx.genres()} · `),
+  });
+}
+
+/**
+ * Opens the Genres' fold, if it is closed.
+ * @param panel the Surprise's panel
+ */
+async function openGenres(panel: HTMLElement) {
+  const header = genresHeader(panel);
+  if (header.getAttribute("aria-expanded") !== "true")
+    await userEvent.click(header);
 }
 
 /**
@@ -963,7 +1067,7 @@ export const SurpriseClosed: Story = {
     const disclosure = within(dialog).getByRole("button", {
       name: sx.toggle(),
     });
-    // Between the name and Advanced settings, closed, with its one line.
+    // Between the name and the settings groups, closed, with its one line.
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await waitFor(() => expect(within(dialog).getByText(t("workspace.createModal.surprise.toggleHelp"))).toBeVisible());
     expect(within(dialog).queryByRole("region", {
@@ -998,46 +1102,96 @@ export const SurpriseOpen: Story = {
     const more = within(panel).getByRole("button", {
       name: t("workspace.createModal.surprise.more"),
     });
-    const evening = within(panel).getByRole("radio", {
-      name: sx.pick("evening", 3),
+    const halfDay = within(panel).getByRole("radio", {
+      name: sx.pick("halfDay", 6),
     });
     const day = within(panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     });
 
-    // It opens at An evening's 3 h, no Genres, with the line that says so.
-    expect(field).toHaveValue("3");
-    expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 3 }));
-    expect(evening).toHaveAttribute("aria-checked", "true");
-    expect(within(panel).getByText(t("workspace.createModal.surprise.genresNone"))).toBeVisible();
+    // It opens at Half a day's 6 h, three quick picks, the gift beside the toggle, the Genres folded on the mix.
+    expect(field).toHaveValue("6");
+    expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 6 }));
+    expect(halfDay).toHaveAttribute("aria-checked", "true");
+    expect(within(panel).getAllByRole("radio")).toHaveLength(3);
+    const gift = ([
+      "w500",
+      "w500-fill",
+      "w600",
+      "w700-fill",
+    ] as const).map(cut => cutMarkup("redeem", cut));
+    expect(gift).toContain(within(dialog).getByRole("button", {
+      name: sx.toggle(),
+    }).querySelector("svg")!.innerHTML);
+    const genres = genresHeader(panel);
+    expect(genres).toHaveAttribute("aria-expanded", "false");
+    expect(genres).toHaveAccessibleName(`${sx.genres()} · ${t("workspace.createModal.surprise.optional")}`);
+    expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresMix"));
+    expect(within(panel).getByText(t("workspace.createModal.surprise.genresMix"))).toBeVisible();
+    expect(within(panel).queryByRole("button", {
+      name: t("common.genres.rpg"),
+    })).toBeNull();
 
-    // A quick pick sets the hours; the stepper's buttons, arrows and pages step them, within 1 to 24.
+    // The three picks over one row.
+    const [first, second, third] = within(panel).getAllByRole("radio");
+    expect(second!.getBoundingClientRect().top).toBe(first!.getBoundingClientRect().top);
+    expect(third!.getBoundingClientRect().top).toBe(first!.getBoundingClientRect().top);
+
+    // A quick pick sets the hours; the stepper's buttons, arrows and pages step them, within 6 to 99.
     await userEvent.click(day);
-    expect(field).toHaveValue("10");
+    expect(field).toHaveValue("12");
     await userEvent.click(more);
-    expect(field).toHaveValue("11");
+    expect(field).toHaveValue("13");
     expect(within(panel).getAllByRole("radio").filter(radio => radio.getAttribute("aria-checked") === "true")).toHaveLength(0);
     // With none on, the first pick takes the Tab.
-    expect(evening).toHaveAttribute("tabindex", "0");
+    expect(halfDay).toHaveAttribute("tabindex", "0");
     field.focus();
-    await userEvent.keyboard("{PageUp}{PageUp}{PageUp}");
+    await userEvent.keyboard("{PageDown}{PageDown}");
+    expect(field).toHaveValue("6");
+    expect(fewer).toBeDisabled();
+    expect(halfDay).toHaveAttribute("aria-checked", "true");
+    // A typed number counts once it is left; one below the bound comes back as the bound.
+    await userEvent.clear(field);
+    await userEvent.type(field, "0{Enter}");
+    expect(field).toHaveValue("6");
+    await userEvent.clear(field);
+    await userEvent.type(field, "5");
+    await userEvent.tab();
+    expect(field).toHaveValue("6");
+    // Digits only, two at most: a letter or a third digit never lands, typed or pasted.
+    await userEvent.clear(field);
+    await userEvent.type(field, "a2x4b9");
     expect(field).toHaveValue("24");
-    expect(more).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
     expect(within(panel).getByRole("radio", {
       name: sx.pick("marathon", 24),
     })).toHaveAttribute("aria-checked", "true");
-    await userEvent.keyboard("{ArrowDown}");
-    expect(field).toHaveValue("23");
-    // A typed number counts once it is left; one out of bounds is brought within them.
     await userEvent.clear(field);
-    await userEvent.type(field, "0{Enter}");
-    expect(field).toHaveValue("1");
-    expect(fewer).toBeDisabled();
+    await userEvent.paste("12h");
+    expect(field).toHaveValue("");
+    await userEvent.paste("123");
+    expect(field).toHaveValue("");
+    await userEvent.paste("99");
+    expect(field).toHaveValue("99");
+    await userEvent.paste("9");
+    expect(field).toHaveValue("99");
+    await userEvent.keyboard("{Enter}");
+    expect(more).toBeDisabled();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(field).toHaveValue("98");
+    // A single digit sits in the middle of its well, its unit after it.
     await userEvent.clear(field);
     await userEvent.type(field, "7{Enter}");
     expect(field).toHaveValue("7");
+    const well = field.parentElement!.getBoundingClientRect();
+    const number = field.getBoundingClientRect();
+    const unit = field.nextElementSibling!.getBoundingClientRect();
+    expect(Math.abs((number.left - well.left) - (well.right - unit.right))).toBeLessThanOrEqual(1);
 
-    // Genres toggle, and the line says only those count.
+    // The Genres open in place, toggle, and their header says how many apply, open or folded.
+    await userEvent.click(genres);
+    expect(genres).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(genres.getAttribute("aria-controls")!)).toBeVisible();
     for (const genre of ["platformer", "roguelike", "rpg"] as const) {
       await userEvent.click(within(panel).getByRole("button", {
         name: t(`common.genres.${genre}`),
@@ -1049,7 +1203,14 @@ export const SurpriseOpen: Story = {
     expect(within(panel).getByRole("button", {
       name: t("common.genres.action"),
     })).toHaveAttribute("aria-pressed", "false");
-    expect(within(panel).getByText(t("workspace.createModal.surprise.genresSome"))).toBeVisible();
+    expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresChosen", { n: 3 }));
+    genres.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(genres).toHaveAttribute("aria-expanded", "false");
+    expect(within(panel).queryByRole("button", {
+      name: t("common.genres.rpg"),
+    })).toBeNull();
+    expect(within(panel).getByText(t("workspace.createModal.surprise.genresChosen", { n: 3 }))).toBeVisible();
 
     // Before a draw, Create Winnie creates as ever: a name, no Surprise.
     await userEvent.type(fieldOf(dialog), NAME);
@@ -1060,8 +1221,9 @@ export const SurpriseOpen: Story = {
     // The frame: A day and three Genres.
     const again = await openSurprise(canvasElement);
     await userEvent.click(within(again.panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
+    await openGenres(again.panel);
     for (const genre of ["platformer", "roguelike", "rpg"] as const) {
       await userEvent.click(within(again.panel).getByRole("button", {
         name: t(`common.genres.${genre}`),
@@ -1082,18 +1244,18 @@ export const SurpriseSix: Story = {
     sentSurprise = null;
     const { dialog, panel } = await openSurprise(canvasElement);
     await userEvent.click(within(panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
     await surpriseMe(panel);
 
     // The list, headed by what it was drawn for, names each Challenge on its buttons; the name's placeholder is the default.
     const head = within(panel).getByRole("heading", {
-      name: t("workspace.createModal.surprise.head", { hours: 10 }),
+      name: t("workspace.createModal.surprise.head", { hours: 12 }),
     });
     expect(within(panel).getByRole("list")).toHaveAccessibleName(head.textContent!.trim());
     expect(gamesOf(panel)).toEqual(SIX.map(entry => entry.game));
-    expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.drawn", { hours: 10 }));
-    expect(fieldOf(dialog)).toHaveAttribute("placeholder", t("workspace.createModal.surprise.defaultName", { hours: 10 }));
+    expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.drawn", { hours: 12 }));
+    expect(fieldOf(dialog)).toHaveAttribute("placeholder", t("workspace.createModal.surprise.defaultName", { hours: 12 }));
     expect(within(panel).getByRole("button", {
       name: sx.reroll("Tetris Effect: Connected"),
     })).toBeVisible();
@@ -1102,7 +1264,7 @@ export const SurpriseSix: Story = {
 
     // Changing the hours keeps the list and its heading until Surprise me draws anew.
     await userEvent.click(within(panel).getByRole("radio", {
-      name: sx.pick("evening", 3),
+      name: sx.pick("halfDay", 6),
     }));
     expect(head).toBeVisible();
     expect(gamesOf(panel)).toHaveLength(6);
@@ -1135,7 +1297,7 @@ export const SurpriseSix: Story = {
     expect(sentSurprise).toEqual({
       name: "",
       surprise: {
-        hours: 10,
+        hours: 12,
         winConditionIds: [
           SIX[1]!.id,
           HADES.id,
@@ -1149,7 +1311,7 @@ export const SurpriseSix: Story = {
     // The frame: six drawn for A day.
     const again = await openSurprise(canvasElement);
     await userEvent.click(within(again.panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
     await surpriseMe(again.panel);
     await settled();
@@ -1358,6 +1520,7 @@ export const SurpriseNothing: Story = {
   async play({ canvasElement }) {
     sentSurprise = null;
     const { dialog, panel } = await openSurprise(canvasElement);
+    await openGenres(panel);
     await userEvent.click(within(panel).getByRole("button", {
       name: t("common.genres.rhythm"),
     }));
@@ -1391,24 +1554,29 @@ export const SurpriseGerman: Story = {
     await settled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
     const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
-    await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 10 Std." }));
+    expect(within(panel).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Ein halber Tag6 Std.", "Ein Tag12 Std.", "Ein Marathon24 Std."]);
+    await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 12 Std." }));
+    const genres = within(panel).getByRole("button", { name: "Genres · optional" });
+    expect(genres).toHaveAccessibleDescription("Eine bunte Mischung");
+    await userEvent.click(genres);
     for (const genre of ["Jump ’n’ Run", "Roguelike", "Rollenspiel"])
       await userEvent.click(within(panel).getByRole("button", { name: genre }));
+    expect(genres).toHaveAccessibleDescription("3 gewählt");
     await userEvent.click(within(panel).getByRole("button", { name: "Überrasch mich" }));
-    await waitFor(() => expect(within(panel).getByRole("heading", { name: "für etwa 10 Std." })).toBeVisible());
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "für etwa 12 Std." })).toBeVisible());
     await settled();
     expect(within(panel).getByRole("button", { name: "Alles neu würfeln" })).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Neu würfeln, Elden Ring, No hits" })).toBeVisible();
-    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 10 Std.");
-    await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 10 Std."));
+    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 12 Std.");
+    await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 12 Std."));
     await settled();
     await parkPointer();
     await finish(canvasElement);
   },
 };
 
-// On a phone (27a-phone to 27e-phone): the Surprise fits the sheet, the quick picks two by two, every control at
-// least 44px, nothing sideways, and Create Winnie in reach beside fifty.
+// On a phone (27a-phone to 27e-phone): the Surprise fits the sheet, the three quick picks over one row, every control
+// at least 44px, nothing sideways, and Create Winnie in reach beside fifty.
 
 /**
  * Checks that nothing scrolls sideways and the Surprise's controls are at least 44px tall.
@@ -1438,7 +1606,7 @@ export const SurpriseClosedPhone: Story = {
     });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await waitFor(() => expect(within(dialog).getByText(t("workspace.createModal.surprise.toggleHelp"))).toBeVisible());
-    // At the sheet's width, beside Advanced settings' disclosure, and nothing sideways.
+    // At the sheet's width, and nothing sideways.
     expect(disclosure.getBoundingClientRect().right).toBeLessThanOrEqual(390);
     expectPhoneWidth();
     await settled();
@@ -1455,17 +1623,41 @@ export const SurpriseOpenPhone: Story = {
     const { dialog, panel } = await openSurprise(canvasElement);
     await expectSheet(dialog);
     await userEvent.click(within(panel).getByRole("radio", {
-      name: sx.pick("day", 10),
+      name: sx.pick("day", 12),
     }));
+    await openGenres(panel);
     await userEvent.click(within(panel).getByRole("button", {
       name: t("common.genres.puzzle"),
     }));
     await settled();
     expectPhoneSurprise(panel);
-    // The quick picks two by two.
-    const [evening, afternoon, day] = within(panel).getAllByRole("radio");
-    expect(afternoon!.getBoundingClientRect().top).toBe(evening!.getBoundingClientRect().top);
-    expect(day!.getBoundingClientRect().top).toBeGreaterThan(evening!.getBoundingClientRect().bottom);
+    // The three quick picks over one row, each within it.
+    const [halfDay, day, marathon] = within(panel).getAllByRole("radio");
+    for (const pick of [day, marathon])
+      expect(pick!.getBoundingClientRect().top).toBe(halfDay!.getBoundingClientRect().top);
+    for (const pick of [halfDay, day, marathon])
+      expect(pick!.scrollWidth, pick!.textContent ?? "").toBeLessThanOrEqual(pick!.clientWidth);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SurpriseGermanPhone: Story = {
+  name: "27f Create Winnie, Surprise, auf Deutsch, phone",
+  parameters: PHONE,
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Überraschung, auf dem Handy", created, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await settled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
+    const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Genres · optional" }));
+    await settled();
+    expectPhoneSurprise(panel);
+    // The longest pick, "Ein halber Tag", fits its third of the row.
+    for (const pick of within(panel).getAllByRole("radio"))
+      expect(pick.scrollWidth, pick.textContent ?? "").toBeLessThanOrEqual(pick.clientWidth);
     await parkPointer();
     await finish(canvasElement);
   },

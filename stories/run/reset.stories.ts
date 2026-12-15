@@ -18,9 +18,8 @@ import { HoldClock } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
 // The last Life and the Reset (spec #698, #735, frame 25f). The Loss that would take a Gauntlet's last Life opens the
-// last-Life dialog: the Lives left, "This ends Run 4 and resets everything", what resets and what stays with this
-// Winnie's names (Players where they stand while Players is on), Cancel, and "End Run 4", held for a second, in the
-// kit's Cocoa. After the Reset the card is at Run 5 with its Lives full and its Run's time at zero, the rows are Ready,
+// last-Life dialog: the Lives left, "This ends Run 4 and resets everything" and nothing more (spec #791), Cancel, and
+// "End Run 4", held for a second, in the kit's Cocoa. After the Reset the card is at Run 5 with its Lives full and its Run's time at zero, the rows are Ready,
 // and the note under the card says what happened until it is dismissed. The dialog and the note are the app's
 // presentational components with the app's words (`lastLifeDialog`, `resetNote`); a small harness plays the container.
 
@@ -185,7 +184,7 @@ async function open(canvasElement: HTMLElement) {
 }
 
 /**
- * Frame 25f's dialog: its words with this Winnie's names, the Lives left, and the confirm in the kit's Cocoa, not
+ * Frame 25f's dialog: its question, the Lives left, and the confirm in the kit's Cocoa, not
  * Delete's danger.
  * @param dialog the open dialog
  * @param confirm its confirm
@@ -198,12 +197,8 @@ async function expectDialog(dialog: HTMLElement, confirm: HTMLElement) {
   await waitFor(() => expect(lives).toBeVisible());
   expect(dialog).toHaveTextContent(t("workspace.reset.dialog.body", { run: 4 }));
   expect(dialog).toHaveTextContent(t("workspace.reset.dialog.undoable"));
-  const resets = dialog.querySelector<HTMLElement>("[data-last-life-resets]")!;
-  expect(within(resets).getByText(t("workspace.reset.dialog.reopensOne", { game: "Cuphead" }))).toBeVisible();
-  expect(within(resets).getByText(t("workspace.reset.dialog.livesAgain", { lives: 5, run: 5 }, 5))).toBeVisible();
-  const stays = dialog.querySelector<HTMLElement>("[data-last-life-stays]")!;
-  expect(within(stays).getByText(t("workspace.reset.dialog.totalTimerRunning"))).toBeVisible();
-  expect(within(stays).getByText(t("workspace.reset.dialog.players"))).toBeVisible();
+  // Its question and nothing more: no cards of what resets and what stays (spec #791)
+  expect(dialog.querySelectorAll("h3, ul")).toHaveLength(0);
   expect(getComputedStyle(confirm).backgroundColor).toBe(colourOf("--color-text", "backgroundColor"));
 }
 
@@ -287,7 +282,8 @@ let dismissed = 0;
  */
 function afterFrame(title: string) {
   return () => () => h(HoldClock, null, () => page(title, h("div", {
-    style: "box-sizing:border-box;width:100%;max-width:1080px;display:flex;flex-direction:column;gap:20px",
+    // The Workspace page's 8px gap: the note keeps its own distance from the card
+    style: "box-sizing:border-box;width:100%;max-width:1080px;display:flex;flex-direction:column;gap:8px",
   }, [
     h(summaryHarness(AFTER_RESET)),
     h(WinnieResetNote, {
@@ -309,14 +305,16 @@ async function expectAfter(canvasElement: HTMLElement) {
   expect(within(card).getByRole("img", {
     name: t("ui.lives.label", { left: 5, lives: 5 }, 5),
   })).toBeVisible();
-  const well = card.querySelector<HTMLElement>("[data-run-well]")!;
-  expect(well).toHaveTextContent(t("workspace.summary.gauntlet.thisRun"));
-  expect(within(well).getByRole("timer")).toHaveTextContent("0:00:00");
+  // The Run's time, the card's big clock (frame 33a), at zero
+  expect(within(card).getByRole("timer", {
+    name: new RegExp(`^${t("workspace.summary.gauntlet.thisRun")}`),
+  })).toHaveTextContent(/^0:00:00/);
 
   const note = canvasElement.querySelector<HTMLElement>("[data-reset-note]")!;
   expect(note).toHaveTextContent(t("workspace.reset.noteTitle", { run: 4, game: "Elden Ring" }));
   expect(note).toHaveTextContent(t("workspace.reset.noteBody", { next: 5 }));
-  expect(note.getBoundingClientRect().top).toBeGreaterThanOrEqual(card.getBoundingClientRect().bottom);
+  // As far under the card as the add row stands (spec #791): its own 12px over the page's 8px gap
+  expect(note.getBoundingClientRect().top - card.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(20);
 
   for (const game of [
     "Elden Ring",
@@ -354,11 +352,15 @@ export const AfterResetPhone: Story = {
   async play({ canvasElement }) {
     expectPhoneWidth();
     await expectAfter(canvasElement);
-    // The Run's time is a line under the Total Timer
+    // The Total Timer is the small line under the Run's time (frame 33a-phone)
     const card = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
-    const well = card.querySelector<HTMLElement>("[data-run-well]")!;
-    const total = card.querySelector<HTMLElement>("[role=timer][data-variant=workspace]")!;
-    expect(well.getBoundingClientRect().top).toBeGreaterThanOrEqual(total.getBoundingClientRect().bottom - 1);
+    const run = within(card).getByRole("timer", {
+      name: new RegExp(`^${t("workspace.summary.gauntlet.thisRun")}`),
+    });
+    const total = within(card).getByRole("timer", {
+      name: new RegExp(`^${t("ui.timer.total")}`),
+    });
+    expect(total.getBoundingClientRect().top).toBeGreaterThanOrEqual(run.getBoundingClientRect().bottom - 1);
     const root = document.documentElement;
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
     await parkPointer();

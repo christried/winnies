@@ -69,7 +69,7 @@ export function challengeQuotaMessage(retryAt: string | null, now: number, t: Tr
 export const EMPTY_GAME_MESSAGE: MessageKey = "workspace.add.emptyGame";
 
 /**
- * The add row's form (#414): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the Target
+ * The add row's form (#414): the empty-game refusal, the 80-character soft limit on Game and Variant, the Target
  * behind the Counter switch (1 to 9999; empty adds no Counter), the busy state, and a row cleared after each add. It
  * knows no Nuxt, so the unit tests drive it.
  * @param deps the request and what happens after it

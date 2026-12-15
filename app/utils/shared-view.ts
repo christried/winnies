@@ -3,7 +3,7 @@ import type { TimerStatus } from "../../shared/utils/timer";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { GauntletLine } from "./lives";
 import type { MaterialIconName } from "./material-icons";
-import type { Placement, ShownPlayer } from "./players";
+import type { Placement, RowWinners, ShownPlayer, Winner } from "./players";
 import type { SharedReset, ViewerGauntlet } from "./shared-reset";
 import type { TimerState } from "./total-timer";
 import type { MessageKey, Translate } from "./translate";
@@ -12,7 +12,7 @@ import { CHALLENGE_RUN_AT_START, livesLeft, RUN_AT_START, runTimer } from "../..
 import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 import { gauntletLine } from "./lives";
-import { allOn, chipsOn } from "./players";
+import { allOn, chipsOn, winnersOn } from "./players";
 
 /**
  * A Challenge as `/api/share/:code` sends it (`findWinnieByShareCode`'s allow-listed columns), with ISO timestamps. Spelled
@@ -62,6 +62,8 @@ export interface SharedWinnie {
   players?: SharedPlayer[];
   /** Who plays what, in the order they were put on: sent only while Players is on (#685) */
   assignments?: Placement[];
+  /** Each Won Challenge's Winners, in the list's order and the record's: sent only while Players is on (#799) */
+  winners?: Winner[];
   /** Standard or Gauntlet (spec #698); the rest of the Game Mode only for a Gauntlet (#737) */
   gameMode?: GameMode;
   /** A Gauntlet's Lives of a Run */
@@ -94,6 +96,17 @@ export interface SharedTeam {
    * @returns true for All
    */
   allOn: (challengeId: string) => boolean;
+}
+
+/**
+ * A Won Challenge's Winners on a snapshot (#799): its greyed chips, or its greyed All with the colours of the Winners still
+ * on the team. None while Players is off, whose snapshot carries none; still there once every Player was removed.
+ * @param winnie the snapshot's Winnie
+ * @param challengeId the row's Challenge
+ * @returns its Winners, or null for none
+ */
+export function sharedWinners(winnie: SharedWinnie, challengeId: string): RowWinners | null {
+  return winnersOn({ players: winnie.players ?? [], challenges: winnie.challenges, winners: winnie.winners }, challengeId);
 }
 
 /**

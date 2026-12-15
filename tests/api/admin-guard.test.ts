@@ -13,8 +13,8 @@ afterAll(() => pool.end());
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here. Sort into
 // Genres' press (#712) is the one an Admin makes in its own file alone (`adminElsewhere`): a press from here could come
 // between that file telling the Claude stand-in how to answer and its own press, and sort its Games first.
-// A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Win Condition of the Catalog,
-// or on a Won Challenge that waits for its Time check, or merges a Game or a Win Condition into another, gets it from
+// A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Variant of the Catalog,
+// or on a Won Challenge that waits for its Time check, or merges a Game or a Variant into another, gets it from
 // `target`, made fresh for each request; a body that names more of the target is made from what `targetOf` answers.
 type Target = "owner" | "winnie" | "challenge" | "game" | "win-condition" | "time-check" | "game-merge" | "win-condition-merge";
 interface Made {
@@ -72,7 +72,7 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
     method: "PUT",
     path: "/api/admin/catalog/win-conditions/:id/name",
     target: "win-condition",
-    // The target is "no Win Condition", which keeps no name: clearing is what it takes
+    // The target is "no Variant", which keeps no name: clearing is what it takes
     json: { name: null },
   },
   {
@@ -113,11 +113,11 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
 ];
 
 /**
- * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Win
- * Condition; for a Time check, its Challenge Won with a minute's time, and its Win Condition; for a merge, a Game or a
- * Win Condition of its own and the one to merge it into: no other test's.
+ * A fresh Owner's id, or the id of a fresh Owner's Winnie, of its one Challenge or of that Challenge's Game or Variant;
+ * for a Time check, its Challenge Won with a minute's time, and its Variant; for a merge, a Game or a
+ * Variant of its own and the one to merge it into: no other test's.
  * @param target what the route acts on
- * @returns its id, and its Win Condition's or the one's it merges into
+ * @returns its id, and its Variant's or the one's it merges into
  */
 async function targetOf(target: Target): Promise<Made> {
   const owner = await signInAsOwner("Target");

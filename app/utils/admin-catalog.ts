@@ -36,8 +36,8 @@ export const GENRES_SET_BY_WORDS = {
 } as const satisfies Record<GenresSetBy, MessageKey>;
 
 /**
- * What waits in each of the Catalog's lists, for its switch: in the Games, the Unreviewed Games and the Unreviewed Win
- * Conditions of those not Rejected (#703); in the Time checks, the open ones (#705).
+ * What waits in each of the Catalog's lists, for its switch: in the Games, the Unreviewed Games and the Unreviewed
+ * Variants of those not Rejected (#703); in the Time checks, the open ones (#705).
  * @param counts the counts the admin API answered, none before it has
  * @returns each list's count; none for a list whose count is not known
  */

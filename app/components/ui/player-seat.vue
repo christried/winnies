@@ -9,8 +9,8 @@
 // The seat drags its Player (#683): `touch-action: none`, so a finger that starts on it drags. While the chip is carried
 // the seat stays as its dashed ghost: a dashed ring for the chip and the name muted (`ghost`, frame 30e).
 //
-// The All seat (#684, frame 30b): the round All chip with its dot of every colour and the word "All" beside it, named
-// "All Players" (`label`), which holds the word it shows.
+// The All seat (#684, frame 30b): All's disc as its chip, equal slices in the team's colours (#798), and the word "All"
+// beside it, named "All Players" (`label`), which holds the word it shows.
 withDefaults(defineProps<{
   /** The Player's full name: the seat's text and, without `label`, its accessible name. */
   name: string;
@@ -18,8 +18,10 @@ withDefaults(defineProps<{
   initials?: string;
   /** Their colour index, 0 to 11; none for All. */
   colour?: number;
-  /** The All seat: the All chip in the Player chip's place. */
+  /** The All seat: All's disc in the Player chip's place. */
   all?: boolean;
+  /** The team's colour indexes, in the order the Players were added: All's disc's slices. */
+  allColours?: readonly number[];
   /** The accessible name where it says more than the text: "All Players". */
   label?: string;
   /** The chip is carried away: the seat is its dashed ghost. */
@@ -28,6 +30,7 @@ withDefaults(defineProps<{
   initials: "",
   colour: 0,
   all: false,
+  allColours: () => [],
   label: undefined,
   ghost: false,
 });
@@ -50,6 +53,7 @@ const phone = usePhone();
     />
     <UiAllChip
       v-else-if="all"
+      :colours="allColours"
       :word="false"
       :size="phone ? 44 : 36"
     />

@@ -18,6 +18,8 @@ export type WinnieRow = Json<SelectWinnie> & {
   discord: DiscordSummaryRow | null;
   players: PlayerRow[];
   assignments: AssignmentRow[];
+  /** Each Won Challenge's Winners (spec #791, #799), in the list's order and each record's; none while Players is off */
+  winners: WinnerRow[];
   /** A Gauntlet's last Reset (#736): the Run it ended and the game that took the last Life; null before one and in Standard */
   lastReset?: { endedRun: number; game: string; endedAt: string } | null;
 };
@@ -50,4 +52,16 @@ export interface PlayerRow {
 export interface AssignmentRow {
   challengeId: string;
   playerId: string;
+}
+
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): the name they had at the Won and its
+ * initials, their Player while on the team (null once removed), and whether the Challenge was Won with All
+ */
+export interface WinnerRow {
+  challengeId: string;
+  playerId: string | null;
+  name: string;
+  initials: string;
+  all: boolean;
 }

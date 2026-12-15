@@ -10,7 +10,7 @@ import { sortChallenges } from "#shared/utils/sort-challenge";
 import { GIVE_UP_LEAD } from "~/utils/give-up-moment";
 import { isPhoneWidth } from "~/utils/phone-width";
 import { resetBannerWords, resetLine, sharedResetPhase } from "~/utils/shared-reset";
-import { sharedGauntlet, sharedSummary, sharedTeam } from "~/utils/shared-view";
+import { sharedGauntlet, sharedSummary, sharedTeam, sharedWinners } from "~/utils/shared-view";
 
 // The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
 // wordmark, "View only" and R3a's theme popover (#171, #397; `SharedHeader`, which Gone shares); the summary; the
@@ -22,7 +22,7 @@ import { sharedGauntlet, sharedSummary, sharedTeam } from "~/utils/shared-view";
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
 // first Complete (C05). With Players on (spec #481, #685; frame 30g) the legend of the team follows, and each row shows
-// its chips or All. A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
+// its chips or All, a Won row its Winners, greyed (#799, `sharedWinners`). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
 // Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
 // (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
 //
@@ -100,6 +100,8 @@ defineSlots<{
 const summary = computed(() => sharedSummary(props.winnie));
 // Who plays what (spec #481, #685): null while Players is off or the team is nobody, and the page is as without Players.
 const team = computed(() => sharedTeam(props.winnie));
+// All's disc: the team's colours, in the order added (#798)
+const teamColours = computed(() => team.value?.players.map(p => p.colour) ?? []);
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
@@ -353,6 +355,8 @@ defineExpose({
             :lives="gauntlet?.rowLives(challenge.id)"
             :players="team?.chipsOn(challenge.id)"
             :all="team?.allOn(challenge.id)"
+            :all-colours="teamColours"
+            :winners="sharedWinners(winnie, challenge.id)"
           >
             <template #highlight>
               <slot :id="challenge.id" name="highlight">

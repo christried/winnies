@@ -7,7 +7,7 @@ import { overlayPaging } from "./paging";
 // what fits the 1920 × 1080 source when that is fewer (Chris on the design #744), the chosen seconds, and the Won
 // Challenges at the end or hidden. The expected counts are worked out from the hand-off's Overlay lengths at M
 // (`frames/kit/winnies-kit.css`, the `.ov` pieces): the card's 22 px padding, 14 px between its parts, the name on two
-// lines of 28 px × 1.38, the 96 px Total Timer, 66 px rows 10 px apart (77.35 px with a Win Condition line), the 20 px
+// lines of 28 px × 1.38, the 96 px Total Timer, 66 px rows 10 px apart (77.35 px with a Variant line), the 20 px
 // dots; every length times the size, inside the 1080 px less the two 48 px safe margins.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
@@ -28,7 +28,7 @@ describe("the Challenges a page", () => {
     expect(overlayPaging(settings({ perPage: 8 }), noPlayers).size).toBe(8);
   });
 
-  it("fits eight at M with the Win Conditions on", () => {
+  it("fits eight at M with the Variants on", () => {
     expect(overlayPaging(settings({ perPage: 8, showConditions: true }), noPlayers).size).toBe(8);
   });
 
@@ -37,7 +37,7 @@ describe("the Challenges a page", () => {
     expect(overlayPaging(settings({ perPage: 8, size: "xl" }), noPlayers).size).toBe(5);
   });
 
-  it("holds 4 at XL with the Win Conditions on, as frame 29c draws it", () => {
+  it("holds 4 at XL with the Variants on, as frame 29c draws it", () => {
     expect(overlayPaging(settings({ perPage: 8, size: "xl", showConditions: true }), noPlayers).size).toBe(4);
   });
 

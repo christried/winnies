@@ -1,7 +1,7 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { MoodWinnie } from "../../shared/utils/mood";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import type { Placement } from "./players";
+import type { Placement, Winner } from "./players";
 import type { SharedPlayer } from "./shared-view";
 import type { TimerState } from "./total-timer";
 import type { Translate } from "./translate";
@@ -15,7 +15,7 @@ export interface OverlayRowChallenge {
   id: string;
   /** The game, up to two lines */
   game: string;
-  /** Its Win Condition, empty for none: one line under the game while the settings show them (#689) */
+  /** Its Variant, empty for none: one line under the game while the settings show them (#689) */
   spec?: string;
   /** Won or not */
   status: ChallengeStatus;
@@ -45,6 +45,8 @@ export interface OverlayCardWinnie extends MoodWinnie {
   players?: SharedPlayer[];
   /** Who plays what, in the order they were put on: sent only while Players is on (#685) */
   assignments?: Placement[];
+  /** Each Won Challenge's Winners: sent only while Players is on; its row shows them greyed (#799) */
+  winners?: Winner[];
 }
 
 /**

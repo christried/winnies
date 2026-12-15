@@ -20,8 +20,9 @@ export const assignment = pgTable("assignment", {
 ]);
 
 // Who won a Challenge (spec #481): the Players on it when it was Won, with their names at that moment, kept for
-// statistics later (#478) and for the Won's Discord post (#686), which is built after the Won has committed. A Won writes
-// the rows, an un-win deletes them. A removed Player's row stays, with the name and no Player.
+// statistics later (#478), for the Won's Discord post (#686), which is built after the Won has committed, and as the
+// Winners the reads show on the Won Challenge (spec #791, #799). A Won writes the rows, an un-win and a Reset delete
+// them. A removed Player's row stays, with the name and no Player.
 export const winner = pgTable("winner", {
   id: uuid().primaryKey().defaultRandom(),
   challengeId: uuid().notNull().references(() => challenge.id, { onDelete: "cascade" }),
@@ -39,3 +40,16 @@ export const winner = pgTable("winner", {
 
 /** A Player on a Challenge, as stored. */
 export type SelectAssignment = typeof assignment.$inferSelect;
+
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): a row of its record of winners (spec #481),
+ * with the name they had at the Won and its initials, their Player while on the team (null once removed), and whether
+ * the Challenge was Won with All.
+ */
+export interface WinnerView {
+  challengeId: string;
+  playerId: string | null;
+  name: string;
+  initials: string;
+  all: boolean;
+}

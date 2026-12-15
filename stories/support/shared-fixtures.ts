@@ -4,6 +4,7 @@ import type { Placement } from "../../app/utils/players";
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
 import { COMPLETE_WINNIE, GIVEN_UP_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+import { wonBy } from "./team";
 
 /**
  * A Challenge as the snapshot carries it.
@@ -65,7 +66,7 @@ export const SHARED_EMPTY: SharedWinnie = {
   totalRunningSince: null,
   challenges: [],
 };
-/** The sample Winnie with a 30-character name and two Challenges of 80-character games and Win Conditions. */
+/** The sample Winnie with a 30-character name and two Challenges of 80-character games and Variants. */
 export const SHARED_LONG = sharedWinnie(LONG_WINNIE);
 
 /**
@@ -189,6 +190,43 @@ export const SHARED_TEAM: SharedWinnie = {
     ]),
     ...playing("Celeste", ["Ben Okafor", "Bea Ortiz"]),
     ...playing("Hades", ["Chris"]),
+  ],
+};
+
+/**
+ * A Challenge's id in the sample.
+ * @param game its game
+ * @returns its id
+ */
+const idOf = (game: string) => SHARED_SAMPLE.challenges.find(c => c.game === game)!.id;
+
+/**
+ * Frame 30g's Winnie with its Won Challenges' Winners (#799): Hollow Knight won by Lars, Big Tom while he was Tom, and
+ * Ömer, since removed; Hades by All, while the team was Chris, Lars, Tom and Ömer, though Chris's stale assignment is
+ * still there; Tetris Effect by six, whose chips overlap.
+ */
+export const SHARED_WINNERS: SharedWinnie = {
+  ...SHARED_TEAM,
+  winners: [
+    ...wonBy(idOf("Hollow Knight"), [
+      ["Lars", "p-lars"],
+      ["Tom", "p-tom"],
+      ["Ömer", null],
+    ]),
+    ...wonBy(idOf("Hades"), [
+      ["Chris", "p-chris"],
+      ["Lars", "p-lars"],
+      ["Tom", "p-tom"],
+      ["Ömer", null],
+    ], true),
+    ...wonBy(idOf("Tetris Effect"), [
+      ["Chris", "p-chris"],
+      ["Big Tom", "p-tom"],
+      ["Steffi", "p-steffi"],
+      ["Mia Sophie", "p-mia"],
+      ["Max", "p-max"],
+      ["Lars", "p-lars"],
+    ]),
   ],
 };
 

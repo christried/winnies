@@ -1,19 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { PlaceChange, Placement } from "../../app/utils/players";
+import type { PlaceChange, Placement, Winner } from "../../app/utils/players";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import PlayerBench from "../../app/components/player/player-bench.vue";
 import PlayerChips from "../../app/components/player/player-chips.vue";
-import { ALL, allOn, chipsOn, placesOf, predictAssign, predictRemovePlayer } from "../../app/utils/players";
+import PlayerWinners from "../../app/components/player/player-winners.vue";
+import { ALL, allOn, chipsOn, placesOf, predictAssign, predictRemovePlayer, benchOf as seatedOf, winnersOn } from "../../app/utils/players";
 import { initials } from "../../shared/utils/initials";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectDockedSheet, expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { challengeRow, rowOf, sample } from "../support/run-rows";
-import { benchOf, seatNames, team } from "../support/team";
+import { benchOf, discSlices, seatNames, team, winnerNames, wonBy } from "../support/team";
 import { expectShown, expectTooltip } from "../support/tooltip";
+import { colourOf } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // Who plays what on the rows (#683, spec #481, frames 30c and 30d with their -phone frames): a row shows its Players'
@@ -23,7 +25,8 @@ import { t } from "../support/words";
 // presentational `ChallengeRow` with `PlayerChips` in its `players` slot, and the Bench is `PlayerBench`; who plays what
 // is the story's own, moved by the app's own rules (`~/utils/players`), as the store would.
 //
-// With All and "several at once" (#684): All's chip and seat, and Put on…'s check boxes; the stories at the end.
+// With All and "several at once" (#684): All's chip and seat, and Put on…'s check boxes. A Won row's Winners (#799): the
+// stories at the end.
 
 const NAMES = [
   "Chris",
@@ -78,13 +81,18 @@ interface TeamOptions {
   several?: boolean;
   /** The Challenges All is on, by id (#684). */
   all?: string[];
+  /** The rows, the sample's five unless said. */
+  rows?: readonly FixtureChallenge[];
+  /** The Won Challenges' Winners, as the read sends them (#799). */
+  winners?: Winner[];
 }
 
 /**
- * The Bench and the rows over a team the story keeps: Put on… and a drop move a Player, or All, by the app's rules.
+ * The Bench and the rows over a team the story keeps: Put on… and a drop move a Player, or All, by the app's rules. A Won
+ * row shows its Winners (#799), by the app's rule too.
  * @param names the team
  * @param placed who stands where at the start: a Challenge's id and the indexes of its Players
- * @param options the switch "several at once" and where All stands
+ * @param options the switch "several at once", where All stands, the rows and the Winners
  * @returns the render function
  */
 function teamRows(names: readonly string[], placed: [string, number[]][], options: TeamOptions = {}) {
@@ -98,17 +106,19 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
       }))));
       const all = ref<string[]>(options.all ?? []);
       const several = options.several ?? false;
+      const rows = options.rows ?? ROWS;
       const winnie = () => ({
         players: players.value,
         severalAtOnce: several,
-        challenges: ROWS.map(c => ({
+        challenges: rows.map(c => ({
           id: c.id,
           status: c.status,
           allPlayers: all.value.includes(c.id),
         })),
         assignments: assignments.value,
+        winners: options.winners ?? [],
       });
-      const places = ROWS.filter(c => c.status !== "won").map(c => ({ id: c.id, game: c.game, spec: c.spec }));
+      const places = rows.filter(c => c.status !== "won").map(c => ({ id: c.id, game: c.game, spec: c.spec }));
 
       /**
        * Puts a Player or All somewhere, or takes them off a Challenge, as the store's prediction does.
@@ -150,7 +160,8 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
 
       return () => {
         const shown = winnie();
-        const playing = players.value.filter(p => placesOf(shown, p.id).length > 0).map(p => p.id);
+        const seated = seatedOf(shown);
+        const playing = players.value.filter(p => !seated.includes(p)).map(p => p.id);
         const where = (who: string) => placesOf(shown, who);
         return h("div", { class: "flex flex-col gap-3", style: "box-sizing:border-box;width:100%;max-width:1080px;margin:0 auto;padding:16px" }, [
           h(PlayerBench, {
@@ -163,15 +174,19 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
             onRename: rename,
             onRemove: remove,
           }),
-          h("ul", { class: "m-0 flex list-none flex-col gap-(--row-gap) p-0" }, ROWS.map(c => h("li", { "key": c.id, "data-row": c.id }, [
+          h("ul", { class: "m-0 flex list-none flex-col gap-(--row-gap) p-0" }, rows.map(c => h("li", { "key": c.id, "data-row": c.id }, [
             challengeRow(c, "running", {
               players: (challenge) => {
+                const winners = winnersOn(shown, challenge.id);
+                if (winners)
+                  return () => h(PlayerWinners, { winners });
                 const chips = chipsOn(shown, challenge.id);
                 const withAll = allOn(shown, challenge.id);
                 return chips.length || withAll
                   ? () => h(PlayerChips, {
                       players: chips,
                       all: withAll,
+                      allColours: players.value.map(p => p.colour),
                       at: challenge.id,
                       places,
                       placesOf: where,
@@ -234,12 +249,13 @@ function allChipOf(canvasElement: HTMLElement, game: string) {
 }
 
 /**
- * The places of Put on… with check boxes (#684), by their label.
+ * The places of Put on…, by their label: check boxes with "several at once" (#684), radios without.
  * @param menu the open menu
+ * @param role the places' role: check boxes unless said
  * @returns each place's label and whether it is ticked
  */
-function ticks(menu: HTMLElement): [string, boolean][] {
-  return within(menu).getAllByRole("menuitemcheckbox").map(box => [
+function ticks(menu: HTMLElement, role: "menuitemcheckbox" | "menuitemradio" = "menuitemcheckbox"): [string, boolean][] {
+  return within(menu).getAllByRole(role).map(box => [
     box.querySelector("[data-menu-label]")?.textContent?.trim() ?? "",
     box.getAttribute("aria-checked") === "true",
   ]);
@@ -337,7 +353,7 @@ export const PutOn: Story = {
     // The seat's menu: Put on… first, then Rename and Remove
     const seat = within(region).getByRole("button", { name: "Big Tom" });
     let menu = await openPutOn(seat, "Big Tom");
-    // The Open Challenges in the list's order, each with its Win Condition, then the Bench, which is where he stands
+    // The Open Challenges in the list's order, each with its Variant, then the Bench, which is where he stands
     const radios = within(menu).getAllByRole("menuitemradio");
     expect(radios.map(r => r.querySelector("[data-menu-label]")?.textContent?.trim())).toEqual([
       "Elden Ring",
@@ -489,9 +505,11 @@ export const PhonePutOn: Story = {
   },
 };
 
-// All (#684, frames 30a, 30b and 30c): the whole team on a Challenge as one chip. The Bench's first seat, from 2
-// Players; its menu holds Put on… alone, with check boxes, as All goes on any number of Challenges. A row with All shows
-// the All chip and no Player; All and single Players exclude each other both ways.
+// All (#684, frames 30a, 30b and 30c): the whole team on a Challenge as one chip, All's disc in the team's colours
+// (#798). The Bench's first seat, from 2 Players; its menu holds Put on… alone. A row with All shows the All chip and no
+// Player; All and single Players exclude each other both ways. With "several at once" All goes on any number of
+// Challenges and its places are check boxes; under the one-Challenge rule (#798) they are radios, All puts every Player
+// on its Challenge, and a single Player put anywhere takes All off.
 const ALL_ON_CUPHEAD: [string, number[]][] = [
   [
     ELDEN.id,
@@ -506,17 +524,19 @@ const ALL_ON_CUPHEAD: [string, number[]][] = [
 export const RowsWithAll: Story = {
   name: "30c Rows with All",
   render: teamRows(NAMES.slice(0, 5), ALL_ON_CUPHEAD, {
+    several: true,
     all: [CUPHEAD.id],
   }),
   async play({ canvasElement }) {
     const allName = t("workspace.bench.allName");
-    // Cuphead shows the All chip and nobody else: a 30px pill with the dot and the word, named "All Players"
+    // Cuphead shows the All chip and nobody else: a 30px pill with All's disc and the word, named "All Players"
     const all = allChipOf(canvasElement, "Cuphead");
     expect(chipsOf(canvasElement, "Cuphead")).toEqual([all]);
     expect(all).toHaveTextContent(t("workspace.bench.all"));
     const pill = all.querySelector<HTMLElement>("[data-all-chip]")!.getBoundingClientRect();
     expect(pill.height).toBe(30);
     expect(pill.width).toBeGreaterThan(30);
+    expect(all.querySelector("[data-all-chip] [data-all-disc]")!.getBoundingClientRect().width).toBe(18);
     // The Bench: the All seat first, then the Players on no Challenge
     expect(seatNames(canvasElement)).toEqual([
       t("workspace.bench.all"),
@@ -525,11 +545,14 @@ export const RowsWithAll: Story = {
     ]);
     const region = benchOf(canvasElement);
     const seat = within(region).getByRole("button", { name: allName });
-    expect(seat.querySelector("[data-all-chip]")).not.toBeNull();
+    // The seat's chip is All's disc itself, a filled 36px disc as the Players' chips are
+    const seatDisc = seat.querySelector<HTMLElement>("[data-all-chip]")!;
+    expect(seatDisc).toHaveAttribute("data-all-disc");
+    expect(seatDisc.getBoundingClientRect().width).toBe(36);
     await expectTooltip(all, allName, false);
 
-    // All's menu holds Put on… alone; its places are check boxes, ticked where All stands, and the Bench takes it off
-    // every Challenge
+    // All's menu holds Put on… alone; with "several at once" its places are check boxes, ticked where All stands, and the
+    // Bench takes it off every Challenge
     let menu = await openPutOn(seat, allName);
     expect(ticks(menu)).toEqual([
       ["Elden Ring", false],
@@ -569,10 +592,13 @@ export const RowsWithAll: Story = {
       "Mia Sophie",
     ]);
 
-    // A Player put on a row with All ends All there
+    // A Player put on a row with All ends All there, and there alone
     menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
-    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Cuphead" }));
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Cuphead" }));
     await waitFor(() => expect(chipNames(canvasElement, "Cuphead")).toEqual(["Chris"]));
+    expect(chipsOf(canvasElement, "Super Mario 64")).toEqual([
+      allChipOf(canvasElement, "Super Mario 64"),
+    ]);
 
     // Unticking a row's All from its chip takes All off that row alone
     menu = await openPutOn(allChipOf(canvasElement, "Super Mario 64"), allName);
@@ -598,6 +624,7 @@ export const PhoneRowsWithAll: Story = {
   name: "30c Rows with All, phone",
   parameters: PHONE,
   render: teamRows(NAMES.slice(0, 5), ALL_ON_CUPHEAD, {
+    several: true,
     all: [CUPHEAD.id],
   }),
   async play({ canvasElement }) {
@@ -611,7 +638,7 @@ export const PhoneRowsWithAll: Story = {
     expect(all.querySelector("[data-all-chip]")!.getBoundingClientRect().height).toBe(36);
     const line = row.querySelector("[data-row-players]")!.getBoundingClientRect();
     expect(line.top).toBeGreaterThanOrEqual(row.querySelector("[data-name]")!.getBoundingClientRect().bottom);
-    // The All seat: a 56px column, the round 44px chip with the word under it
+    // The All seat: a 56px column, All's 44px disc with the word under it
     const seat = within(benchOf(canvasElement)).getByRole("button", { name: allName });
     expect(seat.offsetWidth).toBe(56);
     const round = seat.querySelector("[data-all-chip]")!.getBoundingClientRect();
@@ -632,6 +659,79 @@ export const PhoneRowsWithAll: Story = {
     expect(seatNames(canvasElement)).toContain("Lars");
     expectPhoneRowLines(rowOf(canvasElement, "Elden Ring"));
     expectPhoneWidth();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const AllOnOneChallenge: Story = {
+  name: "30c All, one Challenge at a time",
+  render: teamRows(NAMES.slice(0, 5), ALL_ON_CUPHEAD),
+  async play({ canvasElement }) {
+    const allName = t("workspace.bench.allName");
+    const region = benchOf(canvasElement);
+    // Without "several at once" All's places are radios: it stands on the Bench, on no Challenge
+    let menu = await openPutOn(within(region).getByRole("button", { name: allName }), allName);
+    expect(within(menu).queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+    expect(ticks(menu, "menuitemradio")).toEqual([
+      ["Elden Ring", false],
+      ["Super Mario 64", false],
+      ["Cuphead", false],
+      ["Celeste", false],
+      [
+        t("workspace.bench.benchPlace"),
+        true,
+      ],
+    ]);
+    // All on Cuphead puts every Player there: Lars leaves Elden Ring, Big Tom and Steffi Super Mario 64
+    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Cuphead" }));
+    await waitFor(() => expect(chipsOf(canvasElement, "Cuphead")).toEqual([
+      allChipOf(canvasElement, "Cuphead"),
+    ]));
+    expect(rowOf(canvasElement, "Elden Ring").querySelector("[data-row-players]")).toBeNull();
+    expect(rowOf(canvasElement, "Super Mario 64").querySelector("[data-row-players]")).toBeNull();
+
+    // All put on Celeste from its chip leaves Cuphead: it stands on one Challenge
+    menu = await openPutOn(allChipOf(canvasElement, "Cuphead"), allName);
+    expect(ticks(menu, "menuitemradio").filter(([, checked]) => checked)).toEqual([
+      ["Cuphead", true],
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Celeste" }));
+    await waitFor(() => expect(chipsOf(canvasElement, "Celeste")).toEqual([
+      allChipOf(canvasElement, "Celeste"),
+    ]));
+    expect(rowOf(canvasElement, "Cuphead").querySelector("[data-row-players]")).toBeNull();
+    // Every Player is on Celeste with All (#798): the Bench seats none of them, keeps the All seat and the whole count
+    expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+    ]);
+    expect(within(region).getByText(t("workspace.bench.everyonePlaying"))).toBeVisible();
+    expect(within(region).getByText(t("workspace.bench.count", { n: 5, max: 12 }))).toBeVisible();
+
+    // All back on the Bench: the Players are on it again
+    menu = await openPutOn(within(region).getByRole("button", { name: allName }), allName);
+    await userEvent.click(within(menu).getByRole("menuitemradio", {
+      name: t("workspace.bench.benchPlace"),
+    }));
+    await waitFor(() => expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+      ...NAMES.slice(0, 5),
+    ]));
+    expect(rowOf(canvasElement, "Celeste").querySelector("[data-row-players]")).toBeNull();
+
+    // A single Player put on a Challenge: the others stay on the Bench
+    menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
+    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Elden Ring" }));
+    await waitFor(() => expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Chris"]));
+    expect(rowOf(canvasElement, "Celeste").querySelector("[data-row-players]")).toBeNull();
+    expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+      "Lars",
+      "Big Tom",
+      "Steffi",
+      "Mia Sophie",
+    ]);
     await settled();
     await parkPointer();
     await finish(canvasElement);
@@ -747,5 +847,165 @@ export const PhonePutOnSeveral: Story = {
       name: t("workspace.bench.putOn"),
     }));
     await settled();
+  },
+};
+
+// The Winners (spec #791 stories 31–36, #799): a Won row shows who stood on it at the Won, by the names they had then, as
+// greyed chips in the record's order, or the greyed All when All won it, whose disc keeps the colours of the Winners
+// still on the team. They are pictures in a group named "Winners", not buttons: no menu, no drag, no tooltip; the
+// Players themselves are back on the Bench. Hollow Knight was won by Lars, Big Tom while he was Tom, and Ömer, since
+// removed; Hades by All, while the team was Chris, Lars, Tom and Ömer; Tetris Effect by six. Lars plays Elden Ring now.
+const HADES = sample("Hades");
+const TETRIS = sample("Tetris Effect");
+const WINNER_NAMES = NAMES.slice(0, 6);
+const WINNER_ROWS: readonly FixtureChallenge[] = [
+  ELDEN,
+  HOLLOW,
+  HADES,
+  TETRIS,
+];
+
+const WINNERS: Winner[] = [
+  ...wonBy(HOLLOW.id, [
+    ["Lars", "player-1"],
+    ["Tom", "player-2"],
+    ["Ömer", null],
+  ]),
+  ...wonBy(HADES.id, [
+    ["Chris", "player-0"],
+    ["Lars", "player-1"],
+    ["Tom", "player-2"],
+    ["Ömer", null],
+  ], true),
+  ...wonBy(TETRIS.id, WINNER_NAMES.map((name, index) => [name, `player-${index}`])),
+];
+
+/**
+ * A row's Winners, the group named "Winners".
+ * @param canvasElement the story's canvas
+ * @param game the row's game
+ * @returns the group
+ */
+function winnersOf(canvasElement: HTMLElement, game: string) {
+  return within(rowOf(canvasElement, game)).getByRole("group", {
+    name: t("common.winners"),
+  });
+}
+
+/**
+ * Checks what every Won row shows: its Winners, greyed, in the record's order, by the names of the Won, and nothing to
+ * press, focus or pick up; the Open row keeps its live chip.
+ * @param canvasElement the story's canvas
+ */
+function expectWinners(canvasElement: HTMLElement) {
+  expect(winnerNames(canvasElement, "Hollow Knight")).toEqual([
+    "Lars",
+    "Tom",
+    "Ömer",
+  ]);
+  expect(winnerNames(canvasElement, "Hades")).toEqual([
+    t("workspace.bench.allName"),
+  ]);
+  expect(winnerNames(canvasElement, "Tetris Effect")).toEqual([...WINNER_NAMES]);
+  const hollow = [
+    ...winnersOf(canvasElement, "Hollow Knight").querySelectorAll<HTMLElement>("[data-player-chip]"),
+  ];
+  expect(hollow.map(chip => chip.textContent)).toEqual(["L", "T", "Ö"]);
+  // Greyed: the sunken well's fill and the muted ink for all of them, not the Player's colour of the live chip
+  const lars = chipsOf(canvasElement, "Elden Ring")[0]!.querySelector("[data-player-chip]")!;
+  for (const chip of hollow) {
+    expect(chip).toHaveAttribute("data-greyed");
+    expect(getComputedStyle(chip).backgroundColor).toBe(colourOf("--color-surface-sunken", "backgroundColor"));
+    expect(getComputedStyle(chip).color).toBe(colourOf("--color-text-muted"));
+  }
+  expect(getComputedStyle(lars).backgroundColor).not.toBe(getComputedStyle(hollow[0]!).backgroundColor);
+  // All's greyed pill: its disc greyed, in the colours of Chris, Lars and Big Tom, who are still on the team; Ömer's
+  // slice is gone with him
+  const pill = winnersOf(canvasElement, "Hades").querySelector<HTMLElement>("[data-all-chip]")!;
+  expect(pill).toHaveAttribute("data-greyed");
+  expect(pill).toHaveTextContent(t("workspace.bench.all"));
+  const disc = pill.querySelector("[data-all-disc]")!;
+  expect(disc).toHaveAttribute("data-greyed");
+  expect(discSlices(disc)).toEqual([0, 1, 2].map(colour => colourOf(`--player-${colour + 1}`, "backgroundColor")));
+  // Read-only: no button, nothing to focus, no tooltip, and the arrow, not the hand of a chip to pick up
+  for (const game of ["Hollow Knight", "Hades", "Tetris Effect"]) {
+    const group = winnersOf(canvasElement, game);
+    expect(chipsOf(canvasElement, game), game).toEqual([]);
+    expect(group.querySelector("button, [tabindex], [title], [draggable]"), game).toBeNull();
+    for (const img of within(group).getAllByRole("img"))
+      expect(getComputedStyle(img).cursor).toMatch(/cursor-arrow\.png.* auto$/);
+  }
+  // The Open row keeps its live chip; the Bench seats everyone else, the Winners too
+  expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars"]);
+  expect(rowOf(canvasElement, "Elden Ring").querySelector("[data-winners]")).toBeNull();
+  expect(seatNames(canvasElement)).toEqual([
+    t("workspace.bench.all"),
+    ...WINNER_NAMES.filter(name => name !== "Lars"),
+  ]);
+}
+
+export const RowsWithWinners: Story = {
+  name: "Won rows with their Winners",
+  render: teamRows(WINNER_NAMES, [
+    [
+      ELDEN.id,
+      [1],
+    ],
+  ], { rows: WINNER_ROWS, winners: WINNERS }),
+  async play({ canvasElement }) {
+    expectWinners(canvasElement);
+    // Desktop: 30px chips before the Counter, 6px apart, and from the sixth on overlapping in a 16px step
+    const step = (chips: HTMLElement[]) => chips.slice(1).map((chip, i) => Math.round(chip.getBoundingClientRect().left - chips[i]!.getBoundingClientRect().left));
+    const imgs = (game: string) => within(winnersOf(canvasElement, game)).getAllByRole("img");
+    expect(step(imgs("Hollow Knight"))).toEqual([36, 36]);
+    expect(step(imgs("Tetris Effect"))).toEqual([16, 16, 16, 16, 16]);
+    for (const img of imgs("Hollow Knight"))
+      expect(img.getBoundingClientRect().width).toBe(30);
+    const tetris = rowOf(canvasElement, "Tetris Effect");
+    const counter = tetris.querySelector("[data-row-counter]")!.getBoundingClientRect();
+    expect(imgs("Tetris Effect").at(-1)!.getBoundingClientRect().right).toBeLessThanOrEqual(counter.left);
+    expect(winnersOf(canvasElement, "Hades").querySelector("[data-all-chip]")!.getBoundingClientRect().height).toBe(30);
+
+    // A click on a Winner opens no menu
+    const tom = within(winnersOf(canvasElement, "Hollow Knight")).getByRole("img", { name: "Tom" });
+    await userEvent.click(tom);
+    expect(within(document.body).queryByRole("menu")).toBeNull();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const PhoneRowsWithWinners: Story = {
+  name: "Won rows with their Winners, phone",
+  parameters: PHONE,
+  render: teamRows(WINNER_NAMES, [
+    [
+      ELDEN.id,
+      [1],
+    ],
+  ], { rows: WINNER_ROWS, winners: WINNERS }),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    expectWinners(canvasElement);
+    for (const game of ["Hollow Knight", "Hades", "Tetris Effect"]) {
+      const row = rowOf(canvasElement, game);
+      expectPhoneRowLines(row);
+      // The Winners have a line of their own between the game and the play bar, centred, as the chips have
+      const line = row.querySelector("[data-row-players]")!.getBoundingClientRect();
+      expect(line.top).toBeGreaterThanOrEqual(row.querySelector("[data-name]")!.getBoundingClientRect().bottom);
+      expect(row.querySelector("[role=timer]")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(line.bottom);
+      const group = winnersOf(canvasElement, game).getBoundingClientRect();
+      const card = row.querySelector("[data-mid]")!.getBoundingClientRect();
+      expect(Math.abs((group.left + group.right) / 2 - (card.left + card.right) / 2)).toBeLessThanOrEqual(3);
+    }
+    // 30px pictures, no targets, 8px apart side by side: six fit the line without overlapping
+    const six = within(winnersOf(canvasElement, "Tetris Effect")).getAllByRole("img").map(img => img.getBoundingClientRect());
+    for (const img of six)
+      expect(img.width).toBe(30);
+    expect(six.slice(1).map((img, i) => Math.round(img.left - six[i]!.right))).toEqual([8, 8, 8, 8, 8]);
+    expect(new Set(six.map(img => img.top)).size).toBe(1);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
   },
 };

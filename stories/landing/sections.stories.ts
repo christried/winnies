@@ -240,7 +240,7 @@ export const FinalCallRedirecting: Story = {
   },
 };
 
-// Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Win Condition stay as
+// Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Variant stay as
 // they are, as an Owner typed them. The toolbar's language is German for these stories alone.
 export const HowItWorksDeutsch: Story = {
   globals: { locale: "de" },
@@ -256,12 +256,12 @@ export const HowItWorksDeutsch: Story = {
     const legend = within(challenge.getByRole("list", { name: "Teile einer Challenge" }));
     expect(legend.getAllByRole("listitem").map(item => item.textContent)).toEqual([
       "Spiel Pflicht. Jedes Spiel, jede Länge.",
-      "Siegbedingung Optional. Was „geschafft“ heißt.",
+      "Variante Optional. Ein Modus oder eine Regel, etwa „ARAM“.",
       "Zähler Optional. Stand / Ziel, zum Eintippen.",
       "Challenge-Timer Ihre eigene Stoppuhr.",
       "Gewonnen-Schalter Umlegen, wenn du’s geschafft hast.",
     ].map(text => expect.stringContaining(text)));
-    // The sample is the same in both languages: its game and its Win Condition.
+    // The sample is the same in both languages: its game and its Variant.
     expect(challenge.getByText(/einen Zähler wie 1 \/ 2 Siege\./)).toBeVisible();
     expect(challenge.getByText("Fortnite")).toBeVisible();
     expect(challenge.getByText("Ranked Duos")).toBeVisible();

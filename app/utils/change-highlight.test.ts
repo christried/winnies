@@ -142,7 +142,7 @@ describe("rowHighlights", () => {
     ]);
   });
 
-  it("rings an edit of the game, the Win Condition or the Target with no chip", () => {
+  it("rings an edit of the game, the Variant or the Target with no chip", () => {
     expect(highlights([
       challenge("a", 0),
     ], [

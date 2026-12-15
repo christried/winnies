@@ -6,11 +6,17 @@
 // the button, so a screen reader hears the label as the name and the explanation as the description. The icon is a size up
 // from a field hint's and in the full text colour. It shows under every Dialect: Broadcast has no tooltip because nobody
 // points at the Overlay, but an info icon exists only for its explanation, and a button that opened nothing would be dead.
+// It is the one place an explanation of a control goes (#796, `CODING_STANDARDS.md`): never a line with an "i" in the page.
 defineProps<{
   /** The button's accessible name, such as "About Target". */
   label: string;
   /** The explanation the popover shows. */
   text: string;
+  /**
+   * The bubble's id, for a control beside the icon that the explanation describes too: a switch out of reach and why
+   * (#796). A fresh one otherwise.
+   */
+  bubbleId?: string;
 }>();
 </script>
 
@@ -18,6 +24,7 @@ defineProps<{
   <UiTooltip
     v-slot="{ trigger }"
     :text="text"
+    :bubble-id="bubbleId"
     press-toggles
     in-broadcast
   >

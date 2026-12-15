@@ -12,6 +12,7 @@ import { hold } from "./support/hold";
 import { ownerPhone, PHONE, swipe, PHONE_WIDTH as WIDTH } from "./support/phone";
 import { chooseLanguageInBrowser } from "./support/preference";
 import { expectAnswered } from "./support/rows";
+import { unfold } from "./support/settings-groups";
 
 // The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
 // action stays reachable, and no control works on hover alone. The phone is a touch device that cannot hover, and each
@@ -22,7 +23,7 @@ import { expectAnswered } from "./support/rows";
 
 const NAME = "Kitty vs. the world";
 const OTHER = "Cozy Sunday";
-// Long content (#427, frame 12): a game and a Win Condition of the full 80 characters, a name of 30.
+// Long content (#427, frame 12): a game and a Variant of the full 80 characters, a name of 30.
 const LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)";
 const LONG_SPEC = "Every boss on Nightmare without upgrades, healing items, summons or a lone death";
 const LONG_NAME = "The Neverending Soulslike Saga";
@@ -257,7 +258,7 @@ async function expectAddRowReachable(page: Page) {
   const row = page.getByRole("form", { name: "Add Challenge" });
   await expectInsideWidth(row);
   await expectReachable(row.getByRole("combobox", { name: "Game" }));
-  await expectReachable(row.getByRole("combobox", { name: "Win Condition" }));
+  await expectReachable(row.getByRole("combobox", { name: "Variant" }));
   await expectReachable(row.getByRole("switch", { name: "Counter" }));
   return row;
 }
@@ -454,11 +455,11 @@ test("the add row on a phone: one field under the other, and Add Challenge on it
   const row = phone.getByRole("form", { name: "Add Challenge" });
   const form = await boxOf(row);
   const game = row.getByRole("combobox", { name: "Game" });
-  const spec = row.getByRole("combobox", { name: "Win Condition" });
+  const spec = row.getByRole("combobox", { name: "Variant" });
   const add = await boxOf(row.getByRole("button", { name: "Add Challenge" }));
-  expect((await boxOf(spec)).y, "Win Condition under Game").toBeGreaterThan((await boxOf(game)).y + 20);
+  expect((await boxOf(spec)).y, "Variant under Game").toBeGreaterThan((await boxOf(game)).y + 20);
   expect(add.width, "Add Challenge at full width").toBeGreaterThan(form.width - 40);
-  // The keyboard's Next goes to the Win Condition, its Done adds.
+  // The keyboard's Next goes to the Variant, its Done adds.
   await expect(game).toHaveAttribute("enterkeyhint", "next");
   await expect(spec).toHaveAttribute("enterkeyhint", "done");
   await tap(game);
@@ -530,7 +531,7 @@ test("the edit card: it fits, and its fields and actions are reached", async ({ 
   await expectInsideWidth(card);
   await expectNoSidewaysScroll(phone);
   await expectReachable(card.getByRole("combobox", { name: "Game" }));
-  await expectReachable(card.getByRole("combobox", { name: "Win Condition (optional)" }));
+  await expectReachable(card.getByRole("combobox", { name: "Variant (optional)" }));
   await expectReachable(card.getByRole("spinbutton", { name: "Target" }));
   await expectReachable(card.getByRole("button", { name: "Cancel" }));
   const game = card.getByRole("combobox", { name: "Game" });
@@ -617,7 +618,7 @@ test("long content: the cut lines keep the row inside the phone, and a tap on th
   await expectInsideWidth(card);
   await expectNoSidewaysScroll(phone);
   await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue(LONG_GAME);
-  await expect(card.getByRole("combobox", { name: "Win Condition (optional)" })).toHaveValue(LONG_SPEC);
+  await expect(card.getByRole("combobox", { name: "Variant (optional)" })).toHaveValue(LONG_SPEC);
 });
 
 test("Delete Challenge: the modal fits and its actions are reached", async ({ phone }) => {
@@ -847,6 +848,10 @@ test("the welcome and its no-winnies nav: every action, without hover", async ({
   await tap(field);
   await field.fill(NAME);
   await tap(welcome.getByRole("button", { name: "Create Winnie" }));
+  // It opens Create Winnie with the name, the phone's sheet, which creates the Winnie (#793).
+  const dialog = phone.getByRole("dialog", { name: "Create Winnie" });
+  await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveValue(NAME);
+  await tap(dialog.getByRole("button", { name: "Create Winnie" }));
   await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(phone);
 });
@@ -1297,7 +1302,7 @@ test("the Shared View with long content: the rows wrap inside the phone", async 
   const row = visitor.getByRole("listitem").filter({ hasText: "Pinned" });
   await expectInsideWidth(row.getByText("9998 / 9999"));
   await expectInsideWidth(row.getByRole("timer"));
-  // The game and the Win Condition wrap in full: neither is cut (spec #165)
+  // The game and the Variant wrap in full: neither is cut (spec #165)
   for (const [selector, text] of [
     ["[data-name]", LONG_GAME],
     ["[data-spec]", LONG_SPEC],
@@ -1679,7 +1684,7 @@ async function winnieMenu(page: Page, item: string) {
   await tap(page.getByRole("menuitem", { name: item }));
 }
 
-test("the dialogs: Create Winnie with Advanced settings, a sheet filled and confirmed by taps", async ({ phone }) => {
+test("the dialogs: Create Winnie with its settings groups, a sheet filled and confirmed by taps", async ({ phone }) => {
   await seedWinnie(phone.request, { name: OTHER });
   await visit(phone, "/");
 
@@ -1687,8 +1692,7 @@ test("the dialogs: Create Winnie with Advanced settings, a sheet filled and conf
   await expectSheet(dialog);
   const create = dialog.getByRole("button", { name: "Create Winnie" });
   await expectAbove(dialog.getByRole("button", { name: "Cancel" }), create);
-  await tap(dialog.getByRole("button", { name: "Advanced settings" }));
-  const trackLosses = dialog.getByRole("switch", { name: "Track losses" });
+  const trackLosses = (await unfold(dialog, "Losses", tap)).getByRole("switch", { name: "Track losses" });
   await tap(trackLosses);
   await expect(trackLosses).toBeChecked();
   const field = dialog.getByRole("textbox", { name: "Winnie name" });
@@ -1712,10 +1716,11 @@ test("the dialogs: Winnie settings, a sheet of stacked groups, a switch and Done
   await winnieMenu(phone, "Settings");
   const dialog = phone.getByRole("dialog", { name: "Winnie settings" });
   await expectSheet(dialog);
-  const trackLosses = dialog.getByRole("switch", { name: "Track losses" });
+  const trackLosses = (await unfold(dialog, "Losses", tap)).getByRole("switch", { name: "Track losses" });
   await tap(trackLosses);
   await expect(trackLosses).toBeChecked();
   await expect(dialog.getByRole("status")).toHaveText("Saved.");
+  await unfold(dialog, "Discord notifications", tap);
   // The webhook's field and Save webhook are reached in the body, which scrolls inside the sheet.
   await expectReachable(dialog.getByRole("textbox", { name: "Webhook URL" }));
   await expectReachable(dialog.getByRole("button", { name: "Save webhook" }));

@@ -61,7 +61,7 @@ export interface EditChallengeForm {
 export const EMPTY_EDIT_GAME_MESSAGE: MessageKey = "workspace.edit.emptyGame";
 
 /**
- * The edit card's form (#419): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the
+ * The edit card's form (#419): the empty-game refusal, the 80-character soft limit on Game and Variant, the
  * 200-character one on the Note (#581, blank removes it), the Target from 1 to 9999 (empty takes the Counter away), and
  * Save as the one all-or-nothing write of every field (#411).
  * A failure keeps what was typed. It knows no Nuxt, so the unit tests drive it.

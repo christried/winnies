@@ -13,7 +13,7 @@ import { gameName, winConditionName } from "./catalog";
 //
 // Whether a Challenge waits, and whether a counted time counts, is read off the Challenge as it is now, never kept up by
 // the writes that change it: a Won, an un-win, a Challenge Timer's reset, a Gauntlet's Reset, an edit that points it to
-// another Win Condition and an Admin's Review all change what is read here without knowing of it.
+// another Variant and an Admin's Review all change what is read here without knowing of it.
 
 /**
  * A Challenge's time, as its Workspace shows it: its Challenge Timer's time, in a Gauntlet the time in the current Run
@@ -22,9 +22,9 @@ import { gameName, winConditionName } from "./catalog";
 const challengeTime = sql<number>`greatest(${challenge.accumulatedSeconds} - ${challenge.runStartSeconds}, 0)`;
 
 /**
- * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, neither its Game nor its Win
- * Condition is Rejected, and it has no check given for its time in its Win Condition. The query joins the Challenge's
- * Game and Win Condition.
+ * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, neither its Game nor its Variant
+ * is Rejected, and it has no check given for its time in its Variant. The query joins the Challenge's
+ * Game and Variant.
  */
 const waits = and(
   eq(challenge.status, "won"),
@@ -56,10 +56,10 @@ export async function noteWon(tx: Tx, challengeId: string) {
 }
 
 /**
- * The counted times that count of each Win Condition that has one (ADR 0012): how many, and their median, the mean of
+ * The counted times that count of each Variant that has one (ADR 0012): how many, and their median, the mean of
  * the middle two for an even number, rounded to the second. A counted time counts while its Challenge is deleted, or is
- * Won with the time and in the Win Condition it was counted for.
- * @returns the subquery, by Win Condition
+ * Won with the time and in the Variant it was counted for.
+ * @returns the subquery, by Variant
  */
 export function countingTimes() {
   return db.select({
@@ -81,13 +81,13 @@ export function countingTimes() {
     .as("counting");
 }
 
-/** The counted times of the Win Conditions, as `countingTimes` answers them. */
+/** The counted times of the Variants, as `countingTimes` answers them. */
 type Counting = ReturnType<typeof countingTimes>;
 
 /**
- * What a Win Condition's Expected time is (GLOSSARY.md): an Admin's own (#706) whatever is counted, else the median of
+ * What a Variant's Expected time is (GLOSSARY.md): an Admin's own (#706) whatever is counted, else the median of
  * its counted times, none without either; and how many counted times count. The one place the Expected time is made:
- * the query joins the Win Condition and, left, its counted times.
+ * the query joins the Variant and, left, its counted times.
  * @param counting the counted times, as `countingTimes` answers them
  * @returns the fields to select
  */
@@ -99,7 +99,7 @@ export function expectedTimeOf(counting: Counting) {
 }
 
 /**
- * What the Expected time of a Win Condition is made of (#706), for the Admin who sets it: the median of its counted
+ * What the Expected time of a Variant is made of (#706), for the Admin who sets it: the median of its counted
  * times, none without one, and the Admin's own, none when they have not set it. Same joins as `expectedTimeOf`.
  * @param counting the counted times, as `countingTimes` answers them
  * @returns the fields to select
@@ -233,16 +233,16 @@ export async function findTimeChecks({ after }: { after?: string }): Promise<Adm
 }
 
 /**
- * Gives a Challenge its Time check (#705), for the time and in the Win Condition the Admin saw, if it waits with them:
+ * Gives a Challenge its Time check (#705), for the time and in the Variant the Admin saw, if it waits with them:
  * Counts writes its counted time, replacing the one it had; Doesn't count removes it. An Admin never changes the
  * Challenge's time.
  * @param challengeId the Won Challenge whose time is checked
  * @param check what the Admin gave and saw
  * @param check.result Counts or Doesn't count
  * @param check.seconds the time the Admin saw
- * @param check.winConditionId the Win Condition the Admin saw
- * @returns the check given and what its Win Condition's counted times make now, or undefined when the Challenge does
- *   not wait with that time in that Win Condition: changed since the Admin saw it, checked already, or gone
+ * @param check.winConditionId the Variant the Admin saw
+ * @returns the check given and what its Variant's counted times make now, or undefined when the Challenge does
+ *   not wait with that time in that Variant: changed since the Admin saw it, checked already, or gone
  */
 export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId }: { result: TimeCheckResult; seconds: number; winConditionId: string }): Promise<AdminTimeCheckGiven | undefined> {
   return db.transaction(async (tx) => {

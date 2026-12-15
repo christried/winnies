@@ -1,4 +1,4 @@
-import type { PredictedWinnie } from "./win-prediction";
+import type { PredictedWinnie, WinPredictedWinnie } from "./win-prediction";
 import { describe, expect, it } from "vitest";
 import { predictLoss, predictReset, predictWin } from "./win-prediction";
 
@@ -21,8 +21,14 @@ function challenge(id: string, fields: Partial<PredictedWinnie["challenges"][num
   };
 }
 
-function winnie(challenges: PredictedWinnie["challenges"]): PredictedWinnie {
-  return { totalAccumulatedSeconds: 100, totalRunningSince: TEN_SECONDS_AGO, challenges };
+function winnie(challenges: PredictedWinnie["challenges"]): WinPredictedWinnie {
+  return {
+    totalAccumulatedSeconds: 100,
+    totalRunningSince: TEN_SECONDS_AGO,
+    challenges,
+    players: [],
+    assignments: [],
+  };
 }
 
 describe("predictWin", () => {
@@ -318,6 +324,31 @@ describe("predictReset", () => {
     predictReset(winnie, "celeste", 4, NOW);
 
     expect(winnie).toEqual(once);
+  });
+
+  it("forgets who won every Challenge (#799), and keeps them where it changes nothing", () => {
+    const cupheadWinner = {
+      challengeId: "cuphead",
+      playerId: "lars",
+      name: "Lars",
+      initials: "L",
+      all: false,
+    };
+    const winnie = {
+      ...lastLife(),
+      winners: [cupheadWinner],
+    };
+    const refused = {
+      ...lastLife(),
+      lives: 9,
+      winners: [cupheadWinner],
+    };
+
+    predictReset(winnie, "celeste", 4, NOW);
+    predictReset(refused, "celeste", 4, NOW);
+
+    expect(winnie.winners).toEqual([]);
+    expect(refused.winners).toEqual([cupheadWinner]);
   });
 
   it("does nothing for a Loss that is no Reset", () => {

@@ -17,7 +17,7 @@ export const timeCheck = pgTable("time_check", {
   // before Backstage and not since, which waits longer than any.
   wonAt: timestamp({ withTimezone: true }),
 
-  // The Admin's check, none until one is given: its result, and the time and the Win Condition it was given for. A
+  // The Admin's check, none until one is given: its result, and the time and the Variant it was given for. A
   // Challenge waits again once either is no longer its own.
   result: timeCheckResult(),
   seconds: integer(),
@@ -28,8 +28,8 @@ tableColumns => [
   index().on(tableColumns.winConditionId),
 ]);
 
-// The counted times (ADR 0012, #705): a time an Admin let count towards a Win Condition's Expected time, a bare number
-// that outlives its Challenge. It counts while its Challenge is deleted, or is Won with this time in this Win Condition.
+// The counted times (ADR 0012, #705): a time an Admin let count towards a Variant's Expected time, a bare number
+// that outlives its Challenge. It counts while its Challenge is deleted, or is Won with this time in this Variant.
 // A Challenge has at most one; a new Counts replaces it and Doesn't count removes it.
 export const countedTime = pgTable("counted_time", {
   id: uuid().primaryKey().defaultRandom(),

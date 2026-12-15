@@ -7,6 +7,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, atChallengeQuota } from "../support/run-fixtures";
 import { pageWithoutCaret } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // The add row (#414, 03-components.md `add-challenge-row`): each story ends in one of its states, reached the way an
 // Owner reaches it. The form is the product's (`addChallengeForm`); its request is a fixture that records what was sent.
@@ -48,7 +49,9 @@ function fieldsOf(canvasElement: HTMLElement) {
   return {
     form,
     game: scope.getByRole("combobox", { name: "Game" }),
-    spec: scope.getByRole("combobox", { name: "Win Condition" }),
+    spec: scope.getByRole("combobox", {
+      name: t("workspace.fields.winCondition"),
+    }),
     counter: scope.getByRole("switch", { name: "Counter" }),
     target: () => scope.queryByRole("spinbutton", { name: "Target" }),
     add: scope.getByRole("button", { name: "Add Challenge" }),
@@ -61,10 +64,10 @@ export const Empty: Story = {
     const spy = (args as unknown as Spied).onAdd;
     const f = fieldsOf(canvasElement);
     expect(f.game).toHaveAttribute("placeholder", "Game");
-    expect(f.spec).toHaveAttribute("placeholder", "Win Condition (optional)");
+    expect(f.spec).toHaveAttribute("placeholder", t("workspace.fields.winConditionOptional"));
     expect(f.counter).toHaveAttribute("aria-checked", "false");
     expect(f.target()).toBeNull();
-    // With the Counter off no room is held for Target: Win Condition runs up to the switch, 12px from it.
+    // With the Counter off no room is held for Target: Variant runs up to the switch, 12px from it.
     const gap = f.counter.getBoundingClientRect().left - f.spec.getBoundingClientRect().right;
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThanOrEqual(12);
@@ -96,7 +99,7 @@ export const Counter: Story = {
     const spy = (args as unknown as Spied).onAdd;
     const f = fieldsOf(canvasElement);
 
-    // The switch brings Target in between Win Condition and itself, taking its room from Game and Win Condition, and
+    // The switch brings Target in between Variant and itself, taking its room from Game and Variant, and
     // stays where it was; the add sends it, and the row comes back with the switch off and the room given back.
     const off = f.counter.getBoundingClientRect();
     const gameOff = f.game.getBoundingClientRect().width;
@@ -184,7 +187,7 @@ export const TargetField: Story = {
     expect(target).toHaveValue(1234);
     await userEvent.clear(target);
 
-    // At every length the field is as far from the Win Condition as from the switch, and the switch never moves: the
+    // At every length the field is as far from the Variant as from the switch, and the switch never moves: the
     // width the field gains comes from the fields to its left.
     const widths: number[] = [];
     for (const value of ["7", "19", "120", "9999"]) {
@@ -223,7 +226,7 @@ export const GameRequired: Story = {
     expect(f.game).toHaveAccessibleDescription("Type a game first, then add it.");
     await waitFor(() => expect(f.game).toHaveFocus());
 
-    // Spaces only, by Enter, are no game either; the Win Condition stays.
+    // Spaces only, by Enter, are no game either; the Variant stays.
     await userEvent.type(f.game, "   {Enter}");
     expect(await within(f.form).findByRole("alert")).toHaveTextContent("Type a game first, then add it.");
     expect(f.spec).toHaveValue("No deaths");

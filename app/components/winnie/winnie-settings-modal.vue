@@ -12,7 +12,7 @@ import { switchGoes } from "~/utils/lives";
 // settings never take it out of view, the saved feedback says once per save that it went through, or why it did not.
 // A switch of the Game Mode to Standard that drops something of the Gauntlet (spec #698, frame 25b, `switchDrops`) is
 // asked first, in a dialog over this one (`WinnieSwitchToStandardModal`); every other change, and every switch that
-// drops nothing, goes at once. It only draws: the container `WorkspaceWinnieSettingsModal` saves.
+// drops nothing, goes at once. Every group opens folded (#797). It only draws: the container `WorkspaceWinnieSettingsModal` saves.
 const props = withDefaults(defineProps<{
   /** The shown Winnie's settings. */
   settings: WinnieSettings;
@@ -30,7 +30,10 @@ const props = withDefaults(defineProps<{
   run?: readonly RunChallengeGame[];
   /** What a Gauntlet's Reset post would name if the Run ended now (spec #698, #738). */
   resetPreview?: ResetPostFacts | null;
+  /** How many Players the shown Winnie's team has, for the Players group's summary (#797). */
+  players?: number;
 }>(), {
+  players: 0,
   resetPreview: null,
   error: undefined,
   name: "",
@@ -94,6 +97,7 @@ defineExpose({
       :discord="discord"
       :run="run"
       :reset-preview="resetPreview"
+      :players="players"
       @change="change"
     />
     <template #actions>

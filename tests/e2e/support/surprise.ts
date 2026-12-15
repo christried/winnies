@@ -3,13 +3,13 @@ import type { ChallengeRow } from "../../support/rows";
 import { signInAsAdmin, signInAsOwner } from "../../support/owner";
 import { ownerRequest } from "../../support/owner-api";
 
-// The Catalog a Surprise draws from (spec #655, #714): Approved Win Conditions of Approved Games that have an Expected
+// The Catalog a Surprise draws from (spec #655, #714): Approved Variants of Approved Games that have an Expected
 // time. Another Owner plays them, and an Admin approves them and gives each an Expected time, through the API, as the
 // Surprise's API tests seed theirs (`tests/api/surprise.test.ts`). The Catalog is one for the whole run, so each test
 // makes Games of its own, by a word in their names.
 
 /**
- * Puts Games into the Catalog that a Surprise can draw: each with one Approved Win Condition of an hour.
+ * Puts Games into the Catalog that a Surprise can draw: each with one Approved Variant of an hour.
  * @param browser the test's browser, for the other Owner's and the Admin's contexts
  * @param clientAddress the test's client address header
  * @param games the Games' names, each made the test's own

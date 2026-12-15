@@ -10,6 +10,7 @@
     "tabTitleComplete": "✿ Complete · {name}",
     "tabTitleGivenUp": "⚑ Given up · {name}",
     "givenUp": "Given up",
+    "winners": "Winners",
     "genres": {
       "action": "Action",
       "adventure": "Adventure",
@@ -166,16 +167,17 @@
     "challengeNotFound": "Challenge not found.",
     "playerNotFound": "That Player is no longer on this Winnie.",
     "teamFull": "A Winnie can have {limit} Players.",
+    "noPlayers": "This Winnie has no Players yet: add them on the Bench first.",
     "challengeWon": "That Challenge is Won: only Open Challenges take Players.",
     "accountNotFound": "That account no longer exists.",
     "gameNotFound": "That Game is no longer in the Catalog.",
-    "winConditionNotFound": "That Win Condition is no longer in the Catalog.",
+    "winConditionNotFound": "That Variant is no longer in the Catalog.",
     "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
-    "winConditionNameTaken": "That name already leads to the Win Condition {name} of this Game. Merge the two instead.",
-    "noWinConditionName": "“No Win Condition” has no name to fix.",
-    "mergeIntoItself": "A Game or a Win Condition can’t be merged into itself.",
-    "mergeAcrossGames": "A Win Condition merges only into another Win Condition of its own Game.",
-    "noWinConditionMerge": "“No Win Condition” can’t be merged with another Win Condition.",
+    "winConditionNameTaken": "That name already leads to the Variant {name} of this Game. Merge the two instead.",
+    "noWinConditionName": "“No Variant” has no name to fix.",
+    "mergeIntoItself": "A Game or a Variant can’t be merged into itself.",
+    "mergeAcrossGames": "A Variant merges only into another Variant of its own Game.",
+    "noWinConditionMerge": "“No Variant” can’t be merged with another Variant.",
     "timeCheckChanged": "That Challenge changed while you looked at it, so nothing was checked. The list is up to date now.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
@@ -219,7 +221,7 @@
       "nameTooLong": "Name is too long.",
       "gameRequired": "Game is required.",
       "gameTooLong": "Game is too long.",
-      "specTooLong": "Win Condition is too long.",
+      "specTooLong": "Variant is too long.",
       "noteTooLong": "Note is too long.",
       "briefingTooLong": "Briefing is too long.",
       "targetOutOfRange": "Use a whole number from {min} to {max}.",
@@ -298,10 +300,10 @@
     "fields": {
       "game": "Game",
       "gameSuggestions": "Game suggestions",
-      "winCondition": "Win Condition",
-      "winConditionOptional": "Win Condition (optional)",
-      "winConditionExample": "e.g. No deaths",
-      "winConditionSuggestions": "Win Condition suggestions",
+      "winCondition": "Variant",
+      "winConditionOptional": "Variant (optional)",
+      "winConditionExample": "e.g. ARAM or No deaths",
+      "winConditionSuggestions": "Variant suggestions",
       "target": "Target",
       "counter": "Counter",
       "counterHint": "Add a number to count progress",
@@ -319,14 +321,9 @@
       "quota": "You can create {limit} Challenges per day."
     },
     "heading": "Challenges",
-    "inOrder": {
-      "chip": "In order",
-      "free": "Top to bottom. You can reorder until the Run is played.",
-      "locked": "Order locked until the Reset"
-    },
     "empty": {
       "title": "Create your first Challenge",
-      "lead": "Type a game in the field above. Add a Win Condition if you like, such as “All stars” or “No deaths”. Every Challenge gets its own timer.",
+      "lead": "Type a game in the field above. Add a Variant if you like, such as “ARAM” or “No deaths”. Every Challenge gets its own timer.",
       "add": "Add your first Challenge"
     },
     "row": {
@@ -373,14 +370,8 @@
     },
     "welcome": {
       "title": "Welcome, {name}!",
-      "lead": "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.",
-      "placeholder": "Name your Winnie, e.g. Kitty vs. the world",
-      "creating": "Creating…",
-      "steps": {
-        "name": "Name your Winnie",
-        "add": "Add your Challenges",
-        "share": "Share your Winnie"
-      }
+      "lead": "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play.",
+      "placeholder": "Name your Winnie, e.g. Kitty vs. the world"
     },
     "skeleton": {
       "label": "Loading your Winnie",
@@ -392,8 +383,6 @@
       "busy": "Creating…",
       "gotIt": "Got it",
       "created": "{name} is ready. Add your first Challenge.",
-      "advanced": "Advanced settings",
-      "advancedSummary": "Losses off, no Discord, no Players. You can change all of them later in Winnie settings.",
       "surprise": {
         "defaultName": "Surprise · {hours} h",
         "toggle": "Or let Winnies surprise you",
@@ -405,15 +394,14 @@
         "fewer": "Fewer hours",
         "more": "More hours",
         "pick": {
-          "evening": "An evening",
-          "afternoon": "An afternoon",
+          "halfDay": "Half a day",
           "day": "A day",
           "marathon": "A marathon"
         },
         "genres": "Genres",
         "optional": "optional",
-        "genresNone": "None picked: a mix of everything.",
-        "genresSome": "Only from the Genres you picked.",
+        "genresChosen": "{n} chosen",
+        "genresMix": "A colourful mix",
         "go": "Surprise me",
         "head": "for about {hours} h",
         "rerollAll": "Reroll all",
@@ -460,6 +448,12 @@
       "saved": "Saved.",
       "on": "On",
       "off": "Off",
+      "summary": {
+        "gauntlet": "Gauntlet · {lives} Life | Gauntlet · {lives} Lives",
+        "gauntletPerChallenge": "Gauntlet · {lives} Life per Challenge | Gauntlet · {lives} Lives per Challenge",
+        "players": "On · {count} Player | On · {count} Players",
+        "discord": "All off | {count} on | {count} on"
+      },
       "gameMode": {
         "title": "Game Mode",
         "description": "The rules this Winnie plays by.",
@@ -508,8 +502,7 @@
         "description": "Adds a Bench to the Workspace: build your team there and put them on the Challenges they play. Off by default."
       },
       "severalAtOnce": {
-        "title": "A Player can be on several Challenges at once",
-        "description": "Off: putting a Player on a Challenge takes them off the one they were on."
+        "title": "A Player can be on several Challenges at once"
       },
       "discord": {
         "title": "Discord notifications",
@@ -678,7 +671,7 @@
       "winnieDeleted": "This Winnie was deleted on another device."
     },
     "losses": {
-      "recorded": "Loss recorded. {game} is at {count}. It happens.",
+      "recorded": "Loss recorded. {game} is at {count} Loss. | Loss recorded. {game} is at {count} Losses.",
       "gauntletRecorded": "Loss on {game}. {left} of {lives} Life left. | Loss on {game}. {left} of {lives} Lives left.",
       "undo": "Undo"
     },
@@ -687,19 +680,6 @@
         "title": "Lose the last Life?",
         "body": "This ends Run {run} and resets everything.",
         "undoable": "This can’t be undone.",
-        "resets": "Resets",
-        "stays": "Stays",
-        "reopensOne": "{game} is Open again",
-        "reopens": "{count} Won Challenge is Open again | {count} Won Challenges are Open again",
-        "counters": "Counters go back to zero",
-        "timers": "Challenge Timers pause",
-        "livesAgain": "{lives} Life again, Run {run} begins | {lives} Lives again, Run {run} begins",
-        "livesAgainPerChallenge": "{lives} Life each again, Run {run} begins | {lives} Lives each again, Run {run} begins",
-        "totals": "Each Challenge’s total time and Losses",
-        "totalTimerRunning": "The Total Timer, still running",
-        "totalTimer": "The Total Timer and its time",
-        "order": "Notes, Pinned and the order",
-        "players": "Players where they stand",
         "action": "End Run {run}"
       },
       "note": "Run {run} is over. {game} took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
@@ -745,7 +725,7 @@
     },
     "outcome": {
       "won": "Won",
-      "ended": "Ended it",
+      "lastLife": "Last Life",
       "open": "Open"
     },
     "part": "Time {time} · 1 Loss | Time {time} · {losses} Losses",
@@ -839,8 +819,8 @@
   },
   "briefing": {
     "title": "Briefing",
-    "read": "Read",
-    "fold": "Fold",
+    "expand": "Expand",
+    "collapse": "Collapse",
     "edit": "Edit Briefing",
     "newTab": "(opens in a new tab)"
   },
@@ -897,7 +877,7 @@
       "progressNote": "How many are won, “3 / 8 won”.",
       "timers": "Challenge Timers",
       "timersNote": "Off: the rows get tighter.",
-      "conditions": "Win Conditions",
+      "conditions": "Variants",
       "counters": "Counters",
       "losses": "Losses",
       "lossesNote": "Only for Winnies that count Losses.",
@@ -1123,7 +1103,7 @@
       "keeps": {
         "heading": "Comes with you",
         "challenges": "{count} Challenge | {count} Challenges",
-        "challengesSub": "Games and Win Conditions",
+        "challengesSub": "Games and Variants",
         "order": "Their order",
         "orderSub": "Exactly as they are here",
         "pins": "{count} Pin | {count} Pins",
@@ -1184,13 +1164,13 @@
       "lead": "A Winnie is the run. A Challenge is one game in it, and everything else is timers.",
       "challenge": {
         "title": "A Challenge",
-        "body": "One game plus what winning it means. Add a Win Condition like “no hits” and a Counter like 1 / 2 wins. Each Challenge gets its own Challenge Timer. Try the Counter.",
+        "body": "One game, in a Variant if you like. Add a Variant like “ARAM” or “no hits” and a Counter like 1 / 2 wins. Each Challenge gets its own Challenge Timer. Try the Counter.",
         "partsLabel": "Parts of a Challenge",
         "parts": {
           "game": "Game",
           "gameWhat": "Required. Any game, any length.",
-          "winCondition": "Win Condition",
-          "winConditionWhat": "Optional. What “done” means.",
+          "winCondition": "Variant",
+          "winConditionWhat": "Optional. A mode or a rule, like “ARAM”.",
           "counter": "Counter",
           "counterWhat": "Optional. Count / Target, typeable.",
           "timer": "Challenge Timer",
@@ -1306,7 +1286,7 @@
           "review": "Review",
           "owners": "Owners",
           "challenges": "Challenges",
-          "unreviewedWinConditions": "Win Conditions to review",
+          "unreviewedWinConditions": "Variants to review",
           "genres": "Genres",
           "actions": "Actions"
         },
@@ -1320,7 +1300,7 @@
       "game": {
         "back": "All Games",
         "review": "Review",
-        "rejectedNote": "Rejected: neither this Game nor any of its Win Conditions is suggested. Its Win Conditions keep their Reviews for when it is approved again.",
+        "rejectedNote": "Rejected: neither this Game nor any of its Variants is suggested. Its Variants keep their Reviews for when it is approved again.",
         "spellings": "Spellings",
         "spellingsSummary": "How its Challenges spell it, the most used first.",
         "noSpellings": "No Challenge points to this Game anymore.",
@@ -1328,11 +1308,11 @@
           "spelling": "Spelling",
           "challenges": "Challenges"
         },
-        "winConditions": "Win Conditions",
-        "winConditionsSummary": "The most played first. Approving a Win Condition approves its Game too; a Rejected one is no longer suggested.",
-        "noWinConditions": "No Win Conditions.",
+        "winConditions": "Variants",
+        "winConditionsSummary": "The most played first. Approving a Variant approves its Game too; a Rejected one is no longer suggested.",
+        "noWinConditions": "No Variants.",
         "winConditionColumns": {
-          "name": "Win Condition",
+          "name": "Variant",
           "review": "Review",
           "owners": "Owners",
           "challenges": "Challenges",
@@ -1340,7 +1320,7 @@
           "expectedTime": "Expected time",
           "actions": "Actions"
         },
-        "noWinCondition": "No Win Condition",
+        "noWinCondition": "No Variant",
         "noExpectedTime": "None",
         "approveLabel": "Approve, {game}, {winCondition}",
         "rejectLabel": "Reject, {game}, {winCondition}",
@@ -1381,16 +1361,16 @@
       },
       "merge": {
         "gameTitle": "Merge {name} into another Game",
-        "winConditionTitle": "Merge {name} into another Win Condition",
+        "winConditionTitle": "Merge {name} into another Variant",
         "gameLabel": "Game to keep",
-        "winConditionLabel": "Win Condition to keep",
+        "winConditionLabel": "Variant to keep",
         "gameList": "Games to merge into",
-        "winConditionList": "Win Conditions to merge into",
+        "winConditionList": "Variants to merge into",
         "gameHint": "Search for the Game this one is the same as, and pick it from the list.",
-        "winConditionHint": "Pick the Win Condition of this Game it is the same as.",
+        "winConditionHint": "Pick the Variant of this Game it is the same as.",
         "gameMissing": "Pick the Game to keep from the list first.",
-        "winConditionMissing": "Pick the Win Condition to keep from the list first.",
-        "gameBody": "{name} goes. Its Challenges, Win Conditions, Time checks and counted times move to {into}, its Win Conditions joining those that read the same, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected times. No Challenge’s text changes. This cannot be undone.",
+        "winConditionMissing": "Pick the Variant to keep from the list first.",
+        "gameBody": "{name} goes. Its Challenges, Variants, Time checks and counted times move to {into}, its Variants joining those that read the same, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected times. No Challenge’s text changes. This cannot be undone.",
         "winConditionBody": "{name} goes. Its Challenges, Time checks and counted times move to {into}, and {name} typed later leads there too. {into} keeps its name, held as fixed from now on, its Review and its Expected time. No Challenge’s text changes. This cannot be undone.",
         "action": "Merge",
         "busy": "Merging…",
@@ -1398,7 +1378,7 @@
       },
       "timeCheckList": {
         "heading": "Time checks",
-        "summary": "Every Won Challenge with a time waits here for an Admin to say whether its time counts towards its Win Condition’s Expected time, those of the most played Games first. The time stays as its Owner’s timer has it.",
+        "summary": "Every Won Challenge with a time waits here for an Admin to say whether its time counts towards its Variant’s Expected time, those of the most played Games first. The time stays as its Owner’s timer has it.",
         "empty": "Nothing waits for a Time check.",
         "columns": {
           "challenge": "Challenge",
@@ -1409,7 +1389,7 @@
           "countedTimes": "Counted times",
           "actions": "Actions"
         },
-        "noWinCondition": "No Win Condition",
+        "noWinCondition": "No Variant",
         "counter": "{count} / {target}",
         "noCounter": "No Counter",
         "noExpectedTime": "None",
@@ -1458,7 +1438,7 @@
       "empty": "No Challenges.",
       "columns": {
         "game": "Game",
-        "spec": "Win Condition",
+        "spec": "Variant",
         "note": "Note",
         "counter": "Counter",
         "won": "Won",

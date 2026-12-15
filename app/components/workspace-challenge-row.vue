@@ -16,6 +16,7 @@ import { playWon } from "~/utils/win-motion";
 // Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`), or the one
 // All chip (#684). A chip's menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which
 // the page provides), and while a carried chip would land here the row shows its dashed outline and the chips their slot.
+// A Won row shows its Winners in their place (#799, `PlayerWinners`): greyed, with no menu and no drag.
 //
 // In order (#739): the row of the Challenge Up now says so, every other Open row is locked behind it by the Gauntlet
 // rule, with its Losses and Counter off, and once the Run is played the order is locked.
@@ -88,6 +89,9 @@ const chips = computed(() => currentWinnie.value?.playersOn
   ? team.chipsOf(props.challenge.id)
   : []);
 const all = computed(() => currentWinnie.value?.playersOn === true && team.allOn(props.challenge.id));
+const winners = computed(() => currentWinnie.value?.playersOn
+  ? team.winnersOf(props.challenge.id)
+  : null);
 const landing = computed(() => drag?.landing.value?.kind === "row" && drag.landing.value.challengeId === props.challenge.id);
 // A chip's press may carry its Player, or All
 const { ghost, press: pressChip } = useChipPress(
@@ -190,11 +194,15 @@ function win(next: boolean) {
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
   >
-    <template v-if="chips.length || all || landing" #players>
+    <template v-if="winners" #players>
+      <PlayerWinners :winners="winners" />
+    </template>
+    <template v-else-if="chips.length || all || landing" #players>
       <PlayerChips
         :lands="landing"
         :players="chips"
         :all="all"
+        :all-colours="team.colours.value"
         :at="challenge.id"
         :places="team.places.value"
         :places-of="team.placesOf"

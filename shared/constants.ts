@@ -28,7 +28,7 @@ export const CREATION_KINDS = ["winnie", "challenge", "avatar"] as const;
  */
 export type CreationKind = typeof CREATION_KINDS[number];
 
-// Field limits: Game and Win Condition share one, the Winnie name has its own
+// Field limits: Game and Variant share one, the Winnie name has its own
 export const MAX_CHALLENGE_TEXT_LENGTH = 80;
 export const MAX_WINNIE_NAME_LENGTH = 30;
 // A Player's name (spec #481): short, so the chips' tooltips and the legend stay readable
@@ -68,7 +68,7 @@ export const RUN_OUTCOMES = ["won", "ended", "open"] as const;
  */
 export type RunOutcome = typeof RUN_OUTCOMES[number];
 
-// An Admin's Expected time for a Win Condition (spec #654, #706): whole minutes, from 1 minute to 999 hours
+// An Admin's Expected time for a Variant (spec #654, #706): whole minutes, from 1 minute to 999 hours
 export const MIN_EXPECTED_SECONDS = 60;
 export const MAX_EXPECTED_SECONDS = 999 * 3600;
 
@@ -99,17 +99,17 @@ export type Look = typeof LOOKS[number];
 
 export const DEFAULT_LOOK: Look = "kawaii";
 
-// A Review (GLOSSARY.md, spec #654, #702): an Admin's verdict on a Game of the Catalog, and later on a Win Condition.
+// A Review (GLOSSARY.md, spec #654, #702): an Admin's verdict on a Game of the Catalog, and later on a Variant.
 // Unreviewed until an Admin approves or rejects it; a Rejected one is never suggested again.
 export const REVIEWS = ["unreviewed", "approved", "rejected"] as const;
 
 /**
- * A Review of a Game or a Win Condition.
+ * A Review of a Game or a Variant.
  */
 export type Review = typeof REVIEWS[number];
 
 // A Time check's result (GLOSSARY.md, spec #654, #705): an Admin's verdict on the time of one Won Challenge, which
-// Counts towards its Win Condition's Expected time or Doesn't count
+// Counts towards its Variant's Expected time or Doesn't count
 export const TIME_CHECK_RESULTS = ["counts", "doesnt-count"] as const;
 
 /**

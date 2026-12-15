@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PlaceChange, PlayerPlace, ShownPlayer } from "~/utils/players";
-import { ALL } from "~/utils/players";
+import { ALL, chipsOverlap } from "~/utils/players";
 
 // The chips of the Players on a Challenge row (#683, spec #481, frame 30c), in the order they were put on. Desktop: 30px
 // chips 6px apart; from the sixth on they all overlap, a 16px step (the ring keeps them apart), so twelve take 206px and
@@ -10,9 +10,9 @@ import { ALL } from "~/utils/players";
 // into the name field in its place; on a phone the field takes the chips' whole line. While a chip is carried away its
 // dashed ghost stays (`ghost`); while a carried chip would land on the row a dashed slot shows at the end (`lands`).
 //
-// A row with All (#684, frame 30c) shows the one All chip instead: its menu holds Put on… alone, with check boxes, and it
-// drags as a Player's chip does. With "several at once" a Player's Put on… has check boxes too (`several`), ticked on
-// every Challenge they stand on (`placesOf`).
+// A row with All (#684, frame 30c) shows the one All chip instead, All's disc in the team's colours (#798): its menu
+// holds Put on… alone, and it drags as a Player's chip does. With "several at once" Put on… has check boxes (`several`),
+// a Player's and All's, ticked on every Challenge they stand on (`placesOf`).
 //
 // Presentational: it only asks, and `WorkspaceChallengeRow` does it.
 const props = withDefaults(defineProps<{
@@ -20,6 +20,8 @@ const props = withDefaults(defineProps<{
   players: readonly ShownPlayer[];
   /** The whole team plays it: the All chip in the Players' place. */
   all?: boolean;
+  /** The team's colour indexes, in the order the Players were added: All's disc's slices (#798). */
+  allColours?: readonly number[];
   /** The row's Challenge: where these Players stand. */
   at: string;
   /** The Open Challenges, in the list's order, for Put on…. */
@@ -36,6 +38,7 @@ const props = withDefaults(defineProps<{
   lands?: boolean;
 }>(), {
   all: false,
+  allColours: () => [],
   placesOf: undefined,
   several: false,
   disabled: false,
@@ -67,7 +70,7 @@ const root = useTemplateRef<HTMLElement>("root");
 const naming = ref<string | null>(null);
 const renamed = computed(() => props.players.find(p => p.id === naming.value));
 // From the sixth chip on, they all overlap (desktop). All is one chip.
-const overlap = computed(() => !props.all && props.players.length + (props.lands ? 1 : 0) >= 6);
+const overlap = computed(() => chipsOverlap(props.all, props.players.length + (props.lands ? 1 : 0)));
 
 // A Player who left the row meanwhile (put elsewhere, or on another device) closes their field.
 watch(() => props.players, () => {
@@ -129,6 +132,7 @@ function cancel() {
         :places="places"
         :at="standing(ALL)"
         all
+        :several="several"
         :disabled="disabled"
         align="end"
         @put="change => emit('put', ALL, change)"
@@ -139,6 +143,7 @@ function cancel() {
             :data-chip-player="ALL"
             :name="t('workspace.bench.allName')"
             all
+            :all-colours="allColours"
             :ghost="ghost === ALL"
             @pointerdown="!disabled && emit('press', ALL, $event)"
           />

@@ -1,5 +1,5 @@
-// The Catalog as the stories answer it (spec #213, boards 24a–d): a fixed list of Games, most played first, and the Win
-// Conditions of two of them, matched by the server's rule (every typed word starts a word of the key), at most 8. A
+// The Catalog as the stories answer it (spec #213, boards 24a–d): a fixed list of Games, most played first, and the
+// Variants of two of them, matched by the server's rule (every typed word starts a word of the key), at most 8. A
 // game is known by its key, as the server knows it. A story that needs a slow or a failed answer gives its own.
 
 import type { Catalog } from "../../app/composables/use-catalog";
@@ -24,7 +24,7 @@ export const CATALOG_GAMES = [
   "Pokémon Red",
 ] as const;
 
-/** The Win Conditions of the boards' Games (24b, 24c), the most played first. */
+/** The Variants of the boards' Games (24b, 24c), the most played first. */
 export const CATALOG_WIN_CONDITIONS: Readonly<Record<string, readonly string[]>> = {
   "Celeste": [
     "Any%",
@@ -78,10 +78,10 @@ export function suggestedGames(text: string, games: readonly string[] = CATALOG_
 }
 
 /**
- * The Win Conditions the server would answer for a game and a typed text.
+ * The Variants the server would answer for a game and a typed text.
  * @param game the game in the game field, known by its key
- * @param text what was typed in the Win Condition field
- * @returns at most 8 Win Conditions; none for a game the boards have none of
+ * @param text what was typed in the Variant field
+ * @returns at most 8 Variants; none for a game the boards have none of
  */
 export function suggestedWinConditions(game: string, text: string): string[] {
   const known = Object.keys(CATALOG_WIN_CONDITIONS).find(name => catalogKey(name) === catalogKey(game));
@@ -91,9 +91,9 @@ export function suggestedWinConditions(game: string, text: string): string[] {
 }
 
 /**
- * A Catalog that answers from the boards' Games and Win Conditions at once, and records each text it was asked for.
+ * A Catalog that answers from the boards' Games and Variants at once, and records each text it was asked for.
  * @param asked hears every game text asked for
- * @param askedWinConditions hears every game and Win Condition text asked for
+ * @param askedWinConditions hears every game and Variant text asked for
  * @returns the Catalog
  */
 export function fixtureCatalog(asked?: (text: string) => void, askedWinConditions?: (game: string, text: string) => void): Catalog {

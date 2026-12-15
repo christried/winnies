@@ -12,9 +12,9 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// A Game's page in the admin panel (spec #654, #703): its name, its Review, its Win Conditions with theirs and their
-// counted times and Expected time (#705), "no Win Condition" among them, and the spellings its Challenges use. A small
-// harness plays the page: it takes a Review at once, with approving a Win Condition approving the Game, as the server
+// A Game's page in the admin panel (spec #654, #703): its name, its Review, its Variants with theirs and their
+// counted times and Expected time (#705), "no Variant" among them, and the spellings its Challenges use. A small
+// harness plays the page: it takes a Review at once, with approving a Variant approving the Game, as the server
 // does, and clears a fixed name at once (#704) and hands the Game back to Winnies at once (#711); what Merge into… (#707)
 // and Set Genres ask the page for is kept for the play to look at.
 // The hand-off has no admin panel: it is
@@ -138,7 +138,7 @@ const LONG: AdminGameDetail = {
   ],
 };
 
-// A Game whose name and one of whose Win Conditions' an Admin fixed (#704).
+// A Game whose name and one of whose Variants' an Admin fixed (#704).
 const FIXED: AdminGameDetail = {
   ...GAME,
   nameFixed: true,
@@ -147,7 +147,7 @@ const FIXED: AdminGameDetail = {
     : one),
 };
 
-// A Game whose Win Conditions an Admin gave an Expected time (#706): one far from its median, one with no median yet.
+// A Game whose Variants an Admin gave an Expected time (#706): one far from its median, one with no median yet.
 const TIMED: AdminGameDetail = {
   ...GAME,
   winConditions: GAME.winConditions.map(one => ({
@@ -255,7 +255,7 @@ export const Default: Story = {
       name: t("admin.catalog.game.back"),
     })).toHaveAttribute("href", "/admin/catalog");
 
-    // The Win Conditions, "no Win Condition" among them, each with its Review, Owners, Challenges, counted times and
+    // The Variants, "no Variant" among them, each with its Review, Owners, Challenges, counted times and
     // Expected time (#705), none without a counted time that counts.
     const winConditions = tableOf(canvasElement, t("admin.catalog.game.winConditions"));
     const rows = rowsOf(winConditions);
@@ -301,7 +301,7 @@ export const Default: Story = {
       ["Elden Rign", "3"],
     ]);
 
-    // Approve and Reject are named with the Game and the Win Condition; the one it has already waits.
+    // Approve and Reject are named with the Game and the Variant; the one it has already waits.
     expect(canvas.getByRole("button", {
       name: t("admin.catalog.game.approveLabel", {
         game: "Elden Ring",
@@ -315,7 +315,7 @@ export const Default: Story = {
       name: t("admin.catalog.review.unreviewed"),
     })).toHaveAttribute("aria-checked", "true");
 
-    // Approving a Win Condition approves the Game.
+    // Approving a Variant approves the Game.
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.game.approveLabel", { game: "Elden Ring", winCondition: "Hitless" }),
     }));
@@ -338,8 +338,8 @@ export const Default: Story = {
   },
 };
 
-// Fixed names (#704): the Game's says it holds, a Win Condition's is marked, and each can be cleared; "no Win
-// Condition" has no name to fix.
+// Fixed names (#704): the Game's says it holds, a Variant's is marked, and each can be cleared; "no Variant"
+// has no name to fix.
 export const NameFixed: Story = {
   render: () => () => adminPage(h(Harness, { game: FIXED })),
   async play({ canvasElement }) {
@@ -378,8 +378,8 @@ export const NameFixed: Story = {
   },
 };
 
-// Merge into… (#707): on the Game, and on a Win Condition with a name while the Game has another with one; "no Win
-// Condition" neither merges nor takes another. Each asks the page for the one to merge into.
+// Merge into… (#707): on the Game, and on a Variant with a name while the Game has another with one; "no Variant"
+// neither merges nor takes another. Each asks the page for the one to merge into.
 export const Merge: Story = {
   render: () => () => adminPage(h(Harness, { game: GAME })),
   async play({ canvasElement }) {
@@ -407,7 +407,7 @@ export const Merge: Story = {
 };
 
 // The Admin's Expected time (#706): it is the Expected time, with the median beside it, none when nothing is counted;
-// a Win Condition without one says nothing of it. Removing it brings the median back, setting it asks the page.
+// a Variant without one says nothing of it. Removing it brings the median back, setting it asks the page.
 export const AdminTime: Story = {
   render: () => () => adminPage(h(Harness, { game: TIMED })),
   async play({ canvasElement }) {
@@ -431,7 +431,7 @@ export const AdminTime: Story = {
       t("admin.catalog.game.noExpectedTime"),
     ]);
 
-    // Only a Win Condition with the Admin's time can have it removed.
+    // Only a Variant with the Admin's time can have it removed.
     expect(canvas.queryByRole("button", {
       name: t("admin.catalog.game.removeExpectedTimeLabel", {
         game: "Elden Ring",
@@ -576,13 +576,13 @@ export const FitsNoGenre: Story = {
   },
 };
 
-// A Rejected Game: it says that none of it is suggested, and its Win Conditions keep their own Reviews.
+// A Rejected Game: it says that none of it is suggested, and its Variants keep their own Reviews.
 export const Rejected: Story = {
   render: () => () => adminPage(h(Harness, { game: REJECTED })),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.game.rejectedNote"))).toBeVisible();
-    // Its one Win Condition is "no Win Condition", which takes no merge (#707)
+    // Its one Variant is "no Variant", which takes no merge (#707)
     expect(within(tableOf(canvasElement, t("admin.catalog.game.winConditions"))).queryByRole("button", {
       name: new RegExp(`^${t("admin.catalog.game.merge")}`),
     })).toBeNull();

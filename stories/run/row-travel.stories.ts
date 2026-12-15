@@ -82,6 +82,9 @@ const TravellingList = defineComponent({
       totalAccumulatedSeconds: 0,
       totalRunningSince: null as string | null,
       challenges: START.map(c => ({ ...c })),
+      // No team: a Won here has no Winners to record (#799)
+      players: [],
+      assignments: [],
     });
     const list = ref<HTMLElement | null>(null);
     const handles = new Map<string, RowHandle>();

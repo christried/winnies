@@ -4,6 +4,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { ownerPhone, swipe } from "./support/phone";
+import { unfold } from "./support/settings-groups";
 
 // Players (#682, spec #481): an Owner switches Players on in the Winnie settings, builds a team on the Bench (add,
 // rename, remove), switches Players off, which hides the Bench and keeps the team, and on again, which brings it back.
@@ -12,7 +13,8 @@ import { ownerPhone, swipe } from "./support/phone";
 // Several at once and All (#684): with the second switch a Player stands on two rows and a chip dragged off the list
 // takes them off every row, All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
 // on its row. The Players journey of the spec's Testing Decisions is one test, from the switch to the Viewer. The Shared View (#685): a Viewer sees the
-// chips, All and the legend, and a change of Players with the next poll, without a highlight.
+// chips, All and the legend, and a change of Players with the next poll, without a highlight. The Winners (#799): a Won
+// row shows who stood on it, or All, greyed and read-only, on the Workspace and to the Viewer, and an un-win takes them.
 
 // The Shared View's poll every 5 s (`POLL_INTERVAL_MS`, viewer.spec.ts), with room for the request and the render.
 const POLL_WAIT_MS = 10_000;
@@ -26,7 +28,7 @@ async function switchPlayers(page: Page, on: boolean) {
   await page.getByRole("button", { name: "More Winnie options" }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Winnie settings" });
-  const players = dialog.getByRole("switch", { name: "Players" });
+  const players = (await unfold(dialog, "Players")).getByRole("switch", { name: "Players" });
   await expect(dialog.getByText("Viewers see the Players’ names on the Shared View.")).toBeVisible();
   await players.click();
   await expect(players).toHaveAttribute("aria-checked", String(on));
@@ -180,7 +182,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await page.getByRole("button", { name: "More Winnie options" }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Winnie settings" });
-  const several = dialog.getByRole("switch", { name: "A Player can be on several Challenges at once" });
+  const several = (await unfold(dialog, "Players")).getByRole("switch", { name: "A Player can be on several Challenges at once" });
   await several.click();
   await expect(several).toHaveAttribute("aria-checked", "true");
   await expect(dialog.getByRole("status")).toHaveText("Saved.");
@@ -228,10 +230,12 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(row(elden).getByRole("button", { name: "All Players" })).toBeVisible();
   await expect.poll(allOn).toEqual([elden, hollow]);
 
-  // Cuphead Won: Lars is back on the Bench, and the row shows no chip
+  // Cuphead Won: Lars is back on the Bench, and the row shows no chip but Lars as its Winner, greyed, nothing to press
   await page.getByRole("switch", { name: "Mark Won, Cuphead" }).click();
   await expect(bench.getByRole("button", { name: "Lars" })).toBeVisible();
   await expect(row(cuphead).locator("[data-chip-player]")).toHaveCount(0);
+  await expect(row(cuphead).getByRole("group", { name: "Winners" }).getByRole("img", { name: "Lars" })).toBeVisible();
+  await expect(row(cuphead).getByRole("button", { name: "Lars" })).toHaveCount(0);
   await expect.poll(placed).toEqual([celeste]);
 
   // A Viewer (#685) sees each row's chips or All, read-only, and the legend of the team in the order added
@@ -242,7 +246,9 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(celeste).getByRole("img", { name: "Steffi" })).toBeVisible();
   await expect(shared(elden).getByRole("img", { name: "All Players" })).toBeVisible();
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
-  await expect(shared(cuphead).getByRole("img")).toHaveCount(0);
+  // Won Cuphead: its Winner, Lars, greyed
+  await expect(shared(cuphead).getByRole("img")).toHaveCount(1);
+  await expect(shared(cuphead).getByRole("group", { name: "Winners" }).getByRole("img", { name: "Lars" })).toBeVisible();
   await expect(viewer.getByRole("button", { name: "Steffi" })).toHaveCount(0);
 
   // Lars put on Celeste reaches the Viewer with the next poll, and rings no row
@@ -251,13 +257,20 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(celeste).getByRole("img")).toHaveCount(2);
   await expect(viewer.locator("[data-highlight]")).toHaveCount(0);
 
-  // Elden Ring Won: All ends there, Hollow Knight keeps it
+  // Elden Ring Won: All ends there, Hollow Knight keeps it, and Elden Ring shows All as its Winners, greyed
   await page.getByRole("switch", { name: "Mark Won, Elden Ring" }).click();
   await expect(row(elden).locator("[data-chip-player]")).toHaveCount(0);
+  await expect(row(elden).getByRole("group", { name: "Winners" }).getByRole("img", { name: "All Players" })).toBeVisible();
   await expect(row(hollow).getByRole("button", { name: "All Players" })).toBeVisible();
   await expect.poll(allOn).toEqual([hollow]);
-  await expect(shared(elden).getByRole("img", { name: "All Players" })).toHaveCount(0, { timeout: POLL_WAIT_MS });
+  await expect(shared(elden).getByRole("group", { name: "Winners" }).getByRole("img", { name: "All Players" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(shared(elden).getByRole("img")).toHaveCount(1);
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
+
+  // Cuphead un-won: its Winners go, on the Workspace at once and for the Viewer with the next poll
+  await page.getByRole("switch", { name: "Won · undo, Cuphead" }).click();
+  await expect(row(cuphead).getByRole("group", { name: "Winners" })).toHaveCount(0);
+  await expect(shared(cuphead).getByRole("img")).toHaveCount(0, { timeout: POLL_WAIT_MS });
 });
 
 test("on a phone, a finger carries a Player from the Bench onto a row and off the list back", async ({ browser, owner }) => {

@@ -1,12 +1,27 @@
-import type { TeamWinnie } from "./players";
+import type { TeamWinnie, Winner, WinnersWinnie } from "./players";
 import { describe, expect, it } from "vitest";
-import { allOn, benchOf, chipsOn, placesOf, predictAssign, predictRemovePlayer, predictWonPlayers } from "./players";
+import { allOn, benchOf, chipsOn, placesOf, predictAssign, predictRemovePlayer, predictUnwonPlayers, predictWonPlayers, winnersOn } from "./players";
 
 // Who plays what, as the Workspace shows it before and after the server answers (#683, #684, spec #481).
 
-const CHRIS = { id: "chris", name: "Chris" };
-const LARS = { id: "lars", name: "Lars" };
-const STEFFI = { id: "steffi", name: "Steffi" };
+const CHRIS = {
+  id: "chris",
+  name: "Chris",
+  initials: "C",
+  colour: 0,
+};
+const LARS = {
+  id: "lars",
+  name: "Lars",
+  initials: "L",
+  colour: 1,
+};
+const STEFFI = {
+  id: "steffi",
+  name: "Steffi",
+  initials: "S",
+  colour: 2,
+};
 
 /**
  * A Winnie with three Players and three Challenges, the last of them Won.
@@ -16,7 +31,7 @@ const STEFFI = { id: "steffi", name: "Steffi" };
  * @param fields.all the Challenges marked All
  * @returns its team, its Challenges and who plays what
  */
-function winnie(assignments: TeamWinnie["assignments"] = [], { severalAtOnce = false, all = [] }: { severalAtOnce?: boolean; all?: string[] } = {}): TeamWinnie {
+function winnie(assignments: TeamWinnie["assignments"] = [], { severalAtOnce = false, all = [] }: { severalAtOnce?: boolean; all?: string[] } = {}): WinnersWinnie {
   return {
     severalAtOnce,
     players: [
@@ -104,6 +119,34 @@ describe("benchOf and placesOf", () => {
 
     expect(placesOf(shown, "chris")).toEqual(["celeste", "elden"]);
     expect(placesOf(shown, "all")).toEqual(["celeste"]);
+  });
+
+  it("seats nobody while All is on an Open Challenge under the one-Challenge rule (#798)", () => {
+    expect(benchOf(winnie([], {
+      all: ["elden"],
+    }))).toEqual([]);
+  });
+
+  it("seats the Players again when All's Challenge is Won (#798)", () => {
+    expect(benchOf(winnie([], {
+      all: ["hades"],
+    }))).toEqual([
+      CHRIS,
+      LARS,
+      STEFFI,
+    ]);
+  });
+
+  it("keeps seating the free Players while All is on a Challenge with \"several at once\" (#684)", () => {
+    expect(benchOf(winnie([
+      { challengeId: "celeste", playerId: "lars" },
+    ], {
+      severalAtOnce: true,
+      all: ["elden"],
+    }))).toEqual([
+      CHRIS,
+      STEFFI,
+    ]);
   });
 });
 
@@ -242,11 +285,12 @@ describe("predictAssign with \"several at once\" (#684)", () => {
 });
 
 describe("predictAssign of All (#684)", () => {
-  it("goes on a Challenge, sends its own Players off it and moves nobody else", () => {
+  it("with \"several at once\", goes on a Challenge, sends its own Players off it and moves nobody else", () => {
     const shown = winnie([
       { challengeId: "elden", playerId: "chris" },
       { challengeId: "celeste", playerId: "lars" },
     ], {
+      severalAtOnce: true,
       all: ["celeste"],
     });
 
@@ -258,8 +302,24 @@ describe("predictAssign of All (#684)", () => {
     ]);
   });
 
-  it("ends where a single Player is put, and only there", () => {
+  it("without \"several at once\", puts every Player on its Challenge: off every other Challenge, and All off every other one (#798)", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "chris" },
+      { challengeId: "celeste", playerId: "lars" },
+      { challengeId: "celeste", playerId: "steffi" },
+    ], {
+      all: ["elden"],
+    });
+
+    predictAssign(shown, "all", { target: "celeste", ...ADD });
+
+    expect(withAll(shown)).toEqual(["celeste"]);
+    expect(shown.assignments).toEqual([]);
+  });
+
+  it("with \"several at once\", ends where a single Player is put, and only there", () => {
     const shown = winnie([], {
+      severalAtOnce: true,
       all: ["elden", "celeste"],
     });
 
@@ -269,8 +329,26 @@ describe("predictAssign of All (#684)", () => {
     expect(chipsOn(shown, "elden")).toEqual([LARS]);
   });
 
+  it("without \"several at once\", ends wherever it is when a single Player is put on a Challenge: the others are on the Bench (#798)", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "steffi" },
+    ], {
+      all: ["celeste"],
+    });
+
+    predictAssign(shown, "lars", { target: "elden", ...ADD });
+
+    expect(withAll(shown)).toEqual([]);
+    expect(chipsOn(shown, "elden")).toEqual([
+      STEFFI,
+      LARS,
+    ]);
+    expect(benchOf(shown)).toEqual([CHRIS]);
+  });
+
   it("moves, comes off one Challenge, and the Bench takes it off every one", () => {
     const shown = winnie([], {
+      severalAtOnce: true,
       all: ["elden"],
     });
 
@@ -284,6 +362,22 @@ describe("predictAssign of All (#684)", () => {
     predictAssign(shown, "all", { target: "celeste", ...ADD });
     predictAssign(shown, "all", { target: "bench", ...ADD });
     expect(withAll(shown)).toEqual([]);
+  });
+});
+
+describe("predictAssign of All without Players (#798)", () => {
+  it("puts All on no Challenge of a Winnie without Players, with \"several at once\" or without", () => {
+    for (const severalAtOnce of [false, true]) {
+      const shown = {
+        ...winnie([], { severalAtOnce }),
+        players: [],
+      };
+
+      predictAssign(shown, "all", { target: "elden", ...ADD });
+      predictAssign(shown, "all", { target: "celeste", mode: "move", from: "elden" });
+
+      expect(withAll(shown)).toEqual([]);
+    }
   });
 });
 
@@ -323,5 +417,203 @@ describe("predictRemovePlayer and predictWonPlayers", () => {
 
     expect(shown.challenges.find(c => c.id === "elden")?.allPlayers).toBe(false);
     expect(withAll(shown)).toEqual(["celeste"]);
+  });
+});
+
+describe("the Winners (spec #791, #799)", () => {
+  const KITTY = {
+    id: "kitty",
+    name: "Kitty",
+    initials: "K",
+    colour: 4,
+  };
+  const BEAR = {
+    id: "bear",
+    name: "Big Bear",
+    initials: "BB",
+    colour: 0,
+  };
+  const MO = {
+    id: "mo",
+    name: "Mo",
+    initials: "M",
+    colour: 9,
+  };
+
+  /**
+   * A Winnie with a team of three and two Challenges, Elden Ring Open and Hades Won by Mo and a Player since removed.
+   * @param fields what differs: who plays what, the Challenges with All, the Winners
+   * @param fields.assignments who plays what
+   * @param fields.all the Challenges marked All
+   * @param fields.winners the Winners as the read sent them
+   * @returns a Winnie with that team, those Challenges and their Winners
+   */
+  function wonWinnie({ assignments = [], all = [], winners }: { assignments?: TeamWinnie["assignments"]; all?: string[]; winners?: Winner[] } = {}): WinnersWinnie {
+    return {
+      players: [
+        KITTY,
+        BEAR,
+        MO,
+      ],
+      challenges: [
+        {
+          id: "elden",
+          status: "active",
+          allPlayers: all.includes("elden"),
+        },
+        {
+          id: "hades",
+          status: "won",
+          allPlayers: false,
+        },
+      ],
+      assignments,
+      winners: winners ?? [
+        {
+          challengeId: "hades",
+          playerId: "mo",
+          name: "Mo",
+          initials: "M",
+          all: false,
+        },
+        {
+          challengeId: "hades",
+          playerId: null,
+          name: "Lu",
+          initials: "L",
+          all: false,
+        },
+      ],
+    };
+  }
+
+  it("a Won Challenge shows its Winners in the record's order, with the names of the Won, also of a removed Player", () => {
+    expect(winnersOn(wonWinnie(), "hades")).toEqual({
+      all: false,
+      players: [
+        { name: "Mo", initials: "M" },
+        { name: "Lu", initials: "L" },
+      ],
+      colours: [9],
+    });
+  });
+
+  it("an Open Challenge shows none, whatever the Workspace still holds", () => {
+    const shown = wonWinnie({
+      winners: [
+        {
+          challengeId: "elden",
+          playerId: "kitty",
+          name: "Kitty",
+          initials: "K",
+          all: false,
+        },
+      ],
+    });
+
+    expect(winnersOn(shown, "elden")).toBeNull();
+    expect(winnersOn(wonWinnie({ winners: [] }), "hades")).toBeNull();
+  });
+
+  it("a Won records the Challenge's Players as its Winners, in the order they were put on, before they go back to the Bench", () => {
+    const shown = wonWinnie({
+      assignments: [
+        { challengeId: "elden", playerId: "mo" },
+        { challengeId: "elden", playerId: "kitty" },
+      ],
+    });
+    shown.challenges[0]!.status = "won";
+
+    predictWonPlayers(shown, "elden");
+
+    expect(shown.assignments).toEqual([]);
+    expect(winnersOn(shown, "elden")).toEqual({
+      all: false,
+      players: [
+        { name: "Mo", initials: "M" },
+        { name: "Kitty", initials: "K" },
+      ],
+      colours: [9, 4],
+    });
+    // Hades keeps its own
+    expect(winnersOn(shown, "hades")?.players.map(p => p.name)).toEqual(["Mo", "Lu"]);
+  });
+
+  it("a Won with All records the whole team, in the team's order, as All; its disc takes their colours", () => {
+    const shown = wonWinnie({
+      all: ["elden"],
+    });
+    shown.challenges[0]!.status = "won";
+
+    predictWonPlayers(shown, "elden");
+
+    expect(winnersOn(shown, "elden")).toEqual({
+      all: true,
+      players: [
+        { name: "Kitty", initials: "K" },
+        { name: "Big Bear", initials: "BB" },
+        { name: "Mo", initials: "M" },
+      ],
+      colours: [4, 0, 9],
+    });
+  });
+
+  it("the greyed All disc keeps the colours of the Winners still on the team, and none of a Player added since", () => {
+    const shown = wonWinnie({
+      winners: [
+        {
+          challengeId: "hades",
+          playerId: null,
+          name: "Lu",
+          initials: "L",
+          all: true,
+        },
+        {
+          challengeId: "hades",
+          playerId: "mo",
+          name: "Mo",
+          initials: "M",
+          all: true,
+        },
+      ],
+    });
+
+    expect(winnersOn(shown, "hades")?.colours).toEqual([9]);
+  });
+
+  it("the Won's answer, once its Players are back on the Bench, leaves the Winners it recorded", () => {
+    const shown = wonWinnie({
+      assignments: [
+        { challengeId: "elden", playerId: "bear" },
+      ],
+    });
+    shown.challenges[0]!.status = "won";
+    predictWonPlayers(shown, "elden");
+
+    predictWonPlayers(shown, "elden");
+
+    expect(winnersOn(shown, "elden")?.players.map(p => p.name)).toEqual(["Big Bear"]);
+  });
+
+  it("an un-win forgets the Challenge's Winners and moves nobody; a Reset forgets every Challenge's", () => {
+    const shown = wonWinnie({
+      assignments: [
+        { challengeId: "elden", playerId: "kitty" },
+      ],
+    });
+    const before = shown.winners;
+
+    predictUnwonPlayers(shown, "hades");
+
+    expect(shown.winners).toEqual([]);
+    // A new list, so a refused write can put the old one back
+    expect(before).toHaveLength(2);
+    expect(shown.assignments).toEqual([
+      { challengeId: "elden", playerId: "kitty" },
+    ]);
+
+    const reset = wonWinnie();
+    predictUnwonPlayers(reset);
+    expect(reset.winners).toEqual([]);
   });
 });

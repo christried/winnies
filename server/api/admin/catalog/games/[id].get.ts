@@ -1,6 +1,6 @@
 import { findAdminGame } from "../../../../db/queries/admin-catalog";
 
-// A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, and its Win Conditions with theirs.
+// A Game's page in the admin panel (spec #654, #703): its name, Review and spellings, and its Variants with theirs.
 export default defineAdminEventHandler(async (event) => {
   const { id } = routeParams(event, idParamSchema);
 

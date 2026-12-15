@@ -44,7 +44,7 @@ const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
 <template>
-  <!-- On a phone the sheet is named after the game, with the Win Condition under it (frame 08e-phone). -->
+  <!-- On a phone the sheet is named after the game, with the Variant under it (frame 08e-phone). -->
   <UiMenu
     hold-side
     :sheet-title="challenge.game"

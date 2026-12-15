@@ -16,12 +16,12 @@ test("an Owner lets Winnies surprise them with A day, rerolls one, removes anoth
   const dialog = ownerPage.getByRole("dialog", { name: "Create Winnie" });
   await dialog.getByRole("button", { name: "Or let Winnies surprise you" }).click();
   const panel = dialog.getByRole("region", { name: "Or let Winnies surprise you" });
-  await panel.getByRole("radio", { name: "A day 10 h" }).click();
-  await expect(panel.getByRole("spinbutton", { name: "Hours" })).toHaveValue("10");
+  await panel.getByRole("radio", { name: "A day 12 h" }).click();
+  await expect(panel.getByRole("spinbutton", { name: "Hours" })).toHaveValue("12");
   await panel.getByRole("button", { name: "Surprise me" }).click();
 
   // The list, headed by the hours, and no time anywhere in it.
-  await expect(panel.getByRole("heading", { name: "for about 10 h" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "for about 12 h" })).toBeVisible();
   const rows = panel.getByRole("list").getByRole("listitem");
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(1);
@@ -45,10 +45,10 @@ test("an Owner lets Winnies surprise them with A day, rerolls one, removes anoth
     listed.push((await gameOf(i))!);
 
   // No name typed: the Winnie is named after the hours, and holds the listed Challenges.
-  await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveAttribute("placeholder", "Surprise · 10 h");
+  await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveAttribute("placeholder", "Surprise · 12 h");
   await dialog.getByRole("button", { name: "Create Winnie" }).click();
   await expect(dialog).toBeHidden();
-  await expect(ownerPage.getByRole("heading", { level: 1, name: "Surprise · 10 h", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Surprise · 12 h", exact: true })).toBeVisible();
   for (const game of listed)
     await expect(ownerPage.getByRole("listitem").filter({ hasText: game })).toHaveCount(1);
   await expect(ownerPage.getByRole("listitem").filter({ hasText: removed! })).toHaveCount(0);

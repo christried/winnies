@@ -11,7 +11,8 @@ import { runPartLine } from "~/utils/runs";
 // ended or the current Run's Lives, "2 / 4 won", its length, and a chevron that shows its Challenges' table (`rtab`):
 // each Challenge's time and Losses in the Run and how it ended it. The current Run is ringed, with "Now" and a length
 // that runs. On a phone the length and "won" go on a line of their own, and each Challenge's time and Losses on a line
-// under its game. It only draws.
+// under its game. The table's columns are as wide as their widest cell, at least the frame's, so "Losses" and "Last
+// Life" fit in every language (spec #791): its rows are the table's subgrid. It only draws.
 const props = defineProps<{
   /** Its number, from 1. */
   number: number;
@@ -43,7 +44,7 @@ interface OutcomeLook {
 
 const OUTCOMES: Record<RunOutcome, OutcomeLook> = {
   won: { icon: "check_circle", label: "runs.outcome.won", class: "bg-won text-on-accent" },
-  ended: { icon: "heart_broken", label: "runs.outcome.ended", class: "bg-danger-surface text-danger-text shadow-[inset_0_0_0_2px_var(--color-danger)]" },
+  ended: { icon: "heart_broken", label: "runs.outcome.lastLife", class: "bg-danger-surface text-danger-text shadow-[inset_0_0_0_2px_var(--color-danger)]" },
   open: { icon: "radio_button_unchecked", label: "runs.outcome.open", class: "bg-surface-sunken text-text-muted" },
 };
 
@@ -140,11 +141,11 @@ const lengthState = computed(() => props.length.runningSince ? "running" as cons
       data-run-table
       role="table"
       :aria-label="t('runs.table', { run: number })"
-      class="mx-0.5 mb-1 ml-[66px] flex flex-col gap-0.5 rounded-[20px] bg-surface px-3 py-1.5 shadow-[inset_0_0_0_2px_var(--color-border)] max-sm:ml-0.5"
+      class="mx-0.5 mb-1 ml-[66px] flex flex-col gap-0.5 rounded-[20px] bg-surface px-3 py-1.5 shadow-[inset_0_0_0_2px_var(--color-border)] max-sm:ml-0.5 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(92px,auto)_minmax(74px,auto)_minmax(104px,auto)] sm:gap-x-2.5"
     >
       <div
         role="row"
-        class="grid min-h-[30px] grid-cols-[minmax(0,1fr)_92px_74px_104px] items-center gap-2.5 font-body text-xs leading-none [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:hidden"
+        class="col-span-full grid min-h-[30px] grid-cols-subgrid items-center gap-2.5 font-body text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted max-sm:hidden"
       >
         <span role="columnheader">{{ t("runs.columns.challenge") }}</span>
         <span role="columnheader" class="text-right">{{ t("runs.columns.time") }}</span>
@@ -156,7 +157,7 @@ const lengthState = computed(() => props.length.runningSince ? "running" as cons
         :key="part.challengeId"
         data-run-part
         role="row"
-        class="grid min-h-10 grid-cols-[minmax(0,1fr)_92px_74px_104px] items-center gap-2.5 font-body text-sm leading-[1.3] font-bold text-text shadow-[0_-2px_0_var(--color-border)] first-of-type:shadow-none max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-0.5 max-sm:py-1.5"
+        class="col-span-full grid min-h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 font-body text-sm leading-[1.3] font-bold text-text shadow-[0_-2px_0_var(--color-border)] first-of-type:shadow-none max-sm:gap-y-0.5 max-sm:py-1.5 sm:grid-cols-subgrid"
       >
         <span role="cell" class="min-w-0 [overflow-wrap:anywhere]">{{ part.game }}</span>
         <span role="cell" class="flex justify-end max-sm:hidden">
@@ -171,6 +172,7 @@ const lengthState = computed(() => props.length.runningSince ? "running" as cons
         <span role="cell" class="text-right [font-family:var(--font-display)] text-[15px] leading-none [font-weight:var(--font-weight-display)] max-sm:hidden">{{ part.losses }}</span>
         <span role="cell" class="max-sm:col-start-2 max-sm:row-start-1">
           <span
+            data-outcome
             class="inline-flex h-7 items-center justify-center gap-1 rounded-pill pr-2.5 pl-[7px] font-body text-[12.5px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
             :class="OUTCOMES[part.outcome].class"
           >

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
+import type { RowWinners } from "~/utils/players";
 import type { RowLives, SharedChallenge, SharedPlayer } from "~/utils/shared-view";
 import { overshoot } from "#shared/utils/counter";
 import { runTimer } from "#shared/utils/gauntlet";
@@ -12,7 +13,7 @@ import { STATE_TONES } from "~/utils/state-pill";
 
 // A Challenge's row on the Shared View (#435, frame 17b; 03-components.md `challenge-row`, variant broadcast:
 // read-only, no grip and no controls; SharedView.dc.html's rows). The grid is the prototype's without its state word
-// (#499): Face · game and Win Condition · Counter · Challenge Timer. Presentational: the snapshot's Challenge in, nothing
+// (#499): Face · game and Variant · Counter · Challenge Timer. Presentational: the snapshot's Challenge in, nothing
 // out.
 //
 // A Challenge with a Note shows the note button after its game (#582, frame 09b): the row's one control.
@@ -29,7 +30,7 @@ import { STATE_TONES } from "~/utils/state-pill";
 // While its Winnie tracks Losses (#620, frame 06a's SharedViewP6), the row shows the Challenge's Losses before its Counter:
 // `heart_broken`, the count and its word on a danger pill, read as text ("31 losses"). It is no control.
 //
-// Long content (spec #432): the game and the Win Condition wrap to two lines each and are then cut with an ellipsis,
+// Long content (spec #432): the game and the Variant wrap to two lines each and are then cut with an ellipsis,
 // with no tooltip, which the Broadcast Dialect has none of. The Counter's and the Challenge Timer's columns never shrink.
 //
 // The surfaces, the ring, the tape and the sticker are the Workspace row's: Broadcast differs by its Dialect's tokens
@@ -37,8 +38,8 @@ import { STATE_TONES } from "~/utils/state-pill";
 // the row; the travel to a new Group (#439) finds the row's parts by their data attributes (`data-mid`,
 // `data-sticker`, `data-tape`, `data-count`).
 //
-// Below 640px (17b-phone, D52 and D53; #672) the row has two parts: the Face beside the game (18px) and the Win
-// Condition (14px), each wrapping onto as many lines as it needs and never cut (spec #165 "The Shared View's lines on a
+// Below 640px (17b-phone, D52 and D53; #672) the row has two parts: the Face beside the game (18px) and the Variant
+// (14px), each wrapping onto as many lines as it needs and never cut (spec #165 "The Shared View's lines on a
 // phone"); then one wrapping line of chips, the status (Running, Paused or Won with its icon, `statusChip`; a visible
 // word the Challenge Timer's spoken state already says), the Losses pill with its word, the Counter and the Note button
 // (44px), with the Challenge Timer at the right. The Note opens inside the row under its chips, with a 44px close; Esc,
@@ -47,7 +48,8 @@ import { STATE_TONES } from "~/utils/state-pill";
 //
 // While its Winnie has Players on (spec #481, #685; frames 30g and 30g-phone) the row shows its Players' chips or All,
 // read-only (`SharedPlayerChips`): on a desktop in a column of their own before the Losses and the Counter, on a phone on a
-// line of their own under the game. A row without chips has the grid it always had.
+// line of their own under the game. A row without chips has the grid it always had. A Won row shows its Winners there
+// (#799, `PlayerWinners`): greyed chips by the names of the Won, or the greyed All.
 //
 // A Gauntlet's row (spec #698, #737, frame 25h) reads the current Run as the Workspace's does (frame 25d): the Losses
 // pill and the Challenge Timer show the Run's, each with its total across all Runs small and muted under it (`UiTimeTotal`),
@@ -72,6 +74,10 @@ const props = defineProps<{
   players?: readonly SharedPlayer[];
   /** The whole team plays it (All, #684): the All chip in the Players' place */
   all?: boolean;
+  /** The team's colour indexes, in the order added: All's disc's slices (#798) */
+  allColours?: readonly number[];
+  /** A Won Challenge's Winners (#799), in the Players' place; none while Players is off */
+  winners?: RowWinners | null;
   /** A Gauntlet's row (spec #698, #737): the Run's Losses and time, with the totals under them */
   inRun?: boolean;
   /** The row's own Lives, with Lives Per Challenge; none for Shared */
@@ -185,7 +191,7 @@ watch(() => props.challenge.note, (note) => {
 onBeforeUnmount(() => closeNote(false));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const hasCounter = computed(() => props.challenge.target > 0);
-const hasChips = computed(() => props.all || (props.players?.length ?? 0) > 0);
+const hasChips = computed(() => !!props.winners || props.all || (props.players?.length ?? 0) > 0);
 const full = computed(() => hasCounter.value && props.challenge.count >= props.challenge.target);
 // The Overshoot: how far the count is over its Target, 0 at it and below.
 const over = computed(() => overshoot(props.challenge));
@@ -319,10 +325,16 @@ defineExpose({
         </div>
 
         <!-- Who plays it (#685): before the Losses and the Counter; on a phone a line of its own under the game. -->
+        <PlayerWinners
+          v-if="winners"
+          :winners="winners"
+          class="justify-end max-sm:col-span-3 max-sm:justify-start"
+        />
         <SharedPlayerChips
-          v-if="hasChips"
+          v-else-if="hasChips"
           :players="players ?? []"
           :all="all"
+          :all-colours="allColours"
           class="justify-end max-sm:col-span-3 max-sm:justify-start"
         />
 

@@ -93,7 +93,7 @@
 }
 
 /* The font of the display face (#691, frame 29d). No rule: `font.ts` sets `--font-display` and `--font-weight-display` on
-   the frame, which its names, games, pills, timers, WON! stamp and Complete banner read; the Win Conditions keep the body
+   the frame, which its names, games, pills, timers, WON! stamp and Complete banner read; the Variants keep the body
    face. Mochiy Pop One, the default, leaves today's stack. */
 
 /* The background, its opacity, the palette and the accent (#692): each sets the card's `--ov-*` colours. */

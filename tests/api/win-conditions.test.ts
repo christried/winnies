@@ -8,15 +8,15 @@ import { copyApiPath } from "../support/share-address";
 import { api } from "./api";
 import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, KEYED_TEXTS, patchChallenge, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
-// Every Challenge points to a Win Condition of its Game (ADR 0012, spec #654, #701): one per Game and key of the Win
-// Condition's text, none included, across all Owners, named after the spelling most of its Challenges use. Nothing an
+// Every Challenge points to a Variant of its Game (ADR 0012, spec #654, #701): one per Game and key of the Variant's
+// text, none included, across all Owners, named after the spelling most of its Challenges use. Nothing an
 // Owner or a Viewer sees changes.
 
 const { pool } = createTestDb();
 afterAll(() => pool.end());
 
-describe("a Challenge points to a Win Condition", () => {
-  it("adding one points it to its Game's Win Condition whose key its text has, across Owners, a new one when none has, the empty one too", async () => {
+describe("a Challenge points to a Variant", () => {
+  it("adding one points it to its Game's Variant whose key its text has, across Owners, a new one when none has, the empty one too", async () => {
     const word = uniqueWord();
     const owner = await signInAsOwner();
     const other = await signInAsOwner();
@@ -29,7 +29,7 @@ describe("a Challenge points to a Win Condition", () => {
     const another = await createChallenge(owner, winnie.id, { game: `Celeste ${word}`, spec: "Golden", winConditionId: first.winConditionId });
     const none = await createChallenge(owner, winnie.id, { game: `Celeste ${word}` });
     const blank = await createChallenge(other, othersWinnie.id, { game: `celeste ${word}`, spec: "   " });
-    // The same Win Condition in another Game is that Game's own
+    // The same Variant in another Game is that Game's own
     const elsewhere = await createChallenge(owner, winnie.id, { game: `Hades ${word}`, spec: "No hits" });
 
     expect(first.winConditionId).toEqual(expect.any(String));
@@ -43,7 +43,7 @@ describe("a Challenge points to a Win Condition", () => {
     expect(same.spec).toBe("  no-HITS! ");
   });
 
-  it("adding the same new game or Win Condition at once, from several Owners, points them all to one record", async () => {
+  it("adding the same new game or Variant at once, from several Owners, points them all to one record", async () => {
     const word = uniqueWord();
     const owners = await Promise.all(Array.from({ length: 6 }, () => signInAsOwner()));
     const winnies = await Promise.all(owners.map(owner => createWinnie(owner)));
@@ -52,14 +52,14 @@ describe("a Challenge points to a Win Condition", () => {
      * Adds the same Challenge to every Owner's Winnie at once.
      * @param body the Challenge
      * @param body.game its game
-     * @param body.spec its Win Condition
+     * @param body.spec its Variant
      * @returns the added Challenges
      */
     function addAtOnce(body: { game: string; spec: string }): Promise<ChallengeRow[]> {
       return Promise.all(owners.map((owner, index) => createChallenge(owner, winnies[index]!.id, body)));
     }
 
-    // A new Game with a new Win Condition, and then a new Win Condition of the Game
+    // A new Game with a new Variant, and then a new Variant of the Game
     const newGame = await addAtOnce({ game: `Celeste ${word}`, spec: "No hits" });
     const newWinCondition = await addAtOnce({ game: `Celeste ${word}`, spec: "Golden" });
 
@@ -70,7 +70,7 @@ describe("a Challenge points to a Win Condition", () => {
     expect((await suggestWinConditions(owners[0]!, `Celeste ${word}`)).toSorted()).toEqual(["Golden", "No hits"]);
   });
 
-  it("changing its Win Condition or its game points it to the new Game's Win Condition of its text; other changes keep it", async () => {
+  it("changing its Variant or its game points it to the new Game's Variant of its text; other changes keep it", async () => {
     const word = uniqueWord();
     const owner = await signInAsOwner();
     const { challenges: [noHits, golden, celeste, hades] } = await winnieWith(owner, [
@@ -83,7 +83,7 @@ describe("a Challenge points to a Win Condition", () => {
     const toKnown = await (await patchChallenge(owner, golden.id, { spec: "no hits" })).json();
     const toNew = await (await patchChallenge(owner, golden.id, { spec: "Any%" })).json();
     const toNone = await (await patchChallenge(owner, golden.id, { spec: "" })).json();
-    // The same Win Condition's text in another Game: that Game's, also when the text stays
+    // The same Variant's text in another Game: that Game's, also when the text stays
     const toOtherGame = await (await patchChallenge(owner, noHits.id, { game: `hades ${word}` })).json();
     const sentAsItIs = await (await patchChallenge(owner, noHits.id, {
       game: `hades ${word}`,
@@ -104,7 +104,7 @@ describe("a Challenge points to a Win Condition", () => {
   });
 });
 
-describe("a Copy's Challenges point to the same Win Conditions", () => {
+describe("a Copy's Challenges point to the same Variants", () => {
   it("by Duplicate, of a Challenge and of a Winnie, and by Play this myself!", async () => {
     const word = uniqueWord();
     const owner = await signInAsOwner();
@@ -131,7 +131,7 @@ describe("a Copy's Challenges point to the same Win Conditions", () => {
 });
 
 describe("an Admin's repair of a Challenge", () => {
-  it("points it to the Win Condition of its new texts", async () => {
+  it("points it to the Variant of its new texts", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -145,7 +145,7 @@ describe("an Admin's repair of a Challenge", () => {
      * Repairs the typo's texts as an Admin.
      * @param texts what to set
      * @param texts.game the game, if it changes
-     * @param texts.spec the Win Condition, if it changes
+     * @param texts.spec the Variant, if it changes
      * @returns the repaired Challenge
      */
     async function repair(texts: { game?: string; spec?: string }): Promise<ChallengeRow> {
@@ -159,7 +159,7 @@ describe("an Admin's repair of a Challenge", () => {
   });
 });
 
-describe("a Win Condition's name", () => {
+describe("a Variant's name", () => {
   it("is the trimmed spelling most of its Challenges use, the oldest Challenge's on a tie, and follows the majority", async () => {
     const word = uniqueWord();
     const game = `Elden Ring ${word}`;
@@ -188,7 +188,7 @@ describe("a Win Condition's name", () => {
     await patchChallenge(owner, lowerAgain.id, { spec: "NO HITS" });
     expect(await suggestWinConditions(owner, game)).toEqual(["NO HITS"]);
 
-    // Changed away, to another Win Condition and to another game: the one it left is named again
+    // Changed away, to another Variant and to another game: the one it left is named again
     const [third, fourth] = [
       await createChallenge(owner, winnie.id, { game, spec: "no-hits" }),
       await createChallenge(owner, winnie.id, { game, spec: "no-hits" }),
@@ -248,9 +248,9 @@ describe("a Win Condition's name", () => {
   });
 });
 
-describe("the Win Conditions' migration", () => {
-  it("keeps every Game's key leading to it, points every Challenge from before it to its Game's Win Condition of its key, named by the majority, changes no text, and leaves everything Unreviewed with nothing counted", async () => {
-    // Backstage's migrations (spec #654), in their order: the Win Conditions' first, up to the Time checks' (#705)
+describe("the Variants' migration", () => {
+  it("keeps every Game's key leading to it, points every Challenge from before it to its Game's Variant of its key, named by the majority, changes no text, and leaves everything Unreviewed with nothing counted", async () => {
+    // Backstage's migrations (spec #654), in their order: the Variants' first, up to the Time checks' (#705)
     const folder = "server/db/migrations";
     const migrations = readdirSync(folder)
       .filter(file => file.endsWith(".sql"))
@@ -261,7 +261,7 @@ describe("the Win Conditions' migration", () => {
     expect(first).toBeGreaterThanOrEqual(0);
     expect(last).toBeGreaterThan(first);
 
-    // Challenges from before it, oldest first: a minute apart, in this order, each its game and its Win Condition
+    // Challenges from before it, oldest first: a minute apart, in this order, each its game and its Variant
     const before: [string, string][] = [
       ["Elden Ring", "No hits"],
       ["Elden Ring", "no hits"],
@@ -269,10 +269,10 @@ describe("the Win Conditions' migration", () => {
       // A tie goes to the spelling of the oldest Challenge, also when another spelling sorts first
       ["Elden Ring", "golden"],
       ["Elden Ring", "Golden"],
-      // None, also of white space: the empty Win Condition
+      // None, also of white space: the empty Variant
       ["Elden Ring", ""],
       ["Elden Ring", "   "],
-      // The same Win Condition in another Game is that Game's own
+      // The same Variant in another Game is that Game's own
       ["Celeste", "No hits"],
       ["Celeste", ""],
       ...KEYED_TEXTS.map((text): [string, string] => ["Celeste", text]),
@@ -321,7 +321,7 @@ describe("the Win Conditions' migration", () => {
           await client.query(statement.replaceAll("\"public\".", ""));
       }
 
-      // Every Game and Win Condition from before is Unreviewed, and no time waits as counted
+      // Every Game and Variant from before is Unreviewed, and no time waits as counted
       const { rows: reviews } = await client.query<{ review: string }>("select review from game union all select review from win_condition");
       expect(reviews.length).toBeGreaterThan(0);
       expect(new Set(reviews.map(row => row.review))).toEqual(new Set(["unreviewed"]));
@@ -343,7 +343,7 @@ describe("the Win Conditions' migration", () => {
         order by challenge.created_at
       `);
 
-      // No text changed, and every Challenge points to its Game's Win Condition of its key
+      // No text changed, and every Challenge points to its Game's Variant of its key
       expect(rows.map(row => [row.game, row.spec])).toEqual(before);
       for (const row of rows) {
         expect(row.same_game, row.spec).toBe(true);
@@ -358,7 +358,7 @@ describe("the Win Conditions' migration", () => {
       expect(named.get("Celeste: POKEMON")).toBe("Pokémon");
       expect(named.get("Celeste:   Elden   Ring ")).toBe("Elden   Ring");
 
-      // One Win Condition per Game and key
+      // One Variant per Game and key
       const conditionOf = new Map(rows.map(row => [`${row.game}: ${row.spec}`, row.id]));
       expect(conditionOf.get("Celeste: No hits")).not.toBe(conditionOf.get("Elden Ring: No hits"));
       const { rows: conditions } = await client.query<{ id: string }>("select id from win_condition");

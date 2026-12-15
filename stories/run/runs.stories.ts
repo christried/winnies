@@ -100,6 +100,32 @@ const THREE = runs([
   ended(2, "Celeste", ["Cuphead"]),
   ended(1, "Super Mario 64", []),
 ]);
+// Long game names, with the last Life taken by the longest (spec #791): the table still fits its chips and its header
+const LONG_GAMES = [
+  "The Legend of Zelda: Tears of the Kingdom",
+  "Super Mario 64",
+  "Hollow Knight: Pantheon of Hallownest",
+  "Cuphead",
+];
+const LONG = runs([
+  {
+    ...ended(1, "Super Mario 64", ["Cuphead"]),
+    endedBy: LONG_GAMES[0]!,
+    challenges: LONG_GAMES.map((game, i) => ({
+      challengeId: `c${i}`,
+      game,
+      seconds: 3_600 + i * 251,
+      losses: i === 0
+        ? 12
+        : i,
+      outcome: i === 0
+        ? "ended"
+        : game === "Cuphead"
+          ? "won"
+          : "open",
+    })),
+  },
+]);
 const THIRTY = runs(Array.from({ length: 30 }, (_, i) => ended(30 - i, GAMES[i % 4]!, GAMES.slice(0, i % 3))));
 
 /**
@@ -195,6 +221,24 @@ function expectCurrent(dialog: HTMLElement, shown: Runs) {
 }
 
 /**
+ * Checks that a Run's table fits: every outcome's chip inside its cell, and every column's header on one line inside
+ * its column (spec #791).
+ * @param table the open Run's table
+ */
+function expectTableFits(table: HTMLElement) {
+  for (const cell of table.querySelectorAll<HTMLElement>("[role=cell]:has(> [data-outcome])")) {
+    const chip = cell.querySelector<HTMLElement>("[data-outcome]")!.getBoundingClientRect();
+    const box = cell.getBoundingClientRect();
+    expect(chip.left).toBeGreaterThanOrEqual(box.left - 0.5);
+    expect(chip.right).toBeLessThanOrEqual(box.right + 0.5);
+  }
+  for (const header of within(table).queryAllByRole("columnheader")) {
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+    expect(header.getBoundingClientRect().height).toBeLessThan(2 * Number.parseFloat(getComputedStyle(header).fontSize));
+  }
+}
+
+/**
  * Checks that Runs opened as the phone's sheet: docked with its grabber, and its two Close, the header's and the
  * footer's, as 25g-phone draws them.
  * @param dialog the open dialog
@@ -243,7 +287,7 @@ export const Three: Story = {
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(5);
     expect(rows[1]).toHaveTextContent("Elden Ring");
-    expect(rows[1]).toHaveTextContent(t("runs.outcome.ended"));
+    expect(rows[1]).toHaveTextContent(t("runs.outcome.lastLife"));
     expect(rows[3]).toHaveTextContent(t("runs.outcome.won"));
     expect(rows[2]).toHaveTextContent(t("runs.outcome.open"));
     expect(within(run2!).queryByRole("table")).toBeNull();
@@ -259,6 +303,24 @@ export const Three: Story = {
     await userEvent.click(show2);
     expect(show2).toHaveAttribute("aria-expanded", "true");
     expect(within(run2!).getByRole("table")).toHaveTextContent("Celeste");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const LongNames: Story = {
+  name: "25g Runs, long game names",
+  render: frame(LONG),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const table = within(cards(dialog)[1]!).getByRole("table", {
+      name: t("runs.table", { run: 1 }),
+    });
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(4);
+    expect(within(table).getByRole("row", {
+      name: new RegExp(`^${LONG_GAMES[0]}`),
+    })).toHaveTextContent(t("runs.outcome.lastLife"));
+    expectTableFits(table);
     await parkPointer();
     await finish(canvasElement);
   },
@@ -322,6 +384,25 @@ export const ThreePhone: Story = {
     expect(within(table).getByText(runPartLine(t, elden))).toBeVisible();
     for (const card of cards(dialog))
       expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const LongNamesPhone: Story = {
+  name: "25g Runs, long game names, phone",
+  parameters: PHONE,
+  render: frame(LONG),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    const dialog = await open(canvasElement);
+    await expectFullSheet(dialog);
+    const table = within(cards(dialog)[1]!).getByRole("table");
+    expect(within(table).getByRole("row", {
+      name: new RegExp(`^${LONG_GAMES[0]}`),
+    })).toHaveTextContent(t("runs.outcome.lastLife"));
+    expectTableFits(table);
+    expect(table.getBoundingClientRect().right).toBeLessThanOrEqual(390);
     await parkPointer();
     await finish(canvasElement);
   },

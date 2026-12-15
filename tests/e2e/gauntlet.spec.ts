@@ -3,6 +3,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
+import { unfold } from "./support/settings-groups";
 
 // 2.0.0 – Showtime, the Gauntlet (spec #698), its one e2e journey (#737): an Owner creates a Gauntlet with two Lives,
 // wins a Challenge, records a Loss, confirms the Loss that takes the last Life with a hold, sees the Win gone and Run 2,
@@ -32,8 +33,7 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await page.getByRole("button", { name: "Create Winnie" }).click();
   const create = page.getByRole("dialog", { name: "Create Winnie" });
   await create.getByRole("textbox", { name: "Winnie name" }).fill(NAME);
-  await create.getByRole("button", { name: "Advanced settings" }).click();
-  const gameMode = create.getByRole("region", { name: "Game Mode" });
+  const gameMode = await unfold(create, "Game Mode");
   await gameMode.getByRole("radio", { name: "Gauntlet" }).click();
   await gameMode.getByRole("button", { name: "More Lives" }).click();
   await expect(gameMode.getByRole("spinbutton", { name: "Lives" })).toHaveValue("2");
@@ -47,8 +47,13 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await expect(summary.getByRole("button", { name: "Run 1. Open Runs" })).toBeVisible();
   await expect(summary.getByRole("img", { name: "2 of 2 Lives left" })).toBeVisible();
 
-  // A Win, then a Loss with a Life left
+  // Celeste's timer starts the Total Timer, and Run 1's time runs with it
   const celeste = page.getByRole("listitem").filter({ hasText: "Celeste" });
+  await celeste.getByRole("button", { name: "Start, Celeste" }).click();
+  const runTime = summary.getByRole("timer", { name: "This Run" });
+  await expect(runTime).toHaveText(/^0:00:0[3-9]/, { timeout: 10_000 });
+
+  // A Win, then a Loss with a Life left
   await celeste.getByRole("switch", { name: "Mark Won, Celeste" }).click();
   await expect(celeste.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
   const loss = page.getByRole("button", { name: /Record a loss for Elden Ring\.$/ });
@@ -68,13 +73,16 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await expect(summary.getByRole("button", { name: "Run 2. Open Runs" })).toBeVisible();
   await expect(summary.getByRole("img", { name: "2 of 2 Lives left" })).toBeVisible();
   await expect(loss).toHaveAccessibleName("0 losses in this Run, 2 in total. Record a loss for Elden Ring.");
+  // Run 2's time starts at 0:00 and runs on with the Total Timer (spec #791)
+  await expect(runTime).toHaveText(/^0:00:0[0-2]/);
+  await expect(runTime).toHaveText(/^0:00:0[2-9]/, { timeout: 10_000 });
 
   // Runs names the Run that ended and the Challenge that ended it
   await summary.getByRole("button", { name: "Run 2. Open Runs" }).click();
   const runs = page.getByRole("dialog", { name: "Runs" });
   await expect(runs).toBeVisible();
   await expect(runs.getByText(/Ended by Elden Ring · /)).toBeVisible();
-  await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Ended it");
+  await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Last Life");
 
   // A Viewer, signed out, sees Run 2 and the Lives on the Shared View
   const winnies = await ownerRequest<{ name: string; shareCode: string }[]>(page.request, "GET", "/api/winnies");

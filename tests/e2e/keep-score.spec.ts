@@ -1,6 +1,7 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { unfold } from "./support/settings-groups";
 
 // 1.6.0 – Keep score (spec #603), its one e2e spec. Losses (#619, #620): an Owner switches on Track losses in the Winnie
 // settings, records a Loss on a Challenge, takes it back with the toast's Undo, records it again, and the Loss is stored.
@@ -31,7 +32,7 @@ test("an Owner switches on Track losses, records a Loss, undoes it and records i
   await page.getByRole("button", { name: "More Winnie options" }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Winnie settings" });
-  await dialog.getByRole("switch", { name: "Track losses" }).click();
+  await (await unfold(dialog, "Losses")).getByRole("switch", { name: "Track losses" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Saved.");
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toHaveCount(0);
@@ -42,7 +43,7 @@ test("an Owner switches on Track losses, records a Loss, undoes it and records i
   await counter.click();
   await expect(counter).toHaveAccessibleName("1 loss. Record a loss for Elden Ring.");
   await expect(page.locator("[data-live-region]")).toHaveText("Loss recorded for Elden Ring. 1 so far.");
-  const toast = page.getByRole("status").filter({ hasText: "Loss recorded. Elden Ring is at 1. It happens." });
+  const toast = page.getByRole("status").filter({ hasText: "Loss recorded. Elden Ring is at 1 Loss." });
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(counter).toHaveAccessibleName("0 losses. Record a loss for Elden Ring.");
   await expect(page.locator("[data-live-region]")).toHaveText("Loss taken back. Elden Ring is at 0.");

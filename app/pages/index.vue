@@ -64,6 +64,10 @@ providePlayerDrag(team.put, [
   () => team.placesOf(ALL).join(" "),
 ]);
 const header = useTemplateRef("header");
+// The welcome opens the header's Create Winnie with its name, and takes the name back on a cancel (#793).
+provideOpenCreateWinnie(name => header.value
+  ? header.value.openCreateWinnie(name)
+  : Promise.resolve({ created: false, name }));
 // Runs (#736): one dialog, opened from the Run chip, the Winnie menu and the Reset's note
 const runs = useTemplateRef("runs");
 provideOpenRuns(() => runs.value?.open());

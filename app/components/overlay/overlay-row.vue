@@ -16,8 +16,8 @@ import { overlayRowParts } from "~/utils/overlay-look/shows";
 // rows, which win over the reference CSS): Face · game · Counter · Challenge Timer. Read-only and presentational: props
 // in, nothing out.
 //
-// What shows (#689, frame 29e): the Owner's settings leave a part out (`overlayRowParts`), and it leaves no gap. The Win
-// Condition takes a line under the game and the Pinned marker a Lilac disc before it, when they are on (off by
+// What shows (#689, frame 29e): the Owner's settings leave a part out (`overlayRowParts`), and it leaves no gap. The
+// Variant takes a line under the game and the Pinned marker a Lilac disc before it, when they are on (off by
 // default). The Players' chips or All (#695) take a line under them, while the Winnie has Players on and the settings
 // show them; never on a Won row. Without the Challenge Timers the row tightens: 58px tall, 5px above and below, a 42px Face. Without the
 // Faces the game starts the row, 20px in. Never a Note.
@@ -224,7 +224,7 @@ watch(() => props.challenge.losses, (now, before) => {
         :weight="600"
         style="font-size: 20px"
       /></span>{{ challenge.game }}<span class="sr-only">{{ word }}<template v-if="parts.pin">{{ t("overlay.row.pinned") }}</template></span></span>
-      <!-- The Win Condition (#689): one line in the body face, then an ellipsis. -->
+      <!-- The Variant (#689): one line in the body face, then an ellipsis. -->
       <span
         v-if="parts.condition"
         data-condition

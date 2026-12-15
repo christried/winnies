@@ -5,7 +5,7 @@ import { overlayPlayerFill, overlayShowsPlayers, overlayTeam } from "./players";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): while the Winnie has Players on and the Owner's
 // settings show them (on by default), each row shows its Players' chips in the order they were put on, or All; a Won row
-// none. The Overlay's snapshot carries the team only while the Winnie has Players on.
+// its Winners, greyed (#799). The Overlay's snapshot carries the team only while the Winnie has Players on.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
@@ -59,6 +59,30 @@ describe("whether the rows carry Players", () => {
     expect(overlayShowsPlayers(TEAM_WINNIE, settings({ showPlayers: false }))).toBe(false);
   });
 
+  it("they do for the Winners of a Won Challenge once every Player was removed (#799)", () => {
+    const winners = [
+      {
+        challengeId: "celeste",
+        playerId: null,
+        name: "Lu",
+        initials: "L",
+        all: false,
+      },
+    ];
+    expect(overlayShowsPlayers({
+      challenges: ROWS,
+      players: [],
+      assignments: [],
+      winners,
+    }, settings())).toBe(true);
+    expect(overlayShowsPlayers({
+      challenges: ROWS,
+      players: [],
+      assignments: [],
+      winners,
+    }, settings({ showPlayers: false }))).toBe(false);
+  });
+
   it("they do not while the Winnie has Players off, whose snapshot carries no team, or a team of nobody", () => {
     expect(overlayShowsPlayers({ challenges: ROWS }, settings())).toBe(false);
     expect(overlayShowsPlayers({ challenges: ROWS, players: [], assignments: [] }, settings())).toBe(false);
@@ -74,11 +98,77 @@ describe("a row's Players", () => {
     });
   });
 
-  it("are All on a Challenge the whole team plays", () => {
-    expect(overlayTeam(TEAM_WINNIE, ROWS, settings()).get("mario")).toEqual({ all: true, players: [] });
+  it("are All on a Challenge the whole team plays, with the team in the order added for All's disc (#798)", () => {
+    expect(overlayTeam(TEAM_WINNIE, ROWS, settings()).get("mario")).toEqual({
+      all: true,
+      players: [KITTY, LU, MO],
+    });
   });
 
-  it("are none on a Won row, nor on a row nobody plays", () => {
+  it("are its Winners on a Won row, greyed, by the names of the Won; All's disc with the colours of those still on the team (#799)", () => {
+    const won = {
+      ...TEAM_WINNIE,
+      challenges: ROWS.map(row => ({ ...row, status: "won" })),
+      winners: [
+        {
+          challengeId: "celeste",
+          playerId: "lu",
+          name: "Lu",
+          initials: "L",
+          all: false,
+        },
+        {
+          challengeId: "celeste",
+          playerId: null,
+          name: "Jo",
+          initials: "J",
+          all: false,
+        },
+        {
+          challengeId: "hades",
+          playerId: "mo",
+          name: "Mo",
+          initials: "M",
+          all: true,
+        },
+        {
+          challengeId: "hades",
+          playerId: null,
+          name: "Jo",
+          initials: "J",
+          all: true,
+        },
+      ],
+    };
+
+    const team = overlayTeam(won, won.challenges, settings());
+
+    expect(team.get("celeste")).toEqual({
+      all: false,
+      players: [],
+      winners: {
+        all: false,
+        players: [
+          { name: "Lu", initials: "L" },
+          { name: "Jo", initials: "J" },
+        ],
+        colours: [1],
+      },
+    });
+    expect(team.get("hades")?.winners).toEqual({
+      all: true,
+      players: [
+        { name: "Mo", initials: "M" },
+        { name: "Jo", initials: "J" },
+      ],
+      colours: [2],
+    });
+    // A Won row without a record has none
+    expect(team.has("elden")).toBe(false);
+    expect(overlayTeam(won, won.challenges, settings({ showPlayers: false })).size).toBe(0);
+  });
+
+  it("are none on a Won row without Winners, nor on a row nobody plays", () => {
     const team = overlayTeam(TEAM_WINNIE, ROWS, settings());
     expect(team.has("celeste")).toBe(false);
     expect(team.has("hades")).toBe(false);

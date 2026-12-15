@@ -281,7 +281,7 @@ export const Complete: Story = {
   },
 };
 
-// Frame 12's rows (#427): a Challenge with a Counter, twice, with a short game and Win Condition and with 80 characters
+// Frame 12's rows (#427): a Challenge with a Counter, twice, with a short game and Variant and with 80 characters
 // each. The long one keeps the short one's height and columns, its texts are cut, and only a cut text has a tooltip, but for
 // the game's "Click to edit" (#665), which the game always has, under the whole game when it is cut.
 const MARIO = sample("Super Mario 64");
@@ -355,7 +355,7 @@ export const LongContent: Story = {
         ...openTooltips()[0]!.querySelectorAll("[data-bubble] > span"),
       ].map(line => line.textContent);
 
-      await step("a Win Condition that fits has no tooltip and no Tab stop", async () => {
+      await step("a Variant that fits has no tooltip and no Tab stop", async () => {
         const spec = lineOf(short, "[data-spec]");
         expect(spec).not.toHaveAttribute("tabindex");
         await userEvent.hover(spec);

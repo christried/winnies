@@ -6,7 +6,7 @@ import { REVIEWS } from "../constants";
 
 /**
  * A Game as the admin panel's list of Games shows it (#702): its name, its Review, how much it is played and how many
- * of its Win Conditions wait for their Review (#703).
+ * of its Variants wait for their Review (#703).
  */
 export interface AdminGame {
   id: string;
@@ -17,7 +17,7 @@ export interface AdminGame {
   ownerCount: number;
   /** Its Challenges, across all Owners. */
   challengeCount: number;
-  /** Its Unreviewed Win Conditions, also while the Game is Rejected (only the nav's count leaves those out). */
+  /** Its Unreviewed Variants, also while the Game is Rejected (only the nav's count leaves those out). */
   unreviewedWinConditionCount: number;
   /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
   genres: Genre[];
@@ -32,12 +32,12 @@ export interface AdminSpelling {
 }
 
 /**
- * A Win Condition as a Game's page shows it (#703): its name, whether an Admin fixed it (#704), its Review, how much it
- * is played, and what its Expected time is made of (#705, #706). The empty one is "no Win Condition", its name empty.
+ * A Variant as a Game's page shows it (#703): its name, whether an Admin fixed it (#704), its Review, how much it
+ * is played, and what its Expected time is made of (#705, #706). The empty one is "no Variant", its name empty.
  */
 export interface AdminWinCondition {
   id: string;
-  /** The name the Catalog suggests it by: an Admin's fix, else the majority's; empty for no Win Condition. */
+  /** The name the Catalog suggests it by: an Admin's fix, else the majority's; empty for no Variant. */
   name: string;
   /** Whether the name is an Admin's fix (#704), which clearing gives back to the majority's. */
   nameFixed: boolean;
@@ -58,7 +58,7 @@ export interface AdminWinCondition {
 
 /**
  * A Game as its page in the admin panel shows it (#703): its name and whether an Admin fixed it (#704), its Review, the
- * spellings its Challenges use, the most used first, and its Win Conditions, the most played first.
+ * spellings its Challenges use, the most used first, and its Variants, the most played first.
  */
 export interface AdminGameDetail {
   id: string;
@@ -77,7 +77,7 @@ export interface AdminGameDetail {
   winConditions: AdminWinCondition[];
 }
 
-/** What an Admin's fix of a Game's or a Win Condition's name answers, and its clearing (#704): the name shown now. */
+/** What an Admin's fix of a Game's or a Variant's name answers, and its clearing (#704): the name shown now. */
 export interface AdminNameFix {
   id: string;
   name: string;
@@ -85,7 +85,7 @@ export interface AdminNameFix {
 }
 
 /**
- * What an Admin's merge of a Game or a Win Condition into another answers (#707): the one kept, with the name it keeps.
+ * What an Admin's merge of a Game or a Variant into another answers (#707): the one kept, with the name it keeps.
  * The one merged into it is gone.
  */
 export interface AdminMerged {
@@ -96,10 +96,10 @@ export interface AdminMerged {
 /** What an Admin's Genres of a Game answer, and handing it back to Winnies (#711): its Genres and who set them now. */
 export type AdminGenres = Pick<AdminGameDetail, "id" | "genres" | "genresSetBy">;
 
-/** What an Admin's Expected time of a Win Condition answers, and its removal (#706): what the Expected time is made of now. */
+/** What an Admin's Expected time of a Variant answers, and its removal (#706): what the Expected time is made of now. */
 export type AdminExpectedTime = Pick<AdminWinCondition, "id" | "medianSeconds" | "adminExpectedSeconds" | "expectedSeconds">;
 
-/** What an Admin's Review of a Win Condition answers (#703): its Review, and its Game's, which approving it approves. */
+/** What an Admin's Review of a Variant answers (#703): its Review, and its Game's, which approving it approves. */
 export interface AdminWinConditionReview {
   id: string;
   review: Review;
@@ -108,7 +108,7 @@ export interface AdminWinConditionReview {
 
 /**
  * A Won Challenge that waits for its Time check, as the Catalog's list of Time checks shows it (#705): what its Owner
- * typed, what the Catalog calls it, its time and Counter, its Winnie for the link, and what its Win Condition's counted
+ * typed, what the Catalog calls it, its time and Counter, its Winnie for the link, and what its Variant's counted
  * times make so far. The Admin judges the time; nobody changes it.
  */
 export interface AdminTimeCheck {
@@ -116,13 +116,13 @@ export interface AdminTimeCheck {
   id: string;
   /** Its game as its Owner typed it. */
   game: string;
-  /** Its Win Condition as its Owner typed it; empty for none. */
+  /** Its Variant as its Owner typed it; empty for none. */
   spec: string;
   /** The name the Catalog shows its Game by: an Admin's fix (#704), else the majority's. */
   gameName: string;
-  /** The name the Catalog shows its Win Condition by, as its Game's; empty for no Win Condition. */
+  /** The name the Catalog shows its Variant by, as its Game's; empty for no Variant. */
   winConditionName: string;
-  /** Its Win Condition, which a check is given in. */
+  /** Its Variant, which a check is given in. */
   winConditionId: string;
   /** Its time in seconds, which a check is given for: in a Gauntlet, its time in the Run it was Won in. */
   seconds: number;
@@ -131,13 +131,13 @@ export interface AdminTimeCheck {
   target: number;
   /** Its Winnie, which the panel opens from the row. */
   winnieId: string;
-  /** Its Win Condition's counted times that count. */
+  /** Its Variant's counted times that count. */
   countedTimeCount: number;
-  /** Its Win Condition's Expected time in seconds: an Admin's, else the median of its counted times, none without either. */
+  /** Its Variant's Expected time in seconds: an Admin's, else the median of its counted times, none without either. */
   expectedSeconds: number | null;
 }
 
-/** What giving a Time check answers (#705): the check, and what its Win Condition's counted times make now. */
+/** What giving a Time check answers (#705): the check, and what its Variant's counted times make now. */
 export interface AdminTimeCheckGiven {
   /** The Challenge's id. */
   id: string;
@@ -167,7 +167,7 @@ export type GameFilter = typeof GAME_FILTERS[number];
 
 /**
  * What waits for an Admin in the Catalog (spec #654), each count by its name: the Unreviewed Games (#702), the
- * Unreviewed Win Conditions of Games that are not Rejected (#703) and the open Time checks (#705), of the whole Catalog
+ * Unreviewed Variants of Games that are not Rejected (#703) and the open Time checks (#705), of the whole Catalog
  * or of one Game. The nav shows the whole Catalog's sum (`waitingInCatalog`).
  */
 export interface AdminCatalogCounts {

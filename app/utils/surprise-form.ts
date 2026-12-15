@@ -11,11 +11,11 @@ import { MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surpr
 // no Nuxt and no request of its own: the draw and the reroll come in (`useCreateWinnie`'s, or a story's), so the unit
 // tests drive it. It never holds a time: the server answers none.
 
-/** The quick picks (spec #655 story 18), each with the hours it sets, in the order they show. */
+/** The quick picks (spec #655 story 18, #795), each with the hours it sets, in the order they show. */
 export const SURPRISE_PICKS = [
-  { key: "evening", hours: 3 },
-  { key: "afternoon", hours: 5 },
-  { key: "day", hours: 10 },
+  // Half a day, the fewest a Surprise takes
+  { key: "halfDay", hours: MIN_SURPRISE_HOURS },
+  { key: "day", hours: 12 },
   { key: "marathon", hours: 24 },
 ] as const;
 
@@ -24,14 +24,10 @@ export type SurprisePick = typeof SURPRISE_PICKS[number]["key"];
 
 /** Each quick pick's words. */
 export const SURPRISE_PICK_WORDS = {
-  evening: "workspace.createModal.surprise.pick.evening",
-  afternoon: "workspace.createModal.surprise.pick.afternoon",
+  halfDay: "workspace.createModal.surprise.pick.halfDay",
   day: "workspace.createModal.surprise.pick.day",
   marathon: "workspace.createModal.surprise.pick.marathon",
 } as const satisfies Record<SurprisePick, MessageKey>;
-
-/** The hours the Surprise opens at: An evening (08-open-questions.md, Surprise me). */
-const FIRST_HOURS = 3;
 
 /** What a draw left: the hours and Genres it was drawn for, its Challenges as they stand now, and its notices. */
 export interface SurpriseList {
@@ -65,7 +61,7 @@ export interface SurpriseFormDeps {
 export interface SurpriseForm {
   /** The Surprise's disclosure is open. */
   open: Ref<boolean>;
-  /** The hours chosen, whole, 1 to 24. */
+  /** The hours chosen, whole, `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`. */
   hours: Readonly<Ref<number>>;
   /** The quick pick whose hours are the hours, if one is. */
   pick: ComputedRef<SurprisePick | null>;
@@ -87,7 +83,10 @@ export interface SurpriseForm {
   announcement: Readonly<Ref<string[]>>;
   /** The name the Winnie gets without one typed: "Surprise · 10 h", while there is a list to create from. */
   defaultName: ComputedRef<string | null>;
-  /** Asks for hours: rounded to whole ones and kept within 1 to 24; no number changes nothing. */
+  /**
+   * Asks for hours: rounded to whole ones and kept within `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`; no number
+   * changes nothing.
+   */
   setHours: (hours: number) => void;
   /** Turns a Genre on or off. */
   toggleGenre: (genre: Genre) => void;
@@ -99,7 +98,7 @@ export interface SurpriseForm {
   reroll: (id: string) => Promise<void>;
   /** Takes one Challenge out of the list. */
   remove: (id: string) => void;
-  /** A Challenge's name as the buttons and the announcements say it: "game, Win Condition", or the game alone. */
+  /** A Challenge's name as the buttons and the announcements say it: "game, Variant", or the game alone. */
   challengeName: (entry: SurpriseEntry) => string;
   /** What Create Winnie sends: the list, or null while there is none to create from. */
   chosen: () => SurpriseChoice | null;
@@ -115,7 +114,8 @@ export interface SurpriseForm {
 export function surpriseForm(deps: SurpriseFormDeps): SurpriseForm {
   const { t } = deps;
   const open = ref(false);
-  const hours = ref(FIRST_HOURS);
+  // It opens at Half a day, the fewest it takes (#795)
+  const hours = ref<number>(MIN_SURPRISE_HOURS);
   const genres = ref<Genre[]>([]);
   const drawing = ref(false);
   const drawn = ref<SurpriseList | null>(null);
@@ -270,7 +270,7 @@ export function surpriseForm(deps: SurpriseFormDeps): SurpriseForm {
   function reset() {
     generation++;
     open.value = false;
-    hours.value = FIRST_HOURS;
+    hours.value = MIN_SURPRISE_HOURS;
     genres.value = [];
     drawing.value = false;
     drawn.value = null;

@@ -7,14 +7,15 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { withMotionSurface } from "../support/motion-surface";
 import { dots, enteredCard, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
-import { team } from "../support/team";
+import { discSlices, team, wonBy } from "../support/team";
 import { speaking } from "../support/words";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): a 1920 × 1080 browser source over the busy stand-in,
 // light and Broadcast whatever the toolbar says. While the Winnie has Players on and the settings show them, each row's
 // chips sit under its game in the order they were put on, overlapping from the sixth; All is one pill; a Won row has
 // none. The Winnie is frame 18b's page with a team of seven: Kitty and Mo on Elden Ring, All on Super Mario 64, all
-// seven on Cuphead, and Lu on Hollow Knight, which is Won.
+// seven on Cuphead, and Lu on Hollow Knight, which is Won. With its record of winners (#799), a Won row shows its
+// Winners instead: greyed, by the names of the Won, or the greyed All.
 
 const meta = {
   title: "Overlay/Players",
@@ -159,14 +160,17 @@ function expectTeamOnRows(canvasElement: HTMLElement) {
   // Cuphead: all seven in the order put on, overlapping by 14px.
   const cuphead = rowOf(canvasElement, "Cuphead");
   expect(chipNames(cuphead)).toEqual(TEAM.map(p => p.name));
-  const lefts = [
+  const seven = [
     ...cuphead.querySelectorAll<HTMLElement>("[data-overlay-chip]"),
-  ].map(chip => chip.getBoundingClientRect().left);
+  ];
+  const lefts = seven.map(chip => chip.getBoundingClientRect().left);
   expect(lefts[1]! - lefts[0]!).toBe(20);
+  // All's disc (#798): the team's colours in the order added, deepened as the chips' are, so Cuphead's seven fills
+  expect(discSlices(mario.querySelector("[data-all-disc]")!)).toEqual(seven.map(chip => getComputedStyle(chip).backgroundColor));
 }
 
 /**
- * Checks that the Won rows show no chips: Hollow Knight, though Lu stood on it, and Hades.
+ * Checks that the Won rows show no chips without Winners: Hollow Knight, though Lu stood on it, and Hades.
  * @param canvasElement the story's canvas
  */
 function expectNoneWhenWon(canvasElement: HTMLElement) {
@@ -193,13 +197,13 @@ export const ChipsAndAll: Story = {
 };
 
 export const WithWinConditions: Story = {
-  name: "Chips under the Win Condition",
+  name: "Chips under the Variant",
   render: frame(WINNIE, { showConditions: true }),
   async play({ canvasElement }) {
     await restingCard(canvasElement);
     expectTeamOnRows(canvasElement);
     expectNoneWhenWon(canvasElement);
-    // The chips' line follows the Win Condition's.
+    // The chips' line follows the Variant's.
     const elden = rowOf(canvasElement, "Elden Ring");
     expect(elden.querySelector("[data-overlay-chip]")!.getBoundingClientRect().top)
       .toBeGreaterThanOrEqual(elden.querySelector("[data-condition]")!.getBoundingClientRect().bottom);
@@ -233,6 +237,107 @@ export const SwitchOff: Story = {
     await restingCard(canvasElement);
     expect(canvasElement.querySelector("[data-overlay-players]")).toBeNull();
     expect(within(canvasElement).queryByText("Kitty")).toBeNull();
+    await picture(canvasElement);
+  },
+};
+
+/**
+ * The Winnie with its Won rows' Winners (#799): Hollow Knight won by Lu and Al, since removed; Hades by All while the
+ * team was Kitty, Lu, Mo and Al.
+ */
+const WINNERS_WINNIE: OverlayFixtureWinnie = {
+  ...WINNIE,
+  winners: [
+    ...wonBy(idOf(WINNIE, "Hollow Knight"), [
+      ["Lu", LU!.id],
+      ["Al", null],
+    ]),
+    ...wonBy(idOf(WINNIE, "Hades"), [
+      ["Kitty", KITTY!.id],
+      ["Lu", LU!.id],
+      ["Mo", MO!.id],
+      ["Al", null],
+    ], true),
+  ],
+};
+
+/**
+ * Checks the Won rows' Winners: one group named "Winners" each, greyed 34px chips 6px apart by the names of the Won on
+ * the well's fill, and All's greyed pill whose disc keeps the deepened colours of Kitty, Lu and Mo, still on the team.
+ * @param canvasElement the story's canvas
+ */
+function expectWinnersOnRows(canvasElement: HTMLElement) {
+  const en = speaking("en");
+  const hollow = rowOf(canvasElement, "Hollow Knight");
+  const group = within(hollow).getByRole("group", {
+    name: en("common.winners"),
+  });
+  expect(chipNames(hollow)).toEqual(["Lu", "Al"]);
+  const chips = [
+    ...group.querySelectorAll<HTMLElement>("[data-overlay-chip]"),
+  ];
+  expect(chips.map(chip => chip.textContent)).toEqual(["L", "A"]);
+  const [lu, al] = chips.map(chip => chip.getBoundingClientRect());
+  expect(lu!.width).toBe(34);
+  expect(al!.left - lu!.right).toBe(6);
+  expect(lu!.top).toBeGreaterThanOrEqual(hollow.querySelector("[data-game]")!.getBoundingClientRect().bottom);
+  // Greyed: one fill for both, not a Player's deepened colour
+  const kitty = rowOf(canvasElement, "Elden Ring").querySelector<HTMLElement>("[data-overlay-chip]")!;
+  for (const chip of chips) {
+    expect(chip).toHaveAttribute("data-greyed");
+    expect(getComputedStyle(chip).backgroundColor).toBe(getComputedStyle(chips[0]!).backgroundColor);
+  }
+  expect(getComputedStyle(chips[0]!).backgroundColor).not.toBe(getComputedStyle(kitty).backgroundColor);
+  // Hades: All's greyed pill, named for the whole team; Al's slice is gone with him
+  const hades = rowOf(canvasElement, "Hades");
+  within(hades).getByRole("group", {
+    name: en("common.winners"),
+  });
+  expect(chipNames(hades)).toEqual([
+    en("workspace.bench.allName"),
+  ]);
+  const pill = hades.querySelector("[data-overlay-all]")!;
+  expect(pill).toHaveAttribute("data-greyed");
+  expect(within(hades).getByText(en("workspace.bench.all"))).toBeVisible();
+  const disc = pill.querySelector("[data-all-disc]")!;
+  expect(disc).toHaveAttribute("data-greyed");
+  const seven = [
+    ...rowOf(canvasElement, "Cuphead").querySelectorAll<HTMLElement>("[data-overlay-chip]"),
+  ];
+  expect(discSlices(disc)).toEqual(seven.slice(0, 3).map(chip => getComputedStyle(chip).backgroundColor));
+  // Read-only
+  for (const part of canvasElement.querySelectorAll("[data-winners] *")) {
+    expect(part.closest("button")).toBeNull();
+    expect(part.getAttribute("title")).toBeNull();
+    expect(part.getAttribute("tabindex")).toBeNull();
+  }
+}
+
+export const WinnersOnWonRows: Story = {
+  name: "Winners on the Won rows",
+  render: frame(WINNERS_WINNIE),
+  async play({ canvasElement }) {
+    await restingCard(canvasElement);
+    expect(gamesOnShow(canvasElement)).toEqual([
+      "Elden Ring",
+      "Super Mario 64",
+      "Cuphead",
+      "Hollow Knight",
+      "Hades",
+    ]);
+    expectTeamOnRows(canvasElement);
+    expectWinnersOnRows(canvasElement);
+    await picture(canvasElement);
+  },
+};
+
+export const WinnersSwitchedOff: Story = {
+  name: "Winners with Players switched off",
+  render: frame(WINNERS_WINNIE, { showPlayers: false }),
+  async play({ canvasElement }) {
+    await restingCard(canvasElement);
+    expect(canvasElement.querySelector("[data-overlay-players]")).toBeNull();
+    expect(within(canvasElement).queryByRole("group")).toBeNull();
     await picture(canvasElement);
   },
 };

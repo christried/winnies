@@ -45,13 +45,13 @@ Starten Sie eine Anmeldung, merkt sich Ihr Browser den gewählten Anbieter in se
 
 ## 8. Von Ihnen erstellte Inhalte
 
-Innerhalb der Anwendung erstellen Sie Inhalte – „Winnies“ (benannte Challenge-Listen) mit einzelnen Challenges (Spielname und Siegbedingung), zugehörigen Timer-Zeiten und Zählern. Diese Inhalte werden Ihrem Konto zugeordnet gespeichert (Art. 6 Abs. 1 lit. b DSGVO) und verbleiben, bis Sie sie oder Ihr Konto löschen.
+Innerhalb der Anwendung erstellen Sie Inhalte – „Winnies“ (benannte Challenge-Listen) mit einzelnen Challenges (Spielname und Variante), zugehörigen Timer-Zeiten und Zählern. Diese Inhalte werden Ihrem Konto zugeordnet gespeichert (Art. 6 Abs. 1 lit. b DSGVO) und verbleiben, bis Sie sie oder Ihr Konto löschen.
 
 ## 9. Teilen-Links
 
 Sie können für eine Winnie einen dauerhaften, schreibgeschützten Teilen-Link erzeugen. Jede Person, die diesen Link kennt, kann die Inhalte der betreffenden Winnie (Challenges, Zeiten, Zähler) einsehen. Ihre Identität – insbesondere Name und E-Mail-Adresse – wird über den Teilen-Link nicht offengelegt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; die Veröffentlichung erfolgt auf Ihre Veranlassung.
 
-Angemeldete Personen, die den Link kennen, können außerdem eine eigene Kopie der Winnie in ihrem Konto anlegen. Kopiert werden die Challenges (Spielname, Siegbedingung, Zählerziel, Reihenfolge und Anheftung) und, sofern die kopierende Person ihn nicht ändert, der Name der Winnie; Zeiten, Zählerstände und Angaben zu Ihrer Person werden nicht kopiert. Die Kopie gehört dem Konto, das sie angelegt hat, und bleibt bestehen, auch wenn Sie Ihre Winnie oder Ihr Konto löschen.
+Angemeldete Personen, die den Link kennen, können außerdem eine eigene Kopie der Winnie in ihrem Konto anlegen. Kopiert werden die Challenges (Spielname, Variante, Zählerziel, Reihenfolge und Anheftung) und, sofern die kopierende Person ihn nicht ändert, der Name der Winnie; Zeiten, Zählerstände und Angaben zu Ihrer Person werden nicht kopiert. Die Kopie gehört dem Konto, das sie angelegt hat, und bleibt bestehen, auch wenn Sie Ihre Winnie oder Ihr Konto löschen.
 
 ## 10. Schriftarten, Symbole und Tracking
 

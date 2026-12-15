@@ -2,9 +2,12 @@
 // All, worked out from the Winnie's team, its assignments and its Challenges' All, and the changes a write makes before
 // the server answers, by the rules the server applies (`server/db/queries/players.ts`). A Won Challenge shows no chips: the
 // server took its Players off with the Won, whichever write it was (the Win toggle, the Counter, an edit of the Target).
-// Each prediction replaces the assignments with a new list, and sets only the All marks it changes, so the optimistic
-// write can put the old ones back. Explicit imports only, so a node test and a story run it.
+// It shows its Winners instead (spec #791, #799): who stood on it at the Won, or its All, as the server recorded them,
+// which a Won records here too before the answer, and an un-win and a Reset forget. Each prediction replaces the
+// assignments and the Winners with a new list, and sets only the All marks it changes, so the optimistic write can put
+// the old ones back. Explicit imports only, so a node test and a story run it.
 
+import type { WinnerView } from "../../server/db/schema/assignment";
 import type { AssignMode } from "../../shared/schemas/player";
 
 /** A Player on a Challenge: the Winnie's assignments stand in the order the Players were put on. */
@@ -33,7 +36,7 @@ export interface PlayerPlace {
   id: string;
   /** Its game: the item's label. */
   game: string;
-  /** Its Win Condition, the item's second line; empty for none. */
+  /** Its Variant, the item's second line; empty for none. */
   spec: string;
 }
 
@@ -42,6 +45,17 @@ export type PlaceTarget = string | "bench";
 
 /** Whom a put moves: a Player, by id, or All (#684), which stands for the whole team. */
 export const ALL = "all";
+
+/**
+ * Whether a row's chips overlap (#481, #743): from the sixth chip on they all do, on the Workspace, the Shared View and
+ * the Overlay alike, live or as Winners. All is one chip, so it never overlaps.
+ * @param all whether the row shows the All chip
+ * @param count how many Player chips the row shows
+ * @returns whether they overlap
+ */
+export function chipsOverlap(all: boolean | undefined, count: number): boolean {
+  return !all && count >= 6;
+}
 
 /**
  * What a put asks (the assign's body without whom, #684): where to, how (`add`, `move` from a Challenge, or `remove` from
@@ -53,6 +67,25 @@ export interface PlaceChange {
   from?: string;
 }
 
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): the server's `WinnerView`, which holds no
+ * date, so it arrives as it is.
+ */
+export type Winner = WinnerView;
+
+/** A Won Challenge's Winners as its row shows them: greyed, never moved. */
+export interface RowWinners {
+  /** It was Won with All: the greyed All chip stands for them */
+  all: boolean;
+  /** The Winners in the record's order, by the name they had at the Won */
+  players: { name: string; initials: string }[];
+  /**
+   * The greyed All disc's slices: the colours of the Winners still on the team, in the record's order. A removed
+   * Player's colour is gone with them, and a Player added since never won it.
+   */
+  colours: number[];
+}
+
 /** What a Winnie holds of who plays what. */
 export interface TeamWinnie<P extends { id: string } = { id: string }> {
   /** "A Player can be on several Challenges at once" (#684); absent is off */
@@ -62,6 +95,12 @@ export interface TeamWinnie<P extends { id: string } = { id: string }> {
   /** Its Challenges, in the list's order: `allPlayers` is All (#684) */
   challenges: { id: string; status: string; allPlayers?: boolean }[];
   assignments: Placement[];
+}
+
+/** What a Winnie holds of its Winners (#799): its team as the chips show it, and each Won Challenge's Winners. */
+export interface WinnersWinnie extends TeamWinnie<{ id: string; name: string; initials: string; colour: number }> {
+  /** Each Won Challenge's Winners, as the read sent them or a Won recorded them; absent is none */
+  winners?: Winner[];
 }
 
 /**
@@ -99,11 +138,16 @@ export function allOn(winnie: TeamWinnie, challengeId: string): boolean {
 }
 
 /**
- * The Players on the Bench: those on no Open Challenge, in the team's order.
+ * The Players on the Bench: those on no Open Challenge, in the team's order. Under the one-Challenge rule All on an
+ * Open Challenge is every Player on it (#798), so the Bench seats nobody until All is off it or its Challenge is Won;
+ * with "several at once" All moves nobody, and the Bench seats who is on no Challenge. The one place the Bench's seats
+ * come from, on every Bench.
  * @param winnie its team, Challenges and assignments
  * @returns them
  */
 export function benchOf<P extends { id: string }>(winnie: TeamWinnie<P>): P[] {
+  if (!winnie.severalAtOnce && winnie.challenges.some(c => allOn(winnie, c.id)))
+    return [];
   const playing = new Set(liveAssignments(winnie).map(a => a.playerId));
   return winnie.players.filter(p => !playing.has(p.id));
 }
@@ -135,9 +179,11 @@ function markAll(winnie: TeamWinnie, challengeId: string, all: boolean): void {
 /**
  * Puts a Player or All on a Challenge, takes them off one, or puts them back on the Bench, as the server will
  * (`server/db/queries/players.ts`). A Player put on a Challenge stands last on it. Under the one-Challenge rule an add or
- * a move takes them off every other Challenge; with "several at once" an add keeps them where they were, and a move
- * takes them off the Challenge it leaves alone. A single Player ends All where they are put; All sends the Challenge's
- * own Players off it and moves nobody else. Put where they already stand, nothing changes.
+ * a move takes them off every other Challenge, and ends All wherever it is, the others going back to the Bench (#798);
+ * All put on a Challenge takes every Player off every Challenge and All off every other one. With "several at once" an
+ * add keeps a Player where they were, a move takes them off the Challenge it leaves alone, a single Player ends All
+ * only where they are put, and All sends the Challenge's own Players off it and moves nobody else. All goes on no
+ * Challenge of a Winnie without Players. Put where they already stand, nothing changes.
  * @param winnie the Winnie that is shown
  * @param who a Player's id, or `ALL`
  * @param change where to, and how
@@ -169,7 +215,11 @@ export function predictAssign(winnie: TeamWinnie, who: string, change: PlaceChan
       { challengeId: target, playerId: who },
     ];
   }
-  markAll(winnie, target, false);
+  // A single Player ends All where they are put; under the one-Challenge rule All everywhere (#798), as it stood for them
+  for (const challenge of winnie.challenges) {
+    if (!winnie.severalAtOnce || challenge.id === target)
+      markAll(winnie, challenge.id, false);
+  }
 }
 
 /**
@@ -186,6 +236,17 @@ function predictAll(winnie: TeamWinnie, change: PlaceChange): void {
   }
   if (mode === "remove") {
     markAll(winnie, target, false);
+    return;
+  }
+  // No team, no All (#798): the server refuses it
+  if (!winnie.players.length)
+    return;
+  if (!winnie.severalAtOnce) {
+    // Under the one-Challenge rule All is every Player on its Challenge (#798): nobody stays on another, nor All
+    for (const challenge of winnie.challenges)
+      markAll(winnie, challenge.id, challenge.id === target);
+    if (winnie.assignments.length)
+      winnie.assignments = [];
     return;
   }
   if (mode === "move" && from !== undefined && from !== target)
@@ -205,12 +266,85 @@ export function predictRemovePlayer(winnie: TeamWinnie, playerId: string): void 
 }
 
 /**
- * A Won sends its Challenge's Players back to the Bench and ends its All; nobody else moves.
+ * A Won Challenge's Winners (spec #791, #799): who stood on it at the Won, or its All, in the record's order, by the
+ * names of that moment. An Open Challenge has none, whatever the Workspace still holds.
+ * @param winnie its team, its Challenges and its Winners
+ * @param challengeId which Challenge's row is drawn
+ * @returns its Winners, or null for none
+ */
+export function winnersOn(winnie: Omit<WinnersWinnie, "assignments">, challengeId: string): RowWinners | null {
+  if (winnie.challenges.find(c => c.id === challengeId)?.status !== "won")
+    return null;
+  const mine = (winnie.winners ?? []).filter(w => w.challengeId === challengeId);
+  if (!mine.length)
+    return null;
+  const colours = new Map(winnie.players.map(p => [p.id, p.colour]));
+  return {
+    all: mine.some(w => w.all),
+    players: mine.map(({ name, initials }) => ({ name, initials })),
+    colours: mine.flatMap(w => w.playerId !== null && colours.has(w.playerId)
+      ? [
+          colours.get(w.playerId)!,
+        ]
+      : []),
+  };
+}
+
+/**
+ * A Won sends its Challenge's Players back to the Bench and ends its All, after recording them as its Winners, as the
+ * server does (`recordWinners`): the Players on it in the order they were put on, or with All the whole team in its
+ * order. Nobody else moves. A Challenge whose Players have gone already (the Won's answer after its prediction) keeps
+ * the Winners it has.
  * @param winnie the Winnie that is shown
  * @param challengeId the Challenge that was Won
  */
-export function predictWonPlayers(winnie: TeamWinnie, challengeId: string): void {
+export function predictWonPlayers(winnie: WinnersWinnie, challengeId: string): void {
+  const all = winnie.challenges.find(c => c.id === challengeId)?.allPlayers === true;
+  const byId = new Map(winnie.players.map(p => [p.id, p]));
+  const won = all
+    ? winnie.players
+    : winnie.assignments.filter(a => a.challengeId === challengeId).flatMap(a => byId.get(a.playerId) ?? []);
+  if (won.length) {
+    winnie.winners = [
+      ...(winnie.winners ?? []).filter(w => w.challengeId !== challengeId),
+      ...won.map(({ id, name, initials }) => ({
+        challengeId,
+        playerId: id,
+        name,
+        initials,
+        all,
+      })),
+    ];
+  }
   if (winnie.assignments.some(a => a.challengeId === challengeId))
     winnie.assignments = winnie.assignments.filter(a => a.challengeId !== challengeId);
   markAll(winnie, challengeId, false);
+}
+
+/**
+ * A Won records the Challenge's Winners and sends its Players back to the Bench (`predictWonPlayers`); an un-win, by
+ * whichever write, forgets them (`predictUnwonPlayers`). The one place a Won's or an un-win's prediction, and the
+ * server's row that replaces it, go through for the Winners. Read it from the Challenge as it was before the change: a
+ * Won's answer has ended its All already.
+ * @param winnie the Winnie that is shown
+ * @param challengeId the Challenge that is Won or Open again
+ * @param won whether it is Won
+ */
+export function predictWinners(winnie: WinnersWinnie, challengeId: string, won: boolean): void {
+  if (won)
+    predictWonPlayers(winnie, challengeId);
+  else
+    predictUnwonPlayers(winnie, challengeId);
+}
+
+/**
+ * An un-win forgets who won the Challenge and moves nobody, as the server does (`forgetWinners`); a Reset forgets who won
+ * every Challenge.
+ * @param winnie the Winnie that is shown
+ * @param challengeId the Challenge that is Open again; none for a Reset
+ */
+export function predictUnwonPlayers(winnie: Pick<WinnersWinnie, "winners">, challengeId?: string): void {
+  const forgotten = (w: Winner) => challengeId === undefined || w.challengeId === challengeId;
+  if (winnie.winners?.some(forgotten))
+    winnie.winners = winnie.winners.filter(w => !forgotten(w));
 }

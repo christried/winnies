@@ -11,12 +11,14 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { BROKEN_WEBHOOK, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
+import { groupOf, unfoldAll } from "../support/settings-groups";
+import { expectInfoPopover } from "../support/tooltip";
 import { t } from "../support/words";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), frames 02a to 02e: empty, a refused address, an
 // invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner);
-// the Loss switch, shown only while the Winnie tracks Losses (spec #629); a Gauntlet's Reset switch and its post's
-// preview (spec #698, #738, frame 25j). The dialog and the form are the product's
+// the Loss switch, out of reach while the Winnie tracks no Losses, with an ⓘ that says why (spec #629, #727, #796); a
+// Gauntlet's Reset switch and its post's preview (spec #698, #738, frame 25j). The dialog and the form are the product's
 // (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
 
 /**
@@ -94,7 +96,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Opens the dialog with the page's button and waits for its first stop to take the focus.
+ * Opens the dialog with the page's button, waits for its first stop to take the focus and opens every group.
  * @param canvasElement the story's canvas
  * @returns the dialog and its Discord notifications
  */
@@ -105,14 +107,18 @@ async function open(canvasElement: HTMLElement) {
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.winnieSettings.title"),
   });
-  // The first stop is the Game Mode picked (spec #698)
-  await waitFor(() => expect(within(dialog).getAllByRole("radio").find(radio => radio.getAttribute("aria-checked") === "true" || (radio as HTMLInputElement).checked)).toHaveFocus());
+  // The first stop is the Game Mode's head (spec #698); every group opens folded (#797), and the stories open them all
+  await waitFor(() => expect(groupOf(dialog, "workspace.winnieSettings.gameMode.title").head).toHaveFocus());
   await settled();
+  await unfoldAll(dialog);
   const section = within(dialog).getByRole("region", {
     name: t("workspace.winnieSettings.discord.title"),
   });
   return { dialog, section };
 }
+
+/** The group's own words, not the same words in its head's summary, which shows only while it is folded (#797). */
+const NOT_THE_SUMMARY = { ignore: "script, style, [data-fold-summary] *" };
 
 function fieldOf(section: HTMLElement) {
   return within(section).getByRole("textbox", {
@@ -162,7 +168,7 @@ export const Empty: Story = {
     const { section } = await open(canvasElement);
 
     // No webhook yet: the field with its hint, and both switches off and locked, saying why.
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.notSetUp"))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.notSetUp"), NOT_THE_SUMMARY)).toBeVisible();
     expect(fieldOf(section)).toHaveValue("");
     // Where to find it sits in the popover next to the label, not under the field: nothing is left under it.
     expect(await within(section).findByRole("button", {
@@ -202,7 +208,7 @@ export const RefusedAddress: Story = {
     await userEvent.type(fieldOf(section), `${OTHER_ADDRESS}{Enter}`);
     await waitFor(() => expect(within(section).getByRole("alert")).toHaveTextContent(t("errors.fields.webhookNotDiscord")));
     expect(fieldOf(section)).toHaveAttribute("aria-invalid", "true");
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.notSetUp"))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.notSetUp"), NOT_THE_SUMMARY)).toBeVisible();
     // An edit takes the message away.
     await userEvent.type(fieldOf(section), "/");
     expect(within(section).queryByRole("alert")).toBeNull();
@@ -265,7 +271,7 @@ export const Saved: Story = {
     expect(giveUpSwitch(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.giveUp.description"));
     // The Winnie doesn't track Losses, so the Loss switch stays out of reach (#727).
     expect(lossSwitch(section)).toBeDisabled();
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 0 }))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 0 }), NOT_THE_SUMMARY)).toBeVisible();
     // What the switches start as is in the popover next to the count.
     expect(within(section).getByRole("button", {
       name: t("workspace.winnieSettings.discord.events.infoLabel"),
@@ -274,10 +280,10 @@ export const Saved: Story = {
     // Each switch saves on its own.
     await userEvent.click(wonSwitch(section));
     await waitFor(() => expect(wonSwitch(section)).toHaveAttribute("aria-checked", "true"));
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 1 }))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 1 }), NOT_THE_SUMMARY)).toBeVisible();
     await userEvent.click(giveUpSwitch(section));
     await waitFor(() => expect(giveUpSwitch(section)).toHaveAttribute("aria-checked", "true"));
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 2 }))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 2 }), NOT_THE_SUMMARY)).toBeVisible();
 
     // Replace shows the field for the new one; Esc keeps the current one and the dialog stays open.
     await userEvent.click(within(section).getByRole("button", {
@@ -339,7 +345,7 @@ export const LossSwitch: Story = {
   render: frame("Discord notifications, tracking Losses", savedDiscord({ notifyWon: true }), undefined, true),
   async play({ canvasElement }) {
     const { dialog, section } = await open(canvasElement);
-    const countOf = (count: number) => within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count }));
+    const countOf = (count: number) => within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count }), NOT_THE_SUMMARY);
 
     // The Winnie tracks Losses: a third switch, off, and the count counts all three.
     expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
@@ -354,14 +360,24 @@ export const LossSwitch: Story = {
       name: t("workspace.winnieSettings.trackLosses.title"),
     });
     const needsTracking = t("workspace.winnieSettings.discord.events.loss.needsTracking");
+    // Why is the ⓘ beside the switch's title (#796), not a line in the row; it describes the switch too.
+    const aboutLoss = () => within(section).queryByRole("button", {
+      name: t("common.aboutField", {
+        name: t("workspace.winnieSettings.discord.events.loss.title"),
+      }),
+    });
+    expect(aboutLoss()).toBeNull();
     await userEvent.click(trackLosses);
     await waitFor(() => expect(lossSwitch(section)).toBeDisabled());
     expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
     expect(lossSwitch(section)).toHaveAccessibleDescription(expect.stringContaining(needsTracking));
-    expect(within(section).getByText(needsTracking)).toBeVisible();
+    await expectInfoPopover(aboutLoss()!, needsTracking);
+    // The ⓘ's press is its own, not the row's.
+    expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
     expect(countOf(1)).toBeVisible();
     await userEvent.click(trackLosses);
     await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));
+    expect(aboutLoss()).toBeNull();
     expect(countOf(2)).toBeVisible();
     await end(canvasElement);
   },
@@ -396,13 +412,22 @@ export const ResetSwitch: Story = {
     expect(completeSwitch(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.complete.gauntlet"));
     expect(resetSwitch).toHaveAttribute("aria-checked", "false");
     expect(resetSwitch).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.reset.description"));
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 3 }))).toBeVisible();
+    // The Gauntlet chip after the title sits centred on its line, as much space above it as below (#796).
+    const row = resetSwitch.closest<HTMLElement>("[data-setting-row]")!;
+    const middle = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    const titleOf = within(row).getByText(t("workspace.winnieSettings.discord.events.reset.title"));
+    const chip = within(row).getByText(t("workspace.summary.gauntlet.chip"));
+    expect(Math.abs(middle(chip) - middle(titleOf))).toBeLessThanOrEqual(0.5);
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 3 }), NOT_THE_SUMMARY)).toBeVisible();
     expect(within(section).queryByRole("group", { name: preview })).toBeNull();
 
     // On, it counts, and the post the channel would get shows under the list: its Run, its Challenge and its Player.
     await userEvent.click(resetSwitch);
     await waitFor(() => expect(resetSwitch).toHaveAttribute("aria-checked", "true"));
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 4 }))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 4 }), NOT_THE_SUMMARY)).toBeVisible();
     const post = await within(section).findByRole("group", { name: preview });
     expect(within(post).getByText(t("discord.reset.title", { run: 4 }))).toBeVisible();
     expect(within(post).getByText(t("discord.reset.lastLife", { game: "Elden Ring", winnie: "Kitty vs. the world", next: 5 }))).toBeVisible();
@@ -462,7 +487,7 @@ export const Paused: Story = {
     const { section } = await open(canvasElement);
 
     // The status says Failing; the banner says since when, and what Discord last answered.
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.failing"))).toBeVisible();
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.failing"), NOT_THE_SUMMARY)).toBeVisible();
     const banner = within(section).getByRole("alert");
     expect(banner).toHaveTextContent(t("workspace.winnieSettings.discord.paused.title"));
     expect(banner).toHaveTextContent(t("workspace.winnieSettings.discord.testFailed.notFound", { answer: "Unknown Webhook" }));
@@ -490,7 +515,7 @@ export const PausedLiftedByTest: Story = {
 
     expect(await within(section).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.discord.testSent"));
     expect(within(section).queryByRole("alert")).toBeNull();
-    expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"))).toBeNull();
+    expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"), NOT_THE_SUMMARY)).toBeNull();
     expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
     await end(canvasElement);
   },
@@ -511,7 +536,7 @@ export const PausedReplace: Story = {
     });
     await userEvent.type(field, `${WEBHOOK}{Enter}`);
     await waitFor(() => expect(within(section).queryByRole("alert")).toBeNull());
-    expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"))).toBeNull();
+    expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"), NOT_THE_SUMMARY)).toBeNull();
     await end(canvasElement);
   },
 };
@@ -522,7 +547,7 @@ export const InviteLinkGerman: Story = {
   render: frame("Discord-Benachrichtigungen, Einladungslink"),
   async play({ canvasElement }) {
     const { section } = await open(canvasElement);
-    expect(within(section).getByText("Nicht eingerichtet")).toBeVisible();
+    expect(within(section).getByText("Nicht eingerichtet", NOT_THE_SUMMARY)).toBeVisible();
     expect(within(section).getByText("Speichere zuerst einen Webhook und wähl dann, was gepostet wird.")).toBeVisible();
     await userEvent.type(within(section).getByRole("textbox", { name: "Webhook-URL" }), INVITE);
     await userEvent.click(within(section).getByRole("button", { name: "Webhook speichern" }));
@@ -539,7 +564,7 @@ export const TestFailedGerman: Story = {
   async play({ canvasElement }) {
     const { section } = await open(canvasElement);
     expect(within(section).getAllByText("Eingerichtet")).not.toHaveLength(0);
-    expect(within(section).getByText("1 an")).toBeVisible();
+    expect(within(section).getByText("1 an", NOT_THE_SUMMARY)).toBeVisible();
     expect(within(section).getByRole("switch", { name: "Eine Challenge gewonnen ist" })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(within(section).getByRole("button", { name: "Testnachricht senden" }));
     const alert = await within(section).findByRole("alert");

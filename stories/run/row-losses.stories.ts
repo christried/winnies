@@ -147,7 +147,7 @@ async function recordAndUndo(canvasElement: HTMLElement) {
   const stack = scope.getByRole("region", {
     name: t("common.notifications"),
   });
-  const toast = await within(stack).findByText(t("workspace.losses.recorded", { game: "Elden Ring", count: 32 }));
+  const toast = await within(stack).findByText(t("workspace.losses.recorded", { game: "Elden Ring", count: 32 }, 32));
   await waitFor(() => expect(toast).toBeVisible());
 
   await userEvent.click(within(stack).getByRole("button", {
@@ -180,7 +180,7 @@ export const On: Story = {
       });
       await userEvent.click(tetris);
       expect(tetris).toHaveAccessibleName(recordName("Tetris Effect", 9999));
-      expect(scope.queryByText(t("workspace.losses.recorded", { game: "Tetris Effect", count: 10000 }))).toBeNull();
+      expect(scope.queryByText(t("workspace.losses.recorded", { game: "Tetris Effect", count: 10000 }, 10000))).toBeNull();
     });
 
     await step("under Reduce motion the number changes without its motion", () => withMotion("reduce", async () => {
@@ -212,7 +212,7 @@ export const Recorded: Story = {
       name: t("common.notifications"),
     });
     const toast = await within(stack).findByRole("status");
-    expect(toast).toHaveTextContent(t("workspace.losses.recorded", { game: "Elden Ring", count: 32 }));
+    expect(toast).toHaveTextContent(t("workspace.losses.recorded", { game: "Elden Ring", count: 32 }, 32));
     await waitFor(() => expect(within(toast).getByRole("button", {
       name: t("workspace.losses.undo"),
     })).toBeVisible());

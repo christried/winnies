@@ -8,9 +8,9 @@ import { surpriseForm } from "~/utils/surprise-form";
 
 /**
  * The Create Winnie form wired to the product (#398): POSTs `/api/winnies`, selects the new Winnie, says so in a toast,
- * and words the Quota's wait by the surface clock. The modal's container and the welcome (#399) each call it once
- * in their setup and hand its state to the presentational parts (`WinnieNameField`, `WinnieQuotaNotice`). Its Surprise
- * (#714) draws and rerolls through `/api/surprise/*`; only the modal shows it, and Create sends its list.
+ * and words the Quota's wait by the surface clock. The modal's container calls it once in its setup and hands its state to
+ * the presentational modal; the welcome opens that modal with its name (#793). Its Surprise (#714) draws and rerolls
+ * through `/api/surprise/*`, and Create sends its list.
  * @param onCreated what the caller does after the store has the new Winnie, e.g. close the modal
  * @returns the form's state and actions
  */

@@ -2,15 +2,22 @@
 import type { Language } from "#shared/constants";
 import type { OverlayRowTeam } from "~/utils/overlay-look/players";
 import { overlayPlayerFill } from "~/utils/overlay-look/players";
+import { chipsOverlap } from "~/utils/players";
 
 // A row's Players on the Overlay (#695, spec #477 story 24; frame 29e, the kit's `.ov-players`): under the game and its
-// Win Condition, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
+// Variant, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
 // no hover, no drag, no tooltip. A chip is 34px with 14px initials in the Overlay's display face, on the Player's colour
 // deepened for 7:1 (`--ov-player-N`), with the Player ring and a 3px lip in the fill's darker shade. Chips stand 6px
 // apart; from the sixth on they all overlap by 14px, as on the Workspace's and the Shared View's rows (#481, #743),
-// where the kit overlaps only the sixth and later. All is a pill on the row's colour, the twelve colours' dot and the
-// word, with the border's ring and the card's lip. Each chip is a picture named by the full name ("All Players" for All),
+// where the kit overlaps only the sixth and later. All is a pill on the row's colour, All's disc (#798: equal slices in
+// the team's colours, deepened as the chips' are, in the order added) and the word, with the border's ring and the
+// card's lip. Each chip is a picture named by the full name ("All Players" for All),
 // in the card's language.
+//
+// A Won row shows its Winners there (#799, spec #791 story 36), as the Workspace and the Shared View do: one group named
+// "Winners", greyed chips by the names of the Won on the well's fill in the soft ink (7:1 on every Overlay palette),
+// drained of their tint, with the ring and no lip; or the greyed All pill, whose disc keeps the deepened colours of the
+// Winners still on the team, drained.
 const props = defineProps<{
   /** The row's Players, or All */
   team: OverlayRowTeam;
@@ -19,11 +26,52 @@ const props = defineProps<{
 }>();
 
 const t = useTranslateIn(() => props.language);
-const overlap = computed(() => !props.team.all && props.team.players.length >= 6);
+const overlap = computed(() => props.team.winners
+  ? chipsOverlap(props.team.winners.all, props.team.winners.players.length)
+  : chipsOverlap(props.team.all, props.team.players.length));
+const teamColours = computed(() => props.team.players.map(p => p.colour));
 </script>
 
 <template>
   <span
+    v-if="team.winners"
+    data-overlay-players
+    data-winners
+    role="group"
+    :aria-label="t('common.winners')"
+    class="mt-1 flex min-w-0 items-center"
+    :class="overlap ? undefined : 'gap-1.5'"
+  >
+    <span
+      v-if="team.winners.all"
+      data-overlay-all
+      data-greyed
+      role="img"
+      :aria-label="t('workspace.bench.allName')"
+      class="box-border inline-flex h-[34px] flex-none items-center gap-[5px] rounded-full bg-(--ov-well) pr-3 pl-1.5 font-body text-[15px] leading-none font-extrabold whitespace-nowrap text-(--ov-soft) [box-shadow:0_0_0_2px_var(--ov-border)] grayscale"
+    >
+      <UiAllDisc
+        :colours="team.winners.colours"
+        :size="22"
+        :fill="overlayPlayerFill"
+        greyed
+      /><span aria-hidden="true">{{ t("workspace.bench.all") }}</span>
+    </span>
+    <template v-else>
+      <span
+        v-for="(winner, index) in team.winners.players"
+        :key="index"
+        data-overlay-chip
+        data-greyed
+        role="img"
+        :aria-label="winner.name"
+        class="inline-flex size-[34px] flex-none items-center justify-center rounded-full bg-(--ov-well) font-display text-[14px] leading-none [font-weight:var(--font-weight-display)] tracking-[.02em] whitespace-nowrap text-(--ov-soft) [box-shadow:0_0_0_2px_var(--color-player-ring)] grayscale"
+        :class="overlap && index > 0 && '-ms-3.5'"
+      ><span aria-hidden="true">{{ winner.initials }}</span></span>
+    </template>
+  </span>
+  <span
+    v-else
     data-overlay-players
     class="mt-1 flex min-w-0 items-center"
     :class="overlap ? undefined : 'gap-1.5'"
@@ -35,9 +83,10 @@ const overlap = computed(() => !props.team.all && props.team.players.length >= 6
       :aria-label="t('workspace.bench.allName')"
       class="box-border inline-flex h-[34px] flex-none items-center gap-[5px] rounded-full bg-(--ov-row) pr-3 pl-1.5 font-body text-[15px] leading-none font-extrabold whitespace-nowrap text-(--ov-ink) [box-shadow:0_0_0_2px_var(--ov-border),0_3px_0_0_var(--ov-lip)]"
     >
-      <span
-        aria-hidden="true"
-        class="size-[22px] flex-none rounded-full bg-[conic-gradient(var(--player-1)_0_30deg,var(--player-2)_0_60deg,var(--player-3)_0_90deg,var(--player-4)_0_120deg,var(--player-5)_0_150deg,var(--player-6)_0_180deg,var(--player-7)_0_210deg,var(--player-8)_0_240deg,var(--player-9)_0_270deg,var(--player-10)_0_300deg,var(--player-11)_0_330deg,var(--player-12)_0_360deg)] shadow-[0_0_0_2px_var(--color-player-ring)]"
+      <UiAllDisc
+        :colours="teamColours"
+        :size="22"
+        :fill="overlayPlayerFill"
       /><span aria-hidden="true">{{ t("workspace.bench.all") }}</span>
     </span>
     <template v-else>
