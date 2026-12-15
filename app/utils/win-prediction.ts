@@ -14,7 +14,7 @@ import { predictUnwonPlayers, predictWinners } from "./players";
 // What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522), a Delete Challenge
 // (#524), a Loss (#619) or a Gauntlet's Reset (#735) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
 // Each makes its change in place and reads nothing but the Winnie, so the optimistic write can make it again
-// (`optimistic-write.ts`). Explicit imports only, so a node test and a story run it.
+// (`optimistic-write.ts`). Explicit imports only, so a node test and a component test run it.
 
 /**
  * Writes what a play writes on the Winnie (`playedRun`), in place, as the server does on a Challenge Timer start, a Won,

@@ -3,8 +3,8 @@ import { DURATIONS, readTokens } from "../../../app/utils/motion/tokens";
 import { fakeElement, fakeEnv } from "../../support/fake-motion";
 import { cssTimeMs } from "./css-time";
 
-// The token file writes `2200ms`; the Storybook build minifies it to `2.2s`, `.6s` or, for a zero, `0s` or `0`.
-// A story that compares an animation's duration with a token must read both spellings as the same milliseconds.
+// The token file writes `2200ms`; a minifier writes it as `2.2s`, `.6s` or, for a zero, `0s` or `0`.
+// A test that compares an animation's duration with a token must read both spellings as the same milliseconds.
 describe("cssTimeMs", () => {
   it.each([
     ["2200ms", 2200],

@@ -5,7 +5,7 @@ import en from "../../../i18n/locales/en.json";
 /**
  * The component tests' vue-i18n over the app's own message files, as the i18n module sets it up in the app: English
  * and German, English as the fallback. One instance for every test; `mount` sets its locale from the variant and the
- * test's globals (`./mount.ts`). The stories share it until #818 (`.storybook/preview.ts`).
+ * test's globals (`./mount.ts`).
  */
 export const i18n = createI18n({
   legacy: false,

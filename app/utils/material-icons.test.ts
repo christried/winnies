@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MATERIAL_ICON_NAMES, materialCut, materialIconBody } from "./material-icons";
 
 // The files again, read by this test's own glob: the invariants below are about what is committed, not about what the
-// module made of it. The path is relative so Nuxt, Vitest and Storybook all expand it alike.
+// module made of it. The path is relative so Nuxt and Vitest expand it alike.
 const FILES = import.meta.glob<string>("../assets/icons/*/*.svg", { query: "?raw", import: "default", eager: true });
 const CUTS: MaterialCut[] = [
   "w500",

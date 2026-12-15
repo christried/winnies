@@ -1,5 +1,5 @@
 import type { Ref, VNode, VNodeChild } from "vue";
-// Building blocks of the motion stories (#306). Render functions, because Storybook has no template compiler here
+// Building blocks of the motion tests (#306). Render functions, because the component run has no template compiler
 // (the same reason `htmlStory` is a function). Colours, radii and lips are tokens, never a hex.
 //
 // The contract the play functions rely on, as attributes:

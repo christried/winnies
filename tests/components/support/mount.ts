@@ -52,7 +52,7 @@ const look = ref<Globals["look"]>("kawaii");
 // warnings throw; every other warning goes to the console.
 const UNRESOLVED = /^Failed to resolve (?:component|directive): /;
 
-// Once for every mount of the run: what `.storybook/preview.ts` set up for every story.
+// Once for every mount of the run.
 config.global.plugins = [i18n];
 config.global.components = { NuxtLink: NuxtLinkStub };
 config.global.provide = { [LOOK_IN_FORCE as symbol]: look };

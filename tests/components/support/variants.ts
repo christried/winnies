@@ -1,13 +1,12 @@
 import type { Language, Look } from "../../../shared/constants";
 
 /**
- * The variants of the component run (ADR 0015), and of the story run until #818: one Vitest project per variant, each
- * mounting its parts with these globals (theme, Dialect, motion, language and Look, set on the part's root by `mount` of
- * `./mount.ts`; in a story, by the decorator in `.storybook/preview.ts`), running the test's steps and running axe on
- * it. axe's contrast check depends on the theme and the Dialect, so a component's test runs in each of them; a frame's
+ * The variants of the component run (ADR 0015): one Vitest project per variant, each mounting its parts with these
+ * globals (theme, Dialect, motion, language and Look, set on the part's root by `mount` of `./mount.ts`), running the
+ * test's steps and running axe on it. axe's contrast check depends on the theme and the Dialect, so a component's test runs in each of them; a frame's
  * runs only where its page exists (`runsIn`). The German run (#549) mounts the frames of every surface in German, so
  * their steps and axe run in German too. The run takes no picture: the maintainer checks the look on staging (ADR-0006).
- * CI's `components` and `stories` jobs run one variant per matrix entry, and list their names.
+ * CI's `components` job runs one variant per matrix entry, and lists their names.
  *
  * The Minimal Look (spec #653) has variants of its own, light and dark, for the Workspace and Broadcast: they run the
  * tests of the components Minimal changes, which say so with the tag `look:minimal`, in both Looks. Showcase has none,
@@ -175,11 +174,11 @@ export function contextOptions(variant: Pick<Variant, "emulateReducedMotion">) {
     : undefined;
 }
 
-/** The tag a test (or a story) declares to run in the Minimal variants too. */
+/** The tag a test declares to run in the Minimal variants too. */
 export const MINIMAL_TAG = "look:minimal";
 
 /**
- * Whether a test (or a story) runs in a variant. A frame (a whole page, as a frame of the handoff draws it) runs in its
+ * Whether a test runs in a variant. A frame (a whole page, as a frame of the handoff draws it) runs in its
  * own Dialect's light and dark, in the reduced-motion run and in the German run: in any other Dialect it is a page that
  * never exists. Any other part runs in the seven English Kawaii variants, because axe's contrast check depends on the
  * theme and the Dialect. A Minimal variant runs only the parts tagged for Minimal (`MINIMAL_TAG`), a frame only in its
@@ -198,11 +197,9 @@ export function runsIn(variant: Pick<Variant, "globals" | "emulateReducedMotion"
 }
 
 /**
- * The tag a frame declares its Dialect with: `tags: ["frame:broadcast"]` on a component test's `describe` (or, as a
- * literal, in a story's meta). The component run mounts a tagged test in that Dialect in every variant it runs in
- * (`./mount.ts`), so the reduced-motion run, whose Dialect is the Workspace's, renders it in its own. A story also sets
- * `globals: { dialect: "<its Dialect>" }` for it: Storybook's Vitest plugin reads the tags from the story file without
- * running it, so a tag built by a call is not seen.
+ * The tag a frame declares its Dialect with: `tags: ["frame:broadcast"]` on a component test's `describe`. The
+ * component run mounts a tagged test in that Dialect in every variant it runs in (`./mount.ts`), so the reduced-motion
+ * run, whose Dialect is the Workspace's, renders it in its own.
  * @param dialect the Dialect
  * @returns the tag
  */

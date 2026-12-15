@@ -1,4 +1,4 @@
-// What Nuxt's components loader does for the app, for the component tests and Storybook: a `.vue` file of
+// What Nuxt's components loader does for the app, for the component tests: a `.vue` file of
 // `app/components/` is a component by name, and `<UiIcon />` in a template becomes an import of that file. Pure functions
 // beside one small Vite plugin, so the names can be compared with the ones Nuxt wrote into `.nuxt/components.d.ts`.
 // The naming is a port of `resolveComponentNameSegments` in Nuxt's `src/core/utils/names.ts`.

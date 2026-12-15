@@ -11,7 +11,7 @@ import ParticleLayer from "../../../app/components/particle-layer.vue";
 import { provideSurfaceClock, WINNIES_CLOCK_KEY } from "../../../app/composables/use-surface-clock";
 import { provideWinniesMotion, WINNIES_SURFACE_KEY } from "../../../app/composables/use-winnies-motion";
 
-/** Ten seconds before an hour boundary, so a story run at a high rate crosses a second, a minute and an hour quickly. */
+/** Ten seconds before an hour boundary, so a test run at a high rate crosses a second, a minute and an hour quickly. */
 export const FAKE_START = Date.UTC(2026, 0, 1, 9, 59, 50);
 
 /** The `rate` a source moved by hand reports: the clock reads it a hundred times a second, so a move is heard at once. */

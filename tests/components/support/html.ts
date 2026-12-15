@@ -2,7 +2,7 @@ import { h, ref } from "vue";
 import { cssTimeMs } from "./css-time";
 
 /**
- * `mount` (and a story's decorator) bumps this after it has set the variant's attributes, so a part that read them draws
+ * `mount` bumps this after it has set the variant's attributes, so a part that read them draws
  * again.
  */
 export const attributesApplied = ref(0);

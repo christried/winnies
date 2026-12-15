@@ -16,9 +16,9 @@ import { page } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 
 // Reordering with a pointer (#421): frame 07 of the Workspace (`07-dragging-mid-reorder-*.jpg`) and what a drag does. The
-// list is the product's `ChallengeRows` over the handoff's sample Winnie (`stories/support/reorder-harness.ts`): one
+// list is the product's `ChallengeRows` over the handoff's sample Winnie (`../support/reorder-harness.ts`): one
 // Pinned Challenge, four Open and three Won. A row is only placed inside its Group (#181), with no message; the order is
-// saved on drop, and a save that fails puts the saved order back. The pointer is the stories' own (`carry`).
+// saved on drop, and a save that fails puts the saved order back. The pointer is the tests' own (`carry`).
 //
 // The clock stands still at the fixtures' start, as in the other frames of the run.
 
@@ -169,7 +169,7 @@ describe("Run/Reorder", () => {
       expect(getComputedStyle(grip).opacity).toBe("1");
       (document.activeElement as HTMLElement).blur();
       expect(getComputedStyle(grip).opacity).toBe("0");
-      // Storybook's own page has no real pointer: there the hover is not checked.
+      // Without a real pointer (outside the browser runner) the hover is not checked.
       // The game's own text, not its tooltip's (#427).
       await pointer?.hover(canvas.getByText("Celeste", { selector: "[data-name]" }));
       expect(getComputedStyle(grip).opacity).toBe(pointer

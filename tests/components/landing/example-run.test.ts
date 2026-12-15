@@ -488,7 +488,7 @@ describe("Landing/Example run", {
     await finish(canvasElement);
   });
 
-  // Each tile pressed, as the page ends: the story run's axe checks the tiles and the open part in both themes, and the
+  // Each tile pressed, as the page ends: the component run's axe checks the tiles and the open part in both themes, and the
   // German run in German.
   it("for friends pressed", async () => {
     const canvasElement = await mount(exampleRun, {

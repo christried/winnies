@@ -1,6 +1,6 @@
 import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
-// Helpers for the component tests (#307), and the stories' play functions until #818. Like the motion helpers, they
+// Helpers for the component tests (#307). Like the motion helpers, they
 // take control of the motion preference themselves, so a test runs the same in every variant.
 import { expect } from "vitest";
 import { haloOf } from "../../support/halo";

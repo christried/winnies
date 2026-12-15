@@ -14,7 +14,7 @@ expect.extend(jestDom);
 
 beforeEach(async (context) => {
   // A frame runs only where its page exists, the German run takes the frames only, and a Minimal variant the tests tagged
-  // for Minimal: the tags of the test and its `describe` say which (`runsIn`), as a story's tags told Storybook's plugin.
+  // for Minimal: the tags of the test and its `describe` say which (`runsIn`).
   const tags = context.task.tags ?? [];
   if (!runsIn(variant(), frameOf(tags), tags.includes(MINIMAL_TAG)))
     context.skip(`not in ${variant().name}`);

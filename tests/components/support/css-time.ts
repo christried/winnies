@@ -1,7 +1,7 @@
 const TIME = /^(\d+(?:\.\d+)?|\.\d+)(ms|s)$/i;
 
 /**
- * A CSS time as milliseconds. The token file writes `2200ms`, the Storybook build minifies it to `2.2s` (and `240ms`
+ * A CSS time as milliseconds. The token file writes `2200ms`, a minifier writes it as `2.2s` (and `240ms`
  * to `.24s`), and `getPropertyValue` returns whichever text the stylesheet holds. Same arithmetic as `readTokens`
  * (`app/utils/motion/tokens.ts`), which reads the engine's tokens the same way.
  *

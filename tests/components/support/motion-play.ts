@@ -1,4 +1,4 @@
-// Helpers for the motion tests (#306), and the stories' play functions until #818. `expect` comes from "vitest",
+// Helpers for the motion tests (#306). `expect` comes from "vitest",
 // `waitFor` from "@testing-library/dom" and `userEvent` from "@testing-library/user-event", in the test itself.
 //
 // A test runs in every variant (`./variants.ts`), so it never branches on the variant's value: it takes control with
@@ -98,8 +98,7 @@ export function fullMotionBlocker(mode: "full" | "reduce", prefersReduced: boole
 }
 
 /**
- * Puts the reason on the running test as an annotation of the type `skipped`, which its report shows. In Storybook's own
- * UI there is no running test, and the step is skipped without a word (`.storybook/vitest-in-the-catalog.ts`).
+ * Puts the reason on the running test as an annotation of the type `skipped`, which its report shows.
  * @param reason why the step is skipped
  */
 async function showSkipped(reason: string): Promise<void> {

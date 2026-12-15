@@ -56,9 +56,9 @@ function placeholderWidth(input: HTMLInputElement) {
 const LONG_GAME = "The Legend of Zelda: Tears of the Kingdom, every shrine and every Korok seed, 100 %";
 const LONG_SPEC = "No fast travel, no Zonai devices, three hearts only and every boss beaten in order";
 
-// The add row (#414, 03-components.md `add-challenge-row`): each story ends in one of its states, reached the way an
+// The add row (#414, 03-components.md `add-challenge-row`): each test ends in one of its states, reached the way an
 // Owner reaches it. The form is the product's (`addChallengeForm`); its request is a fixture that records what was sent.
-// The full row is frame 09's (`limit-reached.stories.ts`); the Challenge Quota's refusal is here (#415).
+// The full row is frame 09's (`limit-reached.test.ts`); the Challenge Quota's refusal is here (#415).
 
 describe("Run/Add row", () => {
   it("empty", async () => {

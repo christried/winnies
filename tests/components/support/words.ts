@@ -1,8 +1,7 @@
 // The words a test looks for, in the test's language (#549). The German run mounts every surface's frames in German
 // (`./variants.ts`), so a frame's test asks the message files for a label instead of spelling the English one:
 // `t("common.close")` reads "Close" in an English variant and "Schließen" in the German run. Called inside the test
-// after `mount`, never at a module's top level, where the language is not yet the test's. (A story's play function
-// likewise, until #818.)
+// after `mount`, never at a module's top level, where the language is not yet the test's.
 
 import type { MessageKey, Translate } from "../../../app/utils/translate";
 import type { Language } from "../../../shared/constants";
@@ -11,7 +10,7 @@ import { i18n } from "./i18n";
 
 /**
  * The app's message in the language `mount` set for the test: the tests' vue-i18n, which `mount` switches before the
- * part renders (in a story, the decorator in `.storybook/preview.ts`).
+ * part renders.
  * @param key the message's key
  * @param named the message's named values
  * @param plural the number that picks a plural form

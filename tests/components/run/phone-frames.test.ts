@@ -19,7 +19,7 @@ function addRowOf(canvasElement: HTMLElement) {
 // The Workspace's run on a phone (#673, spec #165): frames 04-phone, 04b-phone, 06a-phone and 08a-phone at 390 × 844,
 // as `app/pages/index.vue` lays them out (`workspaceFrame`). The nav is one row of 44px controls with the picker's
 // name; the summary one column; every row three lines; the add row one field under the other; the picker a sheet. From
-// 640px up nothing changes, which the desktop frames (`workspace-frames.stories.ts`) hold.
+// 640px up nothing changes, which the desktop frames (`workspace-frames.test.ts`) hold.
 
 /** The motion surface's parameters for every test here. */
 const MOTION = { rate: 0.000001 };

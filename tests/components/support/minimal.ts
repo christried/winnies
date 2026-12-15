@@ -4,7 +4,7 @@ import { expect } from "vitest";
 // A part in Minimal (spec #653, #717): its `look:minimal` tag lets the Minimal variants take its test (`./variants.ts`),
 // and its `look` global draws it in Minimal in every variant, so a Kawaii variant checks it too:
 // `describe(…, { tags: ["look:minimal"] })` and `mount(part, { globals: MINIMAL_GLOBALS })`. Kawaii's own tests stay
-// untagged. (A story writes the tag out as a literal: Storybook reads tags from the source.)
+// untagged.
 
 /** The globals of a part in Minimal. */
 export const MINIMAL_GLOBALS: { look: Look } = { look: "minimal" };

@@ -1,4 +1,4 @@
-// The part of the Nuxt app that the component tests (and Storybook, until #818) reproduce so the app's own components
+// The part of the Nuxt app that the component tests reproduce so the app's own components
 // render without it (#307): the Vue plugin, the auto-imports, the components in templates, the aliases `app/` uses and
 // the `import.meta` flags. Nothing here boots Nuxt or any of its modules: the app's plugins would run, and the theme
 // plugin would overwrite the variant's `data-theme` (#264). Only this file touches the disk, and only when Vite calls it.
@@ -11,7 +11,7 @@ import { importMetaPlugin } from "./import-meta.ts";
 import { importsOptions } from "./imports.ts";
 
 /**
- * A Vite config to merge into the component tests' (or Storybook's).
+ * A Vite config to merge into the component tests'.
  *
  * @param root the repository root
  * @returns the plugins and the aliases

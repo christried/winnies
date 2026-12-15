@@ -17,7 +17,7 @@ import { page } from "../support/ui-kit";
 import { control, t } from "../support/words";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
-// app's presentational `ChallengeRow` with its slots filled as the Workspace fills them (`stories/support/run-rows.ts`).
+// app's presentational `ChallengeRow` with its slots filled as the Workspace fills them (`../support/run-rows.ts`).
 // The clock stands still at the fixtures' start, so a running Challenge Timer reads its fixture's time in every picture.
 //
 // The words checked below are the product's: the controls' names (06-copy.md `row.labels`, with the game after them as the

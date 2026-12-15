@@ -8,4 +8,4 @@ Rejected: keeping the name `redesign` (it names work that is finished), and maki
 
 - `Closes #n` in a PR into `staging` closes the issue on the merge.
 - `stage.ts` (`STAGING_BRANCHES`, which also holds `next` since ADR 0013) and `vercel.json` name `staging`; the staging domain and its Vercel variables are bound to the `staging` branch.
-- The story run and its required check `stories` run on a pull request into `staging` or `main` (ADR-0006).
+- The story run and its required check `stories` run on a pull request into `staging` or `main` (ADR-0006). (Superseded by ADR 0015: the component run and its check `components` do.)
