@@ -126,28 +126,32 @@ function crown(): string {
  *
  * @param figure how he looks
  * @param size the body's width in px; the picture is wider and taller, for the crown, the lip and the drop
+ * @param idPrefix what the ids of its gradient and its drop start with: a page that draws him more than once gives each
+ *   picture its own (the Look switch, twice on the Overlay's settings), so no id is in the page twice
  * @returns the `<svg>` element's markup, with its size, and its width and height in px
  */
-export function winniebertPicture(figure: SharedCardFigure, size: number): { markup: string; width: number; height: number } {
+export function winniebertPicture(figure: SharedCardFigure, size: number, idPrefix = "winniebert"): { markup: string; width: number; height: number } {
   const width = Math.round(BOX.width * size / 100);
   const height = Math.round(BOX.height * size / 100);
   const [hi, mid, low] = BODY_STOPS[figure];
   const art = faceArtLayers(faceArtOf(figure));
   const face = art.features + art.accents.map(accent => accent.markup).join("");
+  const body = `${idPrefix}-body`;
+  const drop = `${idPrefix}-drop`;
   const markup = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BOX.x} ${BOX.y} ${BOX.width} ${BOX.height}" width="${width}" height="${height}" data-figure="${figure}">`,
     "<defs>",
     // `radial-gradient(circle at 40% 28%, hi, mid 55%, low)`: a circle out to the farthest corner.
-    `<radialGradient id="winniebert-body" gradientUnits="userSpaceOnUse" cx="40" cy="24.08" r="86.2">`,
+    `<radialGradient id="${body}" gradientUnits="userSpaceOnUse" cx="40" cy="24.08" r="86.2">`,
     `<stop offset="0" stop-color="${hi}"/><stop offset="0.55" stop-color="${mid}"/><stop offset="1" stop-color="${low}"/>`,
     "</radialGradient>",
-    `<filter id="winniebert-drop" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>`,
+    `<filter id="${drop}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>`,
     "</defs>",
     // The drop: `0 22px 26px -12px rgba(160,60,110,.45)` at 170px, a soft shadow under the body.
-    `<path d="${mochiPath(7)}" fill="rgb(160,60,110)" fill-opacity="0.45" transform="translate(0 13)" filter="url(#winniebert-drop)"/>`,
+    `<path d="${mochiPath(7)}" fill="rgb(160,60,110)" fill-opacity="0.45" transform="translate(0 13)" filter="url(#${drop})"/>`,
     // The lip: `0 10px 0 -3px` at 170px.
     `<path d="${mochiPath(1.8)}" fill="${LIP}" transform="translate(0 5.9)"/>`,
-    `<path d="${mochiPath()}" fill="url(#winniebert-body)"/>`,
+    `<path d="${mochiPath()}" fill="url(#${body})"/>`,
     figure === "locked-in"
       ? headband()
       : crown(),

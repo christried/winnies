@@ -117,4 +117,32 @@ describe("UI/Look switch", {
     expect(kawaii).toHaveFocus();
     expectRest(canvasElement, "Kawaii");
   });
+
+  it("two switches on one page", async () => {
+    const canvasElement = await mount({
+      setup: () => () => page(
+        "Look switch, twice",
+        labelled("first", h(UiLookSwitch, { modelValue: "kawaii" })),
+        labelled("second", h(UiLookSwitch, { modelValue: "minimal" })),
+      ),
+    });
+    // The Overlay's settings hold two (its popover and its page): each picture's gradient and drop are its own, so no
+    // id is in the page twice and each picture's references stay inside it.
+    const ids = [
+      ...document.querySelectorAll("[id]"),
+    ].map(el => el.id);
+    expect(ids.length).toBe(new Set(ids).size);
+    const pictures = [
+      ...canvasElement.querySelectorAll<SVGElement>("svg[data-figure]"),
+    ];
+    expect(pictures).toHaveLength(2);
+    for (const picture of pictures) {
+      const refs = [
+        ...picture.innerHTML.matchAll(/url\(#([^)]+)\)/g),
+      ].map(match => match[1]!);
+      expect(refs.length).toBeGreaterThan(0);
+      for (const name of refs)
+        expect(picture.querySelector(`[id="${name}"]`)).not.toBeNull();
+    }
+  });
 });

@@ -29,8 +29,8 @@ const LABELS = {
 // Each Look's picture (#822, spec #806 stories 14 to 16): Winniebert tiny with his headband for Kawaii, his static Locked
 // in picture as the Preview Card draws it (`winniebertPicture`), and Material Symbols' outlined circle for Minimal. They are
 // decorative, and the word beside them names the radio. Winniebert's colours are fixed and never themed; the circle takes
-// the radio's ink.
-const WINNIEBERT = winniebertPicture("locked-in", 18).markup;
+// the radio's ink. Its ids are this switch's own: a page may hold two (the Overlay's settings, popover and page).
+const WINNIEBERT = winniebertPicture("locked-in", 18, `winniebert-${useId()}`).markup;
 
 const radios = useTemplateRef<HTMLElement[]>("radios");
 
