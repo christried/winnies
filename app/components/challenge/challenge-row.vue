@@ -29,7 +29,7 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // show. Every control carries the game in its accessible name (#326).
 //
 // Long content (#427, frame 12): the game and the Variant each stay on one line and are cut with an ellipsis
-// (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
+// (`UiCutText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
 // the Counter and the Challenge Timer are `auto` and 112px and neither shrinks: only the text's `minmax(0, 1fr)` does.
 //
 // The slots carry what has a ticket of its own and reads the store: `losses` (#619), `counter` (#417), `menu` (#418)
@@ -42,7 +42,7 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // Counter, the Note button and the menu sit in boxes marked `data-no-drag`, which keep the arrow (`cursors.css`): the
 // Counter's well, which is no button, and what the menu and the Note open inside the row never drag. The game drags too
 // and keeps its click, which opens the edit card: it shows the clay pencil and a tooltip "Click to edit" on hover, under
-// the whole game when it is cut (#665, `ChallengeClippedText`'s `hint`).
+// the whole game when it is cut (#665, `UiCutText`'s `hint`).
 //
 // The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
 // moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
@@ -375,9 +375,10 @@ defineExpose({
 
         <div class="flex min-w-0 flex-col gap-0.5 max-sm:contents">
           <div class="flex min-w-0 items-center gap-2 max-sm:contents">
-            <ChallengeClippedText
+            <UiCutText
               :text="challenge.game"
               :hint="editable ? t('workspace.row.clickToEdit') : undefined"
+              :data-edit="editable ? '' : undefined"
               data-name
               class="font-display text-[19px]/[1.45] max-sm:col-start-3 max-sm:row-start-1 max-sm:self-end max-sm:text-[17px]/[1.35]"
               :class="[
@@ -409,7 +410,7 @@ defineExpose({
               />
             </span>
           </div>
-          <ChallengeClippedText
+          <UiCutText
             v-if="challenge.spec"
             :text="challenge.spec"
             :class="challenge.note ? 'max-sm:col-end-5' : 'max-sm:col-end-6'"

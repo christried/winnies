@@ -14,6 +14,10 @@ export const TOOLTIPS_OFF: InjectionKey<Readonly<Ref<boolean>>> = Symbol("toolti
 export const TOOLTIP_DELAY_MS = 450;
 /** The space between the bubble and its trigger (the prototype's `top - 10`). */
 export const TOOLTIP_GAP = 10;
+/** How long a finger rests on a trigger before its long press shows the bubble (#823): the platforms' own long press. */
+export const LONG_PRESS_MS = 500;
+/** How far a finger may move during a long press, in pixels, before it is a scroll and no long press. */
+export const LONG_PRESS_SLOP = 10;
 
 const DASHED = "anchor-name";
 const CAMEL = "anchorName";
@@ -83,6 +87,14 @@ export interface TooltipTrigger {
   "onPointerdown": (event: PointerEvent) => void;
   "onFocus": (event: FocusEvent) => void;
   "onBlur": () => void;
-  /** Only with `pressToggles`: the click that toggles the bubble. */
+  /** Only with `pressToggles`: the click that toggles the bubble. With `longPress`: the click that ends a press. */
   "onClick"?: (event: MouseEvent) => void;
+  /** Only with `longPress`: a finger that moves too far is a scroll. */
+  "onPointermove"?: (event: PointerEvent) => void;
+  /** Only with `longPress`: the finger lifted before the long press. */
+  "onPointerup"?: () => void;
+  /** Only with `longPress`: the browser took the touch, for a scroll. */
+  "onPointercancel"?: () => void;
+  /** Only with `longPress`: the browser's own long press, which may come before the bubble's. */
+  "onContextmenu"?: (event: MouseEvent) => void;
 }
