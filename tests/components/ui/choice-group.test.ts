@@ -146,7 +146,7 @@ describe("UI/Choice group", () => {
   });
 
   // From 640px up the pills keep no dot.
-  it("no Dot On Desktop", async () => {
+  it("no dot on desktop", async () => {
     const args = {
       "onUpdate:modelValue": vi.fn(),
     };

@@ -139,7 +139,7 @@ describe("UI/Popover", () => {
     await finish(canvasElement);
   });
 
-  it("close On Focus Out", async () => {
+  it("close on focus out", async () => {
     const canvasElement = await mount(() => page("Popover, closed when the focus leaves", { closeOnFocusOut: true, label: "Popover title" }), {
       motion: {},
     });
@@ -165,7 +165,7 @@ describe("UI/Popover", () => {
     await finish(canvasElement);
   });
 
-  it("no Scrollbar While Opening", async () => {
+  it("no scrollbar while opening", async () => {
     const canvasElement = await mount(() => page("Popover, opening without a scrollbar", { trapFocus: true }), {
       motion: {},
     });
@@ -180,7 +180,7 @@ describe("UI/Popover", () => {
     await finish(canvasElement);
   });
 
-  it("taller Than The Phone", async () => {
+  it("taller than the phone", async () => {
     const canvasElement = await mount(() => page("Popover, taller than the phone", { trapFocus: true, sheetTitle: "Popover title" }, true), {
       motion: {},
       viewport: "phone",

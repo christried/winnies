@@ -175,7 +175,7 @@ describe("UI/Face", () => {
     await finish(canvasElement);
   });
 
-  it("mood Change", async () => {
+  it("mood change", async () => {
     const canvasElement = await mount({
       setup() {
         const mood = ref<FaceMood>("ready");

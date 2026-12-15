@@ -110,7 +110,7 @@ describe("UI/Winniebert button", () => {
   });
 
   // While its owner says a moment is playing (#536: a Won's Cheer, the Complete celebration), a press does nothing.
-  it("during A Moment", async () => {
+  it("during a moment", async () => {
     const canvasElement = await mount(() => page("Boop Winniebert during a moment", labelled("Workspace, 180px", h(UiWinniebertButton, { mood: "snooze", size: 180, moment: true }))), {
       motion: {},
     });

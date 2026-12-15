@@ -168,7 +168,7 @@ const travels = (a: Animation) => keyframes(a).some(k => String(k.transform).inc
 const tilts = (a: Animation) => keyframes(a).some(k => String(k.transform).includes("rotate("));
 
 describe("UI/Win toggle", () => {
-  it("not Won", async () => {
+  it("not won", async () => {
     const args = {
       onToggle: vi.fn(),
     };

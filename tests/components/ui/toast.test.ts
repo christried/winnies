@@ -185,7 +185,7 @@ describe("UI/Toast", () => {
     await kindPlay("error", { canvasElement, args });
   });
 
-  it("error With Action", async () => {
+  it("error with action", async () => {
     const canvasElement = await mount(() => page("Toast error with action", labelled("kind error, action Try again", h(UiToast, {
       kind: "error",
       action: { label: "Try again", run: actionSpies.run },
@@ -212,7 +212,7 @@ describe("UI/Toast", () => {
     await finish(canvasElement);
   });
 
-  it("success With Action", async () => {
+  it("success with action", async () => {
     const canvasElement = await mount(() => page("Toast success with action", labelled(
       "kind success, ttl 2000; then one whose action replaces its text",
       h(UiToast, {
@@ -264,7 +264,7 @@ describe("UI/Toast", () => {
     await finish(canvasElement);
   });
 
-  it("long Message", async () => {
+  it("long message", async () => {
     const args = {
       onDismiss: vi.fn(),
     };

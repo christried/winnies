@@ -57,7 +57,7 @@ describe("UI/Field message", () => {
     expect(getComputedStyle(hint).color).toBe(muted);
   });
 
-  it("long Message", async () => {
+  it("long message", async () => {
     const canvasElement = await mount(() => page(
       "Field message long",
       card(

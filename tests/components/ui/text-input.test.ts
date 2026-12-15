@@ -188,7 +188,7 @@ describe("UI/Text input", () => {
     expect(spied.onBlur).toHaveBeenCalledTimes(1);
   });
 
-  it("number Variant", async () => {
+  it("number variant", async () => {
     const args = {
       "onUpdate:modelValue": vi.fn(),
       "onBlur": vi.fn(),
@@ -405,7 +405,7 @@ describe("UI/Text input", () => {
     // The ring stays until the story is left: it is the picture.
   });
 
-  it("error State", async () => {
+  it("error state", async () => {
     const canvasElement = await mount(() => page(
       "Text input error",
       card(
@@ -593,7 +593,7 @@ describe("UI/Text input", () => {
     typed.blur();
   });
 
-  it("long Values", async () => {
+  it("long values", async () => {
     const canvasElement = await mount(() => page(
       "Text input long values",
       card("Game, 30 characters", 320, h(Stateful, { initial: "Teenage Mutant Ninja Turtles 2", label: "Game", hideLabel: true })),

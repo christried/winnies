@@ -22,7 +22,7 @@ interface Spied { onPress: Mock }
 const tile = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole("button", { name });
 
 describe("UI/Toggle tile", () => {
-  it("off And On", async () => {
+  it("off and on", async () => {
     const args = {
       onPress: vi.fn(),
     };
@@ -64,7 +64,7 @@ describe("UI/Toggle tile", () => {
     off.blur();
   });
 
-  it("reduced Motion", async () => {
+  it("reduced motion", async () => {
     const args = {
       onPress: vi.fn(),
     };

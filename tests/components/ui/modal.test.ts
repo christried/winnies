@@ -340,7 +340,7 @@ describe("UI/Modal", () => {
     await finish(canvasElement);
   });
 
-  it("busy Lifts", async () => {
+  it("busy lifts", async () => {
     const canvasElement = await mount(() => page(
       "Modal busy lifts",
       h(Lifting, {
@@ -382,7 +382,7 @@ describe("UI/Modal", () => {
     await finish(canvasElement);
   });
 
-  it("long Content", async () => {
+  it("long content", async () => {
     const args = {
       onAction: vi.fn(),
     };

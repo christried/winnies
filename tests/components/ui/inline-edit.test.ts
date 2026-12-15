@@ -286,7 +286,7 @@ describe("UI/Inline edit", () => {
     await repaint(canvasElement);
   });
 
-  it("error State", async () => {
+  it("error state", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -348,7 +348,7 @@ describe("UI/Inline edit", () => {
     await repaint(canvasElement);
   });
 
-  it("at Limit", async () => {
+  it("at limit", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -459,7 +459,7 @@ describe("UI/Inline edit", () => {
     await finish(canvasElement);
   });
 
-  it("enter Saves Once", async () => {
+  it("an Enter saves once", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -503,7 +503,7 @@ describe("UI/Inline edit", () => {
     expect(within(canvasElement).getByText("Pixel")).toBeVisible();
   });
 
-  it("blur Saves Once", async () => {
+  it("blur saves once", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -532,7 +532,7 @@ describe("UI/Inline edit", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it("esc Cancels", async () => {
+  it("an Esc cancels", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -584,7 +584,7 @@ describe("UI/Inline edit", () => {
     await finish(canvasElement);
   });
 
-  it("blank Blur Cancels", async () => {
+  it("blank blur cancels", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -610,7 +610,7 @@ describe("UI/Inline edit", () => {
     await finish(canvasElement);
   });
 
-  it("blank Enter Emits", async () => {
+  it("a blank Enter emits", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -667,7 +667,7 @@ describe("UI/Inline edit", () => {
     await repaint(canvasElement);
   });
 
-  it("refused Save Retries", async () => {
+  it("refused save retries", async () => {
     const args = {
       onSave: vi.fn(),
     };
@@ -709,7 +709,7 @@ describe("UI/Inline edit", () => {
     await finish(canvasElement);
   });
 
-  it("ime Enter", async () => {
+  it("an IME's Enter", async () => {
     const args = {
       onSave: vi.fn(),
     };

@@ -373,7 +373,7 @@ describe("UI/Menu", () => {
     await finish(canvasElement);
   });
 
-  it("link Item", async () => {
+  it("link item", async () => {
     const canvasElement = await mount(() => page("Menu with a link", menu({}, [
       h(UiMenuItem, { icon: "edit", onClick: spies.edit }, () => "Edit"),
       h(UiMenuItem, {
@@ -610,7 +610,7 @@ describe("UI/Menu", () => {
   // On a phone (#673, frames 08a to 08e -phone): below 640px the menu opens as a sheet docked to the bottom edge at the
   // full width, titled by its heading, with the same keys. The scrim, the close button, Esc and a choice close it, and the
   // focus goes back to the trigger.
-  it("sheet On A Phone", async () => {
+  it("sheet on a phone", async () => {
     const canvasElement = await mount(() => page("Menu on a phone", menu({ heading: "Logged in as Kitty" }, fullItems())), {
       viewport: "phone",
       motion: {},

@@ -180,7 +180,7 @@ describe("UI/Counter", () => {
   });
 
   // The count's own bound (#621): 9999, the Target's maximum, whatever the Target is.
-  it("at Maximum", async () => {
+  it("at maximum", async () => {
     const args = {
       onStep: vi.fn(),
       onSet: vi.fn(),

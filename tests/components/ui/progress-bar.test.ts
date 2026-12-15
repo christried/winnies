@@ -411,7 +411,7 @@ describe("UI/Progress bar", () => {
       control$(canvasElement, id).blur();
   });
 
-  it("running Changing", async () => {
+  it("running changing", async () => {
     const canvasElement = await mount({
       setup: () => changingPage("Progress bar running and changing", {
         won: 3,

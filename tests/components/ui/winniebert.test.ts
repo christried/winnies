@@ -190,7 +190,7 @@ describe("UI/Winniebert", () => {
     await stillForThePicture(canvasElement);
   });
 
-  it("mood Change", async () => {
+  it("mood change", async () => {
     const canvasElement = await mount({
       setup() {
         const mood = ref<WinniebertFace>("ready");
