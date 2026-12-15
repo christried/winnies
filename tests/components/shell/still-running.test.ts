@@ -128,8 +128,8 @@ describe("Shell/Still running?", () => {
     expect(within(dialog).getByRole("heading", { name: "Still running?" })).toBeInTheDocument();
     // No subtitle: the dialog asks its question and nothing more, so the Winnie's name is only the page's behind it.
     expect(dialog).not.toHaveTextContent(NAME);
-    expect(dialog).toHaveTextContent("Only the Total Timer has been running since 20:05. No Challenge Timer is.");
-    expect(dialog).toHaveTextContent("Pause stops the Winnie as of 20:05, so the time since doesn’t count.");
+    expect(dialog).toHaveTextContent("Only the Total Timer has been running since 8:05 pm. No Challenge Timer is.");
+    expect(dialog).toHaveTextContent("Pause stops the Winnie as of 8:05 pm, so the time since doesn’t count.");
     // Keep running takes the first focus: a key meant for the page behind the question pauses nothing.
     const keep = within(dialog).getByRole("button", {
       name: t("workspace.stillRunning.keepRunning"),
@@ -165,8 +165,8 @@ describe("Shell/Still running?", () => {
   it("asked, alone since another day", async () => {
     const canvasElement = await mount(() => frame(TWO_DAYS_AGO), { motion: {} });
     const dialog = await open(canvasElement);
-    expect(dialog).toHaveTextContent("Only the Total Timer has been running since 06/12/26, 09:30. No Challenge Timer is.");
-    expect(dialog).toHaveTextContent("Pause stops the Winnie as of 06/12/26, 09:30, so the time since doesn’t count.");
+    expect(dialog).toHaveTextContent("Only the Total Timer has been running since 06/12, 9:30 am. No Challenge Timer is.");
+    expect(dialog).toHaveTextContent("Pause stops the Winnie as of 06/12, 9:30 am, so the time since doesn’t count.");
     await parkPointer();
     await finish(canvasElement);
   });
@@ -194,8 +194,8 @@ describe("Shell/Still running?", () => {
     });
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Läuft noch?" });
-    expect(dialog).toHaveTextContent("Seit dem 06.12.26, 09:30 Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.");
-    expect(dialog).toHaveTextContent("Pausieren stoppt die Winnie ab dem 06.12.26, 09:30 Uhr, die Zeit seitdem zählt dann nicht.");
+    expect(dialog).toHaveTextContent("Seit dem 06.12., 09:30 Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.");
+    expect(dialog).toHaveTextContent("Pausieren stoppt die Winnie ab dem 06.12., 09:30 Uhr, die Zeit seitdem zählt dann nicht.");
     await parkPointer();
     await finish(canvasElement);
   });
@@ -207,7 +207,7 @@ describe("Shell/Still running?", () => {
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     expect(dialog).not.toHaveTextContent(NAME);
-    expect(dialog).toHaveTextContent("Pause stops the Winnie as of 20:05, so the time since doesn’t count.");
+    expect(dialog).toHaveTextContent("Pause stops the Winnie as of 8:05 pm, so the time since doesn’t count.");
     const keep = within(dialog).getByRole("button", { name: "Keep running" });
     await waitFor(() => expect(keep).toHaveFocus());
     expectStackedActions(card, [

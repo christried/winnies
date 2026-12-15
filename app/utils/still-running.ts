@@ -5,7 +5,15 @@ import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 // The words of Still running? (GLOSSARY.md, #622) that are made of a moment. Pure: the caller hands in the translate
 // function, the language and the moments, so a node test runs it in both languages.
 
-const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+// The clock the language reads (#806): English 12-hour with a lower-case am or pm and no leading zero ("6:12 pm"),
+// German 24-hour ("18:12").
+const TIME_FORMATS: Record<Language, Intl.DateTimeFormatOptions> = {
+  en: { hour: "numeric", minute: "2-digit", hour12: true },
+  de: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+};
+
+// The day without its year ("13/12", "13.12."): the moment is at most days old, and the year would only be noise.
+const SHORT_DATE_FORMAT: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit" };
 
 /**
  * The alone-since moment as the dialog's two sentences write it.
@@ -18,13 +26,14 @@ const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-di
 function momentOf(language: Language, aloneSince: string, now: number, timeZone?: string): { time: string; date?: string } {
   const moment = new Date(aloneSince);
   const day = (date: Date) => date.toLocaleDateString(DATE_LOCALES[language], { ...DATE_FORMAT, timeZone });
-  const time = moment.toLocaleTimeString(DATE_LOCALES[language], { ...TIME_FORMAT, timeZone });
+  const time = moment.toLocaleTimeString(DATE_LOCALES[language], { ...TIME_FORMATS[language], timeZone });
 
+  // Today is judged on the full date, the year included: the same day a year ago is not today.
   return day(moment) === day(new Date(now))
     ? { time }
     : {
         time,
-        date: day(moment),
+        date: moment.toLocaleDateString(DATE_LOCALES[language], { ...SHORT_DATE_FORMAT, timeZone }),
       };
 }
 
