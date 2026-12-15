@@ -1754,3 +1754,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
 
 **What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
+
+## 2026-12-15 · #822 · The Look switch shows a tiny Winniebert and an outlined circle
+
+**What changed.** The Look switch (`ui/look-switch.vue`, frame 26h and 26i, in the settings menu and the Overlay settings alike) draws Winniebert for Kawaii and Material Symbols' outlined circle (`radio_button_unchecked`) for Minimal, each before its word, where the kit's `look-mini` draws a small coloured card per Look (polka dots on pink, two lines on warm grey). Winniebert is his static Locked in picture with the headband (`winniebertPicture`, the one the Preview Card draws), 18px wide and about 24px high with its lip, whichever Look is chosen and whichever Theme. This breaks the hand-off's rule that Winniebert never appears in a menu and never below 96px; the glossary's exception to "never in the Minimal Look" is on #805. This is a component change, not a token block.
+
+**Why.** Spec #806, stories 14 to 16: the two small coloured cards read oddly in both Looks. Winniebert says Kawaii at a glance and the plain circle says Minimal's calm. Both are decorative and hidden from assistive technology, so the radio's name and its contrast are the word's.
+
+**What the handoff needs to take it in.** In frames 26h and 26i and `03-components.md` (`look-mini`), Winniebert Locked in at 18px for Kawaii and the outlined circle for Minimal in place of the two cards, and the rule on Winniebert's places and smallest size taking the Look switch as an exception. Then this entry goes.
