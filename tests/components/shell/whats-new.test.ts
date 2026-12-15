@@ -93,7 +93,7 @@ const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("di
 
 /**
  * The open dialog, found by its name.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 function openDialog(canvasElement: HTMLElement) {
@@ -104,7 +104,7 @@ function openDialog(canvasElement: HTMLElement) {
 
 /**
  * Opens the dialog again with the page's button.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function reopen(canvasElement: HTMLElement) {
@@ -114,7 +114,7 @@ async function reopen(canvasElement: HTMLElement) {
 
 /**
  * Waits for the dialog to have closed.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function closed(canvasElement: HTMLElement) {
   await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
@@ -154,7 +154,7 @@ async function checkMinimalWhatsNew(dialog: HTMLElement) {
 
 /**
  * The checks of one Release's dialog, in English and in German.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function oneRelease(canvasElement: HTMLElement) {
   // It opens by itself, as on a page load, and takes the focus: Got it, which a key meant for the page closes on.
@@ -205,7 +205,7 @@ async function oneRelease(canvasElement: HTMLElement) {
 
 /**
  * The checks of three Releases' dialog, in English and in German.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function threeReleases(canvasElement: HTMLElement) {
   const dialog = await openDialog(canvasElement);

@@ -1,4 +1,4 @@
-// Holding a hold button (`UiHoldButton`, #507) in a story, where a click only hints. On the real clock: the story's own
+// Holding a hold button (`UiHoldButton`, #507) in a test, where a click only hints. On the real clock: the test's own
 // harness answers the confirm, and the hold's second is short enough to wait for.
 import { userEvent } from "@testing-library/user-event";
 import { HOLD_MS } from "../../../app/utils/hold-to-confirm";

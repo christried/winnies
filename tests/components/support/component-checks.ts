@@ -10,9 +10,9 @@ import { colourOf } from "./ui-kit";
 
 /**
  * Runs an interaction under reduced motion and expects the component to have started nothing: no animation in the
- * document (CSS transitions included), and an empty particle layer when the story has one.
+ * document (CSS transitions included), and an empty particle layer when the test has one.
  *
- * A story calls it before any full-motion step: a finished `fill: "forwards"` animation stays in
+ * A test calls it before any full-motion step: a finished `fill: "forwards"` animation stays in
  * `document.getAnimations()` until it is cancelled, so an earlier full-motion step would fail this check for the wrong
  * reason.
  *
@@ -53,8 +53,8 @@ export async function openMenu(trigger: HTMLElement, name: string = trigger.getA
 }
 
 /**
- * Stops every spinner at its first frame. The spin loop never ends, so a busy button would end its story at any
- * angle: the story ends on the icon, the plays check that it turns. A spinner is the icon of
+ * Stops every spinner at its first frame. The spin loop never ends, so a busy button would end its test at any
+ * angle: the test ends on the icon, the steps check that it turns. A spinner is the icon of
  * anything that says `aria-busy`: a busy button or link.
  */
 export function freezeSpinners(canvasElement: HTMLElement) {
@@ -81,8 +81,8 @@ export async function finish(canvasElement: HTMLElement) {
 }
 
 /**
- * Moves the runner's real mouse out of the way. It stays where the last story left it, and over a control it would draw
- * the hover ring: which story ran before would decide how this one ends.
+ * Moves the runner's real mouse out of the way. It stays where the last test left it, and over a control it would draw
+ * the hover ring: which test ran before would decide how this one ends.
  */
 export async function parkPointer() {
   const pointer = await realPointer();
@@ -93,9 +93,9 @@ export async function parkPointer() {
  * Paints the canvas again from scratch while the focus stays where it is. The ring is drawn over a page that was already
  * painted, and on some runners the anti-aliased edge pixels of that increment differ from a fresh paint. Promoting the
  * canvas to its own layer and back makes the browser raster it anew. `finish()` of the shared checks does it by hiding
- * the body, which would also drop the focus; the ring is what this story ends on.
+ * the body, which would also drop the focus; the ring is what this test ends on.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  */
 export async function repaint(canvasElement: HTMLElement) {
   canvasElement.style.willChange = "opacity";
@@ -134,7 +134,7 @@ export async function withClipboard(clipboard: unknown, run: () => Promise<void>
 /**
  * Opens a dialog that asks for a name (Create Winnie, Play this myself!, Duplicate) with its trigger, and waits for the
  * focus in its name field.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param trigger the button that opens it
  * @param title the dialog's name
  * @param field the name field's label
@@ -148,8 +148,8 @@ export async function openNameDialog(canvasElement: HTMLElement, trigger: HTMLEl
 }
 
 /**
- * Waits until the story's dialog is closed and the focus is back on the button that opened it.
- * @param canvasElement the story's canvas
+ * Waits until the test's dialog is closed and the focus is back on the button that opened it.
+ * @param canvasElement the part's container
  * @param triggerOf finds the button that opened it, once the dialog is gone (an open dialog can hold a button of the
  * same name)
  */

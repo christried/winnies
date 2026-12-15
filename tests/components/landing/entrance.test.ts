@@ -46,7 +46,7 @@ const EntrancePage = defineComponent({
 });
 
 const Stage = defineComponent({
-  name: "LandingEntranceStory",
+  name: "LandingEntranceStage",
   setup() {
     const mount = ref(0);
     const reload = () => {
@@ -58,7 +58,7 @@ const Stage = defineComponent({
       window.scrollTo(0, 0);
       mount.value++;
     };
-    // The story starts as a fresh page load.
+    // The test starts as a fresh page load.
     freshPageLoad();
     return () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-3 px-10 pt-6" }, [
       h("div", { style: "display:flex;gap:8px" }, [
@@ -73,7 +73,7 @@ const Stage = defineComponent({
 /**
  * The parts the test follows: How it works' heading, a part well below the first screen, and the footer, at the page's
  * end.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the heading and the footer
  */
 function parts(canvasElement: HTMLElement) {

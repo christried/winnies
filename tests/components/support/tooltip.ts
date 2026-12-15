@@ -29,7 +29,7 @@ function showsHere(trigger: HTMLElement) {
 
 /**
  * Waits until the tooltip shows. Under the Broadcast Dialect a tooltip that has no `inBroadcast` never shows, so there it
- * checks that the tooltip stays hidden: one play function then passes in every story variant.
+ * checks that the tooltip stays hidden: one test then passes in every variant.
  * @param trigger the control
  */
 export async function expectShown(trigger: HTMLElement) {

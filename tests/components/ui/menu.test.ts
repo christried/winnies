@@ -17,7 +17,7 @@ import { realPointer } from "../support/real-pointer";
 import { colourOf } from "../support/ui-kit";
 import { t } from "../support/words";
 
-// One spy per item. A story clears the ones it reads at its start: the module outlives a story.
+// One spy per item. A test clears the ones it reads at its start: the module outlives a test.
 const spies = {
   edit: vi.fn(),
   add: vi.fn(),
@@ -46,7 +46,7 @@ function plainItems(): VNode[] {
   ];
 }
 
-/** Every state at once: the hover and focus rings are the story's hook classes, so the picture needs no pointer. */
+/** Every state at once: the hover and focus rings are the test's hook classes, so the picture needs no pointer. */
 function fullItems(): VNode[] {
   return [
     h(UiMenuItem, { icon: "edit", onClick: spies.edit }, () => "Edit"),
@@ -60,7 +60,7 @@ function fullItems(): VNode[] {
   ];
 }
 
-/** The trigger every menu of a story binds: a ghost icon button, as the Challenge rows have. */
+/** The trigger every menu of a test binds: a ghost icon button, as the Challenge rows have. */
 function iconTrigger(label: string) {
   return ({ trigger }: { trigger: Record<string, unknown> }) => h(UiIconButton, {
     ...trigger,
@@ -141,7 +141,7 @@ function expectEndAligned(panel: HTMLElement, trigger: HTMLElement, edge: number
 }
 
 // An item with `to` is a link (#584, the account menu's Admin): the same look, found by the keys like any item, and
-// both Enter and Space are its click. The story stops the click from leaving the page.
+// both Enter and Space are its click. The test stops the click from leaving the page.
 const linkChosen = vi.fn();
 
 const WINNIES = [

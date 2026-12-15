@@ -23,7 +23,7 @@ import { control, t } from "../support/words";
 // The words checked below are the product's: the controls' names (06-copy.md `row.labels`, with the game after them as the
 // maintainer worded it for #416) and the state words of 07-accessibility.md's non-colour cues.
 //
-// The pictures: the loops (the running ring, the sticker, the Face's accents) are cancelled after the play, so each
+// The pictures: the loops (the running ring, the sticker, the Face's accents) are cancelled after the steps, so each
 // stands as the server draws it.
 
 interface Spied { onPlay: Mock<(...args: unknown[]) => void>; onWin: Mock<(...args: unknown[]) => void> }

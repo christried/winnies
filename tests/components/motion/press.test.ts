@@ -5,7 +5,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -13,9 +13,9 @@ import { step } from "../support/step";
 // at three amplitudes. Every animation is an engine recipe (ADR-0003).
 
 const Press = defineComponent({
-  name: "PressStory",
+  name: "PressStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const button = ref<HTMLElement | null>(null);
     const small = ref<HTMLElement | null>(null);
     const normal = ref<HTMLElement | null>(null);
@@ -111,7 +111,7 @@ const Press = defineComponent({
 describe("Motion/Press", () => {
   it("default", async () => {
     const canvasElement = await mount(Press, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
     await step("a replay animates when motion is full", () => withMotion("full", async () => {

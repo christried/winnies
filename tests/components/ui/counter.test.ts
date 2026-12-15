@@ -18,7 +18,7 @@ interface Spied {
 }
 const spied = (args: unknown) => args as Spied;
 
-/** The counter as the story's caller holds it: the props, and the two events the spy takes. */
+/** The counter as the test's caller holds it: the props, and the two events the spy takes. */
 function counter(args: Spied, props: Record<string, unknown>) {
   return h(UiCounter, { onStep: args.onStep, onSet: args.onSet, ...props });
 }

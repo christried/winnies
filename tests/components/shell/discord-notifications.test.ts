@@ -9,7 +9,7 @@ import { defineComponent, h, ref } from "vue";
 import WinnieSettingsModal from "../../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { BROKEN_WEBHOOK, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
+import { BROKEN_WEBHOOK, discordForm, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { mount } from "../support/mount";
 import { groupOf, unfoldAll } from "../support/settings-groups";
@@ -36,7 +36,7 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, tr
     name: "DiscordNotificationsHarness",
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
-      const discord = storyDiscord({ initial, answer });
+      const discord = discordForm({ initial, answer });
       const settings = ref({
         ...defaultWinnieSettings(),
         trackLosses,
@@ -90,7 +90,7 @@ function frame(title: string, initial: DiscordSummaryRow | null = null, answer?:
 
 /**
  * Opens the dialog with the page's button, waits for its first stop to take the focus and opens every group.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog and its Discord notifications
  */
 async function open(canvasElement: HTMLElement) {
@@ -146,7 +146,7 @@ function lossSwitch(section: HTMLElement) {
 
 /**
  * Leaves the frame as it should be seen: nothing moving, the pointer parked.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function end(canvasElement: HTMLElement) {
   await settled();

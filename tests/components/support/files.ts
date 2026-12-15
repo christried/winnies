@@ -1,4 +1,4 @@
-// Files a story hands to a file control (`UiFileButton`), as the browser's file dialog would: no story can open the
+// Files a test hands to a file control (`UiFileButton`), as the browser's file dialog would: no test can open the
 // dialog itself.
 
 /**
@@ -39,7 +39,7 @@ export async function pictureFile(type: "image/png" | "image/jpeg" | "image/webp
 }
 
 /**
- * A picture as an address a story can put in an `<img>` without a request: one colour, 64 px square.
+ * A picture as an address a test can put in an `<img>` without a request: one colour, 64 px square.
  *
  * @param colour the picture's colour
  * @returns a `data:` address

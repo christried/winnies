@@ -8,7 +8,7 @@ import { useState } from "../nuxt/stubs";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
 import { frames, layerEl, runningLoops, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { realPointer } from "../support/real-pointer";
 import { step } from "../support/step";
@@ -16,13 +16,13 @@ import { t } from "../support/words";
 
 // The Landing hero's motion (#459, frame 19e): S03 the wordmark drop and the hero's entrance with it (#650), S04 the
 // parallax chips, S05 the sign-in nudge.
-// The hero as the Landing shows it, under a surface whose clock the story steers. "Replay after a reload" mounts the
+// The hero as the Landing shows it, under a surface whose clock the test steers. "Replay after a reload" mounts the
 // hero anew as a fresh page load would; "Replay after coming back" mounts it anew in the same page load, as a visit to
 // another page and back would.
 
 const DROPPED_KEY = "landing:wordmark-dropped";
 
-/** What a beat of the story's clock met and did: whether the sign-ins' box was hovered at it, and whether Discord's wiggle began. */
+/** What a beat of the test's clock met and did: whether the sign-ins' box was hovered at it, and whether Discord's wiggle began. */
 interface Beat {
   hovered: boolean;
   nudged: boolean;
@@ -39,13 +39,13 @@ function wiggles(provider: SignInProvider): Animation[] {
     .filter(a => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation));
 }
 
-/** The mounted story's clock source and the beats it has had, for the play function to move and read. */
+/** The mounted test's clock source and the beats it has had, for the test to move and read. */
 const stage: { source: FakeSource | null; beats: Beat[] } = { source: null, beats: [] };
 
 const HeroStage = defineComponent({
-  name: "HeroMotionStory",
+  name: "HeroStage",
   setup() {
-    const { clock, source } = useMotionStory();
+    const { clock, source } = useMountedSurface();
     stage.source = source;
     stage.beats = [];
     // Each beat is written down once every listener has heard it: the hero's own decides about the nudge in the same
@@ -69,7 +69,7 @@ const HeroStage = defineComponent({
     const back = () => {
       mount.value++;
     };
-    // Each story starts as a fresh page load.
+    // Each test starts as a fresh page load.
     useState(DROPPED_KEY).value = false;
     return () => h("div", { style: "display:flex;flex-direction:column;gap:12px;max-width:1440px" }, [
       h("div", { style: "display:flex;gap:8px;padding:0 32px" }, [

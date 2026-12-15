@@ -27,7 +27,7 @@ export function nuxtConfig(root: string): UserConfig {
       componentsPlugin(root),
     ],
     // `plugin-vue` compiles a `.vue` file's TypeScript with the tsconfig nearest to the file, which for app/ is the root
-    // one: it only references `.nuxt/tsconfig.*.json`, and the `components` and `stories` jobs run no `nuxt prepare`.
+    // one: it only references `.nuxt/tsconfig.*.json`, and the `components` and `tests` jobs run no `nuxt prepare`.
     // Named here, as the Vitest configs name it for the tests' own `.ts` files. Vite passes the `oxc` object on to the transform, which
     // takes a `tsconfig`; its type for the option leaves it out.
     oxc: {

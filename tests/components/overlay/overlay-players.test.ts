@@ -102,7 +102,7 @@ function frame(winnie: OverlayFixtureWinnie, changes: Partial<OverlaySettings> =
 
 /**
  * A row on show, by its game.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game its game
  * @returns the row
  */
@@ -124,7 +124,7 @@ function chipNames(row: HTMLElement): string[] {
 /**
  * Checks the chips and All on the page's open rows, wherever the card sits: under the game, in the order put on, the
  * sixth and later overlapping, All one pill.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectTeamOnRows(canvasElement: HTMLElement) {
   const en = speaking("en");
@@ -161,7 +161,7 @@ function expectTeamOnRows(canvasElement: HTMLElement) {
 
 /**
  * Checks that the Won rows show no chips without Winners: Hollow Knight, though Lu stood on it, and Hades.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectNoneWhenWon(canvasElement: HTMLElement) {
   expect(rowOf(canvasElement, "Hollow Knight").querySelector("[data-overlay-players]")).toBeNull();
@@ -191,7 +191,7 @@ const WINNERS_WINNIE: OverlayFixtureWinnie = {
 /**
  * Checks the Won rows' Winners: one group named "Winners" each, greyed 34px chips 6px apart by the names of the Won on
  * the well's fill, and All's greyed pill whose disc keeps the deepened colours of Kitty, Lu and Mo, still on the team.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectWinnersOnRows(canvasElement: HTMLElement) {
   const en = speaking("en");

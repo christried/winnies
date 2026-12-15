@@ -1,5 +1,5 @@
 // `import.meta.dev`, `.client` and `.server`, which Nuxt sets for the app. Vite's `define` does not reach them in the dev
-// server's client, where a component test (or a story) runs (only in a build), so a plugin writes them into the source
+// server's client, where a component test runs (only in a build), so a plugin writes them into the source
 // instead. Without
 // `dev`, `useWinniesMotion()` outside a surface would hand back a silent inert engine instead of throwing as it does in
 // the app.

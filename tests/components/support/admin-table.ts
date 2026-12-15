@@ -1,11 +1,11 @@
-// The admin panel's tables (#584, #586) in a story: what every list of the panel has to hold to, whatever its width.
+// The admin panel's tables (#584, #586) in a test: what every list of the panel has to hold to, whatever its width.
 import { expect } from "vitest";
 import { settled } from "./component-checks";
 
 /**
  * Expects nothing to stick out of the card sideways: the page does not scroll, and the card holds its table.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  */
 export async function expectInsideTheLayout(canvasElement: HTMLElement) {
   await document.fonts.ready;

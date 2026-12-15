@@ -89,7 +89,7 @@ function deleting(challenges: FixtureChallenge[]) {
 const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
 /**
  * Picks Delete in a row's menu and waits for the modal.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns the menu's trigger and the modal
  */
@@ -104,7 +104,7 @@ async function askDelete(canvasElement: HTMLElement, game: string) {
 }
 /**
  * Stills the page for its picture.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function picture(canvasElement: HTMLElement) {
   stillLoops(canvasElement);

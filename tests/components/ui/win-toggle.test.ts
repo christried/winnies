@@ -8,7 +8,7 @@ import { useRowTravel } from "../../../app/composables/use-row-travel";
 import { playWon } from "../../../app/utils/win-motion";
 import { expectHalo, expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 import { expectTooltip } from "../support/tooltip";
@@ -17,14 +17,14 @@ import { cutMarkup, labelled, page } from "../support/ui-kit";
 
 // The app's own UiWinToggle (#317): the handoff's win toggle (03-components.md, `win-toggle`; `.w-win` in the reference CSS and
 // the win-timer card, where the prototypes win). No screen uses it yet; R3's rows compose it. The word on it is the
-// component's own copy; the names of the games and the headings are story strings.
+// component's own copy; the names of the games and the headings are test strings.
 
 const NOT_WON = "Mark Won";
 const WON = "Won · undo";
 
 type Props = Record<string, unknown>;
 
-/** Not Won and Won side by side, each on its own panel; `extra` is the state a story forces. */
+/** Not Won and Won side by side, each on its own panel; `extra` is the state a test forces. */
 function pair(args: Spied, extra: Props = {}) {
   return [
     labelled("won false", h(UiWinToggle, {
@@ -60,7 +60,7 @@ const PlaceholderList = defineComponent({
     onToggle: { type: Function, default: undefined },
   },
   setup(props) {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const rows = reactive<PlaceholderRow[]>([
       { id: "boss", name: "Boss Rush", won: false },
       { id: "dark", name: "Dark Souls", won: false },
@@ -375,7 +375,7 @@ describe("UI/Win toggle", () => {
       expect(getComputedStyle(el).opacity).toBe("0.45");
       // Off with no line to say why: the clay arrow, and the not-allowed is only for one that does (#726).
       expect(getComputedStyle(el).cursor).toMatch(/cursor-arrow\.png.* auto$/);
-      // No lift, though the story says it is hovered.
+      // No lift, though the test says it is hovered.
       expect(getComputedStyle(el).translate).toBe("none");
       await userEvent.click(el);
     }

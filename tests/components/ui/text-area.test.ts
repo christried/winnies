@@ -7,7 +7,7 @@ import { mount } from "../support/mount";
 import { card, pageWithoutCaret as page } from "../support/ui-kit";
 
 // The app's own UiTextArea (#581): the multi-line well of the edit card's Note (frame 09a, WorkspaceP6 `data-ef="note"`),
-// with UiTextInput's label row, info popover, counter and error. Every string below is story copy, not product copy.
+// with UiTextInput's label row, info popover, counter and error. Every string below is test copy, not product copy.
 
 // The smallest parent: the text area holds no state.
 const Stateful = defineComponent({

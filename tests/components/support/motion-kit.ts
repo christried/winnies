@@ -1,12 +1,12 @@
 import type { Ref, VNode, VNodeChild } from "vue";
 // Building blocks of the motion tests (#306). Render functions, because the component run has no template compiler
-// (the same reason `htmlStory` is a function). Colours, radii and lips are tokens, never a hex.
+// (the same reason `htmlPart` is a function). Colours, radii and lips are tokens, never a hex.
 //
-// The contract the play functions rely on, as attributes:
+// The contract the tests rely on, as attributes:
 //   data-replay   "all" on the group button, the section's id on a section's button
 //   data-section  a section's id
 //   data-loop     a loop's name (tests/components/motion/loops.test.ts)
-//   data-probe    one of the two same-named loops whose phase the loops story compares
+//   data-probe    one of the two same-named loops whose phase the loops test compares
 import { h, onBeforeUnmount, ref, watch } from "vue";
 import { attributesApplied, chip, headingCss } from "./html";
 
@@ -143,7 +143,7 @@ export function section(o: { id: string; title: string; moment?: string; replay?
 }
 
 /**
- * The whole story: a labelled landmark with its h1, as `storyPage` in html.ts, and the group button.
+ * The whole page: a labelled landmark with its h1, as `labelledPage` in html.ts, and the group button.
  *
  * @param title the landmark's label and the h1
  * @param o the group
@@ -182,7 +182,7 @@ export function reset(...els: (HTMLElement | null | undefined)[]): void {
 }
 
 /**
- * A template ref for an element a story hands to `block` and to a recipe.
+ * A template ref for an element a test hands to `block` and to a recipe.
  *
  * @returns a ref that holds the element once it is drawn
  */
@@ -203,7 +203,7 @@ export function readout(label: string, value: () => string): VNode {
 
 /**
  * Calls back two animation frames after the toolbar changed a global. Call it in `setup`. Two frames, because the
- * engine's own observer reacts on a microtask and the stories' loops restart from this.
+ * engine's own observer reacts on a microtask and the tests' loops restart from this.
  *
  * @param cb what to do after a switch
  */

@@ -151,7 +151,7 @@ const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { n
 
 /**
  * Opens the dialog with the trigger and waits for the focus in the field.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 function open(canvasElement: HTMLElement) {

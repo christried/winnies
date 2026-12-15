@@ -1,6 +1,6 @@
-// The Catalog as the stories answer it (spec #213, boards 24a–d): a fixed list of Games, most played first, and the
+// The Catalog as the tests answer it (spec #213, boards 24a–d): a fixed list of Games, most played first, and the
 // Variants of two of them, matched by the server's rule (every typed word starts a word of the key), at most 8. A
-// game is known by its key, as the server knows it. A story that needs a slow or a failed answer gives its own.
+// game is known by its key, as the server knows it. A test that needs a slow or a failed answer gives its own.
 
 import type { Catalog } from "../../../app/composables/use-catalog";
 import { MAX_SUGGESTIONS } from "../../../shared/constants";

@@ -17,7 +17,7 @@ import { holdStill } from "../support/winniebert-picture";
 
 // The Challenge's overflow menu (#418): frame 08e (`08e-menu-challenge-overflow-*.jpg`), the sample Winnie with Cuphead's
 // menu open, and the menu's choices on a few rows. The menu is the app's presentational `ChallengeOverflowMenu`; what a
-// choice does to the Challenge is the Workspace's (`WorkspaceChallengeMenu`), so the story stands in for it where a
+// choice does to the Challenge is the Workspace's (`WorkspaceChallengeMenu`), so the test stands in for it where a
 // picture needs the outcome: Reset timer sets the Challenge Timer to zero, as the store does. The words are the
 // handoff's `row.menu` (06-copy.md). The clock stands still at the fixtures' start, and the frame's stops before its picture.
 
@@ -25,7 +25,7 @@ interface Spied { onMenu: Mock<(...args: unknown[]) => void> }
 const spied = (args: unknown) => args as Spied;
 /**
  * Opens a row's menu with its trigger and waits for its entrance to end.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns the trigger and the open menu
  */
@@ -55,8 +55,8 @@ const CUPHEAD = sample("Cuphead");
 const CELESTE = sample("Celeste");
 /**
  * The rows of the choices: Elden Ring is Pinned and running, Cuphead has a Counter, Celeste neither. Reset timer stops and
- * zeroes the row's Challenge Timer, as the store does; every choice is heard by the story.
- * @param args the test's args
+ * zeroes the row's Challenge Timer, as the store does; every choice is heard by the test.
+ * @param args the test's props
  * @returns the render function
  */
 function choices(args: unknown) {

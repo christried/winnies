@@ -61,7 +61,7 @@ function changelogFrame({ owner = false, releases = RELEASES, onCopyRefused = vi
 
 /**
  * The release cards' versions, in the page's order.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns each card's anchor
  */
 function versionsIn(canvasElement: HTMLElement) {
@@ -72,7 +72,7 @@ function versionsIn(canvasElement: HTMLElement) {
 
 /**
  * A release card's copy link.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param version the release
  * @returns the button
  */

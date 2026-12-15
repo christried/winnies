@@ -7,7 +7,7 @@ import { expect, test, visit } from "./fixtures";
 // downloads the display font its Owner chose, from Winnies itself, and none of the other five: neither the default Mochiy
 // Pop One once another is chosen. Only the body face, M PLUS Rounded 1c, may come along, for the Variants and
 // small text. The settings page downloads a font when its tile comes into view or it is chosen, not all six on render.
-// The fonts' look is the stories'.
+// The fonts' look is the component tests'.
 
 test.use({
   viewport: { width: 1920, height: 1080 },

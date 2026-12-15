@@ -14,16 +14,16 @@ import { mount } from "../support/mount";
 
 // The app's own UiModal (#314): the handoff's card over a scrim (03-components.md, `modal`; the prototype's card where the
 // reference CSS differs), a native <dialog> that plays R06 on open and R07 on close, traps the focus, and ignores every
-// way of closing it while its request is in flight. Every string below is story copy, not product copy.
+// way of closing it while its request is in flight. Every string below is test copy, not product copy.
 
-// A focused field draws a blinking caret, so a story with a focused field would end in either phase. The rule is the story page's, never the
+// A focused field draws a blinking caret, so a test with a focused field would end in either phase. The rule is the test page's, never the
 // component's: the caret is part of the product.
 const NO_CARET = "input{caret-color:transparent !important}";
 
 /** What the component hands out through `defineExpose`. */
 interface ModalApi { open: () => void; close: () => void }
 
-// The story's instance, from the `ref` callback of its render function. The trigger's click calls its `open()`, which is
+// The test's instance, from the `ref` callback of its render function. The trigger's click calls its `open()`, which is
 // also how focus return is tested for real: the browser restores the focus to whatever held it when it opened.
 let current: ModalApi | null = null;
 function hold(instance: unknown) {
@@ -215,13 +215,13 @@ describe("UI/Modal", () => {
       for (const close of ways) {
         await close();
         await expectClosed(canvasElement);
-        // Opened again each time, so the story ends with the modal open for its picture.
+        // Opened again each time, so the test ends with the modal open for its picture.
         await openByTrigger(canvasElement, CREATE_TITLE);
         await waitFor(() => expect(within(dialog).getByRole("textbox", { name: "Winnie name" })).toHaveFocus());
       }
     });
 
-    // The story ends on the open modal: a closed one would leave the page alone.
+    // The test ends on the open modal: a closed one would leave the page alone.
     await withMotion("full", async () => {
       expect(dialogOf(canvasElement).open).toBe(true);
     });

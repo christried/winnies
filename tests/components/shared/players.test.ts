@@ -45,7 +45,7 @@ function sharedFrame(winnie: () => SharedWinnie) {
 
 /**
  * The legend of the team.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns its region, named by its heading
  */
 function legendOf(canvasElement: HTMLElement) {
@@ -63,7 +63,7 @@ const chipsOf = (row: HTMLElement) => within(row).queryAllByRole("img").filter(i
 
 /**
  * Checks the legend: "Players", then every Player in the order added, each with their chip and full name.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectLegend(canvasElement: HTMLElement) {
   const legend = legendOf(canvasElement);
@@ -82,7 +82,7 @@ function expectLegend(canvasElement: HTMLElement) {
 /**
  * Checks each row's chips: Lars on Elden Ring, six on Super Mario 64, All on Cuphead, two on Celeste, none on the rest
  * (Won Hades too, which a stale assignment names).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectRowChips(canvasElement: HTMLElement) {
   const names = (game: string) => chipsOf(rowOf(canvasElement, game)).map(chip => chip.getAttribute("aria-label"));
@@ -114,7 +114,7 @@ function expectRowChips(canvasElement: HTMLElement) {
 /**
  * Checks the Won rows' Winners: greyed, in the record's order, by the names of the Won, All's disc in the colours of the
  * Winners still on the team, and nothing to press, focus or hover; the Open rows keep their live chips.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectWinners(canvasElement: HTMLElement) {
   expectRowChips(canvasElement);

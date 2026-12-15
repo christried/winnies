@@ -12,11 +12,11 @@ import { step } from "../support/step";
 import { page } from "../support/ui-kit";
 
 // The app's own UiProgressBar (#322): the handoff's `progress-bar` (03-components.md), the track of a Winnie's summary
-// and of a shared card. R29 (the fill's spring) and A07 (the stripes' loop) run on two elements, so the stories prove
-// that they never disturb each other. No screen uses it yet; R3 places it. The label is a story string: the real copy
-// is R3's. The buttons of the stateful stories are story chrome, not product copy.
+// and of a shared card. R29 (the fill's spring) and A07 (the stripes' loop) run on two elements, so the tests prove
+// that they never disturb each other. No screen uses it yet; R3 places it. The label is a test string: the real copy
+// is R3's. The buttons of the stateful tests are test scaffolding, not product copy.
 //
-// A running bar ends its story with the stripes paused at their first keyframe, `translateX(0)`, which is the layer's own
+// A running bar ends its test with the stripes paused at their first keyframe, `translateX(0)`, which is the layer's own
 // resting place (as the timer's gloss does). Every play that starts a finite animation ends after `anim.finished`.
 // `Running` ends with the loop on and paused; `RunningChanging` ends with it cleared.
 
@@ -90,7 +90,7 @@ function card(id: string, text: string, width: number, bar: VNode) {
   ]);
 }
 
-// Story chrome: a native button on a surface of its own, so axe finds its contrast.
+// Test scaffolding: a native button on a surface of its own, so axe finds its contrast.
 function control(text: string, onClick: () => void, id: string) {
   return h("button", {
     "type": "button",
@@ -138,7 +138,7 @@ function freezeStripes(canvasElement: HTMLElement) {
   }
 }
 
-// The stateful stories share a shape: a bar, a readout and the story-only buttons.
+// The stateful tests share a shape: a bar, a readout and the test-only buttons.
 function changingPage(title: string, state: { won: number; total: number; running: boolean }, withTotal: boolean) {
   const won = ref(state.won);
   const total = ref(state.total);
@@ -146,7 +146,7 @@ function changingPage(title: string, state: { won: number; total: number; runnin
   return () => page(
     title,
     h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" }, [
-      // Only where the loop runs: the play clears it last, so the story ends with no animation in flight (see the header).
+      // Only where the loop runs: the steps clear it last, so the test ends with no animation in flight (see the header).
       ...state.running
         ? [
             control("Toggle running", () => {
@@ -346,7 +346,7 @@ describe("UI/Progress bar", () => {
       for (const bar of bars)
         await waitFor(async () => expect(await runningLoops(partsOf(bar).stripes)).toHaveLength(1), { timeout: 4000 });
 
-      // The loop runs for the plays above; the story ends with it paused at its first frame.
+      // The loop runs for the steps above; the test ends with it paused at its first frame.
       freezeStripes(canvasElement);
     }));
 
@@ -438,7 +438,7 @@ describe("UI/Progress bar", () => {
       expect(fill.getAnimations()).toHaveLength(0);
       expectOffset(bar, 50);
 
-      // The loop is cleared last, so the story ends with no animation in flight.
+      // The loop is cleared last, so the test ends with no animation in flight.
       await userEvent.click(control$(canvasElement, "toggle"));
       await waitFor(() => expect(stripes.getAnimations()).toHaveLength(0));
       await frames();

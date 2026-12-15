@@ -90,8 +90,8 @@ function rgb(css: string): string {
 }
 
 /**
- * The card's parts a play reads.
- * @param canvasElement the test's canvas
+ * The card's parts a test reads.
+ * @param canvasElement the part's container
  * @returns the frame, its plate and the name
  */
 function parts(canvasElement: HTMLElement) {
@@ -105,7 +105,7 @@ function parts(canvasElement: HTMLElement) {
 
 /**
  * Checks what Minimal never draws on the Overlay: no Face, no Winniebert, no stamp, no banner, no sparkle, no glow.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectNoKawaii(canvasElement: HTMLElement) {
   expectMinimal(canvasElement);
@@ -124,7 +124,7 @@ const pages = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
 
 /**
  * Turns to the second page and waits for its first row.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the rows that left and the rows that came
  */
 async function turnPage(canvasElement: HTMLElement) {

@@ -1,5 +1,5 @@
-// The fixtures of the Create Winnie form's stories (#398, and the welcome's, #399): what the server answers, invented. The form under the stories is the
-// product's (`createWinnieForm`); only its request and its clock are the stories' own.
+// The fixtures of the Create Winnie form's tests (#398, and the welcome's, #399): what the server answers, invented. The form under the tests is the
+// product's (`createWinnieForm`); only its request and its clock are the tests' own.
 
 import { apiError } from "../../support/fetch-error";
 import { CURRENT_WINNIE } from "./shell-fixtures";
@@ -49,7 +49,7 @@ export async function atQuota(): Promise<CreatedRow> {
 }
 
 /**
- * The form's sentence for a failure that is neither the name's nor the Quota's. No story reaches it, so it is not the
+ * The form's sentence for a failure that is neither the name's nor the Quota's. No test reaches it, so it is not the
  * product's copy (`apiErrorMessage` words that).
  */
 export const FAILURE = "(a failure no story reaches)";

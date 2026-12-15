@@ -10,12 +10,12 @@ import { finish, parkPointer } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { mount } from "../support/mount";
 import { added, EMPTY_WINNIE, RUN_WINNIES } from "../support/run-fixtures";
-import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
+import { OWNER, TEST_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
-const SHARE_URL = shareLinks(STORY_ORIGIN, EMPTY_WINNIE).view;
+const SHARE_URL = shareLinks(TEST_ORIGIN, EMPTY_WINNIE).view;
 const List = addRowHarness(added);
 const Summary = summaryHarness(EMPTY_WINNIE);
 /**

@@ -13,7 +13,7 @@ const TWELVE = [11, 3, 0, 7, 1, 10, 2, 8, 5, 9, 4, 6];
 
 /**
  * Every place All's disc shows, for one team.
- * @param title the story's heading
+ * @param title the test's heading
  * @param colours the team's colour indexes, in the order added
  * @returns the render function
  */
@@ -29,9 +29,9 @@ function discs(title: string, colours: readonly number[]) {
 }
 
 /**
- * Checks every disc of the story: round, as wide as tall, each the team's colours in its order, and only the greyed one
+ * Checks every disc of the test: round, as wide as tall, each the team's colours in its order, and only the greyed one
  * drained.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param colours the team's colour indexes, in the order added
  */
 async function expectDiscs(canvasElement: HTMLElement, colours: readonly number[]) {

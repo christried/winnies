@@ -16,9 +16,9 @@ import { colourOf, cutMarkup, findButton, page, panel } from "../support/ui-kit"
 // The app's own UiPlayToggle (#318): the handoff's play / pause toggle (03-components.md, `play-toggle`; R25 and A06 in
 // 04-motion-and-sound.md; the play buttons of the row card, where the prototypes win). It is `UiIconButton` with the icon and
 // the running ring in its slot. No screen uses it yet; R3's rows and the Winnie card swap their icon buttons for it. The
-// three words on it are the component's own copy (`row.labels`); the headings and the chrome button are story strings.
+// three words on it are the component's own copy (`row.labels`); the headings and the chrome button are test strings.
 //
-// The pictures: no loop runs and no pointer rests on the canvas when one is taken. The ring's loop runs for the plays and is
+// The pictures: no loop runs and no pointer rests on the canvas when one is taken. The ring's loop runs for the steps and is
 // paused at its first frame after them (`freezeRing`, as `freezeStripes` of the progress bar), the spinners are frozen with
 // the shared `freezeSpinners`, and `parkPointer` moves the runner's real mouse away.
 
@@ -38,8 +38,8 @@ const iconWrapOf = (button: HTMLElement) => button.querySelector<HTMLElement>("[
 /** The animations that act on one element, whatever the rest of the page runs. */
 const onEl = (el: HTMLElement) => animations().filter(a => (a.effect as KeyframeEffect | null)?.target === el);
 
-// Stops every ring loop at its first frame. The breathe loop never ends, so a running toggle would end its story at any
-// opacity: the story ends on the ring dim, the plays check that it breathes. Local to this file, as
+// Stops every ring loop at its first frame. The breathe loop never ends, so a running toggle would end its test at any
+// opacity: the test ends on the ring dim, the steps check that it breathes. Local to this file, as
 // `freezeStripes` is for the progress bar (the shared helpers are not widened for it).
 function freezeRing(canvasElement: HTMLElement) {
   for (const ring of canvasElement.querySelectorAll<HTMLElement>("[data-ring]")) {
@@ -206,7 +206,7 @@ describe("UI/Play toggle", () => {
   });
 
   // The tooltips (#510): "Start timer" and "Pause timer" say what the name says, so they describe nothing. The Won one is in
-  // the Won story.
+  // the Won test.
   it("tooltips", async () => {
     const args = {
       onToggle: vi.fn(),
@@ -366,7 +366,7 @@ describe("UI/Play toggle", () => {
               running.value = next;
             },
           })),
-          // Story chrome, the Manual QA control: the same ref moves from outside, with no click on the toggle.
+          // Test scaffolding, the Manual QA control: the same ref moves from outside, with no click on the toggle.
           labelled("story control", h(UiButton, {
             size: "sm",
             onClick: () => {

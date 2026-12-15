@@ -6,7 +6,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -16,9 +16,9 @@ import { step } from "../support/step";
 const STAGES: readonly FatigueStage[] = [0, 1, 2, 3, 4, 5];
 
 const Fatigue = defineComponent({
-  name: "FatigueStory",
+  name: "FatigueStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const faces = STAGES.map(() => ref<HTMLElement | null>(null));
     const face = ref<HTMLElement | null>(null);
 
@@ -78,7 +78,7 @@ const Fatigue = defineComponent({
 describe("Motion/Fatigue", () => {
   it("default", async () => {
     const canvasElement = await mount(Fatigue, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
     await step("every stage plays its own beat", () => withMotion("full", async () => {

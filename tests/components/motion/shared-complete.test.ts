@@ -14,8 +14,8 @@ import { step } from "../support/step";
 // Timer's digits wave. The page plays it the same way, with the Shared View's `celebrate()`, when a poll's snapshot shows
 // first completed at go from empty to set.
 
-const SharedCompleteStory = defineComponent({
-  name: "SharedCompleteStory",
+const SharedCompleteStage = defineComponent({
+  name: "SharedCompleteStage",
   setup() {
     const view = ref<{ celebrate: () => void } | null>(null);
     const replay = () => view.value?.celebrate();
@@ -39,7 +39,7 @@ const SharedCompleteStory = defineComponent({
 
 /**
  * The parts C05 moves, and their own animations.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns the animations of the Complete card, the gold ring and the Total Timer's digits
  */
 function moved(canvasElement: HTMLElement) {
@@ -55,8 +55,8 @@ function moved(canvasElement: HTMLElement) {
 
 describe("Motion/Shared Complete", () => {
   it("default", async () => {
-    const canvasElement = await mount(SharedCompleteStory, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    const canvasElement = await mount(SharedCompleteStage, { motion: {} });
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
 
     await step("at rest the gold ring is hidden: the resting Complete shows the card, the pill and 100%", () => {
@@ -97,7 +97,7 @@ describe("Motion/Shared Complete", () => {
   it("minimal", {
     tags: ["look:minimal"],
   }, async () => {
-    const canvasElement = await mount(SharedCompleteStory, { motion: {}, globals: MINIMAL_GLOBALS });
+    const canvasElement = await mount(SharedCompleteStage, { motion: {}, globals: MINIMAL_GLOBALS });
     await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
     expectMinimal(canvasElement);
 

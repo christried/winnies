@@ -1,5 +1,5 @@
-// A Winnie's team in the Players stories (spec #481): the Players as the server answers them, and the Bench's seats as
-// a story reads them.
+// A Winnie's team in the Players tests (spec #481): the Players as the server answers them, and the Bench's seats as
+// a test reads them.
 import type { ShownPlayer, Winner } from "../../../app/utils/players";
 import { within } from "@testing-library/dom";
 import { initials } from "../../../shared/utils/initials";
@@ -50,7 +50,7 @@ export function winnersIn(row: HTMLElement): HTMLElement | null {
 
 /**
  * The names a row's Winners say, in their order.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns each picture's name; none without Winners
  */
@@ -76,7 +76,7 @@ export function discSlices(disc: Element): string[] {
 
 /**
  * The Bench, the region named by its title.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns the Bench
  */
 export function benchOf(canvasElement: HTMLElement) {
@@ -87,7 +87,7 @@ export function benchOf(canvasElement: HTMLElement) {
 
 /**
  * The names the Bench's seats show, in their order: the All seat first, there from 2 Players (#684).
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param options what to read
  * @param options.all whether the All seat is read too; it is unless false
  * @returns the names

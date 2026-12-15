@@ -17,7 +17,7 @@ const LONG = "A name from the first sign-in, past the limit";
 
 /**
  * The test's spy on the part's `save`.
- * @param args the test's args
+ * @param args the test's props
  * @returns the spy
  */
 function saveSpy(args: unknown) {
@@ -65,7 +65,7 @@ function fieldOf(canvasElement: HTMLElement) {
 const MOTION = {};
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onSave: vi.fn(),
   };
@@ -76,7 +76,7 @@ describe("Profile/Display name", {
 }, () => {
   it("saved", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page("Kitty", args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -103,7 +103,7 @@ describe("Profile/Display name", {
 
   it("empty", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page("Kitty", args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -121,7 +121,7 @@ describe("Profile/Display name", {
 
   it("long from first sign in", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(LONG, args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -141,7 +141,7 @@ describe("Profile/Display name", {
 
   it("save failed", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page("Kitty", args, {
       error: t("profile.displayName.saveFailed"),

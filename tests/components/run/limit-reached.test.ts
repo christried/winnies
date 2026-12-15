@@ -13,13 +13,13 @@ import { finish, parkPointer } from "../support/component-checks";
 import { mount } from "../support/mount";
 import { added, FULL_CHALLENGES, FULL_RUN_WINNIES, FULL_WINNIE, PAUSED_WINNIE } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
-import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
+import { OWNER, TEST_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
 interface Spied { onCreate: Mock<(...args: unknown[]) => void> }
-const SHARE_URL = shareLinks(STORY_ORIGIN, FULL_WINNIE).view;
+const SHARE_URL = shareLinks(TEST_ORIGIN, FULL_WINNIE).view;
 /** Frame 09's Winnie with its 50 Challenges in the list's order, Paused as frame 05's, so none runs. */
 const WINNIE: FixtureRunWinnie = {
   ...FULL_WINNIE,
@@ -29,7 +29,7 @@ const WINNIE: FixtureRunWinnie = {
 };
 /**
  * The Workspace of a Winnie with 50 Challenges.
- * @param args the test's args, whose `onCreate` records "start a new Winnie"
+ * @param args the test's props, whose `onCreate` records "start a new Winnie"
  * @returns the render function
  */
 function frame(args: unknown) {

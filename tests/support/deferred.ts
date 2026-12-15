@@ -1,4 +1,4 @@
-// A request whose answer the test or story gives when it chooses (#521): what shows before the answer is the point of
+// A request whose answer a test gives when it chooses (#521): what shows before the answer is the point of
 // an optimistic write.
 
 /** A promise with its two ends. */

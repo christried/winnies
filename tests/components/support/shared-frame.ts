@@ -26,7 +26,7 @@ export function sharedPage(parts: () => VNode[]) {
   ]));
 }
 
-/** What a Shared View frame's story hands it: the spies of the page's events, any of them. */
+/** What a Shared View frame's test hands it: the spies of the page's events, any of them. */
 export interface SharedFrameArgs {
   onTheme?: (preference: string) => void;
   onMotion?: (reduce: boolean) => void;
@@ -35,16 +35,16 @@ export interface SharedFrameArgs {
 }
 
 /**
- * The freshness line just after an answer, in the language the story speaks.
- * @param t the story's translate function
+ * The freshness line just after an answer, in the language the test speaks.
+ * @param t the test's translate function
  * @returns its look
  */
 export const JUST_NOW = (t: Translate) => freshnessLine(t, 0, "live");
 
 /**
  * The Shared View of a Winnie, on the layout's page.
- * @param winnie the snapshot's Winnie, or where to read it as a play changes it
- * @param freshness what the freshness line shows, in the language the story speaks
+ * @param winnie the snapshot's Winnie, or where to read it as a test changes it
+ * @param freshness what the freshness line shows, in the language the test speaks
  * @returns the render function
  */
 export function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: (t: Translate) => FreshnessLook = JUST_NOW) {

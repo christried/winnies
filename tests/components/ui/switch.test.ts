@@ -11,7 +11,7 @@ import { step } from "../support/step";
 import { page, panel } from "../support/ui-kit";
 
 // The app's own UiSwitch (#316): the handoff's 50 x 30 pill switch (03-components.md, `switch`). No screen uses it
-// yet; R3 places it in the add row's counter toggle. The label is a story string: the real copy is R3's.
+// yet; R3 places it in the add row's counter toggle. The label is a test string: the real copy is R3's.
 
 const LABEL = "Counter";
 

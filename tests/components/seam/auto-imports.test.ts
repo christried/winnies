@@ -4,7 +4,7 @@ import { FAKE_START } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import Fixture from "./fixtures/auto-imports.vue";
 
-// A plumbing check, not a design (#307, the meta story of the story run until #818): that the component run resolves the
+// A plumbing check, not a design (#307, a Storybook meta story until #818): that the component run resolves the
 // app's auto-imports as Nuxt does (`tests/components/nuxt/`). The fixture has no import in it; it calls an app composable
 // (`useSurfaceClock`), a Vue API (`computed`) and renders a component (`<UiIcon>`). The surface is the mount's, with its
 // clock frozen at FAKE_START.

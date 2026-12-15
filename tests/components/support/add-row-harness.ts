@@ -1,6 +1,6 @@
-// The add row as the run's stories render it (#414): the product's form (`addChallengeForm`) drawn by the product's
+// The add row as the component tests render it (#414): the product's form (`addChallengeForm`) drawn by the product's
 // `ChallengeAddRow`, with a fixture for the request. The container in the app is `ChallengeList`; this is its stand-in
-// for a story, which has no store. A story that needs the empty state as well renders `ChallengeEmpty` beside it.
+// for a test, which has no store. A test that needs the empty state as well renders `ChallengeEmpty` beside it.
 
 import type { Catalog } from "../../../app/composables/use-catalog";
 import type { AddChallengeBody } from "../../../app/utils/add-challenge-form";

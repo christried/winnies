@@ -24,7 +24,7 @@ import { colourOf } from "../support/ui-kit";
 const OVERLAY_W = 616;
 
 interface Case {
-  /** `data-case`, the play function's handle */
+  /** `data-case`, the test's handle */
   id: string;
   label: string;
   variant: TimerVariant;
@@ -297,10 +297,10 @@ const DISC: Record<TimerState, string> = {
 /**
  * What each Total Timer test does: its steps on the sheet of `cases`.
  * @param cases the sheet's cases
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function play(cases: Case[], canvasElement: HTMLElement) {
-  // The decorator mounts the story one tick late.
+  // The motion surface mounts the part one tick late.
   const timers = await within(canvasElement).findAllByRole("timer");
   expect(timers).toHaveLength(cases.length);
   const timerOf = (c: Case) => canvasElement.querySelector<HTMLElement>(`[data-case="${c.id}"] [role="timer"]`)!;

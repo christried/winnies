@@ -1,7 +1,7 @@
 // The keyboard focus ring Halo (#697, frames 28a–28c, 02-tokens.md) as a person sees it: a ring of `--focus-ring`, the gap
 // between it and the control filled with `--focus-halo`, and how far out it reaches on each side. A control draws it in
 // one of two ways, and this reads both: round a control with a clay lip or a shadow of its own, a ring of its own
-// (`::after`) that takes the lip in; round any other, its outline with the halo as a shadow. The stories call it in the
+// (`::after`) that takes the lip in; round any other, its outline with the halo as a shadow. The component tests call it in the
 // page, the e2e specs pass it to `evaluate`, so it uses nothing from outside its own body.
 
 /** What a focused control's Halo looks like: computed colours, and lengths in px. */
@@ -21,7 +21,7 @@ export interface Halo {
 /**
  * The Halo a focused control draws, or `null` when it draws none.
  *
- * @param element the control, focused by the keyboard or wearing the stories' `is-focus`
+ * @param element the control, focused by the keyboard or wearing the component tests' `is-focus`
  * @returns its Halo
  */
 export function haloOf(element: Element): Halo | null {

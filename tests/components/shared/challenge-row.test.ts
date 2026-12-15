@@ -126,7 +126,7 @@ const CELESTE = noteRow("Celeste");
 
 /**
  * The note pill of a row.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param challenge the row's Challenge
  * @returns the pill
  */

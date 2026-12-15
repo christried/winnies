@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import { block, elementRef, page, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -13,9 +13,9 @@ import { step } from "../support/step";
 // element is its recipe's resting frame, so a reduced-motion run shows that frame and nothing moves.
 
 const Broadcast = defineComponent({
-  name: "BroadcastStory",
+  name: "BroadcastStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
 
     const ring = elementRef();
     const banner = elementRef();
@@ -167,7 +167,7 @@ const Broadcast = defineComponent({
 describe("Motion/Broadcast", () => {
   it("default", async () => {
     const canvasElement = await mount(Broadcast, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const banner = () => canvasElement.querySelector<HTMLElement>("[data-banner]")!;
 

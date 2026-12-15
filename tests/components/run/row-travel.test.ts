@@ -14,7 +14,7 @@ import { countedChallenge } from "../../../shared/utils/counter";
 import { deferred } from "../../../tests/support/deferred";
 import { finish } from "../support/component-checks";
 import { animations, isLoop, stillLoops, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { pointerOnHeading, rowCounter } from "../support/run-rows";
@@ -28,7 +28,7 @@ interface RowHandle {
 }
 // The sample Winnie, paused: nothing runs, so every Face and timer holds still.
 const START: readonly FixtureChallenge[] = SAMPLE_CHALLENGES.map(c => ({ ...c, runningSince: null }));
-/** The story's server: it takes every change at once, unless a step holds the next answer back. */
+/** The test's server: it takes every change at once, unless a step holds the next answer back. */
 const server = {
   held: null as Deferred<void> | null,
   /**
@@ -48,7 +48,7 @@ const server = {
 const TravellingList = defineComponent({
   name: "TravellingList",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const winnie = reactive({
       id: "travelling",
       totalAccumulatedSeconds: 0,
@@ -137,7 +137,7 @@ const TravellingList = defineComponent({
       });
     }
 
-    // The app's Challenge menu; the story takes only its Pin and Unpin.
+    // The app's Challenge menu; the test takes only its Pin and Unpin.
     const menu = (c: FixtureChallenge) => h(ChallengeOverflowMenu, {
       challenge: c,
       onPin: (pinned: boolean) => pin(c, pinned),
@@ -177,7 +177,7 @@ const TravellingList = defineComponent({
 // A row travels when its Group changes (#420): a Won sinks to the Won Group, an un-win takes it back among its old
 // neighbours, a pin lifts it to the Pinned Group and an unpin takes it back. The list is the app's: `ChallengeRow` in a
 // list that travels with `useRowTravel`, and a polite live region as the Workspace's (`live-region.vue`) draws it. The
-// story holds the Challenges in place of the store: it takes only Pin and Unpin of the app's Challenge menu, and applies
+// test holds the Challenges in place of the store: it takes only Pin and Unpin of the app's Challenge menu, and applies
 // the app's count rule (`countedChallenge`) to the rows' Counters, so a Counter that reaches its Target wins the row and
 // plays C01 as Mark Won does, as the Workspace's `ChallengeCounter` does (`winsByCount`). The place inside a Group is the
 // stored position, as the list sorts it.
@@ -185,7 +185,7 @@ const TravellingList = defineComponent({
 // A Won, an un-win, a pin and an unpin are written as the store writes them (#521, #522): the app's optimistic writes
 // (`optimisticWrites`) with the app's predictions (`predictWin`, `predictPin`), so the row changes at once, a Won row
 // stays in its Group while C01 plays (`playWon`) and then travels, and a refused change goes back, counted as the store
-// counts it (`takenBack`), so a row that is Won again by that is not announced. The story's server answers at once,
+// counts it (`takenBack`), so a row that is Won again by that is not announced. The test's server answers at once,
 // unless a step holds its next answer back to give or to refuse it later.
 //
 // The picture is the sample Winnie as it began, after every move has been undone.

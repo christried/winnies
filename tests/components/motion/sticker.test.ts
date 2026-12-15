@@ -4,7 +4,7 @@ import { defineComponent, ref } from "vue";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, reset, section } from "../support/motion-kit";
 import { clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -12,9 +12,9 @@ import { step } from "../support/step";
 // played by the engine's recipe; the list calls it through `travelRows` once the row has travelled to the Won Group.
 
 const Sticker = defineComponent({
-  name: "StickerStory",
+  name: "StickerStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const sticker = ref<HTMLElement | null>(null);
 
     const slap = () => {
@@ -45,7 +45,7 @@ const Sticker = defineComponent({
 describe("Motion/Sticker", () => {
   it("default", async () => {
     const canvasElement = await mount(Sticker, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
     await step("the replay slaps the sticker on once, and it comes to rest", () => withMotion("full", async () => {

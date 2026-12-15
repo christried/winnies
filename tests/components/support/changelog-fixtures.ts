@@ -1,7 +1,7 @@
 // The Changelog's frame from fixtures (#465, frame CL-a): release files as Nuxt Content hands them to the page, and
 // their notes drawn with the app's own prose components, as the content renderer draws markdown. Every release and
 // line here is made up; the shape follows ChangelogPage.dc.html's sample. No release says "beta". Each Release is written
-// in English and in German, as the release files are (#641): the notes speak the story's language, the names stay
+// in English and in German, as the release files are (#641): the notes speak the test's language, the names stay
 // English.
 import type { VNode } from "vue";
 import type { ReleaseFile } from "../../../app/utils/changelog";
@@ -30,7 +30,7 @@ const h3 = (text: string) => h(ProseH3, null, () => text);
 const strong = (text: string) => h(ProseStrong, null, () => text);
 const code = (text: string) => h(ProseCode, null, () => text);
 const a = (href: string, text: string) => h(ProseA, { href }, () => text);
-/** A line in the story's language. */
+/** A line in the test's language. */
 const say = (en: string, de: string) => inLanguage({ en, de });
 
 /** The files, in no order: the page sorts them. 0.9.2 is the newest, 0.9.0 has no name. */

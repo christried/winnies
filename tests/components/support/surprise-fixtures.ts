@@ -1,6 +1,6 @@
-// The fixtures of Surprise me's stories (#714, frames 27c–27f): what `/api/surprise/draw` and `/api/surprise/reroll`
-// answer, invented in their shapes (`shared/utils/surprise.ts`). The form under the stories is the product's
-// (`surpriseForm`); only its requests are the stories' own.
+// The fixtures of Surprise me's tests (#714, frames 27c–27f): what `/api/surprise/draw` and `/api/surprise/reroll`
+// answer, invented in their shapes (`shared/utils/surprise.ts`). The form under the tests is the product's
+// (`surpriseForm`); only its requests are the tests' own.
 
 import type { SurpriseFormDeps } from "../../../app/utils/surprise-form";
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../../shared/utils/surprise";
@@ -92,7 +92,7 @@ export const CUPHEAD: SurpriseEntry = {
 };
 
 /**
- * A reroll that waits until the story lets it answer: the row's rolling state is the point.
+ * A reroll that waits until the test lets it answer: the row's rolling state is the point.
  * @param entries what each reroll brings once let go, in turn
  * @returns the reroll, and `answer`, which lets every waiting reroll answer
  */

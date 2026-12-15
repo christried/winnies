@@ -100,7 +100,7 @@ const AVATAR_HASH = "5f".repeat(32);
 /**
  * The avatar's button in the nav of an Owner without Winnies, at rest.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the button
  */
 async function avatarAtRest(canvasElement: HTMLElement) {
@@ -134,7 +134,7 @@ async function forced(el: HTMLElement, state: "is-hover" | "is-active", fn: () =
 /**
  * The Owner's nav at a width, in German, whose words are the longest, with the longest name a Winnie can have, in the
  * Workspace's 16 px padding (`layouts/default.vue`).
- * @param args the test's args
+ * @param args the test's props
  * @returns the render function
  */
 function germanOwner(args: unknown) {

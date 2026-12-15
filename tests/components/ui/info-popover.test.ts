@@ -10,7 +10,7 @@ import { colourOf, findButton, labelled, page } from "../support/ui-kit";
 
 // The app's own UiInfoPopover (spec #629, #632): the info icon beside a field's label, whose explanation opens on a
 // resting mouse, on the keyboard's focus and on a tap, and is the icon button's description for a screen reader. Every
-// string is story copy, not product copy.
+// string is test copy, not product copy.
 
 const LABEL = "About the story field";
 const TEXT = "This is story copy: what the field next to the icon is for.";

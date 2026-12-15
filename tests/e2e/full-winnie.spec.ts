@@ -2,7 +2,7 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // A full Winnie (#415): at 50 Challenges the add row is locked, and its link opens the nav's Create Winnie. The look,
-// the Tab order and the Challenge Quota's message are pinned in the stories.
+// the Tab order and the Challenge Quota's message are pinned in the component tests.
 
 test("a Winnie with 50 Challenges locks the add row, and its link opens Create Winnie", async ({ ownerPage }) => {
   const challenges = Array.from({ length: 50 }, (_, i) => ({ game: `Game ${i + 1}` }));

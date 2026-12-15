@@ -17,7 +17,7 @@ import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../suppor
 
 // The app's own UiWinniebert (#409): the handoff's mascot (03-components.md `nini`, 05-assets.md § Mascot,
 // ClayFace.dc.html's `mochi` + `mascot`). The summary (#412), the welcome and the error pages
-// (#410) place it. The chips name the glossary's Moods; the buttons of `MoodChange` and `Unmount` are story chrome.
+// (#410) place it. The chips name the glossary's Moods; the buttons of `MoodChange` and `Unmount` are test scaffolding.
 //
 // The picture: the surface clock is stopped, so no Fatigue beat is caught halfway, and the loops (breathe, Snooze, the
 // face's accents) are cancelled, so each Winniebert stands as the handoff's static compositions draw it.
@@ -194,7 +194,7 @@ describe("UI/Winniebert", () => {
     const canvasElement = await mount({
       setup() {
         const mood = ref<WinniebertFace>("ready");
-        // What UiWinniebert exposes; the story project types a `.vue` import loosely (tests/components/vue-shim.d.ts).
+        // What UiWinniebert exposes; the test project types a `.vue` import loosely (tests/components/vue-shim.d.ts).
         const winniebert = ref<{ cheer: () => Promise<void>; celebrate: () => void } | null>(null);
         return () => h(HoldClock, null, () => page(
           "Winniebert mood change",

@@ -1,10 +1,10 @@
-// A part of the Profile (#612, spec #602) in a story: what each of its lists has to hold to, whatever its width.
+// A part of the Profile (#612, spec #602) in a test: what each of its lists has to hold to, whatever its width.
 import { expect } from "vitest";
 
 /**
  * Expects the page not to scroll sideways and every row of the part inside it, none of them cut.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param rowSelector the selector of the part's rows, such as `[data-account]`
  * @param labelOf how a failed expectation names a row
  */

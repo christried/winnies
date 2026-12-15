@@ -76,8 +76,8 @@ function rest(title: string, modelValue: ThemePreference, checked: typeof NAMES[
   };
 }
 
-// A story keeps its own state; the play puts it back through this, so the picture and the end state do not depend on
-// the runner. Assigned by the render of the story that ran last.
+// A test keeps its own state; the steps put it back through this, so the picture and the end state do not depend on
+// the runner. Assigned by the render of the test that ran last.
 let reset: (() => void) | undefined;
 let setModel: ((value: ThemePreference) => void) | undefined;
 let unmount: (() => void) | undefined;
@@ -250,7 +250,7 @@ describe("UI/Theme switch", () => {
       setup() {
         const value = ref<ThemePreference>("light");
         // Undefined draws no attribute: the stage inherits the toolbar's theme, so the rest picture is right in every
-        // variant. The story only ever writes its own stage; `<html data-theme>` belongs to the toolbar's decorator.
+        // variant. The test only ever writes its own stage; `<html data-theme>` belongs to `mount`, which sets the variant's theme.
         const stage = ref<Stage>(undefined);
         const shown = ref(true);
         reset = () => {
@@ -412,7 +412,7 @@ describe("UI/Theme switch", () => {
 
     await step("full motion: the same resolved theme swaps at once and plays no reveal", () =>
       withMotion("full", async () => {
-        // System on a dark page, set through the story's own state, not by a click.
+        // System on a dark page, set through the test's own state, not by a click.
         setModel?.("system");
         await frames();
         clear();

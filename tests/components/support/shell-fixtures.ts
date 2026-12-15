@@ -1,12 +1,12 @@
 import { SHARE_CODE_ALPHABET, shareLinks } from "../../../shared/utils/share-links";
 
-// The invented data the shell's stories render (#394): an Owner, their Winnies and the version, as the containers
+// The invented data the shell's tests render (#394): an Owner, their Winnies and the version, as the containers
 // (`app-header.vue`, the layouts) would read them from the session, the store and the runtime config. A shell
-// component in a story gets these as props; no story reaches the store, the session or the router. Every name here is
-// made up. A later full-screen story (the Welcome, the error pages, frame 11) takes its data from here and adds what it
-// needs beside it, so the shell's stories tell one story.
+// component in a test gets these as props; no test reaches the store, the session or the router. Every name here is
+// made up. A later full-screen test (the Welcome, the error pages, frame 11) takes its data from here and adds what it
+// needs beside it, so the shell's tests show one Owner's world.
 
-/** The app's version as the stories show it: `package.json` is not read, so a release changes no story. */
+/** The app's version as the tests show it: `package.json` is not read, so a release changes no test. */
 export const VERSION = "0.9.0";
 
 /** A signed-in Owner as the nav gets them: the session's name and Discord picture. */
@@ -15,7 +15,7 @@ export interface FixtureOwner {
   image: string | null;
 }
 
-/** The Owner of every shell story. No picture, so the avatar draws the initial and no image is fetched. */
+/** The Owner of every shell test. No picture, so the avatar draws the initial and no image is fetched. */
 export const OWNER: FixtureOwner = { name: "kittyspeedruns", image: null };
 
 /** A Winnie as `/api/winnies` sends it (the store's `WinnieRow`), with ISO timestamps. */
@@ -146,11 +146,11 @@ export const LONG_NAME_WINNIE = WINNIES[4]!;
 /** The Winnie the Workspace shows. */
 export const CURRENT_WINNIE = WINNIES[0]!;
 
-/** The origin the stories' Share Links are built from. */
-export const STORY_ORIGIN = "https://winnies.example";
+/** The origin the tests' Share Links are built from. */
+export const TEST_ORIGIN = "https://winnies.example";
 
 /** The Shared View address of the current Winnie, as the container builds it from the request's origin. */
-export const SHARE_URL = shareLinks(STORY_ORIGIN, CURRENT_WINNIE).view;
+export const SHARE_URL = shareLinks(TEST_ORIGIN, CURRENT_WINNIE).view;
 
 /** What the Delete Winnie modal is told about the Winnie it deletes (#400, frames 14a to 14c). */
 export interface DeleteWinnieFixture {

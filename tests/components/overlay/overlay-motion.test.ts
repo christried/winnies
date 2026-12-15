@@ -100,7 +100,7 @@ const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 
 /**
  * Elden Ring's stamp shows.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the stamp
  */
 async function stampShows(canvasElement: HTMLElement) {
@@ -139,7 +139,7 @@ const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
 
 /**
  * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the banner, once it shows
  */
 async function completeTheWinnie(canvasElement: HTMLElement) {
@@ -158,7 +158,7 @@ async function completeTheWinnie(canvasElement: HTMLElement) {
 
 /**
  * Completes the Winnie unless a step has: a step that takes full motion is skipped in the reduced-motion run.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function completedWinnie(canvasElement: HTMLElement) {
   if (!bannerOf(canvasElement))

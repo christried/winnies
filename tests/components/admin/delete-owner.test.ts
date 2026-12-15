@@ -79,7 +79,7 @@ const LONG_NAME = "an-owner-with-a-name-that-goes-on-and-on-and-on-and-on-and-on
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param name the Owner's name, in the title
  * @returns the dialog
  */

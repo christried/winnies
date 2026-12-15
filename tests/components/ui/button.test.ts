@@ -16,7 +16,7 @@ import { findButton, iconOf, labelled, page, row } from "../support/ui-kit";
 
 // The app's own UiButton (#309): the handoff's clay button (03-components.md, `button`; `.w-btn*` in the reference CSS and
 // the buttons card, where the prototypes win). Today's screens use it for their five text buttons; the labels here are
-// story strings, the real copy is the screens'. `link` is not a shipped icon, so Share wears `share`.
+// test strings, the real copy is the screens'. `link` is not a shipped icon, so Share wears `share`.
 
 type Variant = "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost";
 
@@ -57,7 +57,7 @@ const VARIANTS: readonly (readonly [Variant, string, MaterialIconName | undefine
 
 type Props = Record<string, unknown>;
 
-/** The six variants, each with its own label, icon and busy word; `extra` is the state a story forces. */
+/** The six variants, each with its own label, icon and busy word; `extra` is the state a test forces. */
 function variants(args: Spied, extra: (variant: Variant) => Props = () => ({})) {
   return VARIANTS.map(([variant, label, icon, busyLabel]) => labelled(variant, h(UiButton, {
     variant,

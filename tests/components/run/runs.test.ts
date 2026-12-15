@@ -111,7 +111,7 @@ const LONG = runs([
 ]);
 const THIRTY = runs(Array.from({ length: 30 }, (_, i) => ended(30 - i, GAMES[i % 4]!, GAMES.slice(0, i % 3))));
 /**
- * The harness: the dialog over the Runs the story gives.
+ * The harness: the dialog over the Runs the test gives.
  * @param shown the Runs
  * @param viewOnly on the Shared View
  * @returns the component
@@ -148,7 +148,7 @@ function frame(shown: Runs, viewOnly = false) {
 }
 /**
  * Opens Runs with the page's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {
@@ -172,7 +172,7 @@ function cards(dialog: HTMLElement) {
   ];
 }
 /**
- * When a Run ended, as the story's language writes it.
+ * When a Run ended, as the test's language writes it.
  * @param run the Run
  * @returns "Ended by Elden Ring · 10 Dec, 21:14"
  */

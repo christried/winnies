@@ -39,13 +39,13 @@ const NOT_STARTED_WINNIE: OverlayFixtureWinnie = {
 
 /**
  * Winniebert's drawing in the header: the box the kit's `.ov-bert` takes.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the box
  */
 const bertBox = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-overlay-winniebert]")!;
 /**
  * Winniebert himself: the wrapper that breathes and hops, and carries his face as `data-mood`.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns his outer wrapper
  */
 const bertOf = (canvasElement: HTMLElement) => bertBox(canvasElement).querySelector<HTMLElement>("[data-winniebert]")!;
@@ -53,7 +53,7 @@ const bertOf = (canvasElement: HTMLElement) => bertBox(canvasElement).querySelec
 /**
  * Checks his place and size, the same in every Mood: first in the header, the kit's 76 × 77 px at M, poking above the
  * header's line, hidden from assistive technology and taking no pointer.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function inTheHeader(canvasElement: HTMLElement) {
   const head = canvasElement.querySelector<HTMLElement>("[data-head]")!;

@@ -183,7 +183,7 @@ export interface OverlayFramePaging {
   entrance?: boolean;
 }
 
-/** Elden Ring waits for its stamp, its row still open: where a stamp story's pages stand before its play moves them on. */
+/** Elden Ring waits for its stamp, its row still open: where a stamp test's pages stand before its steps move them on. */
 export const STAMP_WAITING: OverlayFramePaging = {
   page: 0,
   turn: 0,
@@ -192,8 +192,8 @@ export const STAMP_WAITING: OverlayFramePaging = {
 };
 
 /**
- * Moves a stamp story's pages on to a phase of Elden Ring's stamp, or past it.
- * @param paging the story's pages, which its frame reads
+ * Moves a stamp test's pages on to a phase of Elden Ring's stamp, or past it.
+ * @param paging the test's pages, which its frame reads
  * @param phase the stamp's phase, or null once it has left
  */
 export function stampPhase(paging: Ref<OverlayFramePaging>, phase: "show" | "leave" | null) {
@@ -219,7 +219,7 @@ const FIRST_PAGE: OverlayFramePaging = {
  *
  * @param snapshot the Winnie on show, or null while the page has none (the skeleton, 18a); a Gauntlet's snapshot shows its line and its Run (#737)
  * @param background the gameplay stand-in behind it
- * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
+ * @param paging where its pages stand, read on every render so a test can turn them; page 1 by default
  * @param slots what the card's slots hold, such as the offline chip (#451)
  * @param language the language the card, its banner and its stamp speak, as the page hands them its Owner's (#545)
  * @param chosen the Owner's Overlay settings, which the card applies in their Look and the pages follow (#688, #720); today's by default
@@ -301,7 +301,7 @@ export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | nul
  * The Overlay's Gone (#451, frame 18h) over a stand-in.
  *
  * @param background the gameplay stand-in behind it
- * @param key raised to show the card afresh, read on every render so a play can replay its entrance
+ * @param key raised to show the card afresh, read on every render so a test can replay its entrance
  * @returns the render function
  */
 export function overlayGoneFrame(background: Gameplay = "busy", key: () => number = () => 0): () => VNode {

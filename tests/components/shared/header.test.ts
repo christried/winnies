@@ -83,7 +83,7 @@ function expectShadowAbove(part: HTMLElement, below: HTMLElement, what: string) 
 
 /**
  * The shadows of the header and of the summary end above the summary and the "Challenges" heading.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectShadowsClear(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -96,7 +96,7 @@ function expectShadowsClear(canvasElement: HTMLElement) {
 /**
  * Checks that the header fits the screen on one row, with Play this myself!, Copy link and View only in their icon forms:
  * below `lg` their words do not fit beside the wordmark and the cog, German's least of all (#549).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param width the screen's width
  */
 function expectIconFormsFit(canvasElement: HTMLElement, width: number) {
@@ -123,7 +123,7 @@ function expectIconFormsFit(canvasElement: HTMLElement, width: number) {
 const MOTION = { rate: 0.000001 };
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onPlay: vi.fn(),
   };
@@ -134,7 +134,7 @@ describe("Shared/Header", {
 }, () => {
   it("desktop", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(playableView(args), { motion: MOTION });
     await parkPointer();
@@ -153,7 +153,7 @@ describe("Shared/Header", {
   /** A tablet's 640 px, the narrowest width above a phone's: the header's icon forms, on one row (#549). */
   it("tablet", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(playableView(args), {
       viewport: { width: 640, height: 844 },
@@ -167,7 +167,7 @@ describe("Shared/Header", {
   /** At `lg` and wider the header has the words again, and they fit on one row, German's too (#549). */
   it("laptop", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(playableView(args), {
       viewport: { width: 1024, height: 844 },
@@ -192,7 +192,7 @@ describe("Shared/Header", {
 
   it("phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(playableView(args), { viewport: "phone", motion: MOTION });
     await parkPointer();

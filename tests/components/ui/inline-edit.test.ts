@@ -14,16 +14,16 @@ import { step } from "../support/step";
 import { colourOf, pageWithoutCaret as page, ringOf } from "../support/ui-kit";
 
 // The app's own UiInlineEdit (#323): text that becomes an input on the caller's say-so (03-components.md,
-// `inline-edit`; R11 on the input, R12 on the label). Every string below is story copy, not product copy.
+// `inline-edit`; R11 on the input, R12 on the label). Every string below is test copy, not product copy.
 
-function card(story: string, width: number, ...body: ReturnType<typeof h>[]) {
+function card(caption: string, width: number, ...body: ReturnType<typeof h>[]) {
   return h("div", {
-    "data-card": story,
+    "data-card": caption,
     "style": `box-sizing:border-box;width:${width}px;max-width:100%;display:flex;flex-direction:column;gap:12px;`
       + "padding:16px;background:var(--color-surface);border-radius:var(--radius-xl)",
   }, [
     h("div", {
-      innerHTML: chip(story),
+      innerHTML: chip(caption),
     }),
     ...body,
   ]);
@@ -45,7 +45,7 @@ interface Ctl {
   close: (text: string) => void;
 }
 
-// The Stateful story's instance, from the `ref` callback of its render function.
+// The Stateful test's instance, from the `ref` callback of its render function.
 let ctl: Ctl | null = null;
 
 // The component holds no state of its own about what was saved: the parent does. This is the smallest parent that does
@@ -278,7 +278,7 @@ describe("UI/Inline edit", () => {
     expect(keys.closest("p")!.querySelector("svg")).toBeNull();
     expect(el).not.toHaveAttribute("aria-invalid");
 
-    // R11 runs when the edit starts, not when a story starts in it, and focus is never animated.
+    // R11 runs when the edit starts, not when a test starts in it, and focus is never animated.
     await frames(3);
     expect(animations()).toHaveLength(0);
     await parkPointer();

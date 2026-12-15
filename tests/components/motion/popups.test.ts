@@ -8,15 +8,15 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, replayButton, reset, section, stage } from "../support/motion-kit";
 import { clickReplay, frames, live, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
 // The popups (R04 to R10, #305): a menu, a modal, two toasts and a tooltip. The first three are a `<Transition
-// :css="false">` driven by `useMotionTransition`, the way the app's components use it (#302), so the story is also the
+// :css="false">` driven by `useMotionTransition`, the way the app's components use it (#302), so the test is also the
 // real-browser check of those hooks and of the quieting of #300. The tooltip has no leave recipe: it is a recipe call.
 //
-// Each section host carries what the hooks did, as data attributes the play function reads: `data-enters` and
+// Each section host carries what the hooks did, as data attributes the test reads: `data-enters` and
 // `data-leaves` count the Transition's after-enter and after-leave, `data-live-at-done` is how many plain animations
 // were still running under the element when `onAfterEnter` fired, and `data-css-live-at-done` how many CSS transitions.
 
@@ -47,9 +47,9 @@ function recordAtEnd(id: Popup, el: Element) {
 }
 
 const Popups = defineComponent({
-  name: "PopupsStory",
+  name: "PopupsStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const panel = ref<HTMLElement | null>(null);
     const tip = ref<HTMLElement | null>(null);
     const toastEl = ref<HTMLElement | null>(null);
@@ -85,7 +85,7 @@ const Popups = defineComponent({
       }
     };
 
-    // A Replay supersedes the one before it, and an unmounted story stops: the holds below are timers.
+    // A Replay supersedes the one before it, and an unmounted test stops: the holds below are timers.
     const runs: Record<Popup, number> = {
       menu: 0,
       modal: 0,
@@ -109,7 +109,7 @@ const Popups = defineComponent({
       zero("menu");
       await close(menuOpen);
       // The panel is not reset here: the hooks release a leave's held end state on the next enter, and that is what the
-      // play function checks. The group's Replay resets it.
+      // test checks. The group's Replay resets it.
       menuOpen.value = true;
       if (interrupted) {
         await m.wait(m.T().D.toast + 100);
@@ -227,7 +227,7 @@ const Popups = defineComponent({
         replay: () => modal(),
       }, [
         // Teleported to <body>, as the app's modals are: it is outside the surface's root, which is what #300's
-        // document-wide cancel has to reach. So it is not a block of the story's own flow: it is fixed to the corner.
+        // document-wide cancel has to reach. So it is not a block of the test's own flow: it is fixed to the corner.
         h(Teleport, { to: "body" }, [
           h(Transition, {
             css: false,
@@ -331,7 +331,7 @@ const Popups = defineComponent({
 describe("Motion/Popups", () => {
   it("default", async () => {
     const canvasElement = await mount(Popups, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const hostOf = (id: Popup) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
     const modalEl = () => document.querySelector<HTMLElement>("[data-modal]");

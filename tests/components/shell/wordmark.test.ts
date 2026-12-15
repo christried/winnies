@@ -19,7 +19,7 @@ import { step } from "../support/step";
 const DROPPED_KEY = "wordmark:nav-dropped";
 
 const WordmarkStage = defineComponent({
-  name: "WordmarkStory",
+  name: "WordmarkStage",
   setup() {
     const mount = ref(0);
     const reload = () => {

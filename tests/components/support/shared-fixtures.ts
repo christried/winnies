@@ -1,4 +1,4 @@
-// What the Shared View's stories render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
+// What the Shared View's tests render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
 // snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
 import type { Placement } from "../../../app/utils/players";
 import type { SharedChallenge, SharedWinnie } from "../../../app/utils/shared-view";
@@ -230,7 +230,7 @@ export const SHARED_WINNERS: SharedWinnie = {
   ],
 };
 
-/** Frame 25h's moment: the stories' clock, which stands still at the run fixtures' start. */
+/** Frame 25h's moment: the tests' clock, which stands still at the run fixtures' start. */
 const NOW = Date.parse("2026-01-01T09:59:50.000Z");
 
 /**

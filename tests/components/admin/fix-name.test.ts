@@ -80,7 +80,7 @@ function frame(name: string) {
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param name the name shown now, in the title
  * @returns the dialog and its field
  */

@@ -94,7 +94,7 @@ const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("di
 
 /**
  * Opens the dialog with the trigger and waits for its content.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {

@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import { chip, grid, group, htmlStory, storyPage } from "../support/html";
+import { chip, grid, group, htmlPart, labelledPage } from "../support/html";
 import { mount } from "../support/mount";
 import { declared, registered } from "../support/tokens";
 
@@ -35,7 +35,7 @@ const utilityProbe = `<div style="display:flex;flex-wrap:wrap;gap:16px">`
 
 describe("Tokens/Colours", () => {
   it("default", async () => {
-    await mount(htmlStory(() => storyPage("Colours", [
+    await mount(htmlPart(() => labelledPage("Colours", [
       group("Utility check (I1): bg-surface and bg-page", utilityProbe),
       group("Surfaces and text", grid(names.filter(name => !isState(name) && !isAccent(name)).map(swatch))),
       group("Accents", grid(names.filter(name => isAccent(name) && !isState(name)).map(swatch))),

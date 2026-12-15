@@ -14,9 +14,9 @@ import { colourOf, findButton, labelled, page, row } from "../support/ui-kit";
 
 // The app's own UiFace (#408): the handoff's `face-disc` (03-components.md, 05-assets.md § Faces, ClayFace.dc.html's
 // disc), at the 50px of the Workspace's row and edit card, where the Challenge row places it (#416). The
-// chips name the glossary's Moods; the buttons of `MoodChange` are story chrome.
+// chips name the glossary's Moods; the buttons of `MoodChange` are test scaffolding.
 //
-// The picture: the accents (sweat, vein, steam, zzz, sparkles) loop for the play and are cancelled after it, so the story
+// The picture: the accents (sweat, vein, steam, zzz, sparkles) loop for the steps and are cancelled after them, so the test
 // ends on the handoff's static layers and never on a loop caught halfway.
 
 // Every Mood of a Face, with the handoff's layer that draws it and its disc's colour (03-components.md `face-disc`),

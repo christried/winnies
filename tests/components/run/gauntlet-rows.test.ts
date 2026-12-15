@@ -75,7 +75,7 @@ const PER_CHALLENGE_MANY: RowGauntlet = {
   challenges: rowsOfRun4([7, 0, 1, 1]),
 };
 /**
- * The rows of a Gauntlet on a story page.
+ * The rows of a Gauntlet on a test page.
  * @param title the page's heading
  * @param gauntlets the Gauntlets whose rows show, one list each
  * @returns the render function
@@ -93,7 +93,7 @@ function rowsPage(title: string, gauntlets: readonly RowGauntlet[]) {
 const counterOf = (item: HTMLElement) => item.querySelector<HTMLElement>("[data-loss-counter] button")!;
 /**
  * Frame 25d's numbers: the Run's Losses and time large with their totals, and the Face that reads the Run's time.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectRunAndTotals(canvasElement: HTMLElement) {
   const elden = rowOf(canvasElement, "Elden Ring");
@@ -109,7 +109,7 @@ function expectRunAndTotals(canvasElement: HTMLElement) {
 }
 /**
  * The desktop's timer column: 16px wider than a Standard Winnie's, for the total under the timer.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectWideTimerColumn(canvasElement: HTMLElement) {
   const grid = rowOf(canvasElement, "Elden Ring").querySelector<HTMLElement>("[data-mid] > div")!;

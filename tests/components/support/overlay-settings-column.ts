@@ -1,5 +1,5 @@
-// The Overlay settings page's column for the settings stories (#688, spec #477): groups that hold the settings they are
-// told of, as the page does once a change is written, and report each change to the story's spies.
+// The Overlay settings page's column for the settings tests (#688, spec #477): groups that hold the settings they are
+// told of, as the page does once a change is written, and report each change to the test's spies.
 
 import type { Component, VNode } from "vue";
 import type { OverlaySettings, OverlaySettingsPatch } from "../../../shared/schemas/overlay-settings";
@@ -7,7 +7,7 @@ import { defineComponent, h, ref } from "vue";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { t } from "./words";
 
-/** What a story's view gets: the settings in hand, and the page's two handlers. */
+/** What a test's view gets: the settings in hand, and the page's two handlers. */
 export interface OverlaySettingsHandlers {
   /** The settings, today's at first and each written change since */
   settings: OverlaySettings;
@@ -18,10 +18,10 @@ export interface OverlaySettingsHandlers {
 }
 
 /**
- * A view that holds the Overlay settings and reports each change to the story's spies.
+ * A view that holds the Overlay settings and reports each change to the test's spies.
  * @param name the component's name, for Vue's devtools and warnings
- * @param args the story's spies: `onUpdate`, and `onPreview` where the story has it
- * @param view draws the story from the settings in hand and the handlers
+ * @param args the test's spies: `onUpdate`, and `onPreview` where the test has it
+ * @param view draws the part from the settings in hand and the handlers
  * @returns the render function
  */
 export function withOverlaySettings(name: string, args: Record<string, unknown>, view: (handlers: OverlaySettingsHandlers) => VNode) {
@@ -47,7 +47,7 @@ export function withOverlaySettings(name: string, args: Record<string, unknown>,
  * Groups in the page's column, 600px wide on a desktop and the screen's width on a phone, under the page's heading.
  * @param name the component's name, for Vue's devtools and warnings
  * @param groups the groups, in the page's order
- * @param args the story's spies: `onUpdate`, and `onPreview` where the story has it
+ * @param args the test's spies: `onUpdate`, and `onPreview` where the test has it
  * @returns the render function
  */
 export function overlaySettingsColumn(name: string, groups: Component[], args: Record<string, unknown>) {

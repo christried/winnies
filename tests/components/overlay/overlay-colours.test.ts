@@ -54,8 +54,8 @@ function channels(css: string): [number, number, number, number] {
 }
 
 /**
- * The parts of the card a play reads.
- * @param canvasElement the test's canvas
+ * The parts of the card a test reads.
+ * @param canvasElement the part's container
  * @returns the frame, its plate, the name, the running row and the progress pill
  */
 function parts(canvasElement: HTMLElement) {

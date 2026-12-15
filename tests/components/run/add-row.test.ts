@@ -13,9 +13,9 @@ import { t } from "../support/words";
 
 interface Spied { onAdd: Mock<(...args: unknown[]) => void> }
 /**
- * The row on a story page, as wide as the Workspace's column.
+ * The row on a test page, as wide as the Workspace's column.
  * @param title the page's heading
- * @param args the test's args, whose `onAdd` records each request
+ * @param args the test's props, whose `onAdd` records each request
  * @returns the render function
  */
 function rowPage(title: string, args: unknown) {

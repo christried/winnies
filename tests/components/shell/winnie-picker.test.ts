@@ -28,7 +28,7 @@ const TRIGGER = `Switch Winnie, ${CURRENT_WINNIE.name}`;
  * The picker on a page: a landmark with a heading, the picker at its top left as in the nav.
  *
  * @param title the landmark's name
- * @param args the test's args, the emit spies
+ * @param args the test's props, the emit spies
  * @returns the page
  */
 function page(title: string, args: Record<string, unknown>, winnies: readonly (typeof WINNIES)[number][] = WINNIES) {
@@ -62,7 +62,7 @@ function expectWhole(el: HTMLElement, box: HTMLElement) {
 /**
  * Opens the picker with its trigger and waits for its entrance to end.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the trigger and the open menu
  */
 async function openPicker(canvasElement: HTMLElement) {

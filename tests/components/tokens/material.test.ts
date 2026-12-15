@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import { chip, grid, group, htmlStory, resolved, storyPage } from "../support/html";
+import { chip, grid, group, htmlPart, labelledPage, resolved } from "../support/html";
 import { mount } from "../support/mount";
 import { declared } from "../support/tokens";
 
@@ -39,7 +39,7 @@ function textureBlock(name: string) {
 
 describe("Tokens/Lips and shadows", () => {
   it("default", async () => {
-    await mount(htmlStory(() => storyPage("Lips and shadows", [
+    await mount(htmlPart(() => labelledPage("Lips and shadows", [
       group("Shadows", `<div style="padding-bottom:24px">${grid(shadows.map(shadowBlock), 180)}</div>`),
       group("Lips", `<div style="padding-bottom:16px">${grid(lips.map(lipBlock), 140)}</div>`),
       group("Textures", `<div style="padding-bottom:16px">${grid(textures.map(textureBlock), 180)}</div>`),

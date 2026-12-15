@@ -13,7 +13,7 @@ import { step } from "../support/step";
 import { findButton, labelled, page } from "../support/ui-kit";
 
 // The kit's button in its hold form (#507): held for one second instead of clicked, first on Delete Winnie's confirm.
-// Every story hands the buttons a clock it moves by hand, so "not yet" and "now" are exact moments; the fill itself is
+// Every test hands the buttons a clock it moves by hand, so "not yet" and "now" are exact moments; the fill itself is
 // the browser's animation and runs on the real time.
 
 let clock: FakeClock;
@@ -22,7 +22,7 @@ interface Spied { onConfirm: Mock }
 const spied = (args: unknown) => (args as Spied).onConfirm;
 
 /**
- * A page of hold buttons on a clock of the story's own.
+ * A page of hold buttons on a clock of the test's own.
  * @param title the page's heading
  * @param props what every button gets on top of its variant and label
  * @param onConfirm the spy
@@ -109,7 +109,7 @@ describe("UI/Hold button", () => {
     expect(fillOf(button).getAnimations()[0]!.effect!.getComputedTiming().duration).toBe(HOLD_MS);
     clock.advance(HOLD_MS - 1);
     expect(confirm).not.toHaveBeenCalled();
-    // Still held: the story ends on it.
+    // Still held: the test ends on it.
   });
 
   it("hinted", async () => {
@@ -133,7 +133,7 @@ describe("UI/Hold button", () => {
     // For a moment only.
     clock.advance(1);
     expect(hintShown(canvasElement)).toBe(false);
-    // Shown again, as the story ends.
+    // Shown again, as the test ends.
     await userEvent.click(button);
     await waitFor(() => expect(hintShown(canvasElement)).toBe(true));
     await frames();

@@ -1,5 +1,5 @@
 // The Discord notifications' fixtures (#623): a webhook, an invite link, and the product's form
-// (`discordSettingsForm`) over requests that answer as Discord would, invented. For the Discord stories and the Winnie
+// (`discordSettingsForm`) over requests that answer as Discord would, invented. For the Discord tests and the Winnie
 // settings dialog's.
 
 import type { DiscordSettingsForm, DiscordSummaryRow } from "../../../app/utils/discord-settings";
@@ -23,7 +23,7 @@ export const UNKNOWN_WEBHOOK: DiscordDelivery = {
   answer: { status: 404, message: "Unknown Webhook" },
 };
 
-/** When the stories' webhook paused: 13:20 on the stories' day, in the reader's time zone. */
+/** When the tests' webhook paused: 13:20 on the tests' day, in the reader's time zone. */
 export const PAUSED_AT = new Date(2026, 11, 8, 13, 20).toISOString();
 
 /**
@@ -61,14 +61,14 @@ export function savedDiscord(changes: Partial<DiscordSummaryRow> = {}): DiscordS
 }
 
 /**
- * The product's form over the stories' requests: a checked webhook is saved, the switches are set, and the test message
- * gets the answer the story asks for.
+ * The product's form over the tests' requests: a checked webhook is saved, the switches are set, and the test message
+ * gets the answer the test asks for.
  * @param options the webhook saved at first, null for none, and Discord's answer to the test message
  * @param options.initial the saved webhook's summary when the form opens
  * @param options.answer what Discord answers the test message; it takes it unless told otherwise
  * @returns the form
  */
-export function storyDiscord({ initial = null, answer = { delivered: true } }: {
+export function discordForm({ initial = null, answer = { delivered: true } }: {
   initial?: DiscordSummaryRow | null;
   answer?: DiscordDelivery;
 } = {}): DiscordSettingsForm {

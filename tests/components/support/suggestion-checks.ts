@@ -1,5 +1,5 @@
 // The Workspace with the Catalog's suggestions (spec #213, boards 24a–d) and the checks of their lists: shared by the
-// game's stories (#679) and the Variant's (#680). The Catalog is a fixture that answers by the server's rule
+// game's tests (#679) and the Variant's (#680). The Catalog is a fixture that answers by the server's rule
 // (`catalog-fixture.ts`).
 
 import type { Mock } from "vitest";
@@ -14,12 +14,12 @@ import { SAMPLE_WINNIE } from "./run-fixtures";
 import { workspaceFrame } from "./run-frame";
 import { t } from "./words";
 
-/** The spies of a story with an edit card. */
+/** The spies of a test with an edit card. */
 interface Spied { onCancel: Mock; onClose: Mock }
 
 /**
- * A story's args as the edit card's spies.
- * @param args the story's args
+ * A test's props as the edit card's spies.
+ * @param args the test's props
  * @returns Cancel's and Save's spies
  */
 export const spied = (args: unknown) => args as Spied;
@@ -76,7 +76,7 @@ export function editCardFrame(game: string, on: { onCancel: () => void; onClose:
 
 /**
  * The add row's fields.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns Game and Variant
  */
 export function addRowFields(canvasElement: HTMLElement) {
@@ -95,7 +95,7 @@ export function addRowFields(canvasElement: HTMLElement) {
 
 /**
  * The edit card's fields.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns the card, its Game, its Variant and its Save
  */
 export function cardFields(canvasElement: HTMLElement) {
@@ -175,7 +175,7 @@ export function expectOnTop(list: HTMLElement) {
 
 /**
  * Checks what the page's live region says, once it has said it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param count the list's size
  */
 export async function expectAnnounced(canvasElement: HTMLElement, count: number) {

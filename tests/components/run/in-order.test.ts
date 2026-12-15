@@ -90,7 +90,7 @@ function lockName(game: string) {
 }
 /**
  * Frame 25e's two states: the playable row, the locked ones, the bare heading and, once played, the locked grips.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectInOrder(canvasElement: HTMLElement) {
   const [unplayed, played] = [

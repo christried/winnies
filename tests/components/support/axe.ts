@@ -3,7 +3,7 @@ import axe from "axe-core";
 import { expect } from "vitest";
 
 /**
- * What a test changes of axe's check, in the shape of the story's `parameters.a11y`: `config` goes to
+ * What a test changes of axe's check, in the shape of Storybook's `parameters.a11y` that it replaces: `config` goes to
  * `axe.configure` (a rule given a `selector`, as Frame 17e keeps its desaturated list out of the contrast check), and
  * `options` to `axe.run`.
  */
@@ -26,7 +26,7 @@ const OPTIONS: RunOptions = {
 };
 
 /**
- * Runs axe on the whole document, as the a11y addon did after each story, and fails on any violation.
+ * Runs axe on the whole document, as Storybook's a11y addon did after each story, and fails on any violation.
  *
  * @param parameters what the test changes of the check, nothing by default
  * @returns when axe has run and found nothing

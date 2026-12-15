@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import { chip, grid, htmlStory, resolved, storyPage } from "../support/html";
+import { chip, grid, htmlPart, labelledPage, resolved } from "../support/html";
 import { mount } from "../support/mount";
 import { declared } from "../support/tokens";
 
@@ -13,6 +13,6 @@ function block(name: string) {
 
 describe("Tokens/Radii", () => {
   it("default", async () => {
-    await mount(htmlStory(() => storyPage("Radii", grid(names.map(block), 120))));
+    await mount(htmlPart(() => labelledPage("Radii", grid(names.map(block), 120))));
   });
 });

@@ -31,7 +31,7 @@ function tile(fonts: HTMLElement, font: OverlayFont) {
 
 /**
  * The checks of both widths.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param args the test's spies
  */
 async function controls(canvasElement: HTMLElement, args: Record<string, Mock>) {

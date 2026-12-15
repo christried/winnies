@@ -1,8 +1,7 @@
 // What a motion test mounts its part under (#306): the same surface a layout makes, with a clock a test can steer. It is
-// opt-in per mount (`mount(part, { motion })` of `./mount.ts`; a story's `decorators: [withMotionSurface]`): the token
-// tests must not gain a wrapper or a particle layer. Vue is imported by name, and the app's composables by relative
-// path, as the composables' own unit tests do; `tests/components/nuxt-globals.d.ts` types the Nuxt auto-imports those
-// files mention and the tests never reach.
+// opt-in per mount (`mount(part, { motion })` of `./mount.ts`): the token tests must not gain a wrapper or a particle
+// layer. Vue is imported by name, and the app's composables by relative path, as the composables' own unit tests do;
+// `tests/components/nuxt-globals.d.ts` types the Nuxt auto-imports those files mention and the tests never reach.
 import type { InjectionKey, PropType, Ref } from "vue";
 import type { ClockSource, SurfaceClock } from "../../../app/composables/use-surface-clock";
 import type { WinniesMotion } from "../../../app/utils/motion/types";
@@ -17,13 +16,13 @@ export const FAKE_START = Date.UTC(2026, 0, 1, 9, 59, 50);
 /** The `rate` a source moved by hand reports: the clock reads it a hundred times a second, so a move is heard at once. */
 const BY_HAND_LOOKS_PER_SECOND = 100;
 
-/** The `motion` option of `mount` (a story's `parameters.motion`). */
+/** The `motion` option of `mount`. */
 export interface MotionParameters {
   /** Source seconds per real second, default 1. */
   rate?: number;
   /**
    * The source stands still and only `set` moves it: the clock ticks once for each move that crosses a second, however
-   * loaded the machine is. A story that checks what a beat does, or does not do, moves the time itself with it.
+   * loaded the machine is. A test that checks what a beat does, or does not do, moves the time itself with it.
    */
   byHand?: boolean;
   /** The first reading of the clock, in milliseconds since the epoch; `FAKE_START` by default. */
@@ -37,7 +36,7 @@ export interface MotionParameters {
   rootAttrs?: Record<string, string | null>;
 }
 
-/** A clock source a story steers: it starts at `start`, runs at `rate`, and can be moved. */
+/** A clock source a test steers: it starts at `start`, runs at `rate`, and can be moved. */
 export interface FakeSource extends ClockSource {
   readonly rate: number;
   /** Rebases the source: the next `now()` reads `ms`, and it runs on from there. A replay of the clock uses it. */
@@ -45,9 +44,9 @@ export interface FakeSource extends ClockSource {
 }
 
 /**
- * Builds the clock source a motion story's surface reads.
+ * Builds the clock source a motion test's surface reads.
  *
- * @param o the parameters of the story; none means the defaults
+ * @param o the parameters of the test; none means the defaults
  * @returns a source whose `now()` is `base + (performance.now() - t0) * rate`, or `base` alone when moved by hand
  */
 export function createFakeSource(o: MotionParameters = {}): FakeSource {
@@ -75,15 +74,15 @@ export function createFakeSource(o: MotionParameters = {}): FakeSource {
 }
 
 /** What a part a test builds asks for: its surface's engine, particle layer, clock and the source behind it. */
-export interface MotionStory {
+export interface MountedSurface {
   m: WinniesMotion;
   layer: Ref<HTMLElement | null>;
   clock: SurfaceClock;
   source: FakeSource;
 }
 
-// Module-private: only this file provides it, and `useMotionStory` is the one way to read it.
-const SOURCE_KEY: InjectionKey<FakeSource> = Symbol("winnies-story-source");
+// Module-private: only this file provides it, and `useMountedSurface` is the one way to read it.
+const SOURCE_KEY: InjectionKey<FakeSource> = Symbol("winnies-test-source");
 
 /**
  * The motion surface a part is mounted under. It throws instead of delegating to `useWinniesMotion()`: a test's own
@@ -91,14 +90,14 @@ const SOURCE_KEY: InjectionKey<FakeSource> = Symbol("winnies-story-source");
  * surface, and a test that forgot its surface would draw nothing and say nothing.
  *
  * @returns the engine, the layer ref, the clock and the clock's source
- * @throws {Error} when the part is not mounted under a surface (`mount`'s `motion`, a story's `withMotionSurface`)
+ * @throws {Error} when the part is not mounted under a surface (`mount`'s `motion`)
  */
-export function useMotionStory(): MotionStory {
+export function useMountedSurface(): MountedSurface {
   const surface = inject(WINNIES_SURFACE_KEY, null);
   const clock = inject(WINNIES_CLOCK_KEY, null);
   const source = inject(SOURCE_KEY, null);
   if (!surface || !clock || !source)
-    throw new Error("useMotionStory() was called outside a motion surface. Mount the part with `mount(part, { motion: {} })` (a story: add `decorators: [withMotionSurface]` to its meta).");
+    throw new Error("useMountedSurface() was called outside a motion surface. Mount the part with `mount(part, { motion: {} })`.");
   return {
     m: surface.m,
     layer: surface.layer,

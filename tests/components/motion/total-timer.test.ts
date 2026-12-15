@@ -8,12 +8,12 @@ import { expectQuietAfter } from "../support/component-checks";
 import { chip } from "../support/html";
 import { page, readout, section } from "../support/motion-kit";
 import { clickReplay, frames, setTabHidden, tickFaults, withMotion } from "../support/motion-play";
-import { FAKE_START, useMotionStory } from "../support/motion-surface";
+import { FAKE_START, useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
 // The Total Timer's ticks as the app's own component draws them (#320), on a clock at rate 4: a beat every 250 ms, so a
-// run of six takes 1.5 s, and the rollovers keep their shape above a 120 ms interval (R1's ticks story says why). One
+// run of six takes 1.5 s, and the rollovers keep their shape above a 120 ms interval (R1's ticks test says why). One
 // running timer is shown four ways: the Workspace's Total, the Overlay's Total, a row, and a row in the Overlay. A
 // Replay moves the clock to where a run starts and lets it count six beats; the component does the rest, so this is
 // also the human's manual QA: it rolls a minute and an hour.
@@ -55,9 +55,9 @@ const DISPLAYS: Display[] = [
 const OVERLAY_W = 616;
 
 const TotalTimerMotion = defineComponent({
-  name: "TotalTimerStory",
+  name: "TotalTimerStage",
   setup() {
-    const { clock, source } = useMotionStory();
+    const { clock, source } = useMountedSurface();
     // It started when FAKE_START was the clock's reading: a Replay moves the source on, so `elapsed` is the run's.
     const timer: TimerStatus = {
       accumulatedSeconds: 0,
@@ -68,11 +68,11 @@ const TotalTimerMotion = defineComponent({
     let settle: ((completed: boolean) => void) | null = null;
     let running = false;
     let beatsLeft = 0;
-    // True while this story has hidden the tab, so an unmount mid-run shows it again.
+    // True while this test has hidden the tab, so an unmount mid-run shows it again.
     let hiding = false;
 
     const setRun = (value: string) => {
-      // Set on the element, not through a vnode prop: a play function waits for it right after the click.
+      // Set on the element, not through a vnode prop: a test waits for it right after the click.
       if (stage.value)
         stage.value.dataset.run = value;
     };
@@ -118,7 +118,7 @@ const TotalTimerMotion = defineComponent({
     });
 
     onMounted(() => {
-      // The decorator started the clock: read the first run's start and stand still until a Replay.
+      // The motion surface started the clock: read the first run's start and stand still until a Replay.
       clock.stop();
       source.set(FAKE_START + RUNS.second.start * 1000);
       clock.start();
@@ -324,7 +324,7 @@ async function runAndSample(canvasElement: HTMLElement, id: Run): Promise<Record
   return seen;
 }
 
-/** Waits for the story: the decorator mounts it one tick late. */
+/** Waits for the part: the motion surface mounts it one tick late. */
 async function ready(canvasElement: HTMLElement) {
   await within(canvasElement).findByRole("button", { name: "Replay" });
   await waitFor(() => expect(DISPLAYS.map(id => timerEl(canvasElement, id))).not.toContain(null));
@@ -466,7 +466,7 @@ describe("Motion/Total Timer", () => {
   });
 
   // #337: a rollover's staggered last digit ran into its next tick, so a slot held two animations at once. The fix is in the
-  // engine, and this story holds it: a tick's delay and duration end inside its beat and no beat ticks a slot twice
+  // engine, and this test holds it: a tick's delay and duration end inside its beat and no beat ticks a slot twice
   // (`tickFaults`). Each step is one run, so it is checked before the next Replay cancels it.
   it("fast rollover no double tick", async () => {
     const canvasElement = await mount(TotalTimerMotion, { motion: MOTION });

@@ -75,7 +75,7 @@ function frame(genres: Genre[]) {
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog, a Genre's toggle and Save
  */
 async function open(canvasElement: HTMLElement) {

@@ -1,4 +1,4 @@
-// The Winnie settings' groups fold on their own (#797), in the Winnie settings dialog and in Create Winnie: the stories
+// The Winnie settings' groups fold on their own (#797), in the Winnie settings dialog and in Create Winnie: the tests
 // of both open the groups they act in, and check the fold's head and its summary.
 
 import type { MessageKey } from "../../../app/utils/translate";

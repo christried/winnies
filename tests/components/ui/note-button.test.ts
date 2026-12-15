@@ -14,7 +14,7 @@ import { page } from "../support/ui-kit";
 const NOTE = "Pantheon of Hallownest counts.\nNo charm swaps between bosses.";
 const LONG_NOTE = "Every boss on Radiant.\nCharms: Unbreakable Strength, Quick Slash, Mark of Pride.\n"
   + "Chat picks the next boss: Supercalifragilisticexpialidocious_and_some_more_letters_without_a_space";
-// Its own words, so the live region cannot be saying them from an earlier story.
+// Its own words, so the live region cannot be saying them from an earlier test.
 const KEYBOARD_NOTE = "Steel Soul only.\nNo charm swaps between bosses.";
 const MARKUP = "<b>not bold</b> [not a link](https://example.com)";
 
@@ -40,7 +40,7 @@ const regionOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTM
 
 /**
  * Waits until the page's live region says the note.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param note the note it says
  */
 async function announced(canvasElement: HTMLElement, note: string) {

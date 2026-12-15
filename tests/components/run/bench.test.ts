@@ -15,7 +15,7 @@ import { t } from "../support/words";
 // The Bench (#682, spec #481, frames 30b and 30d with their -phone frames): the Winnie's team, added with + Player,
 // renamed in a field in the seat's place (on a phone on a line of its own at the top) and removed from a seat's menu.
 // From 2 Players the All seat comes first (#684). The Bench is the app's presentational `PlayerBench`; the team is the
-// story's own, as the store's would be.
+// test's own, as the store's would be.
 
 const FIVE = [
   "Chris",
@@ -36,7 +36,7 @@ const TWELVE = [
   "Jule",
 ] as const;
 /**
- * The Bench over a team the story keeps: an add takes the first free colour, a rename and a remove act at once.
+ * The Bench over a team the test keeps: an add takes the first free colour, a rename and a remove act at once.
  * @param names the team it starts with
  * @returns the render function
  */
@@ -80,7 +80,7 @@ function bench(names: readonly string[]) {
 }
 /**
  * The seat of a Player, named by their full name.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param name the Player's name
  * @returns the seat
  */
@@ -89,7 +89,7 @@ function seatOf(canvasElement: HTMLElement, name: string) {
 }
 /**
  * The All seat (#684), there from 2 Players.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the seat, named "All Players", or null
  */
 function allSeat(canvasElement: HTMLElement) {

@@ -12,11 +12,11 @@ import { step } from "../support/step";
 import { card, colourOf, pageWithoutCaret as page, ringOf } from "../support/ui-kit";
 
 // The app's own UiTextInput (#312): the handoff's pill well with its hover, focus and error rings (03-components.md,
-// `text-input`). Every string below is story copy, not product copy.
+// `text-input`). Every string below is test copy, not product copy.
 
 interface Api { focus: () => void; select: () => void }
 
-// The Default story's instance, from the `ref` callback of its render function.
+// The Default test's instance, from the `ref` callback of its render function.
 let api: Api | null = null;
 
 // A text input holds no state: the parent does. This is the smallest parent, and it hands out the input's exposed
@@ -402,7 +402,7 @@ describe("UI/Text input", () => {
     await waitFor(() => expect(el.matches(":hover")).toBe(true));
     expectHalo(el);
     await pointer.unhover(el);
-    // The ring stays until the story is left: it is the picture.
+    // The ring stays until the test is left: it is the picture.
   });
 
   it("error state", async () => {

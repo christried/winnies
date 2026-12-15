@@ -28,7 +28,7 @@ function inMain(section: typeof LandingHowItWorks | typeof LandingFinalCall, pro
 
 /**
  * The games of the rows in How it works' picture of a Winnie, top to bottom.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns each row's game
  */
 function winnieRowGames(canvasElement: HTMLElement) {
@@ -233,7 +233,7 @@ describe("Landing/Sections", {
   });
 
   // Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Variant stay as
-  // they are, as an Owner typed them. The toolbar's language is German for these stories alone.
+  // they are, as an Owner typed them. The toolbar's language is German for these tests alone.
   it("how it works Deutsch", async () => {
     const canvasElement = await mount(inMain(LandingHowItWorks)(), {
       globals: { locale: "de" },

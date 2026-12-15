@@ -121,7 +121,7 @@ const held = (label: string) => t("ui.hold.label", { label });
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param title the dialog's title
  * @param label the field's label
  * @returns the dialog and its field

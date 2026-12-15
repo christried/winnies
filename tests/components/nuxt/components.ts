@@ -83,7 +83,7 @@ const RESOLVE_RE = /_resolveComponent\((["'])([^"']+)\1(?:\s*,\s*(?:true|false))
 /**
  * Turns the components a template resolves by name into imports of their files. Runs after the Vue plugin, on the
  * compiled SFC, as Nuxt's loader does. A name no file has stays a `_resolveComponent` call: Vue warns, and the
- * mount's `warnHandler` fails the test (the preview's, the story).
+ * mount's `warnHandler` fails the test (`support/mount.ts`).
  *
  * @param root the repository root
  * @returns the Vite plugin

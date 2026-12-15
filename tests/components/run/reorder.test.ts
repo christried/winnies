@@ -31,7 +31,7 @@ const spied = (args: unknown) => args as Spied;
 /**
  * A page with the rows alone.
  * @param title the page's heading
- * @param args the test's args
+ * @param args the test's props
  * @returns the render function
  */
 function rowsPage(title: string, args: unknown) {
@@ -42,7 +42,7 @@ function rowsPage(title: string, args: unknown) {
 }
 /**
  * How far one row is from the next, in px: the rows' height and the gap.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the pitch
  */
 function pitchOf(canvasElement: HTMLElement): number {
@@ -51,7 +51,7 @@ function pitchOf(canvasElement: HTMLElement): number {
 }
 /**
  * Each row's top edge by its game, whatever carries it there.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the tops, in px
  */
 function topsOf(canvasElement: HTMLElement): Record<string, number> {
@@ -62,7 +62,7 @@ function topsOf(canvasElement: HTMLElement): Record<string, number> {
 }
 /**
  * Checks that nothing of a drag is left on the rows: none is moved or raised, and no slot is open.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function expectAtRest(canvasElement: HTMLElement) {
   // The row that was carried stays raised until it has landed.
@@ -279,7 +279,7 @@ describe("Run/Reorder", () => {
     const { onSave: save, onFail: failed } = spied(args);
     save.mockClear();
     failed.mockClear();
-    // The server's answer is the story's to give.
+    // The server's answer is the test's to give.
     let refuse: (error: Error) => void = () => undefined;
     save.mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)));
     const canvas = within(canvasElement);

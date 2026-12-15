@@ -1,6 +1,6 @@
 // A full-screen frame of the run (spec #406): the Workspace of a Winnie between the nav and the footer, as
 // `app/pages/index.vue` lays it out: the summary (#412), the add row (#414), the list's heading and the Challenge rows
-// (#416), from the run's fixtures. The page sits in `HoldClock`, so a play can stop the clock with `holdStill` before the
+// (#416), from the run's fixtures. The page sits in `HoldClock`, so a test can stop the clock with `holdStill` before the
 // picture. Every frame of the Workspace draws it: 04, 05, 06a and 08d (`tests/components/run/workspace-frames.test.ts`), 07
 // (`reorder.test.ts`), 10a, 06b/06c, 08e and 12.
 import type { Component, VNode } from "vue";
@@ -16,7 +16,7 @@ import { winnieState } from "../../../shared/utils/winnie-state";
 import { addRowHarness } from "./add-row-harness";
 import { added, SAMPLE_WINNIES } from "./run-fixtures";
 import { challengeList } from "./run-rows";
-import { OWNER, STORY_ORIGIN, VERSION } from "./shell-fixtures";
+import { OWNER, TEST_ORIGIN, VERSION } from "./shell-fixtures";
 import { summaryHarness } from "./summary-harness";
 import { HoldClock } from "./winniebert-picture";
 
@@ -39,7 +39,7 @@ export interface WorkspaceFrameOptions {
 /**
  * The Workspace of a Winnie.
  * @param winnie the Winnie on show
- * @param on what the story hears of the rows
+ * @param on what the test hears of the rows
  * @param options the list in place of the plain rows, and whether the rename starts open
  * @returns the render function
  */
@@ -61,7 +61,7 @@ export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, 
           user: OWNER,
           winnies: SAMPLE_WINNIES,
           currentWinnie: winnie,
-          shareUrl: shareLinks(STORY_ORIGIN, winnie).view,
+          shareUrl: shareLinks(TEST_ORIGIN, winnie).view,
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [

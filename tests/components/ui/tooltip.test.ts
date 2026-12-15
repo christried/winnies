@@ -18,7 +18,7 @@ import { findButton, labelled, page, sleep } from "../support/ui-kit";
 // The app's own UiTooltip (#311): the handoff's cocoa bubble (03-components.md `tooltip`, R10 in 04-motion-and-sound.md;
 // the screen prototype's bubble where the reference CSS differs) that a resting mouse or the keyboard's focus brings up
 // over its trigger, and that every UiIconButton wears. The numbers below are the handoff's literals, 450 ms, a 10px gap
-// and a 440px maximum, never the component's constants. Every string is story copy, not product copy.
+// and a 440px maximum, never the component's constants. Every string is test copy, not product copy.
 
 const LONG_TEXT = "This is story copy: a tooltip with a long text that has to wrap, so its bubble stops at 440 pixels wide and "
   + "grows taller instead of running off the page, as the handoff asks.";
@@ -53,8 +53,8 @@ const ITEMS = [
 ] as const;
 
 /** The three icon buttons and the hand-wrapped text button, on one panel. */
-function row(story: string) {
-  return labelled(story, ...ITEMS.map(item => h(UiIconButton, { ...item })), longTip());
+function row(caption: string) {
+  return labelled(caption, ...ITEMS.map(item => h(UiIconButton, { ...item })), longTip());
 }
 
 /** P, the popover: the bubble is the trigger's next sibling, whether or not the trigger is described by it. */
@@ -72,7 +72,7 @@ interface RealInput {
 /**
  * A press, as the browser makes it. A synthetic click ends in a script `focus()`, which Chromium counts as `:focus-visible`
  * and so shows the bubble that a mouse never shows; only a real click proves the rule. Out of the runner, the press alone.
- * A real mouse press also sets the page to mouse modality for the stories after it, so a real Tab puts the keyboard back.
+ * A real mouse press also sets the page to mouse modality for the tests after it, so a real Tab puts the keyboard back.
  * @param trigger the trigger to press
  */
 async function press(trigger: HTMLElement) {
@@ -152,7 +152,7 @@ const EDGE_LABELS = ["Back to the first Winnie", "Mid", "Next to the last Winnie
 
 const EDGES_NOTE = "edges-note";
 
-function edges(story: string) {
+function edges(caption: string) {
   const fixed = (css: string, label: string, attrs: Record<string, string> = {}) =>
     h(UiIconButton, {
       icon: "add",
@@ -161,10 +161,10 @@ function edges(story: string) {
       ...attrs,
     });
   return h("section", {
-    "aria-label": story,
+    "aria-label": caption,
     "style": "display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:24px;padding-top:88px",
   }, [
-    h("h1", { style: `${headingCss};font-size:var(--text-4xl)` }, story),
+    h("h1", { style: `${headingCss};font-size:var(--text-4xl)` }, caption),
     h("div", {
       id: EDGES_NOTE,
       style: "padding:16px;background:var(--color-surface);border-radius:var(--radius-xl)",
@@ -245,7 +245,7 @@ function stubAnchorSupport() {
   };
 }
 
-/** The state of the unmount case: the story flips it from its play. */
+/** The state of the unmount case: the test flips it from its steps. */
 let setPresent: ((value: boolean) => void) | undefined;
 /** A trigger that is there and then not. */
 const Vanishing = defineComponent({

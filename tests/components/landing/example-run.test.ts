@@ -10,7 +10,7 @@ import { step } from "../support/step";
 import { control, startsWith, t } from "../support/words";
 
 // The Landing's example run (#462, spec #456, frame 19a): the section as the Landing shows it, inside the Showcase
-// layout's 1440px frame. It plays itself on the story's clock, which runs three times as fast as a wall clock, so the
+// layout's 1440px frame. It plays itself on the test's clock, which runs three times as fast as a wall clock, so the
 // script's first Won (Overwatch, 3 s in) comes after a second. Showcase whatever the toolbar's Dialect says, in its light
 // and dark: the example run is on no other page.
 
@@ -19,7 +19,7 @@ function part(canvasElement: HTMLElement, name: "workspace" | "overlay" | "share
 }
 /**
  * One of the disclosure's two toggle tiles under the Workspace card (#530, #608), named by both of its lines.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param part the part it opens
  * @returns the tile
  */
@@ -31,7 +31,7 @@ function disclosure(canvasElement: HTMLElement, part: "overlay" | "shared") {
 }
 /**
  * What the box under the disclosure's buttons shows.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the parts in it, by name
  */
 function opened(canvasElement: HTMLElement) {
@@ -46,7 +46,7 @@ const token = (el: Element, name: string) => getComputedStyle(el).getPropertyVal
 /**
  * Waits until the script's first Won shows in the Workspace card and in the Overlay, which is open: Overwatch is Won,
  * which makes 4 of 8.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function firstWonShows(canvasElement: HTMLElement) {
   const workspace = part(canvasElement, "workspace");
@@ -79,7 +79,7 @@ function controls(workspace: HTMLElement) {
  * Switches Autoplay off before the visitor wins by hand, as their first toggle would: on a slow machine the script's own
  * first Won (Overwatch, `EXAMPLE_LEAD_MS` in on the test's clock) could otherwise come before the first press, which
  * would then take that Won back.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the Autoplay switch
  */
 async function autoplayOff(canvasElement: HTMLElement) {
@@ -93,7 +93,7 @@ async function autoplayOff(canvasElement: HTMLElement) {
  * Wins every open Challenge of the sample by hand, as a visitor who took the wheel: Overwatch, Dead by Daylight and
  * Pratfall by their Win toggles where the script has not won them, Fortnite (1 / 2) and Trackmania Nations Forever (2 / 5) by their Counters. The last of
  * them makes the Winnie Complete.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function completeByHand(canvasElement: HTMLElement) {
   const card = within(part(canvasElement, "workspace"));
@@ -118,7 +118,7 @@ async function completeByHand(canvasElement: HTMLElement) {
 
 /**
  * The particles in a part's own particle layer.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param name the part
  * @returns how many there are now
  */
@@ -382,7 +382,7 @@ describe("Landing/Example run", {
   });
 
   // Deutsch (spec #483, #546): the section's words, the Workspace card and both parts speak the visitor's language; the
-  // sample, its games and "Kitty vs. the world" stay as they are. The toolbar's language is German for this story alone.
+  // sample, its games and "Kitty vs. the world" stay as they are. The toolbar's language is German for this test alone.
   it("plays itself Deutsch", async () => {
     const canvasElement = await mount(exampleRun, {
       globals: { locale: "de" },

@@ -1,6 +1,6 @@
-// The edit card as the run's stories render it (#419): the product's form (`editChallengeForm`) drawn by the product's
+// The edit card as the component tests render it (#419): the product's form (`editChallengeForm`) drawn by the product's
 // `ChallengeEditCard`, with a fixture for the request. The container in the app is `WorkspaceChallengeEditCard`; this is
-// its stand-in for a story, which has no store. A row draws it in its `editor` slot (`RowListeners.editor`).
+// its stand-in for a test, which has no store. A row draws it in its `editor` slot (`RowListeners.editor`).
 
 import type { VNode } from "vue";
 import type { Catalog } from "../../../app/composables/use-catalog";
@@ -16,7 +16,7 @@ import { provideCatalog } from "../../../app/composables/use-catalog";
 import { editChallengeForm } from "../../../app/utils/edit-challenge-form";
 import { browserPrefersReduced } from "./motion-play";
 
-/** What a story hears of the card, and how its request answers. */
+/** What a test hears of the card, and how its request answers. */
 export interface EditCardOptions {
   /** The field that takes the focus on opening */
   focus?: EditFocus;
@@ -37,7 +37,7 @@ export interface EditCardOptions {
 /**
  * The card of one Challenge, with a fresh form on each mount, as the Workspace opens it.
  * @param challenge the Challenge being edited
- * @param options the focus, the request and what the story hears
+ * @param options the focus, the request and what the test hears
  * @returns the component; its `mood` prop is the row's Face
  */
 export function editCardHarness(challenge: FixtureChallenge, options: EditCardOptions = {}) {
@@ -74,7 +74,7 @@ export function editCardHarness(challenge: FixtureChallenge, options: EditCardOp
 /**
  * A row's `editor` slot that draws the edit card.
  * @param challenge the Challenge being edited
- * @param options the focus, the request and what the story hears
+ * @param options the focus, the request and what the test hears
  * @returns the slot
  */
 export function editCardSlot(challenge: FixtureChallenge, options: EditCardOptions = {}): (props: { mood: FaceMood }) => VNode {
@@ -84,10 +84,10 @@ export function editCardSlot(challenge: FixtureChallenge, options: EditCardOptio
 
 /**
  * Waits until the card's Face has started its accents' loops (Snooze's zzz). `v-loop` starts a loop once an observer has
- * seen its element on screen, a frame or more after the card opened: a story stilled before that would catch the loop
+ * seen its element on screen, a frame or more after the card opened: a test stilled before that would catch the loop
  * starting. Under reduced motion, the browser's or the page's (`<html data-motion="reduce">`), no loop starts, and there is
  * nothing to wait for.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  */
 export async function cardAccentsStarted(canvasElement: HTMLElement) {
   if (browserPrefersReduced() || document.documentElement.dataset.motion === "reduce")

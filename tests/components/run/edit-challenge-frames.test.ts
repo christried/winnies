@@ -45,7 +45,7 @@ const NOTED_WINNIE: FixtureRunWinnie = {
 // Frames 06b and 06c of the Workspace (`06b-inline-edit-challenge-*.jpg`, `06c-inline-edit-field-error-*.jpg`): the
 // sample Winnie with one row turned into the edit card (#419). In 06b Cuphead's card is open; in 06c Celeste's, its game
 // emptied and refused on Save. Frame 09a (`09a-editing-a-note-light.jpg`, #581) has Notes on two rows and Celeste's card open
-// at its note field; its preview story rests the mouse on a note button. The clock stands still at the fixtures' start.
+// at its note field; its preview test rests the mouse on a note button. The clock stands still at the fixtures' start.
 
 /** The motion surface's parameters for every test here. */
 const MOTION = { rate: 0.000001 };

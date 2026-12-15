@@ -7,7 +7,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, particleCount, tickFaults, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -37,9 +37,9 @@ function digitsOf(ms: number): number[] {
 }
 
 const Ticks = defineComponent({
-  name: "TicksStory",
+  name: "TicksStage",
   setup() {
-    const { m, clock, source } = useMotionStory();
+    const { m, clock, source } = useMountedSurface();
     const shown = ref(digitsOf(clock.now.value));
     const slotRefs = Object.fromEntries(KINDS.map(kind => [
       kind,
@@ -59,7 +59,7 @@ const Ticks = defineComponent({
     let settle: ((completed: boolean) => void) | null = null;
 
     const setRun = (value: string) => {
-      // Set on the element, not through a vnode prop: a play function waits for it right after the click.
+      // Set on the element, not through a vnode prop: a test waits for it right after the click.
       if (stageEl.value)
         stageEl.value.dataset.run = value;
     };
@@ -121,7 +121,7 @@ const Ticks = defineComponent({
         finish(true);
     });
 
-    // The decorator started the clock: the digits stand still until a Replay.
+    // The motion surface started the clock: the digits stand still until a Replay.
     onMounted(() => clock.stop());
     onBeforeUnmount(() => {
       stopBeats();
@@ -252,7 +252,7 @@ function sampleTotals(root: ParentNode) {
 describe("Motion/Ticks", () => {
   it("default", async () => {
     const canvasElement = await mount(Ticks, { motion: MOTION });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
     const interval = 1000 / MOTION.rate;

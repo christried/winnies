@@ -42,7 +42,7 @@ const spied = (args: unknown) => args as Spied;
 
 /**
  * Winniebert in the summary of the test's page.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns his outer wrapper
  */
 const winniebertOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-hero] [data-winniebert]");
@@ -52,7 +52,7 @@ const firstChallenge = shallowRef<SharedWinnie>(SHARED_EMPTY);
 
 /**
  * The Copy link button of the test's page.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the button
  */
 function copyLinkButton(canvasElement: HTMLElement) {
@@ -67,7 +67,7 @@ const linkField = (canvasElement: HTMLElement) => canvasElement.querySelector<HT
 /**
  * Presses Copy link on a clipboard that takes the link, and holds "Copied!" for the picture: the 2 s timer that would
  * turn the button back is not set, so the test ends on frame 17f whatever the runner's speed.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param run what happens after the press
  */
 async function pressCopyLinkAndHold(canvasElement: HTMLElement, run: () => Promise<void>) {
@@ -104,7 +104,7 @@ const lossUpdate = shallowRef<SharedWinnie>(SHARED_LOSSES);
 /**
  * Frame 09b (`09b-note-on-shared-view-light.jpg`, #582): Elden Ring's note pinned open on the mid-run page. The popover
  * holds the note and its close button and names no Owner (#184). Super Mario 64 has a note too; Celeste has none.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function pinEldenRingsNote(canvasElement: HTMLElement) {
   const elden = SHARED_NOTES.challenges.find(c => c.game === "Elden Ring")!;
@@ -146,7 +146,7 @@ const PHONE_LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The E
 
 /**
  * Checks the floor of the phone: the page is 390px wide and nothing in it runs past its right edge.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectPhoneFloor(canvasElement: HTMLElement) {
   expect(document.documentElement.clientWidth).toBe(390);
@@ -157,7 +157,7 @@ function expectPhoneFloor(canvasElement: HTMLElement) {
 
 /**
  * The controls a Viewer sees in the header, left to right.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the visible buttons
  */
 function headerButtons(canvasElement: HTMLElement) {
@@ -165,8 +165,8 @@ function headerButtons(canvasElement: HTMLElement) {
 }
 
 /**
- * The test's canvas, as Testing Library queries it.
- * @param canvasElement the test's canvas
+ * The part's container, as Testing Library queries it.
+ * @param canvasElement the part's container
  * @returns the queries
  */
 function canvas(canvasElement: HTMLElement) {
@@ -194,7 +194,7 @@ const SHARED_NOT_STARTED: SharedWinnie = {
 
 /**
  * The summary's state pills that show.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns their texts
  */
 function shownSummaryPills(canvasElement: HTMLElement) {
@@ -213,7 +213,7 @@ const surfaceOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-mi
 /**
  * Checks frame 26e's Mid-run, at either width: Minimal with no Winniebert and no Face, the summary's pill Running,
  * the rows' marks and chips, no glow and no ★ sticker, Minimal's corners on the rows.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param rowRadius the rows' corners: 16px on a desktop, 14px on a phone
  */
 function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
@@ -251,7 +251,7 @@ function checkMinimalMidRun(canvasElement: HTMLElement, rowRadius: string) {
 /**
  * Checks frame 26e's Complete, at either width: the `done` card under the summary, its trophy in a 52px disc that
  * stands still, the same title and line and a 1px line in the Complete colour; the summary's pill says Complete.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param radius the card's corners: 20px on a desktop, 16px on a phone
  */
 function checkMinimalComplete(canvasElement: HTMLElement, radius: string) {
@@ -281,7 +281,7 @@ function checkMinimalComplete(canvasElement: HTMLElement, radius: string) {
 const MOTION = { rate: 0.000001 };
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onTheme: vi.fn(),
     onMotion: vi.fn(),
@@ -294,7 +294,7 @@ describe("Shared/Frames", {
 }, () => {
   it("17b Mid-run", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -356,7 +356,7 @@ describe("Shared/Frames", {
   // Party. No "Complete" pill (#499).
   it("17i Complete", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_COMPLETE)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -400,7 +400,7 @@ describe("Shared/Frames", {
   // An empty Winnie is not Complete, so no Complete card shows. The freshness line runs as it does on any page.
   it("17h No Challenges", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_EMPTY)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -444,7 +444,7 @@ describe("Shared/Frames", {
   // It ends on a list of one row, which no frame draws.
   it("first Challenge arrives", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     firstChallenge.value = SHARED_EMPTY;
     const canvasElement = await mount(sharedFrame(() => firstChallenge.value)(args), { motion: MOTION });
@@ -471,7 +471,7 @@ describe("Shared/Frames", {
   // Frame 17d: no answer for 47 s. The line is Butter with a clock; the timers keep counting from the last snapshot.
   it("17d Updated 47s ago", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount((sharedFrame(SHARED_SAMPLE, t => freshnessLine(t, 47_000, "live")))(args), { motion: MOTION });
     const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
@@ -492,7 +492,7 @@ describe("Shared/Frames", {
   // at once. It ends closed, on frame 17b.
   it("theme popover", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -522,7 +522,7 @@ describe("Shared/Frames", {
   // Frame 17f: Copy link in the header, pressed. The button is Matcha with a check and reads "Copied!"; no toast.
   it("17f Copied!", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { motion: MOTION });
     await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
@@ -546,7 +546,7 @@ describe("Shared/Frames", {
   // Frame 17g: the clipboard refuses. The link is shown selected and ringed, and a sticky error toast says why.
   it("17g Clipboard failure", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { motion: MOTION });
     await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
@@ -579,7 +579,7 @@ describe("Shared/Frames", {
   // works again, and sparks fly from the button with full motion and not with Reduce motion. It ends as frame 17b does.
   it("copy link", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { motion: MOTION });
     await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
@@ -627,7 +627,7 @@ describe("Shared/Frames", {
   // Boop is the Viewer's own: the page asks for nothing, and the summary and the rows read as before. It ends on 17b.
   it("boop", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount({
       setup() {
@@ -685,7 +685,7 @@ describe("Shared/Frames", {
   // and the chip stay until the next change.
   it("17c New data arrives", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     update.value = SHARED_SAMPLE;
     const canvasElement = await mount(sharedFrame(() => update.value)(args), { motion: MOTION });
@@ -710,7 +710,7 @@ describe("Shared/Frames", {
   // timers keep counting from the last snapshot.
   it("17e Reconnecting", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => sharedPage(() => [
       h(SharedView, {
@@ -782,7 +782,7 @@ describe("Shared/Frames", {
   // well and the gold sticker of its Overshoot; Tetris Effect at its Target, Matcha and no sticker.
   it("07a Counter past its Target", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_OVERSHOOT)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -817,7 +817,7 @@ describe("Shared/Frames", {
   // its Losses beside the sticker of its Overshoot. In the German run the word is the glossary's "Niederlagen".
   it("06a Losses", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_LOSSES)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -850,7 +850,7 @@ describe("Shared/Frames", {
   // Track losses switched off (#620): the counts are kept, and no row shows them.
   it("06a Losses not tracked", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_LOSSES_OFF)(args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -867,7 +867,7 @@ describe("Shared/Frames", {
   // chip "31 → 32 losses". The picture is B01's reduced end state.
   it("06a A Loss arrives", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     lossUpdate.value = SHARED_LOSSES;
     const canvasElement = await mount(sharedFrame(() => lossUpdate.value)(args), { motion: MOTION });
@@ -891,7 +891,7 @@ describe("Shared/Frames", {
   // speaks. What the Owner typed (the name, the games) stays as typed.
   it("17b Mid-run, auf Deutsch", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), {
       globals: { locale: "de" },
@@ -916,7 +916,7 @@ describe("Shared/Frames", {
 
   it("17i Complete, auf Deutsch", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_COMPLETE)(args), {
       globals: { locale: "de" },
@@ -932,7 +932,7 @@ describe("Shared/Frames", {
 
   it("17h No Challenges, auf Deutsch", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_EMPTY)(args), {
       globals: { locale: "de" },
@@ -948,7 +948,7 @@ describe("Shared/Frames", {
 
   it("17d Updated 47s ago, auf Deutsch", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount((sharedFrame(SHARED_SAMPLE, t => freshnessLine(t, 47_000, "live")))(args), {
       globals: { locale: "de" },
@@ -966,7 +966,7 @@ describe("Shared/Frames", {
   // 100 %"), wraps inside the summary instead of pushing the page sideways.
   it("17i Complete, auf Deutsch, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_COMPLETE)(args), {
       globals: { locale: "de" },
@@ -987,7 +987,7 @@ describe("Shared/Frames", {
 
   it("09b Note revealed", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_NOTES)(args), { motion: MOTION });
     await pinEldenRingsNote(canvasElement);
@@ -996,7 +996,7 @@ describe("Shared/Frames", {
   // The note stays in the Owner's words in German; only the pill's word and the close button's name are the Viewer's.
   it("09b Note revealed, auf Deutsch", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_NOTES)(args), {
       globals: { locale: "de" },
@@ -1007,7 +1007,7 @@ describe("Shared/Frames", {
 
   it("17b Mid-run, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(PHONE_LONG)(args), { motion: MOTION, viewport: "phone" });
     expectPhoneFloor(canvasElement);
@@ -1062,7 +1062,7 @@ describe("Shared/Frames", {
 
   it("6a-09b A Note opened, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(PHONE_LONG)(args), { motion: MOTION, viewport: "phone" });
     const row = rowOf(canvasElement, "Elden Ring");
@@ -1102,7 +1102,7 @@ describe("Shared/Frames", {
 
   it("17c New data arrives, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     update.value = SHARED_SAMPLE;
     const canvasElement = await mount(sharedFrame(() => update.value)(args), { motion: MOTION, viewport: "phone" });
@@ -1125,7 +1125,7 @@ describe("Shared/Frames", {
 
   it("17e Reconnecting, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => sharedPage(() => [
       h(SharedView, {
@@ -1187,7 +1187,7 @@ describe("Shared/Frames", {
 
   it("17i Complete, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_COMPLETE)(args), { motion: MOTION, viewport: "phone" });
     const card = within(canvasElement).getByRole("region", {
@@ -1206,7 +1206,7 @@ describe("Shared/Frames", {
 
   it("17h No Challenges, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_EMPTY)(args), { motion: MOTION, viewport: "phone" });
     expect(within(canvasElement).getByRole("heading", {
@@ -1222,7 +1222,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
@@ -1241,7 +1241,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_SAMPLE)(args), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
@@ -1262,7 +1262,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_NOT_STARTED)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_NOT_STARTED.challenges.length));
@@ -1282,7 +1282,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_PAUSED)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_PAUSED.challenges.length));
@@ -1300,7 +1300,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_COMPLETE)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
@@ -1314,7 +1314,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_COMPLETE)(args), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     await waitFor(() => expect(canvas(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
@@ -1329,7 +1329,7 @@ describe("Shared/Frames", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_EMPTY)(args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     expectMinimal(canvasElement);

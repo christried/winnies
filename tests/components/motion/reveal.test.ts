@@ -5,7 +5,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { page, readout, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, particleCount, revealCentre, revealMark, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -17,9 +17,9 @@ const SURFACE = "var(--color-surface-raised)";
 const ACCENT = "var(--color-accent)";
 
 const Reveal = defineComponent({
-  name: "RevealStory",
+  name: "RevealStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const swapped = ref(false);
 
     // The circle starts at the centre of the button that asked for it: the section's own, or the group's.
@@ -64,7 +64,7 @@ const Reveal = defineComponent({
 describe("Motion/Reveal", () => {
   it("default", async () => {
     const canvasElement = await mount(Reveal, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const swapped = () => canvasElement.querySelector<HTMLElement>("[data-swapped]")?.dataset.swapped;
 

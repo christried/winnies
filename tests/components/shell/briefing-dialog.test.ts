@@ -87,7 +87,7 @@ function frame(briefing: string | null) {
 
 /**
  * Opens the dialog with the page's button, and waits for it to stand still with the caret in its field.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param title the dialog's title
  * @returns the dialog and its field
  */

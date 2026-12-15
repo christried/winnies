@@ -6,7 +6,7 @@ import { hold } from "./support/hold";
 import { unfold } from "./support/settings-groups";
 
 // The welcome (#399): the Workspace of an Owner with no Winnies, also after they delete their last one. Its Create Winnie
-// opens the Create Winnie dialog (#398) with its name, and the dialog creates (#793); the dialog's states are the stories'
+// opens the Create Winnie dialog (#398) with its name, and the dialog creates (#793); the dialog's states are the component tests'
 // and workspace.spec.ts's, here it runs against the server.
 
 const NAME = "Kitty vs. the world";

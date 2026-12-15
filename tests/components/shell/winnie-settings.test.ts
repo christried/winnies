@@ -8,7 +8,7 @@ import { defineComponent, h, ref } from "vue";
 import WinnieSettingsModal from "../../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../../app/utils/winnie-settings";
 import { expectDialogClosed, finish, parkPointer, settled } from "../support/component-checks";
-import { savedDiscord, storyDiscord } from "../support/discord-fixtures";
+import { discordForm, savedDiscord } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { mount } from "../support/mount";
 import { expectSheet, expectStackedActions } from "../support/phone";
@@ -49,7 +49,7 @@ function harness(saves: boolean, webhook: DiscordSummaryRow | null = null, start
       });
       const runNumber = ref(start?.runNumber ?? 1);
       // The Discord notifications (#623) have tests of their own (`discord-notifications.test.ts`)
-      const discord = storyDiscord({ initial: webhook });
+      const discord = discordForm({ initial: webhook });
       const taken = ref(0);
       const error = ref<string>();
       expose({
@@ -117,7 +117,7 @@ function triggerOf(canvasElement: HTMLElement) {
 /**
  * Opens the dialog with the page's button and waits for the focus on the Game Mode's head, its first stop: every group
  * opens folded (#797). Unless told not to, it then opens every group.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param unfolded whether to open every group
  * @returns the dialog, the Game Mode's head, the Game Mode Standard and the Track losses switch (null while folded)
  */

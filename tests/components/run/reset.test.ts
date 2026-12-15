@@ -140,7 +140,7 @@ function dialogFrame() {
 }
 /**
  * The confirm's name: held, not clicked, and its name says so.
- * @returns "End Run 4, hold to confirm" in the story's language
+ * @returns "End Run 4, hold to confirm" in the test's language
  */
 function confirmName() {
   return t("ui.hold.label", {
@@ -149,7 +149,7 @@ function confirmName() {
 }
 /**
  * Opens the dialog with the trigger and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {
@@ -199,7 +199,7 @@ function afterFrame(title: string) {
 /**
  * The Workspace after the Reset: Run 5 with every Life, the Run's time at zero, every row Ready with its totals, and the
  * note that says what happened, which Dismiss takes away.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function expectAfter(canvasElement: HTMLElement) {
   const card = canvasElement.querySelector<HTMLElement>("[data-hero]")!;

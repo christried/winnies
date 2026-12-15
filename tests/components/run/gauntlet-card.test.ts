@@ -64,10 +64,10 @@ const CARDS = [
   SAMPLE_WINNIE,
 ];
 /**
- * Cards on a story page, as wide as the Workspace's column: on a phone, the page's 16px from each edge (the default
- * layout's), where the story page keeps 24px.
+ * Cards on a test page, as wide as the Workspace's column: on a phone, the page's 16px from each edge (the default
+ * layout's), where the test page keeps 24px.
  * @param title the page's heading
- * @param phone whether the story is a phone's
+ * @param phone whether the test is a phone's
  * @returns the render function
  */
 function cardsPage(title: string, phone = false) {
@@ -89,7 +89,7 @@ function timerOf(card: HTMLElement, name: string) {
 /**
  * Checks the cards: each Gauntlet's chip, Run and Lives, its one well with this Run's time big and the Total Timer small
  * under it, and the Standard card without any of it, as compact as the Gauntlet's.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectCards(canvasElement: HTMLElement) {
   const [notStarted, threeOfFive, lastOfFive, oneLife, many, perChallenge, standard] = [
@@ -165,7 +165,7 @@ function expectCards(canvasElement: HTMLElement) {
  * Checks that a desktop card of a Gauntlet is about as compact as a Standard card (33a): its well is the Standard's
  * 100px, and in the Workspace's 1080px column the card is taller only by the Lives, when the Gauntlet line wraps them
  * (`docs/design-deviations.md`, #801).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectCompact(canvasElement: HTMLElement) {
   const cards = [
@@ -223,7 +223,7 @@ function expectPhoneCard(card: HTMLElement) {
 /**
  * Checks the cards in Minimal (33c): no Winniebert, the state's pill with the progress, and the Gauntlet line under the
  * name, the Lives with the chips.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectMinimalCards(canvasElement: HTMLElement) {
   expectMinimal(canvasElement);

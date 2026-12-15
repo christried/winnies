@@ -23,7 +23,7 @@ const CUPHEAD = challenge(20, SAMPLE_WINNIE.id, {
 });
 
 // The Counter on the Challenge row (#417): the app's `UiCounter` in the row's `counter` slot, named after the row's game.
-// The story holds the Challenge and applies the app's own rule to every count the Counter asks for (`countedChallenge`,
+// The test holds the Challenge and applies the app's own rule to every count the Counter asks for (`countedChallenge`,
 // the rule the Workspace shows before the server answers): between 0 and 9999, at or over the Target it is Won,
 // dropping below it un-wins.
 

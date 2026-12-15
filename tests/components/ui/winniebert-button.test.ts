@@ -15,7 +15,7 @@ import { labelled, page, row } from "../support/ui-kit";
 /** The handoff's `--dur-cheer`, which reduced motion zeroes: how long the reduced boop holds the Cheer face. */
 const CHEER_MS = 1800;
 
-/** The clock of the story on screen: the render makes it, the play moves it. */
+/** The clock of the test on screen: the render makes it, the steps move it. */
 let clock = createFakeClock();
 
 describe("UI/Winniebert button", () => {

@@ -80,7 +80,7 @@ function part(canvasElement: HTMLElement) {
 
 /**
  * Opens the confirm with the part's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function open(canvasElement: HTMLElement) {

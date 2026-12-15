@@ -5,7 +5,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -13,9 +13,9 @@ import { step } from "../support/step";
 // the timer plays on start and on pause. Blocks only; the digits are textless here.
 
 const Morph = defineComponent({
-  name: "MorphStory",
+  name: "MorphStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const icon = ref<HTMLElement | null>(null);
     const ring = ref<HTMLElement | null>(null);
     const waveDigits = Array.from({ length: 6 }, () => ref<HTMLElement | null>(null));
@@ -107,7 +107,7 @@ const Morph = defineComponent({
 describe("Motion/Morph", () => {
   it("default", async () => {
     const canvasElement = await mount(Morph, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
     await step("each section animates its own blocks", () => withMotion("full", async () => {

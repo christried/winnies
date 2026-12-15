@@ -22,7 +22,7 @@ const turning = ref<FreshnessLook>(freshnessLine(i18n.global.t, 12 * S, "live"))
 
 /**
  * The bar of the line whose tone is named.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param tone the tone
  * @returns the bars with that tone
  */

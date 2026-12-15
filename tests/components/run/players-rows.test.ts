@@ -24,10 +24,10 @@ import { t } from "../support/words";
 // desktop, and on a phone they take a line of their own. A Won row shows none. A chip opens the Player's menu, whose
 // Put on… lists the Open Challenges and the Bench; choosing one moves the Player there. The rows are the app's
 // presentational `ChallengeRow` with `PlayerChips` in its `players` slot, and the Bench is `PlayerBench`; who plays what
-// is the story's own, moved by the app's own rules (`~/utils/players`), as the store would.
+// is the test's own, moved by the app's own rules (`~/utils/players`), as the store would.
 //
 // With All and "several at once" (#684): All's chip and seat, and Put on…'s check boxes. A Won row's Winners (#799): the
-// stories at the end.
+// tests at the end.
 
 const NAMES = [
   "Chris",
@@ -73,7 +73,7 @@ const EVERY_CASE: [string, number[]][] = [
     [6, 7, 8, 9, 10, 11],
   ],
 ];
-/** How the story's Winnie starts, beyond who stands where. */
+/** How the test's Winnie starts, beyond who stands where. */
 interface TeamOptions {
   /** "A Player can be on several Challenges at once" (#684). */
   several?: boolean;
@@ -85,7 +85,7 @@ interface TeamOptions {
   winners?: Winner[];
 }
 /**
- * The Bench and the rows over a team the story keeps: Put on… and a drop move a Player, or All, by the app's rules. A Won
+ * The Bench and the rows over a team the test keeps: Put on… and a drop move a Player, or All, by the app's rules. A Won
  * row shows its Winners (#799), by the app's rule too.
  * @param names the team
  * @param placed who stands where at the start: a Challenge's id and the indexes of its Players
@@ -204,7 +204,7 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
 }
 /**
  * The chips of a row.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns its chip buttons, in their order
  */
@@ -215,7 +215,7 @@ function chipsOf(canvasElement: HTMLElement, game: string): HTMLElement[] {
 }
 /**
  * The names a row's chips say, in their order.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns the accessible names
  */
@@ -224,7 +224,7 @@ function chipNames(canvasElement: HTMLElement, game: string): string[] {
 }
 /**
  * A row's All chip (#684).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns its button, named "All Players"
  */
@@ -323,7 +323,7 @@ const WINNERS: Winner[] = [
 ];
 /**
  * A row's Winners, the group named "Winners".
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns the group
  */
@@ -335,7 +335,7 @@ function winnersOf(canvasElement: HTMLElement, game: string) {
 /**
  * Checks what every Won row shows: its Winners, greyed, in the record's order, by the names of the Won, and nothing to
  * press, focus or pick up; the Open row keeps its live chip.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectWinners(canvasElement: HTMLElement) {
   expect(winnerNames(canvasElement, "Hollow Knight")).toEqual([

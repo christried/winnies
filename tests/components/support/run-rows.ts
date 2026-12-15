@@ -1,8 +1,8 @@
-// The Challenge rows of the run's stories (#416): the app's presentational `ChallengeRow` with its slots filled as the
+// The Challenge rows of the run's tests (#416): the app's presentational `ChallengeRow` with its slots filled as the
 // Workspace fills them, without the store. The Loss counter is the app's `UiLossCounter` on a Winnie that tracks Losses
-// (#619). The Counter is the app's `UiCounter`, which asks the story for a count. The
-// menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
-// trigger alone, as the stories drawn before #418 have it (its `UiMenu` wraps the trigger in a box). A Gauntlet's rows
+// (#619). The Counter is the app's `UiCounter`, which asks the test for a count. The
+// menu is the app's presentational `ChallengeOverflowMenu` (#418) when the test listens to it (`onMenu`); else its
+// trigger alone, as the tests drawn before #418 have it (its `UiMenu` wraps the trigger in a box). A Gauntlet's rows
 // (spec #698, #735) read the Run and, Per Challenge, carry their own Lives, by the app's Gauntlet rule, as
 // `WorkspaceChallengeRow` and `ChallengeLosses` have them. In order (#739), the row Up now, the rows locked behind it
 // with their Losses and Counter off, the locked order and the menu without Pin, by the same rule.
@@ -28,16 +28,16 @@ import { SAMPLE_CHALLENGES } from "./run-fixtures";
 /** A choice in a row's overflow menu: the menu's event, and Pin's and Unpin's as two. */
 export type MenuChoice = "edit" | "addCounter" | "removeCounter" | "editNote" | "pin" | "unpin" | "resetTimer" | "duplicate" | "delete";
 
-/** What a story hears from a row. */
+/** What a test hears from a row. */
 export interface RowListeners {
   onPlay?: (id: string, next: boolean) => void;
   onWin?: (id: string, next: boolean) => void;
-  /** A count asked for by the Counter's step (already by `nextCount`) or typed (not clamped); the story applies the rule. */
+  /** A count asked for by the Counter's step (already by `nextCount`) or typed (not clamped); the test applies the rule. */
   onCount?: (id: string, count: number) => void;
   onMenu?: (id: string, choice: MenuChoice) => void;
   /** The Winnie tracks Losses (#619): every row has its Loss counter */
   trackLosses?: boolean;
-  /** A press on a Loss counter asked for one Loss; the story records it */
+  /** A press on a Loss counter asked for one Loss; the test records it */
   onLoss?: (id: string) => void;
   /** A click on the row's game, which opens the edit card (#419) */
   onEdit?: (id: string) => void;
@@ -95,7 +95,7 @@ export interface RowDrag {
  * One Challenge row as the Workspace draws it.
  * @param challenge the Challenge
  * @param state the Winnie state, which makes every Face Party when Complete
- * @param on what the story hears of the play and Win toggles, the Counter and the menu
+ * @param on what the test hears of the play and Win toggles, the Counter and the menu
  * @param drag the reordering list's part, for a row that can be picked up
  * @returns the row
  */
@@ -212,7 +212,7 @@ export function rowCounter(challenge: FixtureChallenge, onCount?: RowListeners["
  * The list of a Winnie's rows, as `ChallengeList` lays it out: one item per Challenge, `--row-gap` apart.
  * @param challenges the Challenges, already in the list's order
  * @param state the Winnie state
- * @param on what the story hears of the toggles and the menus
+ * @param on what the test hears of the toggles and the menus
  * @returns the list
  */
 export function challengeList(challenges: readonly FixtureChallenge[], state: WinnieState, on: RowListeners = {}): VNode {
@@ -235,7 +235,7 @@ export function sample(game: string): FixtureChallenge {
 
 /**
  * The row of a game.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns its list item
  */
@@ -277,8 +277,8 @@ export function spokenStates(row: HTMLElement): string {
 /**
  * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
  * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
- * story never settles.
- * @param canvasElement the story's canvas
+ * test never settles.
+ * @param canvasElement the part's container
  */
 export async function pointerOnHeading(canvasElement: HTMLElement) {
   const pointer = await realPointer();

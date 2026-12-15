@@ -42,7 +42,7 @@ function summary(title: string, winnie: SharedWinnie, width = 1376) {
 
 /**
  * Checks what every summary shows, Winniebert in his Mood among it, and that nothing of the Owner is on it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param winnie the Winnie on show
  * @param state the Winnie state the Total Timer says, as no pill shows it (#499)
  * @param line the progress line
@@ -76,7 +76,7 @@ function checkSummary(canvasElement: HTMLElement, winnie: SharedWinnie, state: s
 
 /**
  * Ends a summary's test: the progress bar's stripes stopped, as the server draws them.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function end(canvasElement: HTMLElement) {
   stillLoops(canvasElement);
@@ -87,7 +87,7 @@ async function end(canvasElement: HTMLElement) {
 /**
  * Checks a Given up Winnie's summary (spec #165, #723; frame 23d): the one Given up pill that shows, Mist with its flag,
  * the Total Timer standing still and saying Given up, Winniebert Glum (32c).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the summary and its visible pill
  */
 function checkGivenUp(canvasElement: HTMLElement) {

@@ -15,7 +15,7 @@ import { mount } from "../support/mount";
 import { expectPhoneWidth } from "../support/phone";
 import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
-import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
+import { OWNER, TEST_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { control, startsWith, t } from "../support/words";
@@ -30,7 +30,7 @@ const WINNIE = {
 };
 /**
  * The Workspace of the Complete Winnie.
- * @param args the test's args, whose spies record the area's two buttons
+ * @param args the test's props, whose spies record the area's two buttons
  * @returns the render function
  */
 function frame(args: unknown) {
@@ -45,7 +45,7 @@ function frame(args: unknown) {
           user: OWNER,
           winnies: SAMPLE_WINNIES,
           currentWinnie: WINNIE,
-          shareUrl: shareLinks(STORY_ORIGIN, WINNIE).view,
+          shareUrl: shareLinks(TEST_ORIGIN, WINNIE).view,
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [
@@ -67,8 +67,8 @@ function frame(args: unknown) {
  * What Minimal draws of frame 10 (spec #653, frames 26b and 26b-phone): the `done` card in the Complete area's place,
  * with the trophy's disc, the same title, line and actions and a 1px line in the Complete colour, no lip; the summary's
  * pill says Complete; no Winniebert and no Face.
- * @param canvasElement the test's canvas
- * @param args the test's args, whose spies record the card's two buttons
+ * @param canvasElement the part's container
+ * @param args the test's props, whose spies record the card's two buttons
  * @returns the card's two buttons, once their press jellies have ended: a jelly scales its button, and a box read
  * halfway through it is not the layout's
  */
@@ -109,7 +109,7 @@ async function checkMinimalComplete(canvasElement: HTMLElement, args: unknown) {
 
 /**
  * Checks frame 10: the Complete area, the summary and the Won rows, and presses the area's two buttons.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param spied the spies of the area's two buttons
  */
 async function checkComplete(canvasElement: HTMLElement, spied: Spied) {

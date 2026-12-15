@@ -17,10 +17,10 @@ import { t } from "../support/words";
 // clip comes in #472) and the footer, as `layouts/showcase.vue` and `components/landing/landing-page.vue` lay them out.
 // The sections between the video frame and the footer are later tickets'. Showcase whatever the toolbar's Dialect says,
 // in its light and dark: the Landing speaks nothing else.
-// The hero is at rest in every story, whichever runs first: its drop was had earlier in the page load, so the wordmark,
-// the headline and the buttons are there at once (#639). The drop and the rise after it are the Hero motion story's.
+// The hero is at rest in every test, whichever runs first: its drop was had earlier in the page load, so the wordmark,
+// the headline and the buttons are there at once (#639). The drop and the rise after it are the Hero motion test's.
 
-/** A spy for each event of the nav and the hero, as the story's args had them. */
+/** A spy for each event of the nav and the hero, as the test's props have them. */
 function spies() {
   return {
     onTheme: vi.fn(),
@@ -211,7 +211,7 @@ describe("Landing/Frames", {
     }));
     expect(args.onSignIn).toHaveBeenLastCalledWith("twitch");
 
-    // A press asks the page to go to the section, and the story's frame stays where it is.
+    // A press asks the page to go to the section, and the test's frame stays where it is.
     await userEvent.click(sections.getByRole("link", {
       name: t("nav.sections.exampleRun"),
     }));
@@ -350,7 +350,7 @@ describe("Landing/Frames", {
   });
 
   // Deutsch (spec #483, #546): the hero and the video frame speak the reader's language; the chips' numbers stay as they
-  // are. The toolbar's language is German for this story alone.
+  // are. The toolbar's language is German for this test alone.
   it("landing Deutsch", async () => {
     const args = spies();
     const canvasElement = await mount(landingFrame(args, undefined, null, "de"), {

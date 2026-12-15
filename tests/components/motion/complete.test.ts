@@ -6,7 +6,7 @@ import WinnieSummary from "../../../app/components/winnie/winnie-summary.vue";
 import { playCompleteBurst } from "../../../app/utils/complete-burst";
 import { page, section } from "../support/motion-kit";
 import { animations, clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { COMPLETE_WINNIE } from "../support/run-fixtures";
 import { step } from "../support/step";
@@ -19,9 +19,9 @@ import { step } from "../support/step";
 const WON = COMPLETE_WINNIE.challenges.length;
 
 const CompleteBurst = defineComponent({
-  name: "CompleteBurstStory",
+  name: "CompleteBurstStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const summary = ref<{ celebrate: () => void } | null>(null);
     const area = ref<{ el: () => HTMLElement | null } | null>(null);
 
@@ -67,7 +67,7 @@ function areaAnimations(canvasElement: HTMLElement): Animation[] {
 describe("Motion/Complete", () => {
   it("default", async () => {
     const canvasElement = await mount(CompleteBurst, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("region", { name: "Winnie Complete" });
 
     await step("under reduced motion the burst creates nothing: the calm end state is what shows", () => withMotion("reduce", async () => {

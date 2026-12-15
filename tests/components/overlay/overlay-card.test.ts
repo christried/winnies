@@ -20,7 +20,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
 /**
  * The checks of frame 18b, over any stand-in: the name, the Total, the pill and the five rows with their Faces and marks.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function singlePage(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -103,7 +103,7 @@ const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
 
 /**
  * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the banner, once it shows
  */
 async function completeTheWinnie(canvasElement: HTMLElement) {
@@ -124,7 +124,7 @@ async function completeTheWinnie(canvasElement: HTMLElement) {
 
 /**
  * Completes the Winnie unless a step has: a step that takes full motion is skipped in the reduced-motion run.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function completedWinnie(canvasElement: HTMLElement) {
   if (!bannerOf(canvasElement))
@@ -134,7 +134,7 @@ async function completedWinnie(canvasElement: HTMLElement) {
 /**
  * The checks of the resting Complete of frames 18e and 18f: the banner and its line, the trophy pill and Total, the
  * keyline.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function restingComplete(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -160,7 +160,7 @@ const givenUpShown = ref<OverlayFixtureWinnie>(GIVEN_UP_OVERLAY_WINNIE);
 
 /**
  * The header's parts, in order: the name, the Given up chip and the won-count pill.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns each part's kind
  */
 function headerParts(canvasElement: HTMLElement): string[] {

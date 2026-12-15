@@ -23,7 +23,7 @@ import { t } from "../support/words";
 // The edit card (#419, frames 06b and 06c; 03-components.md `challenge-row` editing): a few rows of the sample Winnie
 // that open the card as the Workspace does, by a click on the game, by the menu's Edit, and by Add counter with the
 // Target focused. One card at a time: opening another closes the first without saving it. The form is the product's
-// (`editChallengeForm`); its request is a fixture that records what was sent, and the story applies the answer to its
+// (`editChallengeForm`); its request is a fixture that records what was sent, and the test applies the answer to its
 // rows as the store does. The clock stands still at the fixtures' start.
 
 interface Spied { onSave: Mock<(...args: unknown[]) => void>; onFailed: Mock<(...args: unknown[]) => void> }
@@ -32,7 +32,7 @@ const GAMES = ["Super Mario 64", "Cuphead", "Celeste"];
 /**
  * Rows that open the edit card, with one card at a time as the Workspace's store keeps it.
  * @param title the page's heading
- * @param args the test's args: `onSave` records each request, `onFailed` each failure that is not a field's
+ * @param args the test's props: `onSave` records each request, `onFailed` each failure that is not a field's
  * @param save the server's answer to a Save, by default the Challenge with what was sent
  * @param rows the Challenges on the page, by default three of the sample Winnie
  * @returns the render function
@@ -95,7 +95,7 @@ function editablePage(title: string, args: unknown, save?: EditCardOptions["save
 const cardOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("group", { name: "Edit Challenge" });
 /**
  * The card's fields and buttons.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns each of them
  */
 function fieldsOf(canvasElement: HTMLElement) {
@@ -125,7 +125,7 @@ function fieldsOf(canvasElement: HTMLElement) {
 }
 /**
  * Opens a row's menu and picks a choice.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @param item the menu item's words
  */
@@ -154,14 +154,14 @@ const NOTED_ROWS = [
 ];
 /**
  * The note button of a row, if it has one.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param note the note the button is named after
  * @returns the button, or null
  */
 const noteButton = (canvasElement: HTMLElement, note: string) => within(canvasElement).queryByRole("button", { name: `Note: ${note}` });
 /**
  * The edit card in Minimal (spec #653, frame 26c): no Face, so the fields start at the card's edge; a 2px focus ring.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function checkMinimalCard(canvasElement: HTMLElement) {
   expectMinimal(canvasElement);

@@ -108,7 +108,7 @@ function frame() {
   ]));
 }
 
-// The card's words in the test's language: read inside a play function, never at the top level (`support/words.ts`).
+// The card's words in the test's language: read inside a test, never at the top level (`support/words.ts`).
 const title = () => t("workspace.welcome.title", { name: OWNER.name });
 
 function cardOf(canvasElement: HTMLElement) {
@@ -129,7 +129,7 @@ function createOf(card: HTMLElement) {
 
 /**
  * Waits for the Create Winnie dialog the welcome opened, with the focus in its name field.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog and its field
  */
 async function dialogOf(canvasElement: HTMLElement) {
@@ -145,7 +145,7 @@ async function dialogOf(canvasElement: HTMLElement) {
 
 /**
  * Waits until the dialog has closed and its leave has played.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function closedDialog(canvasElement: HTMLElement) {
   await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole("dialog")).toBeNull());
@@ -155,7 +155,7 @@ async function closedDialog(canvasElement: HTMLElement) {
 /**
  * The card as frame 02 draws it: the title, the lead's one sentence, Winniebert above the title as the boopable one, the
  * field and Create Winnie, and nothing more.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the card
  */
 function checkCard(canvasElement: HTMLElement) {
@@ -189,7 +189,7 @@ function checkCard(canvasElement: HTMLElement) {
 
 /**
  * The welcome in Minimal (spec #653, frame 26b "No Winnies yet"): no Winniebert, so the card starts with its heading.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function checkMinimalWelcome(canvasElement: HTMLElement) {
   expectMinimal(canvasElement);

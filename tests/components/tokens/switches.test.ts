@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import { chip, htmlStory, resolved, storyPage } from "../support/html";
+import { chip, htmlPart, labelledPage, resolved } from "../support/html";
 import { mount } from "../support/mount";
 
 // No foundation card covers this one: it is a readout, so the toolbar's dialect and motion switches change a picture.
@@ -33,6 +33,6 @@ function readout() {
 
 describe("Tokens/Switches", () => {
   it("default", async () => {
-    await mount(htmlStory(() => storyPage("Switches", readout())));
+    await mount(htmlPart(() => labelledPage("Switches", readout())));
   });
 });

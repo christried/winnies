@@ -48,7 +48,7 @@ function shows(changes: Partial<OverlaySettings>) {
 
 /**
  * The rows on show.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns their elements
  */
 function rowsOf(canvasElement: HTMLElement) {

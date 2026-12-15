@@ -1,5 +1,5 @@
-// A clock a play function moves by hand, for what the app does after a wait (#453). It stands in for the real time and
-// timers of a countdown: nothing runs until `advance` says that time has passed, so a story checks an exact moment, not
+// A clock a test moves by hand, for what the app does after a wait (#453). It stands in for the real time and
+// timers of a countdown: nothing runs until `advance` says that time has passed, so a test checks an exact moment, not
 // a measured interval on a loaded runner.
 import type { TimerClock } from "../../../app/utils/timer-clock";
 

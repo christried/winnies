@@ -6,7 +6,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { animations, clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -17,9 +17,9 @@ const ROW_W = 280;
 const ROW_H = 44;
 
 const Drag = defineComponent({
-  name: "DragStory",
+  name: "DragStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const pickMid = ref<HTMLElement | null>(null);
     const dropOuter = ref<HTMLElement | null>(null);
     const dropMid = ref<HTMLElement | null>(null);
@@ -33,7 +33,7 @@ const Drag = defineComponent({
       siblings.forEach(s => m.over(s.value, to ? 0 : 52, to ? 52 : 0));
     };
 
-    // A Replay supersedes the one before it, and an unmounted story stops: the holds below are timers.
+    // A Replay supersedes the one before it, and an unmounted test stops: the holds below are timers.
     let pickRun = 0;
     let overRun = 0;
     onBeforeUnmount(() => {
@@ -146,7 +146,7 @@ const Drag = defineComponent({
 describe("Motion/Drag", () => {
   it("default", async () => {
     const canvasElement = await mount(Drag, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const mid = (id: string) => canvasElement.querySelector<HTMLElement>(`[data-section="${id}"] [data-mid]`)!;
 

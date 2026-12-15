@@ -24,7 +24,7 @@ const MISSING_PATH = "/shared/kitty-vs-the-wrld";
 /** The ref of the 500, as the server makes one. */
 const REF = "7F3A-91C2";
 
-/** The spy of Try again, from the test's args. */
+/** The spy of Try again, from the test's props. */
 const onRetry = (args: unknown) => (args as { onRetry: Mock<(...args: unknown[]) => unknown> }).onRetry;
 
 /**
@@ -59,7 +59,7 @@ function errorPage(signedIn: boolean, card: Record<string, unknown>) {
 /**
  * The checks every error page shares: one heading, the nav of the session, Report an issue in the card.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param heading the page's heading
  * @param signedIn whether an Owner is signed in
  * @returns the error card
@@ -99,7 +99,7 @@ const entranceDone = () => new Promise(resolve => setTimeout(resolve, 700));
  * The checks of the 404's zero: Winniebert, Ready and 150 wide, between two decorative "4"s that are not read aloud.
  *
  * @param card the error card
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function checkNotFoundNumerals(card: HTMLElement, canvasElement: HTMLElement) {
   const [winniebert, ...others] = winniebertsIn(canvasElement);
@@ -129,7 +129,7 @@ async function checkNotFoundNumerals(card: HTMLElement, canvasElement: HTMLEleme
  * The checks of the 500's mascot: Winniebert, Sweating, 170 wide and without his headband. The prototype gives the page
  * no beat wrapper, so he breathes and does not beat with the clock.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function checkServerMascot(canvasElement: HTMLElement) {
   const [winniebert, ...others] = winniebertsIn(canvasElement);
@@ -154,7 +154,7 @@ async function checkServerMascot(canvasElement: HTMLElement) {
 
 /**
  * The checks of an error card in Minimal: Kawaii's drawings gone, the mark above the heading, the heading at 24px.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param heading the page's heading
  * @param mark what stands above the heading: the code or the error chip's words
  * @returns the error card

@@ -5,19 +5,19 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, live, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
 // Staggers (R26, R27, R29, R30, #305): a list that goes out and comes back in turn, a page that slides, a progress
-// bar with its pill, and a skeleton that loads into rows. The shimmer a skeleton loops is the Loops story's.
+// bar with its pill, and a skeleton that loads into rows. The shimmer a skeleton loops is the Loops test's.
 
 const rowRefs = () => Array.from({ length: 4 }, () => ref<HTMLElement | null>(null));
 
 const Stagger = defineComponent({
-  name: "StaggerStory",
+  name: "StaggerStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const hero = ref<HTMLElement | null>(null);
     const switchRows = rowRefs();
     const pageEl = ref<HTMLElement | null>(null);
@@ -26,7 +26,7 @@ const Stagger = defineComponent({
     const skeletonRows = rowRefs();
     const loaded = ref(true);
 
-    // A Replay supersedes the one before it, and an unmounted story stops: the waits below are timers.
+    // A Replay supersedes the one before it, and an unmounted test stops: the waits below are timers.
     const generations = { switch: 0, page: 0, skeleton: 0 };
     onBeforeUnmount(() => {
       generations.switch++;
@@ -168,7 +168,7 @@ const Stagger = defineComponent({
 describe("Motion/Stagger", () => {
   it("default", async () => {
     const canvasElement = await mount(Stagger, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const shown = (selector: string) => [
       ...canvasElement.querySelectorAll<HTMLElement>(`[data-section="${selector}"] > div:last-child > *`),

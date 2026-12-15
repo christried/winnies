@@ -73,7 +73,7 @@ const checkedOf = (canvasElement: HTMLElement) => radiosOf(canvasElement).find(r
 /**
  * Expects the picker to refuse a picked file with a sentence, and to preview and send nothing.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param args the test's spies
  * @param file the picked file
  * @param sentence what the refusal says
@@ -101,7 +101,7 @@ async function expectRefused(canvasElement: HTMLElement, args: unknown, file: Fi
 const MOTION = {};
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onSave: vi.fn(),
     onChoose: vi.fn(),
@@ -115,7 +115,7 @@ describe("Profile/Avatar", {
   // An Owner who never chose: the picture their first sign-in brought. Without an upload there are two choices.
   it("sign-in picture", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -162,7 +162,7 @@ describe("Profile/Avatar", {
   // No picture: the Owner's initial on the disc, as the nav draws it.
   it("initial", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -181,7 +181,7 @@ describe("Profile/Avatar", {
   // An Owner with an upload: three choices, the upload at the address that carries its hash, and Remove picture.
   it("uploaded", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -215,7 +215,7 @@ describe("Profile/Avatar", {
   // An upload stays when the Owner chooses the sign-in picture instead: it is still a choice, and still removable.
   it("uploaded but sign-in picture", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -236,7 +236,7 @@ describe("Profile/Avatar", {
   // A picked picture: the round preview of its centred square, shrunk to 512 px, with Save picture and Cancel.
   it("preview", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -278,7 +278,7 @@ describe("Profile/Avatar", {
   // Cancel drops the preview: the Avatar in force is back, and nothing was sent.
   it("preview cancelled", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -307,7 +307,7 @@ describe("Profile/Avatar", {
   // While the picture is being saved: Save picture is busy and says so, and Cancel is off.
   it("saving", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -335,7 +335,7 @@ describe("Profile/Avatar", {
   // A file of another type is refused before anything is sent, and the message says which types go.
   it("refused type", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page({
       name: NAME,
@@ -354,7 +354,7 @@ describe("Profile/Avatar", {
   // A picture over 5 MB is refused before anything is sent.
   it("refused size", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page({
       name: NAME,
@@ -375,7 +375,7 @@ describe("Profile/Avatar", {
   // A file that says it is a picture and is none: the browser cannot read it, and the picker says so.
   it("refused unreadable", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page({
       name: NAME,
@@ -394,7 +394,7 @@ describe("Profile/Avatar", {
   // A refusal goes when the next picked file is taken.
   it("refused then taken", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page({
       name: NAME,
@@ -418,7 +418,7 @@ describe("Profile/Avatar", {
   // kept. Picking another file takes the refusal away.
   it("refused by quota", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page({
       name: NAME,
@@ -443,7 +443,7 @@ describe("Profile/Avatar", {
   // the other, and the choices are a list of 52px rows under them at the part's width; nothing scrolls sideways.
   it("phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -488,7 +488,7 @@ describe("Profile/Avatar", {
   // and Save picture and Cancel run at the part's width, one under the other.
   it("preview phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,
@@ -528,7 +528,7 @@ describe("Profile/Avatar", {
   // From 640px up the preview keeps its desktop form: no caption under the disc.
   it("preview no caption", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(() => ({
       name: NAME,

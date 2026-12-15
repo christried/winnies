@@ -1,7 +1,7 @@
 import mainCss from "../../../app/assets/css/main.css?raw";
 import tokensCss from "../../../app/assets/css/winnies-tokens.css?raw";
 
-// Token names are read from the two files the app ships, so a token added there shows up in the stories
+// Token names are read from the two files the app ships, so a token added there shows up in the tests
 // without a second list to keep.
 
 function unique(names: string[]) {

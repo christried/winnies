@@ -1,11 +1,11 @@
-// The Winnie's summary as the run's stories render it (#412): the product's `WinnieSummary` fed from a fixture Winnie,
+// The Winnie's summary as the component tests render it (#412): the product's `WinnieSummary` fed from a fixture Winnie,
 // with the product's rename rule (`renameOutcome`) and a fixture for the rename's request. As in the app (#523), a new
 // name shows at once with the rename closed, and a failed save puts the old one back and reopens with the typed text. The container in the app is
-// `WorkspaceWinnieSummary`; this is its stand-in for a story, which has no store. The Winnie's menu is the product's
+// `WorkspaceWinnieSummary`; this is its stand-in for a test, which has no store. The Winnie's menu is the product's
 // `WinnieOverflowMenu` (#413): its Rename opens the rename, as the app's container does, and its Give up opens the
-// product's Give up dialog (spec #165), whose hold reports to the story and closes it. A Winnie with a Briefing (#766)
+// product's Give up dialog (spec #165), whose hold reports to the test and closes it. A Winnie with a Briefing (#766)
 // shows its panel under the fold rule (`useBriefingFold`); its pencil and the menu's Add or Edit Briefing report to the
-// story.
+// test.
 
 import type { FixtureRunWinnie } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";

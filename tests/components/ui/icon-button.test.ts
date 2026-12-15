@@ -15,8 +15,8 @@ import { findButton, iconOf, labelled, page } from "../support/ui-kit";
 
 // The app's own UiIconButton (#310): the handoff's round icon button (03-components.md, `icon-button`; `.w-btn--icon` in the
 // reference CSS and the buttons card, where the prototypes win). It is `UiButton`'s icon-only form, so its hover, press,
-// jelly, busy and focus are the button's; these stories check what a person sees of them on the round one. The labels are
-// story strings, the real ones are the screens'.
+// jelly, busy and focus are the button's; these tests check what a person sees of them on the round one. The labels are
+// test strings, the real ones are the screens'.
 
 type Variant = "default" | "primary" | "ghost";
 type Size = "default" | "sm";
@@ -74,7 +74,7 @@ interface Spied {
 }
 const spied = (args: unknown) => args as Spied;
 
-/** The glyph of the slot button: a plain element, because stories resolve no Nuxt-only component. */
+/** The glyph of the slot button: a plain element, because tests resolve no Nuxt-only component. */
 function glyph() {
   return h("span", {
     "data-glyph": "",
@@ -83,7 +83,7 @@ function glyph() {
   });
 }
 
-/** The six buttons in three panels, one per variant, and the slot button; `extra` is the state a story forces. */
+/** The six buttons in three panels, one per variant, and the slot button; `extra` is the state a test forces. */
 function buttons(args: Spied, extra: Props = {}, withSlot = true) {
   const panels = (["default", "primary", "ghost"] as const).map(variant => labelled(variant, ...ITEMS
     .filter(([v]) => v === variant)
@@ -437,7 +437,7 @@ describe("UI/Icon button", () => {
     });
 
     // The human's decision (#310): a pressed button holds the press-down look. The lip is collapsed, so it sits 5px down,
-    // as the `Active` story's does, and a hover does not lift it.
+    // as the `Active` test's does, and a hover does not lift it.
     await withMotion("full", async () => {
       await withDialect(null, async () => {
         await settled();

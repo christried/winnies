@@ -62,7 +62,7 @@ function page(args: Record<string, unknown>) {
 
 /**
  * The checks of both widths: the page in Minimal, the preview's Overlay in Kawaii.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function checkPage(canvasElement: HTMLElement) {
   const column = canvasElement.querySelector<HTMLElement>("[data-settings-column]")!;

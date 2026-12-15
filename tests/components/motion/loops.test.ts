@@ -21,9 +21,9 @@ const PROBE_DELAY = 700;
 const WAVE_STAGGER = 100; // the wordmark's wave (#511), as `wordmark-letters.vue` staggers it
 
 const Loops = defineComponent({
-  name: "LoopsStory",
+  name: "LoopsStage",
   setup() {
-    // A directive cannot inject; the component asks for it here, from the surface the decorator provides.
+    // A directive cannot inject; the component asks for it here, from the surface `mount` puts it under.
     const vLoop = useLoopDirective();
     const running = ref(true);
     const probeBOn = ref(false);
@@ -51,7 +51,7 @@ const Loops = defineComponent({
     }
     onSwitches(restart);
 
-    /** An element under the named loop, or under none while the story is taken down. */
+    /** An element under the named loop, or under none while the test is taken down. */
     const looped = (el: VNode, name: LoopName, delay?: number, on = true) => withDirectives(el, [
       [
         vLoop,
@@ -268,7 +268,7 @@ const breatheAmplitude = (a: Animation) => Number.parseFloat(/scale\(([\d.]+)/.e
 describe("Motion/Loops", () => {
   it("default", async () => {
     const canvasElement = await mount(Loops, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     // Every loop cell has its loop: an existence count, not "is moving". A cell below the fold is paused on purpose by the
     // loop host (#355), so it cannot be asked for a running loop; the probes below are on screen and carry the running claim.

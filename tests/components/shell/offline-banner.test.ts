@@ -31,7 +31,7 @@ function column(lastSaved: string | null) {
 /**
  * The banner of the test.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the banner
  */
 function bannerOf(canvasElement: HTMLElement) {

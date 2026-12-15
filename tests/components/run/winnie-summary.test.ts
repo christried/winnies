@@ -60,7 +60,7 @@ const STATES: { label: string; winnie: FixtureRunWinnie }[] = [
   { label: "No Challenges", winnie: EMPTY_WINNIE },
 ];
 /**
- * Summaries on a story page, as wide as the Workspace's column.
+ * Summaries on a test page, as wide as the Workspace's column.
  * @param title the page's heading
  * @param summaries the components to draw, one under the other
  * @returns the render function
@@ -75,7 +75,7 @@ function summaries(canvasElement: HTMLElement) {
 }
 /**
  * Opens the rename with a single click on the name.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param name the name on show
  * @returns the rename's input
  */
@@ -87,7 +87,7 @@ async function openRename(canvasElement: HTMLElement, name: string) {
 }
 /** The handoff's `--dur-cheer`: how long a Boop holds the Cheer face, also under reduced motion. */
 const CHEER_MS = 1800;
-/** The Boop story's clock for the Cheer face: the render makes it, the play moves it. */
+/** The Boop test's clock for the Cheer face: the render makes it, the steps move it. */
 let cheerClock = createFakeClock();
 // The Workspace's Briefing (#766, spec #763; frames 31a and 31c): a panel across the summary under the Total Timer and its
 // buttons, open while the Winnie is Not started and folded to one line once it has started, opened and folded by the
@@ -411,7 +411,7 @@ describe("Run/Winnie summary", () => {
   it("briefing", async () => {
     const canvasElement = await mount(summaryPage(
       "Winnie summary Briefing",
-      // One Briefing on the page, as on the Workspace: the open one of a Not started Winnie is the phone story's.
+      // One Briefing on the page, as on the Workspace: the open one of a Not started Winnie is the phone test's.
       summaryHarness({ ...SAMPLE_WINNIE, briefing: BRIEFING }, { onBriefing: briefingSpy }),
       summaryHarness(SAMPLE_WINNIE, { onBriefing: briefingSpy }),
     ), { motion: MOTION });

@@ -12,7 +12,7 @@ export const attributesApplied = ref(0);
  * can check. A function is called again on every change of the attributes: Storybook mounted a Vue story once and did
  * not remount it for a global, so a string would keep the values it was built with.
  */
-export function htmlStory(html: string | (() => string)) {
+export function htmlPart(html: string | (() => string)) {
   return () => {
     void attributesApplied.value;
     return h("div", {
@@ -23,7 +23,7 @@ export function htmlStory(html: string | (() => string)) {
   };
 }
 
-// Every text in a story sits on a neutral chip (surface with text), never straight on a swatch or on the
+// Every text in a test sits on a neutral chip (surface with text), never straight on a swatch or on the
 // page backdrop: the backdrop is dots, blobs or grain by dialect, and axe cannot judge contrast over it.
 const chipCss = "display:inline-block;max-width:100%;background:var(--color-surface);color:var(--color-text);"
   + "font:800 var(--text-xs)/1.3 ui-monospace,Menlo,monospace;padding:2px 8px;border-radius:var(--radius-xs)";
@@ -38,8 +38,8 @@ export function chip(text: string) {
   return `<code style="${chipCss}">${text}</code>`;
 }
 
-/** The whole story: one labelled section with its h1, so axe finds a landmark and a heading. */
-export function storyPage(label: string, body: string) {
+/** A whole page: one labelled section with its h1, so axe finds a landmark and a heading. */
+export function labelledPage(label: string, body: string) {
   return `<section aria-label="${label}" style="display:flex;flex-direction:column;gap:24px;padding:24px">`
     + `<h1 style="${headingCss};font-size:var(--text-4xl)">${label}</h1>${body}</section>`;
 }

@@ -7,7 +7,7 @@ import { holdStill } from "./winniebert-picture";
 
 /**
  * The card on the page, light, at rest in its corner: its pose (#169) is gone once the surface is ready.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns the card that entered
  */
 export async function restingCard(canvasElement: HTMLElement) {
@@ -21,7 +21,7 @@ export async function restingCard(canvasElement: HTMLElement) {
 
 /**
  * The card on the page, light, once it has entered, wherever the Owner's Overlay settings put it (#690).
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns the card that entered
  */
 export async function enteredCard(canvasElement: HTMLElement) {
@@ -35,7 +35,7 @@ export async function enteredCard(canvasElement: HTMLElement) {
 
 /**
  * Leaves the frame as its picture should find it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  */
 export async function picture(canvasElement: HTMLElement) {
   await parkPointer();
@@ -45,7 +45,7 @@ export async function picture(canvasElement: HTMLElement) {
 
 /**
  * The names of the rows on show.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns each row's game
  */
 export function gamesOnShow(canvasElement: HTMLElement): string[] {
@@ -57,7 +57,7 @@ export function gamesOnShow(canvasElement: HTMLElement): string[] {
 
 /**
  * The page dots, and which of them is the page on show.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns the dots and the index of the active one
  */
 export function dots(canvasElement: HTMLElement) {

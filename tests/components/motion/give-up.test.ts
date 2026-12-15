@@ -9,7 +9,7 @@ import { GIVE_UP_LEAD } from "../../../app/utils/give-up-moment";
 import { finish } from "../support/component-checks";
 import { page, section } from "../support/motion-kit";
 import { clickReplay, frames, isLoop, isRunningLoop, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { PAUSED_WINNIE } from "../support/run-fixtures";
 import { step } from "../support/step";
@@ -24,9 +24,9 @@ import { step } from "../support/step";
 const BEFORE: FaceMood[] = ["snooze", "ready", "won"];
 
 const GiveUp = defineComponent({
-  name: "GiveUpStory",
+  name: "GiveUpStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const faces = provideGiveUpFaces();
     const summary = ref<{ sigh: (delay: number) => void } | null>(null);
     const givenUp = ref(true);

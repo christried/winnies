@@ -177,7 +177,7 @@ const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { n
 
 /**
  * Opens the prompt with the header's button and waits for the focus in the field.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 function open(canvasElement: HTMLElement) {
@@ -187,7 +187,7 @@ function open(canvasElement: HTMLElement) {
 
 /**
  * Opens the signed-out prompt with the header's button and waits for the focus on its sign-in.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function openSignedOut(canvasElement: HTMLElement) {
@@ -199,7 +199,7 @@ async function openSignedOut(canvasElement: HTMLElement) {
 
 /**
  * Opens the prompt and holds Make my copy.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function makeCopy(canvasElement: HTMLElement) {
   const dialog = await open(canvasElement);
@@ -214,7 +214,7 @@ const CONFIRM_DE = /^Meine Kopie machen/;
 
 /**
  * Opens the German prompt with the header's button.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 async function openGerman(canvasElement: HTMLElement) {

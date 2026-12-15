@@ -1,5 +1,5 @@
-// The scaffolding the component stories of `UI/` share (#349, the R2 review's Q5): the page that holds a story, the panel
-// that holds a control beside its chip, and the probes that read what the browser resolved. A story file keeps none of
+// The scaffolding the component tests of `UI/` share (#349, the R2 review's Q5): the page that holds a test, the panel
+// that holds a control beside its chip, and the probes that read what the browser resolved. A test file keeps none of
 // these as its own copy.
 import type { VNode } from "vue";
 import type { MaterialCut, MaterialIconName } from "../../../app/utils/material-icons";
@@ -11,11 +11,11 @@ import { chip, headingCss } from "./html";
 const PAGE_STYLE = "display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:24px";
 
 /**
- * A story's page: a landmark with its heading, so axe finds both. Text on it sits on a chip or a panel, never straight on
+ * A test's page: a landmark with its heading, so axe finds both. Text on it sits on a chip or a panel, never straight on
  * the dialect backdrop.
  *
  * @param title the landmark's name and the heading
- * @param body what the story shows
+ * @param body what the test shows
  * @returns the page
  */
 export function page(title: string, ...body: VNode[]): VNode {
@@ -23,11 +23,11 @@ export function page(title: string, ...body: VNode[]): VNode {
 }
 
 /**
- * A story's page that also carries a rule of its own, such as one that hides a focused field's blinking caret.
+ * A test's page that also carries a rule of its own, such as one that hides a focused field's blinking caret.
  *
  * @param css the rule, a `<style>` before the heading
  * @param title the landmark's name and the heading
- * @param body what the story shows
+ * @param body what the test shows
  * @returns the page
  */
 export function pageWithCss(css: string, title: string, ...body: VNode[]): VNode {
@@ -45,15 +45,15 @@ export function pageWithCss(css: string, title: string, ...body: VNode[]): VNode
   ]);
 }
 
-// A focused field draws a blinking caret, so a story with a focused field would end in either phase. The rule is the story page's, never the
+// A focused field draws a blinking caret, so a test with a focused field would end in either phase. The rule is the test page's, never the
 // component's: the caret is part of the product.
 const NO_CARET = "input{caret-color:transparent !important}";
 
 /**
- * A story's page for a field: the page, with the rule that stops a focused field's caret from blinking.
+ * A test's page for a field: the page, with the rule that stops a focused field's caret from blinking.
  *
  * @param title the landmark's name and the heading
- * @param body what the story shows
+ * @param body what the test shows
  * @returns the page
  */
 export function pageWithoutCaret(title: string, ...body: VNode[]): VNode {
@@ -71,21 +71,21 @@ export function row(...body: VNode[]): VNode {
 }
 
 /**
- * A card that holds one case of a field story: the case's chip, then what it shows, on the card's own surface so the
+ * A card that holds one case of a field test: the case's chip, then what it shows, on the card's own surface so the
  * card's width is the field's.
  *
- * @param story the chip's text
+ * @param caption the chip's text
  * @param width the card's width, in pixels
  * @param body what the card shows
  * @returns the card
  */
-export function card(story: string, width: number, ...body: VNode[]): VNode {
+export function card(caption: string, width: number, ...body: VNode[]): VNode {
   return h("div", {
     style: `box-sizing:border-box;width:${width}px;max-width:100%;display:flex;flex-direction:column;gap:12px;`
       + "padding:16px;background:var(--color-surface);border-radius:var(--radius-xl)",
   }, [
     h("div", {
-      innerHTML: chip(story),
+      innerHTML: chip(caption),
     }),
     ...body,
   ]);
@@ -102,20 +102,20 @@ export interface PanelOptions {
 }
 
 /**
- * A panel maker: every control on a surface panel with its story chip beside it, so axe judges the control against the
+ * A panel maker: every control on a surface panel with its test chip beside it, so axe judges the control against the
  * panel and not against the dialect backdrop.
  *
  * @param options the panel's gap, padding and wrapping
- * @returns a function that builds one panel from a story's chip text and its controls
+ * @returns a function that builds one panel from a test's chip text and its controls
  */
 export function panel(options: PanelOptions = {}) {
   const { gap = 16, padding = 16, wrap = true } = options;
   const style = `display:flex;align-items:center;${wrap ? "flex-wrap:wrap;" : ""}gap:${gap}px;padding:${padding}px;`
     + "background:var(--color-surface);border-radius:var(--radius-xl)";
-  return (story: string, ...body: VNode[]): VNode => h("div", { style }, [
+  return (caption: string, ...body: VNode[]): VNode => h("div", { style }, [
     ...body,
     h("div", {
-      innerHTML: chip(story),
+      innerHTML: chip(caption),
     }),
   ]);
 }
@@ -161,7 +161,7 @@ export function colourOf(token: string, property: "color" | "backgroundColor" = 
 
 /**
  * The ring an element draws as a box shadow: a field's border, hover and focus ring. The well's resting look is the same in
- * every story: sunken, no ring but the well's own shadow.
+ * every test: sunken, no ring but the well's own shadow.
  *
  * @param el the element
  * @returns the computed `box-shadow`

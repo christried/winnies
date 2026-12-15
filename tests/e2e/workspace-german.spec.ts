@@ -4,7 +4,7 @@ import { expect, test, visit } from "./fixtures";
 
 // The Workspace in German (#542, spec #483): the Winnie card, the list and the rows read German for an Owner who chose
 // Deutsch. What the Owner typed stays as typed. The dialogs, toasts and announcements (#543) read German too: a Won's
-// announcement and a Quota refusal stand for them here; the rest is pinned in the unit tests and the stories.
+// announcement and a Quota refusal stand for them here; the rest is pinned in the unit tests and the component tests.
 
 const NAME = "Kitty vs. the world";
 

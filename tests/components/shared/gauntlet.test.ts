@@ -22,14 +22,14 @@ import { t } from "../support/words";
 
 /**
  * The summary of the test's page.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns its queries
  */
 const heroOf = (canvasElement: HTMLElement) => within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
 
 /**
  * Checks the line under the name: the Gauntlet chip, the Run chip and the Lives.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param run the Run
  * @param left the pool's Lives left
  * @param lives the Lives of a Run
@@ -50,7 +50,7 @@ function expectGauntletLine(canvasElement: HTMLElement, run: number, left: numbe
 
 /**
  * Checks the Reset's banner: which Run ended, who took the last Life, and the next Run with its Lives full.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function expectBanner(canvasElement: HTMLElement) {
   const banner = within(canvasElement.querySelector<HTMLElement>("[data-reset-banner]")!);
@@ -67,7 +67,7 @@ const update = shallowRef<SharedWinnie>(SHARED_GAUNTLET);
 const MOTION = { rate: 0.000001 };
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onRuns: vi.fn(),
   };
@@ -78,7 +78,7 @@ describe("Shared/Gauntlet", {
 }, () => {
   it("25h A Gauntlet mid-Run", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_GAUNTLET)(args), { motion: MOTION });
     await step("the summary has the chip, Run 4, 3 of 5 Lives and the Run's time", () => {
@@ -108,7 +108,7 @@ describe("Shared/Gauntlet", {
 
   it("25h A Gauntlet mid-Run, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_GAUNTLET)(args), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
@@ -124,7 +124,7 @@ describe("Shared/Gauntlet", {
 
   it("25h A Gauntlet with Lives Per Challenge", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(sharedFrame(SHARED_GAUNTLET_PER_CHALLENGE)(args), { motion: MOTION });
     const hero = heroOf(canvasElement);
@@ -142,7 +142,7 @@ describe("Shared/Gauntlet", {
 
   it("25h The Reset banner", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount((sharedFrame(sharedReset(6)))(args), { motion: MOTION });
     expectBanner(canvasElement);
@@ -155,7 +155,7 @@ describe("Shared/Gauntlet", {
 
   it("25h The Reset banner, phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount((sharedFrame(sharedReset(6)))(args), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
@@ -167,7 +167,7 @@ describe("Shared/Gauntlet", {
 
   it("25h Then a line in the summary", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount((sharedFrame(sharedReset(190)))(args), { motion: MOTION });
     expect(canvasElement.querySelector("[data-reset-banner]")).toBeNull();
@@ -181,7 +181,7 @@ describe("Shared/Gauntlet", {
   // own, though every row changed with it. The banner drops in. The picture is B01's reduced end state.
   it("25h A Reset arrives", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     update.value = SHARED_GAUNTLET;
     const canvasElement = await mount(sharedFrame(() => update.value)(args), { motion: MOTION });

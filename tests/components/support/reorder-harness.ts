@@ -1,6 +1,6 @@
-// The reordering list as the run's stories render it (#421): the product's `ChallengeRows` over fixture Challenges, with
+// The reordering list as the component tests render it (#421): the product's `ChallengeRows` over fixture Challenges, with
 // the rows `run-rows.ts` draws. It keeps the order the list asks for, as the store does in the app (`applyChallengeOrder`),
-// and takes a fixture for the save. Its container in the app is `ChallengeList`. The pointer below is the stories' own:
+// and takes a fixture for the save. Its container in the app is `ChallengeList`. The pointer below is the tests' own:
 // the events a mouse or a finger sends, dispatched where the list listens.
 
 import type { Component } from "vue";
@@ -27,7 +27,7 @@ export interface ReorderHarnessOptions {
 }
 
 /**
- * The rows of a fixture Winnie, which a story can reorder.
+ * The rows of a fixture Winnie, which a test can reorder.
  * @param challenges the Challenges
  * @param state the Winnie state
  * @param options the save's answer and a spy for its failure
@@ -58,7 +58,7 @@ export function reorderHarness(challenges: readonly FixtureChallenge[], state: W
   });
 }
 
-/** The spies a reorder story passes as its args: the save, its failure and, for the keyboard, the live region. */
+/** The spies a reorder test passes as its props: the save, its failure and, for the keyboard, the live region. */
 export interface ReorderSpies {
   onSave: (ids: string[]) => unknown;
   onFail: (error: unknown) => void;
@@ -66,8 +66,8 @@ export interface ReorderSpies {
 }
 
 /**
- * The sample Winnie's rows, which a story reorders, reporting to the story's spies.
- * @param args the story's args: the spies for the save, its failure and, if given, the live region
+ * The sample Winnie's rows, which a test reorders, reporting to the test's spies.
+ * @param args the test's props: the spies for the save, its failure and, if given, the live region
  * @returns the list
  */
 export function rowsOf(args: unknown) {
@@ -80,8 +80,8 @@ export function rowsOf(args: unknown) {
 }
 
 /**
- * The games of a story's rows, from the top.
- * @param canvasElement the story's canvas
+ * The games of a test's rows, from the top.
+ * @param canvasElement the part's container
  * @returns each row's game
  */
 export function gamesIn(canvasElement: HTMLElement): (string | undefined)[] {
@@ -90,7 +90,7 @@ export function gamesIn(canvasElement: HTMLElement): (string | undefined)[] {
 
 /**
  * The grip of a game's row.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @returns the control named "Drag to reorder, {game}"
  */
@@ -99,7 +99,7 @@ export function gripOf(canvasElement: HTMLElement, game: string): HTMLElement {
 }
 
 /**
- * Sends one pointer event of the story's one pointer.
+ * Sends one pointer event of the test's one pointer.
  * @param type the event
  * @param target where it is dispatched: the grip for the press, the window for the rest, as the list listens
  * @param y the pointer's place down the viewport
@@ -123,7 +123,7 @@ export interface HeldRow {
 
 /**
  * Picks a game's row up by its grip and carries it.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param game the row's game
  * @param dy how far it is carried, in px, down being positive
  * @returns the held row

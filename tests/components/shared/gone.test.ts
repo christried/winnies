@@ -47,7 +47,7 @@ const entranceDone = () => new Promise(resolve => setTimeout(resolve, 2000));
 /**
  * Checks Gone in Minimal (spec #653, frames 26e and 26e-phone): no Winniebert and no Face; a dashed card with a 2px line
  * at Minimal's corners, the `link_off` icon in its sunken circle, standing still, the same words, link and way home.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param radius the card's corners: 20px on a desktop, 16px on a phone
  */
 async function checkMinimalGone(canvasElement: HTMLElement, radius: string) {

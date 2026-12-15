@@ -9,7 +9,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { runningLoops, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { SAMPLE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
-import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
+import { OWNER, TEST_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { step } from "../support/step";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -28,7 +28,7 @@ function frame() {
           user: OWNER,
           winnies: SAMPLE_WINNIES,
           currentWinnie: SAMPLE_WINNIE,
-          shareUrl: shareLinks(STORY_ORIGIN, SAMPLE_WINNIE).view,
+          shareUrl: shareLinks(TEST_ORIGIN, SAMPLE_WINNIE).view,
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [

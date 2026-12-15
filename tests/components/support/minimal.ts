@@ -10,7 +10,7 @@ import { expect } from "vitest";
 export const MINIMAL_GLOBALS: { look: Look } = { look: "minimal" };
 
 /**
- * Checks that the story is drawn in Minimal and that none of Kawaii's drawings is rendered: no Winniebert, no Face.
+ * Checks that the part is drawn in Minimal and that none of Kawaii's drawings is rendered: no Winniebert, no Face.
  * @param scope where to look; the document's body by default, which holds an open dialog too
  */
 export function expectMinimal(scope: HTMLElement = document.body) {

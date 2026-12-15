@@ -55,7 +55,7 @@ function rowOf(canvasElement: HTMLElement, provider: SignInProvider) {
 const MOTION = {};
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onLink: vi.fn(),
     onUnlink: vi.fn(),
@@ -67,7 +67,7 @@ describe("Profile/Accounts", {
 }, () => {
   it("one linked", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD]),
@@ -113,7 +113,7 @@ describe("Profile/Accounts", {
 
   it("both linked", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD, TWITCH]),
@@ -151,7 +151,7 @@ describe("Profile/Accounts", {
   /** Twitch belongs to another Owner: the link came back refused, and nothing was linked. */
   it("refused", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD]),
@@ -177,7 +177,7 @@ describe("Profile/Accounts", {
   /** The server refused an unlink for no reason the Profile names. */
   it("unlink refused", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD, TWITCH]),
@@ -196,7 +196,7 @@ describe("Profile/Accounts", {
   /** Link was pressed: the browser is on its way to Twitch. */
   it("linking", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD]),
@@ -218,7 +218,7 @@ describe("Profile/Accounts", {
   /** Unlink took the Twitch account away: both Unlink buttons go, and the focus the pressed one held is the heading's. */
   it("unlinked", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const accounts = ref(linkedAccounts([DISCORD, TWITCH]));
     const canvasElement = await mount(() => page({ accounts: accounts.value }, {
@@ -251,7 +251,7 @@ describe("Profile/Accounts", {
 
   it("refused phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD]),
@@ -267,7 +267,7 @@ describe("Profile/Accounts", {
   // "Linked since …" has its own line under the name, so it never wraps beside the button.
   it("both linked phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(() => page({
       accounts: linkedAccounts([DISCORD, TWITCH]),

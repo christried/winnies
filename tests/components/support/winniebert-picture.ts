@@ -1,28 +1,28 @@
-// What a story that draws Winniebert shares (#409, #410): the clock of the surface it renders under, and the stillness its
+// What a test that draws Winniebert shares (#409, #410): the clock of the surface it renders under, and the stillness its
 // end needs: no Fatigue beat is caught halfway and no loop stands at a phase of its own, so each Winniebert stands as
 // the handoff's static compositions draw it.
 import type { SurfaceClock } from "../../../app/composables/use-surface-clock";
 import { defineComponent } from "vue";
 import { finish } from "./component-checks";
 import { freezeLoops, isLoop } from "./motion-play";
-import { useMotionStory } from "./motion-surface";
+import { useMountedSurface } from "./motion-surface";
 
-// The clock of the story that renders now, for the picture.
-let storyClock: SurfaceClock | null = null;
+// The clock of the test that renders now, for the picture.
+let pictureClock: SurfaceClock | null = null;
 
-/** Holds the clock of the motion surface it renders under, for `stillForThePicture`. Wrap the story's page in it. */
+/** Holds the clock of the motion surface it renders under, for `stillForThePicture`. Wrap the test's page in it. */
 export const HoldClock = defineComponent({
   name: "HoldClock",
   setup(_, { slots }) {
-    storyClock = useMotionStory().clock;
+    pictureClock = useMountedSurface().clock;
     return () => slots.default?.();
   },
 });
 
 /**
- * Every Winniebert in a story's canvas.
+ * Every Winniebert in a part's container.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @returns their outer wrappers
  */
 export function winniebertsIn(canvasElement: HTMLElement): HTMLElement[] {
@@ -43,10 +43,10 @@ export const innerOf = (outer: HTMLElement) => outer.firstElementChild as HTMLEl
  * Leaves the page as its picture should find it: the clock stopped so no beat is to come, every loop in the canvas (the
  * breathing, the face's accents, a numeral's bob) cancelled, then `finish`.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  */
 export async function stillForThePicture(canvasElement: HTMLElement) {
-  storyClock?.stop();
+  pictureClock?.stop();
   for (const a of canvasElement.getAnimations({ subtree: true }).filter(isLoop))
     a.cancel();
   await finish(canvasElement);
@@ -58,9 +58,9 @@ export async function stillForThePicture(canvasElement: HTMLElement) {
  * there, and a paused one is resumed). For a frame taller than the viewport, with rows below the fold (#412, #416). The focus stays where it is: a picture of an
  * open field takes this, then `repaint`; any other then `finish`.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  */
 export function holdStill(canvasElement: HTMLElement) {
-  storyClock?.stop();
+  pictureClock?.stop();
   freezeLoops(canvasElement);
 }

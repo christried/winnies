@@ -5,7 +5,7 @@ import { hold } from "./support/hold";
 import { answered } from "./support/rows";
 
 // Delete Challenge in the built app (#423): a row's Delete always asks first, and the focus keeps its place after a
-// delete. Its confirm is held for a second (spec #165, D45). The modal's busy and error states and the choice of its body are pinned in its stories and the unit tests of
+// delete. Its confirm is held for a second (spec #165, D45). The modal's busy and error states and the choice of its body are pinned in its component tests and the unit tests of
 // `app/utils/delete-challenge.ts`.
 
 /**

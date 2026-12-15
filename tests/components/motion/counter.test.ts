@@ -5,7 +5,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { clickReplay, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -13,9 +13,9 @@ import { step } from "../support/step";
 // page and without one in the Overlay.
 
 const Counter = defineComponent({
-  name: "CounterStory",
+  name: "CounterStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const up = ref<HTMLElement | null>(null);
     const down = ref<HTMLElement | null>(null);
     const well = ref<HTMLElement | null>(null);
@@ -79,7 +79,7 @@ const Counter = defineComponent({
 describe("Motion/Counter", () => {
   it("default", async () => {
     const canvasElement = await mount(Counter, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
     await step("a step rolls two digits", () => withMotion("full", async () => {

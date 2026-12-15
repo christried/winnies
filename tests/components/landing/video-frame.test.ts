@@ -11,13 +11,13 @@ import { browserPrefersReduced, frames, withMotion } from "../support/motion-pla
 import { mount } from "../support/mount";
 
 // The Landing's video frame (#460, frame 19c, spec #456): the clay bezel, a 16:9 well, the poster, a muted looping video
-// and its one Play and Pause control. The clip is #472's; these stories play a 2-second, 31 KB WebM that
+// and its one Play and Pause control. The clip is #472's; these tests play a 2-second, 31 KB WebM that
 // `../support/media/clip.webm` holds (the runner's Chromium has no H.264, so only the WebM source is given). The frame takes
 // whether motion is reduced as a prop, as the Landing's container hands it from the Preference; the stage below plays
 // the container, reading the same two things the app does: `<html data-motion>` (the switch) and the media query (the
 // browser's own setting), and following them as they change.
 
-/** The story's one video, as the Landing lists its own (`app/utils/hero-clip.ts`). */
+/** The test's one video, as the Landing lists its own (`app/utils/hero-clip.ts`). */
 const VIDEOS: HeroVideo[] = [
   {
     src: new URL("../support/media/clip.webm", import.meta.url).href,
@@ -29,9 +29,9 @@ const VIDEOS: HeroVideo[] = [
 ];
 const POSTER = new URL("../support/media/poster.svg", import.meta.url).href;
 
-/** The Landing's container, for a story: the frame, told whether motion is reduced as the Preference would. */
+/** The Landing's container, for a test: the frame, told whether motion is reduced as the Preference would. */
 const Stage = defineComponent({
-  name: "VideoFrameStory",
+  name: "VideoFrameStage",
   props: {
     videos: { type: Array as PropType<HeroVideo[]>, default: undefined },
     poster: { type: String, default: undefined },
@@ -53,7 +53,7 @@ const Stage = defineComponent({
 
 /**
  * The frame's video, once its source is attached (after the first paint).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the `<video>`
  */
 async function theVideo(canvasElement: HTMLElement) {
@@ -79,7 +79,7 @@ async function expectPlaying(video: HTMLVideoElement, playing: boolean) {
 
 /**
  * Where the browser itself asks for reduced motion: nothing starts by itself.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param video the frame's video
  */
 async function staysStill(canvasElement: HTMLElement, video: HTMLVideoElement) {
@@ -90,7 +90,7 @@ async function staysStill(canvasElement: HTMLElement, video: HTMLVideoElement) {
 
 /**
  * Everywhere else: the clip plays by itself, and its control pauses and plays it by pointer and by keyboard.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param video the frame's video
  */
 async function playsAndPauses(canvasElement: HTMLElement, video: HTMLVideoElement) {
@@ -128,7 +128,7 @@ async function playsAndPauses(canvasElement: HTMLElement, video: HTMLVideoElemen
 
 /**
  * The clip plays by itself, or stays still where the browser itself asks for reduced motion.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param video the frame's video
  */
 async function playsOrStaysStill(canvasElement: HTMLElement, video: HTMLVideoElement) {
@@ -139,7 +139,7 @@ async function playsOrStaysStill(canvasElement: HTMLElement, video: HTMLVideoEle
 
 /**
  * The German control plays and pauses the clip, where the browser itself does not ask for reduced motion.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param play the control, showing Play
  * @param video the frame's video
  */
@@ -202,7 +202,7 @@ describe("Landing/Video frame", () => {
 
   // The Landing's phone floor (#464): at 390px the frame fits the page with a thinner bezel and a smaller well radius, and
   // the clip's one control sits whole inside the well and plays and pauses. On the Landing the control comes with the
-  // clip (#472); until then this story is where it is seen at 390px. The page is the Landing's on a phone: 12px each side.
+  // clip (#472); until then this test is where it is seen at 390px. The page is the Landing's on a phone: 12px each side.
   it("phone", async () => {
     const canvasElement = await mount(() => h("div", { class: "px-3" }, [
       h(LandingVideoFrame, { videos: VIDEOS, poster: POSTER, reduced: true }),

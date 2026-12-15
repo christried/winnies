@@ -17,7 +17,7 @@ import { t } from "../support/words";
 // counted times and Expected time (#705), "no Variant" among them, and the spellings its Challenges use. A small
 // harness plays the page: it takes a Review at once, with approving a Variant approving the Game, as the server
 // does, and clears a fixed name at once (#704) and hands the Game back to Winnies at once (#711); what Merge into… (#707)
-// and Set Genres ask the page for is kept for the play to look at.
+// and Set Genres ask the page for is kept for the test to look at.
 // The hand-off has no admin panel: it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). Every name here is made up.
 
@@ -163,7 +163,7 @@ const BY_ADMIN: AdminGameDetail = {
   genresSetBy: "admin",
 };
 
-/** What Set Expected time was pressed on, for the stories to look at. */
+/** What Set Expected time was pressed on, for the tests to look at. */
 const emitted: ExpectedTimeTarget[] = [];
 /** What Merge into… was pressed on (#707). */
 const mergeAsked: CatalogTarget[] = [];
@@ -240,7 +240,7 @@ function tableOf(canvasElement: HTMLElement, heading: string): HTMLElement {
 
 /**
  * The Genres part of the Game's page (#711): the names it lists and the line that says who set them.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the Genres' names and the line
  */
 function genresPart(canvasElement: HTMLElement) {

@@ -162,7 +162,7 @@ function sortName(sort: MessageKey) {
 /**
  * Checks the empty result, and that Show all turns every chip off.
  *
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function expectNoMatch(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -185,7 +185,7 @@ async function expectNoMatch(canvasElement: HTMLElement) {
 /**
  * The checks of the chips in Minimal: no well round them, each one a pill of the given height, on ink-filled, off
  * outlined.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param height the chips' height
  */
 function checkMinimalChips(canvasElement: HTMLElement, height: string) {
@@ -209,7 +209,7 @@ function checkMinimalChips(canvasElement: HTMLElement, height: string) {
 
 /**
  * The checks of the cards in Minimal: 16px corners and no Face or Winniebert.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function checkMinimalCards(canvasElement: HTMLElement) {
   expectMinimal(canvasElement);
@@ -221,7 +221,7 @@ function checkMinimalCards(canvasElement: HTMLElement) {
 
 /**
  * The checks of "No Winnies match" in Minimal: the empty state's icon, 56px, where Kawaii has Winniebert asleep.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function expectMinimalNoMatch(canvasElement: HTMLElement) {
   expectMinimal(canvasElement);
@@ -235,7 +235,7 @@ async function expectMinimalNoMatch(canvasElement: HTMLElement) {
 const MOTION = { start: NOW };
 
 /** What every test passes its part, with fresh spies each time. */
-function metaArgs() {
+function spies() {
   return {
     onCreate: vi.fn(),
   };
@@ -246,7 +246,7 @@ describe("Profile/Winnies", {
 }, () => {
   it("every state", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -323,7 +323,7 @@ describe("Profile/Winnies", {
 
   it("long names", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(LONG, args), { motion: MOTION });
     expect(cardsOf(canvasElement).map(nameOf)).toEqual(LONG.map(w => w.name));
@@ -334,7 +334,7 @@ describe("Profile/Winnies", {
 
   it("long names phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page([
       ...LONG,
@@ -350,7 +350,7 @@ describe("Profile/Winnies", {
   // and icon, and a chevron; the name follows under it in full, then the bar, then the dates and the Total Timer.
   it("every state phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
@@ -384,7 +384,7 @@ describe("Profile/Winnies", {
 
   it("no Winnies", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page([], args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -406,7 +406,7 @@ describe("Profile/Winnies", {
 
   it("filter by state", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION });
     const canvas = within(canvasElement);
@@ -452,7 +452,7 @@ describe("Profile/Winnies", {
 
   it("sort menu", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { motion: MOTION });
     const trigger = within(canvasElement).getByRole("button", {
@@ -491,7 +491,7 @@ describe("Profile/Winnies", {
 
   it("no match", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
@@ -509,7 +509,7 @@ describe("Profile/Winnies", {
 
   it("no match phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
@@ -523,7 +523,7 @@ describe("Profile/Winnies", {
 
   it("row phone", async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args, {
       sort: "played-newest",
@@ -568,7 +568,7 @@ describe("Profile/Winnies", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { globals: MINIMAL_GLOBALS, motion: MOTION });
     checkMinimalCards(canvasElement);
@@ -587,7 +587,7 @@ describe("Profile/Winnies", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
@@ -602,7 +602,7 @@ describe("Profile/Winnies", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
@@ -622,7 +622,7 @@ describe("Profile/Winnies", {
     tags: ["look:minimal"],
   }, async () => {
     const args = {
-      ...metaArgs(),
+      ...spies(),
     };
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",

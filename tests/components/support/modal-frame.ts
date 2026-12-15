@@ -4,11 +4,11 @@ import { h } from "vue";
 import UiButton from "../../../app/components/ui/button.vue";
 import { pageWithoutCaret } from "./ui-kit";
 
-// The frame of a dialog's stories (Create Winnie, the Winnie settings, the Discord notifications): the page with the
-// button that opens the dialog, as the nav's or the menu's entry does, over a harness of the story's own that draws the
+// The frame of a dialog's tests (Create Winnie, the Winnie settings, the Discord notifications): the page with the
+// button that opens the dialog, as the nav's or the menu's entry does, over a harness of the test's own that draws the
 // dialog. The harness exposes `ModalApi`.
 
-/** What a story's dialog harness hands out. */
+/** What a test's dialog harness hands out. */
 export interface ModalApi {
   open: () => void;
   close: () => void;
@@ -16,7 +16,7 @@ export interface ModalApi {
 
 /** The page's button that opens the dialog. */
 export interface ModalTrigger {
-  /** Its words, in the story's language: read when the page renders, once the story's language is set. */
+  /** Its words, in the test's language: read when the page renders, once the test's language is set. */
   label: () => string;
   icon: MaterialIconName;
   /** The kit's variant; the secondary button without one. */

@@ -70,7 +70,7 @@ function frame(seconds: number | null) {
 
 /**
  * Opens the modal with the page's button and waits for it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog and its fields
  */
 async function open(canvasElement: HTMLElement) {

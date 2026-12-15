@@ -121,7 +121,7 @@ const scrimOf = () => document.querySelector<HTMLElement>("[data-scrim]")!;
 
 /**
  * Opens the modal with the page's button and waits for the focus in the field.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 function open(canvasElement: HTMLElement) {
@@ -182,7 +182,7 @@ const DE_FIELD = "Name der Winnie";
 
 /**
  * Opens the German modal with the page's button and waits for the focus in the field.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog
  */
 function openGerman(canvasElement: HTMLElement) {
@@ -196,7 +196,7 @@ function openGerman(canvasElement: HTMLElement) {
 
 /**
  * Opens Create Winnie with every settings group open.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog and its Game Mode group
  */
 async function openGameMode(canvasElement: HTMLElement) {
@@ -279,7 +279,7 @@ const sx = {
 
 /**
  * Opens Create Winnie and its Surprise.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the dialog and the Surprise's panel
  */
 async function openSurprise(canvasElement: HTMLElement) {

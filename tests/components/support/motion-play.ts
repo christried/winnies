@@ -30,7 +30,7 @@ const TICK_SHARE = 0.95;
  * a few frames of jitter).
  *
  * @param animations the animations seen on each slot, by the slot's `pos`
- * @param interval the beat in milliseconds, 1000 / the story's rate
+ * @param interval the beat in milliseconds, 1000 / the test's rate
  * @returns one sentence per fault, naming the slot; empty when there is none
  */
 export function tickFaults(animations: Map<number, Set<Animation>>, interval: number): string[] {
@@ -172,11 +172,11 @@ export const isLoop = (a: Animation): boolean => a.effect?.getComputedTiming().i
 export const isRunningLoop = (a: Animation): boolean => isLoop(a) && a.playState === "running";
 
 /**
- * Stops every loop on an element and below it at its first frame, so the story ends still: a loop never ends. The rate
+ * Stops every loop on an element and below it at its first frame, so the test ends still: a loop never ends. The rate
  * goes to 0 as well: `v-loop`'s host plays a loop again when its element comes back into view, so a loop that was only
  * paused (or cancelled) would move again.
  *
- * @param root the story's canvas
+ * @param root the part's container
  */
 export function stillLoops(root: Element): void {
   for (const a of root.getAnimations({ subtree: true }).filter(isLoop)) {
@@ -193,7 +193,7 @@ export function stillLoops(root: Element): void {
  * 900 px in frames 04, 06a, 06c and 08d). Here the first frame becomes the element's own style and the loop loses its
  * effect, so nothing is left to play: the page stays still.
  *
- * @param root the story's canvas
+ * @param root the part's container
  */
 export function freezeLoops(root: Element): void {
   for (const a of root.getAnimations({ subtree: true }).filter(isLoop)) {
@@ -215,7 +215,7 @@ export function freezeLoops(root: Element): void {
  * The loops running on an element and below it, or in the whole document: infinite, running now, and still running two
  * frames later. `v-loop`'s host pauses a loop when an observer reports its frame off-screen, and the report comes after a
  * frame, so a read taken in the frame the loop was made passes on a loop that is about to be paused (#355). The same
- * animation objects come back, so a story can read their timing. A loop made anew between the two reads (a dialect switch
+ * animation objects come back, so a test can read their timing. A loop made anew between the two reads (a dialect switch
  * rebuilds it) is not returned: retry with `waitFor`, which takes an async callback.
  *
  * @param root an element (its own animations and its descendants') or the document, by default
@@ -241,7 +241,7 @@ export async function runningLoops(root: Document | Element = document): Promise
 export function layerEl(): HTMLElement {
   const el = document.querySelector<HTMLElement>("[data-particle-layer]");
   if (!el)
-    throw new Error("No [data-particle-layer] in the document: the story is not decorated with withMotionSurface.");
+    throw new Error("No [data-particle-layer] in the document: the part is not mounted under a motion surface (`mount`'s `motion`).");
   return el;
 }
 
@@ -278,7 +278,7 @@ export function revealCentre(): { x: number; y: number } | null {
 /**
  * Clicks a Replay button.
  *
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param id the button's `data-replay`, "all" (the group button) by default
  * @returns when the click has been dispatched
  * @throws {Error} when there is no such button
@@ -286,6 +286,6 @@ export function revealCentre(): { x: number; y: number } | null {
 export async function clickReplay(canvasElement: HTMLElement, id = "all"): Promise<void> {
   const button = canvasElement.querySelector<HTMLButtonElement>(`button[data-replay="${id}"]`);
   if (!button)
-    throw new Error(`No button[data-replay="${id}"] in the story.`);
+    throw new Error(`No button[data-replay="${id}"] in the part.`);
   button.click();
 }

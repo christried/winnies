@@ -32,7 +32,7 @@ interface Spied { onSave: Mock<(...args: unknown[]) => void>; onFail: Mock<(...a
 const spied = (args: unknown) => args as Spied;
 /**
  * Checks what the live region was last asked to say.
- * @param args the test's args
+ * @param args the test's props
  * @param text the sentence
  */
 async function expectSaid(args: unknown, text: string) {
@@ -220,7 +220,7 @@ describe("Run/Keyboard reorder", () => {
       expect(save).toHaveBeenCalledTimes(2);
     });
 
-    // The pointer is wherever the story before left it: on the heading, no row is lifted by its hover.
+    // The pointer is wherever the test before left it: on the heading, no row is lifted by its hover.
     await pointerOnHeading(canvasElement);
     await settled();
     stillLoops(canvasElement);

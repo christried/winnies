@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import { block, elementRef, page, readout, reset, section, stage } from "../support/motion-kit";
 import { animations, clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -11,9 +11,9 @@ import { step } from "../support/step";
 // calls follow the handoff's playground (Winnies Motion Playground, won and complete): its arguments, not its look.
 
 const Celebratory = defineComponent({
-  name: "CelebratoryStory",
+  name: "CelebratoryStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
 
     const mid = elementRef();
     const face = elementRef();
@@ -169,7 +169,7 @@ const Celebratory = defineComponent({
 describe("Motion/Celebratory", () => {
   it("default", async () => {
     const canvasElement = await mount(Celebratory, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
 
     await step("a replay creates no animation when reduced", () => withMotion("reduce", async () => {

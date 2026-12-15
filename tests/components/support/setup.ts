@@ -8,7 +8,7 @@ import { frameOf, MINIMAL_TAG, runsIn } from "./variants";
 import "../../../app/assets/css/main.css";
 
 // jest-dom's matchers, as `storybook/test` had them, over Vitest's own of the same names, so a ported check means what it
-// meant in its story (tests/components/seam/matchers.test.ts): Vitest's `toHaveTextContent` compares the whole text and
+// meant in its test (tests/components/seam/matchers.test.ts): Vitest's `toHaveTextContent` compares the whole text and
 // takes no pattern, its `toBeVisible` calls an element at no opacity shown and an empty one hidden.
 expect.extend(jestDom);
 

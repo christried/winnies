@@ -15,7 +15,7 @@ interface Spied { onPress: Mock }
 
 /**
  * The tile, named by both of its lines.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param name its big line, then its small one
  * @returns the tile
  */

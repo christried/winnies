@@ -76,7 +76,7 @@ function highlighted() {
   };
 }
 /**
- * Checks the highlights the story shows and leaves them as their reduced-motion end state for the picture.
+ * Checks the highlights the test shows and leaves them as their reduced-motion end state for the picture.
  * @param canvasElement the test's root
  * @param step the test's step
  */

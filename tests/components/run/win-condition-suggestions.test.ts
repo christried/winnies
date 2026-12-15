@@ -34,7 +34,7 @@ const expectNoWinConditions = () => expectNoList(WIN_CONDITION_LIST);
 // Boards 24b and 24c of the Workspace (spec #213, #680; 03-components.md `combobox`): once the game matches a Game of
 // the Catalog, its Variants under the Variant field of the add row and of the edit card, at desktop and
 // phone width. The Catalog is a fixture that answers by the server's rule (`catalog-fixture.ts`). The plays go through
-// the keys and the pointer as an Owner does; a story that ends on an open list leaves it open for the a11y check.
+// the keys and the pointer as an Owner does; a test that ends on an open list leaves it open for the a11y check.
 
 describe("Run/Variant suggestions", {
   tags: ["frame:workspace"],

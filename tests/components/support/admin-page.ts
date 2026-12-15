@@ -1,4 +1,4 @@
-// An admin panel page in a story (#584, #585): its content inside the page's `main`, as the admin layout shows it.
+// An admin panel page in a test (#584, #585): its content inside the page's `main`, as the admin layout shows it.
 import type { VNode } from "vue";
 import { h } from "vue";
 

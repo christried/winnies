@@ -231,7 +231,7 @@ const TimeChecksHarness = defineComponent({
   },
 });
 
-// What a press of Sort into Genres answers in these stories, as the server would for 142 Games to sort
+// What a press of Sort into Genres answers in these tests, as the server would for 142 Games to sort
 const SORTED: GenreSortingResult = {
   sorted: 91,
   fitNoGenre: 6,
@@ -296,7 +296,7 @@ const namesOf = (canvasElement: HTMLElement) => rowsOf(canvasElement).map(row =>
 
 /**
  * The part of the page with Sort into Genres.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the part, and its button
  */
 function sortingPart(canvasElement: HTMLElement) {

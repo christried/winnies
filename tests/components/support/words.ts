@@ -60,10 +60,10 @@ export function escapeRegExp(text: string): string {
 }
 
 /**
- * What a play function expects in each language, where the words are not a message: a date or a number in the
+ * What a test expects in each language, where the words are not a message: a date or a number in the
  * language's form (`"11/09/26"` in English, `"11.09.26"` in German).
  * @param byLanguage the text in each language
- * @returns the text in the story's language
+ * @returns the text in the test's language
  */
 export function inLanguage(byLanguage: Record<Language, string>): string {
   return byLanguage[i18n.global.locale.value];

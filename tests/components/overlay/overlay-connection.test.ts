@@ -29,7 +29,7 @@ const entranceDone = () => new Promise(resolve => setTimeout(resolve, 2200));
 
 /**
  * The disc and the letters of "(anymore).", which move on show.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the disc and every letter
  */
 function movingParts(canvasElement: HTMLElement) {

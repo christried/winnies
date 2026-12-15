@@ -1,7 +1,7 @@
-// The invented data the run's stories render (spec #406): the handoff's sample Winnie "Kitty vs. the world" with its eight
+// The invented data the component tests render (spec #406): the handoff's sample Winnie "Kitty vs. the world" with its eight
 // Challenges (README § Sample data), and frame 03's Winnie without any. The first ticket that needed them made this file
 // (#414); later ones extend it. The shell's data stays in `shell-fixtures.ts`, which this file builds on, so the nav of a
-// run frame shows the same Owner and Winnies as the shell's stories. Every name here is made up.
+// run frame shows the same Owner and Winnies as the shell's tests. Every name here is made up.
 
 import type { AddChallengeBody } from "../../../app/utils/add-challenge-form";
 import type { ChallengeStatus } from "../../../shared/constants";
@@ -11,7 +11,7 @@ import { CURRENT_WINNIE, STANDARD, WINNIES } from "./shell-fixtures";
 
 /**
  * A Challenge as `/api/winnies/:id` sends it (the store's `FixtureChallenge`), with ISO timestamps. Spelled out here: the
- * stories' type check cannot read the store.
+ * tests' type check cannot read the store.
  */
 export interface FixtureChallenge {
   id: string;
@@ -275,7 +275,7 @@ export const FULL_CHALLENGES: readonly FixtureChallenge[] = [
   })),
 ];
 
-/** The clock the Challenge Quota's wait is worded by in the stories. */
+/** The clock the Challenge Quota's wait is worded by in the tests. */
 export const QUOTA_NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
 
 /**

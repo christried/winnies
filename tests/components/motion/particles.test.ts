@@ -4,7 +4,7 @@ import { defineComponent, ref } from "vue";
 import { resolved } from "../support/html";
 import { block, page, readout, section } from "../support/motion-kit";
 import { animations, clickReplay, frames, live, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -12,9 +12,9 @@ import { step } from "../support/step";
 // that. Every Replay and every check here goes through the engine's recipes, never `animate()` (ADR-0003).
 
 const Particles = defineComponent({
-  name: "ParticlesStory",
+  name: "ParticlesStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const target = ref<HTMLElement | null>(null);
 
     // No `n`: the count is the token's, so the toolbar's dialect gives each dialect's count.
@@ -48,7 +48,7 @@ const Particles = defineComponent({
 describe("Motion/Particles", () => {
   it("default", async () => {
     const canvasElement = await mount(Particles, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const token = () => Number(resolved("--particle-count"));
 

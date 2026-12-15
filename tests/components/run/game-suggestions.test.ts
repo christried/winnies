@@ -9,7 +9,7 @@ import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, 
 
 // Boards 24a and 24c of the Workspace (spec #213, #679; 03-components.md `combobox`): the Catalog's games under the game
 // field of the add row and of the edit card, at desktop and phone width. The Catalog is a fixture that answers by the
-// server's rule (`catalog-fixture.ts`). The plays go through the keys and the pointer as an Owner does; a story that ends
+// server's rule (`catalog-fixture.ts`). The plays go through the keys and the pointer as an Owner does; a test that ends
 // on an open list leaves it open for the a11y check.
 
 describe("Run/Game suggestions", {

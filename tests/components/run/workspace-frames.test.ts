@@ -14,7 +14,7 @@ import { control, endsWith, startsWith, t } from "../support/words";
 const summaryOf = (canvasElement: HTMLElement) => within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
 /**
  * The rows both run frames share: eight, in the list's order, three of them Won, and the one running Challenge.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param running the game whose Challenge Timer runs, if any
  */
 async function checkRows(canvasElement: HTMLElement, running: string | null) {
@@ -36,7 +36,7 @@ async function checkRows(canvasElement: HTMLElement, running: string | null) {
 }
 /**
  * Opens the Winnie's menu from its trigger in the summary and waits for its entrance to end.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns the open menu
  */
 async function openWinnieMenu(canvasElement: HTMLElement) {
@@ -71,7 +71,7 @@ const CELESTE_NOTE = GIVEN_UP_WINNIE.challenges.find(c => c.game === "Celeste")!
 /**
  * What a Given up Winnie's Workspace shows in every width: the summary's Given up with Pick up again, the locked add
  * row, and the rows standing still.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function checkGivenUp(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -136,7 +136,7 @@ async function checkGivenUp(canvasElement: HTMLElement) {
  * What Minimal draws of frame 04 (spec #653, frames 26b and 26b-phone): no Winniebert and no Face; the summary's state
  * pill says Running; each row's Face slot holds its state mark, a timer on the running row and a check on each Won one;
  * no glow round the running ring and no ★ sticker; the wordmark is live text. The rows keep their functions.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param wordmarkSize the wordmark's font size, 26px on a desktop and 21px on a phone
  */
 async function checkMinimalMidRun(canvasElement: HTMLElement, wordmarkSize: string) {

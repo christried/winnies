@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import { chip, group, htmlStory, resolved, storyPage } from "../support/html";
+import { chip, group, htmlPart, labelledPage, resolved } from "../support/html";
 import { mount } from "../support/mount";
 import { declared } from "../support/tokens";
 
@@ -40,7 +40,7 @@ function digits(face: typeof faces[number]) {
 
 describe("Tokens/Type", () => {
   it("default", async () => {
-    await mount(htmlStory(() => storyPage("Type", [
+    await mount(htmlPart(() => labelledPage("Type", [
       group("Scale", `<div style="display:flex;flex-direction:column;gap:16px">${sizes.map(row).join("")}</div>`),
       group("Digits are Mochiy", `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px">${[faces[0]!, faces[2]!].map(digits).join("")}</div>`),
     ].join(""))));

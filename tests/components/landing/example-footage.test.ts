@@ -8,14 +8,14 @@ import { mount } from "../support/mount";
 
 // The game footage behind the Landing's example run's Overlay (#577, spec #565): seven clips of real games, played one
 // after the other, and the still of the first one where they do not play. The player fills the 16:9 box it is put in,
-// as in the Overlay part's stage. Whether a clip plays depends on the browser's codecs, so what this story checks is the
+// as in the Overlay part's stage. Whether a clip plays depends on the browser's codecs, so what this test checks is the
 // still, which is what reduced motion, paused ambient motion and a clip that cannot play all show.
 
 const player = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-example-footage]")!;
 
 /**
  * Checks that the player shows one still and no clip.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function showsTheStill(canvasElement: HTMLElement) {
   await waitFor(() => {

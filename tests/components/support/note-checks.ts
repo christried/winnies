@@ -1,5 +1,5 @@
 import { waitFor } from "@testing-library/dom";
-// Helpers for the play functions of the note button's stories (#581, #582): the UI kit's and the Shared View's.
+// Helpers for the note button's component tests (#581, #582): the UI kit's and the Shared View's.
 import { expect } from "vitest";
 import { settled } from "./component-checks";
 

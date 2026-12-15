@@ -32,7 +32,7 @@ const LAST_LIFE: SharedWinnie = {
 
 /**
  * Checks the Gauntlet's line: the chip, the Run and the Lives.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param run the Run
  * @param left the pool's Lives left
  * @param lives the Lives of a Run

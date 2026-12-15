@@ -6,7 +6,7 @@ import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { block, page, readout, reset, section } from "../support/motion-kit";
 import { animations, clickReplay, withMotion } from "../support/motion-play";
-import { useMotionStory } from "../support/motion-surface";
+import { useMountedSurface } from "../support/motion-surface";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
 
@@ -49,9 +49,9 @@ function rowList(decorate?: (key: string) => VNode | null) {
 }
 
 const Rows = defineComponent({
-  name: "RowsStory",
+  name: "RowsStage",
   setup() {
-    const { m } = useMotionStory();
+    const { m } = useMountedSurface();
     const tape = ref<HTMLElement | null>(null);
     // The tape rests at -10 degrees and .92: the engine's `tape` ends there. `reset` clears an inline opacity, so the
     // resting value is put back after it.
@@ -77,7 +77,7 @@ const Rows = defineComponent({
       unwon: rowList(),
     };
 
-    // A Replay supersedes the one before it, and an unmounted story stops: the delete waits for its exit.
+    // A Replay supersedes the one before it, and an unmounted test stops: the delete waits for its exit.
     const runs: Record<keyof typeof lists, number> = {
       add: 0,
       delete: 0,
@@ -231,7 +231,7 @@ const Rows = defineComponent({
 describe("Motion/Rows", () => {
   it("default", async () => {
     const canvasElement = await mount(Rows, { motion: {} });
-    // The story mounts one tick after the surface has read its tokens, so the first element has to be waited for.
+    // The test mounts one tick after the surface has read its tokens, so the first element has to be waited for.
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const keys = (id: string) => [
       ...canvasElement.querySelectorAll<HTMLElement>(`[data-section="${id}"] [data-key]`),

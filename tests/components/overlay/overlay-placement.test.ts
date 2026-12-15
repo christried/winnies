@@ -37,7 +37,7 @@ function placed(settings: Partial<OverlaySettings>): OverlaySettings {
 
 /**
  * The card's box in the source, once it has entered.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @returns its box
  */
 async function cardBox(canvasElement: HTMLElement): Promise<DOMRect> {
@@ -64,7 +64,7 @@ function corner(name: string, placement: OverlayPlacement, edges: ("left" | "top
 
 /**
  * Checks that every row on show takes two lines, as the sidebar's do: the game, then its pills and its timer under it.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 function rowsOnTwoLines(canvasElement: HTMLElement) {
   const rows = [
@@ -87,7 +87,7 @@ function rowsOnTwoLines(canvasElement: HTMLElement) {
 
 /**
  * Checks the sidebar's header holds the Winnie's name and its progress, and nothing that names its Owner (story 33).
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  * @param name the Winnie's name
  * @param progress the progress pill's words
  */

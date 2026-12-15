@@ -16,9 +16,9 @@ import { page } from "../support/ui-kit";
 // The app's own UiToastStack (#315): the handoff's bottom-right stack (03-components.md, `toast-stack`). It plays R08 on a toast it
 // adds and R09 plus the engine's FLIP on the rest when one leaves; the parent owns the list. The stack is `position: fixed`, so
 // the page wraps it in a frame with a transform: that frame is its containing block, and the picture is the frame. Every
-// string below is story copy, not product copy.
+// string below is test copy, not product copy.
 
-// What the stack's `toasts` prop holds (`Toast` of the `useToast` composable, which the stories cannot import: it needs the Nuxt globals).
+// What the stack's `toasts` prop holds (`Toast` of the `useToast` composable, which the tests cannot import: it needs the Nuxt globals).
 interface Toast {
   id: string;
   message: string;
@@ -85,7 +85,7 @@ const toastOf = (canvasElement: HTMLElement, id: string) => canvasElement.queryS
 /**
  * Where the toasts sit in the frame: in this order from the top, each one `INSET` from the frame's right edge, the lowest
  * `INSET` above its bottom, and `GAP` between two.
- * @param canvasElement the story's canvas
+ * @param canvasElement the part's container
  * @param ids the toasts, oldest first
  */
 function expectLayout(canvasElement: HTMLElement, ids: string[]) {

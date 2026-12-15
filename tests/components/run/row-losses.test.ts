@@ -21,11 +21,11 @@ import { page } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // The Loss counter on the Challenge row (#619, frame 06a): the app's `UiLossCounter` in the row's `losses` slot, on a
-// Winnie that tracks Losses. The story holds the Challenges and records a Loss by the app's own rule (`predictLoss`, the
+// Winnie that tracks Losses. The test holds the Challenges and records a Loss by the app's own rule (`predictLoss`, the
 // rule the Workspace shows before the server answers), with the toast whose Undo takes it back. The words are the message
-// files', so the German stories read German.
+// files', so the German tests read German.
 
-// What the stack's `toasts` prop holds (`Toast` of `useToast`, which a story cannot import: it needs the Nuxt globals).
+// What the stack's `toasts` prop holds (`Toast` of `useToast`, which a test cannot import: it needs the Nuxt globals).
 interface Toast {
   id: string;
   message: string;
@@ -118,7 +118,7 @@ const shown = (count: number) => `${count} ${t("ui.lossCounter.word", {}, count)
 /**
  * The checks of an open counter: named by its count and its Challenge, a press records one Loss and the toast's Undo
  * takes it back.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function recordAndUndo(canvasElement: HTMLElement) {
   const scope = within(canvasElement);
@@ -146,7 +146,7 @@ async function recordAndUndo(canvasElement: HTMLElement) {
 }
 /**
  * The checks of a Won Challenge's counter: it shows its count, is locked and says why.
- * @param canvasElement the test's canvas
+ * @param canvasElement the part's container
  */
 async function locked(canvasElement: HTMLElement) {
   const scope = within(canvasElement);

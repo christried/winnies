@@ -17,17 +17,17 @@ import { cutMarkup, page, sleep } from "../support/ui-kit";
 
 // The app's own UiToast (#315): the handoff's toast card (03-components.md, `toast`; the prototype's card where the reference CSS
 // differs). It animates nothing itself: the stack plays R08 and R09. What it owns is the countdown, which hover and focus
-// pause. Every string below is story copy, not product copy. No toast has a second line: an error shows its message only.
+// pause. Every string below is test copy, not product copy. No toast has a second line: an error shows its message only.
 
-/** A 420px panel, the width of a toast in the stack, with the story's label under it. */
-function labelled(story: string, ...body: ReturnType<typeof h>[]) {
+/** A 420px panel, the width of a toast in the stack, with the test's label under it. */
+function labelled(caption: string, ...body: ReturnType<typeof h>[]) {
   return h("div", {
     style: "display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:420px;box-sizing:content-box;"
       + "padding:16px;background:var(--color-surface);border-radius:var(--radius-xl)",
   }, [
     ...body.map(child => h("div", { style: "width:100%" }, [child])),
     h("div", {
-      innerHTML: chip(story),
+      innerHTML: chip(caption),
     }),
   ]);
 }
@@ -119,7 +119,7 @@ const LONG_TEXT = "The server took longer than it should have to answer, so this
   + "try it again in a moment; nothing you typed was lost on this page.";
 const NO_SPACES = "Winnie_".repeat(10).slice(0, 70);
 
-// The pause, on a clock the story moves by hand (#453): the toasts read their time and set their timers on it, so nothing
+// The pause, on a clock the test moves by hand (#453): the toasts read their time and set their timers on it, so nothing
 // below waits on the real clock and every moment is exact. Each step says what it is for.
 const FIRST_TTL = 3000;
 // Into the countdown before the pointer arrives: 2000 ms are left.
@@ -131,7 +131,7 @@ const FIRST_LEFT_MS = FIRST_TTL - HOVER_AFTER_MS;
 const SHORT_TTL = 2000;
 const HOLD_SHORT_MS = 2600;
 
-/** The clock of the story on screen: the render makes it, the play moves it. */
+/** The clock of the test on screen: the render makes it, the steps move it. */
 let clock = createFakeClock();
 
 const timerSpies = {
@@ -355,7 +355,7 @@ describe("UI/Toast", () => {
     });
     for (const spy of Object.values(timerSpies))
       spy.mockClear();
-    // The real mouse stays where the last story left it: over a toast it would hold the countdown.
+    // The real mouse stays where the last test left it: over a toast it would hold the countdown.
     await parkPointer();
     const canvas = within(canvasElement);
     const first = await canvas.findByTestId("first");
