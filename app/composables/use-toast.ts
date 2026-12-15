@@ -11,7 +11,7 @@ export interface Toast {
   kind: ToastKind;
   /**
    * The milliseconds before `UiToast` dismisses it, `null` for never. Left out, the time of its kind (`TOAST_TTL`) applies;
-   * `useToast` sets `null` for a sticky toast and nothing else (stories set any).
+   * `useToast` sets `null` for a sticky toast and nothing else (component tests set any).
    */
   ttl?: number | null;
   /** One button beside the message: it runs once, then dismisses the toast or replaces its text (#392). */

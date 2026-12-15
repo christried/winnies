@@ -2,7 +2,7 @@
 import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 
 // The Create Winnie modal, frames 13a to 13e (#398). It only draws: the form comes in as one prop, a
-// `createWinnieForm` (the product's container is `WorkspaceCreateWinnieModal`), so a story renders every state from fixtures.
+// `createWinnieForm` (the product's container is `WorkspaceCreateWinnieModal`), so a component test renders every state from fixtures.
 // It is the wide dialog of the Winnie settings (#727, `wide-settings`) with the same groups under the name and Surprise
 // me (#797), each folded when the dialog opens and saying its state in one line; Create sends them with the name, so a
 // group left untouched gives a new Winnie's defaults. On a phone it is a sheet, Create Winnie lowest (13a-phone, #674).
@@ -12,7 +12,7 @@ import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 // header and the actions, so Create Winnie stays in reach beside 50 drawn Challenges (27d).
 
 const props = defineProps<{
-  /** The form's state and actions: the product's from `useCreateWinnie`, a story's from fixtures. */
+  /** The form's state and actions: the product's from `useCreateWinnie`, a component test's from fixtures. */
   form: CreateWinnieForm;
 }>();
 

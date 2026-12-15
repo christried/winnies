@@ -88,7 +88,7 @@ function focusIn() {
 }
 
 // R11 and R12 are the engine's recipes, which return null under reduced motion: that is the whole reduced end state.
-// A story that starts in editing does not animate: the first session starts at mount, and only a change plays R11.
+// A component test that starts in editing does not animate: the first session starts at mount, and only a change plays R11.
 watch(editing, async (on) => {
   if (on) {
     begin();

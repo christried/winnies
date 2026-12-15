@@ -9,7 +9,7 @@ import { signInWithDiscordFromNav } from "./support/sign-in";
 // Overlay settings in the built app (#688, spec #477 stories 1–3, 10, 11, 13, 18 and 39): an Owner opens the page from
 // the share menu and the Profile, sets the Challenges a page and turns the Challenge Timers off, and the Overlay in OBS
 // (here a second, signed-out context) takes each at its next poll, without a reload; Reset to default brings today's
-// look back. The controls' look and keys are the stories', the rules of the pages and the cap the unit tests', the
+// look back. The controls' look and keys are the component tests', the rules of the pages and the cap the unit tests', the
 // API's answers the API tests'.
 
 test.use({

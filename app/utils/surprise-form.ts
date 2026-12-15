@@ -8,7 +8,7 @@ import { MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surpr
 
 // The Surprise in Create Winnie (spec #655, #714; frames 27a–27g): the hours and the Genres an Owner chooses, the
 // Challenges Winnies drew for them, and what changes them: a reroll of one, a removal, Reroll all, a new draw. It knows
-// no Nuxt and no request of its own: the draw and the reroll come in (`useCreateWinnie`'s, or a story's), so the unit
+// no Nuxt and no request of its own: the draw and the reroll come in (`useCreateWinnie`'s, or a component test's), so the unit
 // tests drive it. It never holds a time: the server answers none.
 
 /** The quick picks (spec #655 story 18, #795), each with the hours it sets, in the order they show. */

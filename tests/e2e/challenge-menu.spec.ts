@@ -4,7 +4,7 @@ import { entranceInView } from "./support/entrance";
 import { answered, expectAnswered } from "./support/rows";
 
 // The Challenge's overflow menu in the built app (#418): Reset timer, Remove counter and Duplicate, each against the
-// server. The menu's words, its focus and the look are pinned in its stories; the Challenge Quota's toast in the unit test
+// server. The menu's words, its focus and the look are pinned in its component tests; the Challenge Quota's toast in the unit test
 // of its sentence (`app/utils/duplicate-challenge.test.ts`).
 
 // The digits, then what a screen reader hears of them.

@@ -6,7 +6,7 @@ import { overlayDots, overlayGames } from "./support/overlay";
 
 // The Overlay's pages (#448, #174, #504): at most five Challenges per page, dealt evenly in the Workspace's order, no
 // dots and no rotation for one page, a flip every 10 s for more, the card one height on every page. One real rotation is waited out here; every other rule of the pages is a unit test
-// of `app/utils/overlay-paging.ts`, and the flip's look is the stories'.
+// of `app/utils/overlay-paging.ts`, and the flip's look is the component tests'.
 
 test.use({
   viewport: { width: 1920, height: 1080 },

@@ -6,7 +6,7 @@ import { softCounter } from "~/utils/winnie-name";
 
 // The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Variant, the Counter
 // switch with Target to its left, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
-// draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a story
+// draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a component test
 // renders every state from fixtures. Hiding it on Complete is #424's.
 //
 // Full (#415, frame 09, WW "locked"): at 50 Challenges the row is locked. Its fields are disabled, `aria-disabled` and
@@ -34,7 +34,7 @@ import { softCounter } from "~/utils/winnie-name";
 // matches a Game, that Game's Variants open as the field takes the focus, and typing filters them.
 
 const props = withDefaults(defineProps<{
-  /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
+  /** The form's state and actions: the product's from `ChallengeList`, a component test's from fixtures. */
   form: AddChallengeForm;
   /** The Winnie holds 50 Challenges: the row is locked. */
   full?: boolean;

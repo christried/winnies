@@ -5,7 +5,7 @@
 // It shows its Winners instead (spec #791, #799): who stood on it at the Won, or its All, as the server recorded them,
 // which a Won records here too before the answer, and an un-win and a Reset forget. Each prediction replaces the
 // assignments and the Winners with a new list, and sets only the All marks it changes, so the optimistic write can put
-// the old ones back. Explicit imports only, so a node test and a story run it.
+// the old ones back. Explicit imports only, so a node test and a component test run it.
 
 import type { WinnerView } from "../../server/db/schema/assignment";
 import type { AssignMode } from "../../shared/schemas/player";

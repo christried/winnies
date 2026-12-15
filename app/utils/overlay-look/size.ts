@@ -13,7 +13,7 @@ export function overlayScale(settings: OverlaySettings): number {
 }
 
 /**
- * What the size does to the card's frame besides its scale (#690): it names the size, for the stories and the tests.
+ * What the size does to the card's frame besides its scale (#690): it names the size, for the component tests and the unit tests.
  * @param settings the Overlay settings
  * @returns the frame's attributes
  */

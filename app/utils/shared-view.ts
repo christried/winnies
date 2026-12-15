@@ -16,7 +16,7 @@ import { allOn, chipsOn, winnersOn } from "./players";
 
 /**
  * A Challenge as `/api/share/:code` sends it (`findWinnieByShareCode`'s allow-listed columns), with ISO timestamps. Spelled
- * out here because the route's inferred type is not one a story or a test can name.
+ * out here because the route's inferred type is not one a component test or a unit test can name.
  */
 export interface SharedChallenge {
   id: string;

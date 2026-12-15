@@ -7,7 +7,7 @@ import { ownerPhone, swipe } from "./support/phone";
 
 // Reordering in the built app: a row dragged by its grip lands in the slot and the order is stored (#421), the keyboard
 // picks a row up, moves and drops it from its grip (#422), and a save that fails puts the row back with the sticky toast. The slot, the clamp inside a Group and the
-// look of the drag are pinned by the unit tests and the stories. A mouse drags a row from anywhere on it but its
+// look of the drag are pinned by the unit tests and the component tests. A mouse drags a row from anywhere on it but its
 // controls, once the press has moved, and a press that does not move stays a click: on the game, it opens the edit card
 // (#663).
 

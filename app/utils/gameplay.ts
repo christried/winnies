@@ -3,7 +3,7 @@
 // bright and the dark one). The markup is the handoff file's, without its image slots, copied by a script.
 // Unlike the handoff's file, the bright and the dark floor are flat, pixel-aligned stripes with no 3D tilt (#447).
 // The Landing's example run draws its Overlay part over the busy one (#462), so the file lives in the app; the Overlay's
-// stories import it from here.
+// component tests import it from here.
 import { h } from "vue";
 
 /** Which stand-in. */

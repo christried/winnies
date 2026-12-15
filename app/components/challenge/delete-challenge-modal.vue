@@ -5,7 +5,7 @@ import { deleteChallengeBody } from "~/utils/delete-challenge";
 // "Delete and complete" variant when the delete would complete the Winnie. Its confirm is held for a second, both forms,
 // on the desktop and on a phone (spec #165, D45, 20c-phone), where it opens as a sheet (#674). Presentational: the container
 // (`WorkspaceDeleteChallengeModal`) closes it on the confirm and the list deletes (#524), so the modal is never busy and
-// shows no error: a refused delete brings the row back with the toast. The stories render it without the store.
+// shows no error: a refused delete brings the row back with the toast. The component tests render it without the store.
 const props = defineProps<{
   /** The Challenge's game, in the title */
   game: string;

@@ -12,7 +12,7 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 
 // The Challenge row (#416): the handoff's `challenge-row` (03-components.md), drawn on the prototype's grid
 // (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Variant · Counter ·
-// Challenge Timer · play toggle · Win toggle · menu. Presentational: props in, emits out, no store, so its stories need
+// Challenge Timer · play toggle · Win toggle · menu. Presentational: props in, emits out, no store, so its component tests need
 // no Nuxt app; `WorkspaceChallengeRow` is its container.
 //
 // On a phone (#673, frame 04-phone, 03-components.md December 2026 `challenge-row`) the row has up to three lines, its

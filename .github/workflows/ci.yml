@@ -58,9 +58,6 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Build Storybook
-        run: pnpm build-storybook
-
       - name: Test
         run: pnpm test
 
@@ -210,13 +207,14 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `staging`, `next` or `main`,
-  # and on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
-  # One entry per variant, so the run takes as long as the slowest variant; the list is the names in
-  # `.storybook/story-variants.ts`, and tests/build/story-variants.test.ts holds the two to each other.
-  stories:
+  # The component run (ADR 0015, ADR-0006): each part of the app mounted in Vitest's browser mode in the variants it runs in,
+  # its test played and axe run on it. Once the work is ready for the maintainer, on a pull request into `staging`, `next` or
+  # `main`, and on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it
+  # again. One entry per variant, so the run takes as long as the slowest variant; the list is the names in
+  # `tests/components/support/variants.ts`, and tests/build/component-variants.test.ts holds the two to each other.
+  components:
     if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
-    name: stories / ${{ matrix.variant }}
+    name: components / ${{ matrix.variant }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -241,8 +239,8 @@ jobs:
     permissions:
       contents: read
 
-    # The same pinned image as `e2e`: its browsers are installed there. The story run takes no picture (ADR-0006) and
-    # runs on a bare machine as well.
+    # The same pinned image as `e2e`: its browsers are installed there. The run takes no picture (ADR-0006) and runs on a
+    # bare machine as well.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --ipc=host --init
@@ -257,24 +255,24 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      # Storybook and Vitest build nothing, so there is no compiler step, and `nuxt prepare` (the postinstall hook) needs
-      # the app's environment, which this job does not have.
+      # Vitest builds nothing, so there is no compiler step, and `nuxt prepare` (the postinstall hook) needs the app's
+      # environment, which this job does not have.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The variant's stories: their render, their play functions and axe.
-      - name: Story tests
-        run: pnpm test:stories --project ${{ matrix.variant }}
+      # The variant's component tests: their mount, their checks and axe.
+      - name: Component tests
+        run: pnpm test:components --project ${{ matrix.variant }}
 
-  # The one check branch protection requires on `staging`, `next` and `main`: a matrix entry's check is named after its variant,
-  # so the list of required checks would change with the variants. Green when every variant passed; skipped, like the
-  # entries, where the story run does not run.
-  stories-result:
+  # The one check branch protection requires on `staging`, `next` and `main`: a matrix entry's check is named after its
+  # variant, so the list of required checks would change with the variants. Green when every variant passed; skipped, like
+  # the entries, where the component run does not run.
+  components-result:
     if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
-    name: stories
-    needs: stories
+    name: components
+    needs: components
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Every variant passed
-        run: test "${{ needs.stories.result }}" = success
+        run: test "${{ needs.components.result }}" = success

@@ -42,7 +42,7 @@ const disc = computed(() => DISCS[props.kind]);
 // 26g) it is a 1px line, and the toast's corners are 14px.
 const RING = "box-shadow: var(--shadow-popover), 0 0 0 var(--toast-ring, var(--border-ring)) var(--color-danger)";
 
-// The countdown's time and timers: the browser's, unless a story provides its own to move by hand (#453).
+// The countdown's time and timers: the browser's, unless a component test provides its own to move by hand (#453).
 const clock = inject(toastClockKey, realTimerClock);
 
 const root = useTemplateRef<HTMLElement>("root");

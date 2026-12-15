@@ -2,7 +2,7 @@
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
 
 // The nav's account control (#394): Sign in for a visitor, a menu with Discord and Twitch (#575), and the avatar and
-// its menu for an Owner. It only draws and reports: the container (`app-header.vue`) signs in and out, so a story renders it without the session.
+// its menu for an Owner. It only draws and reports: the container (`app-header.vue`) signs in and out, so a component test renders it without the session.
 // An Admin's menu also leads to the admin panel (#584), as a link; nobody else's menu has the entry. Every Owner's menu
 // leads to their Profile (#612), directly above Sign out.
 withDefaults(defineProps<{

@@ -1,8 +1,8 @@
 import type { ComputedRef, InjectionKey } from "vue";
 import type { Group, SortableChallenge } from "../../shared/utils/sort-challenge";
 import type { TravelRow } from "../utils/row-travel";
-// Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a story can import this file. The
-// live region is the caller's (`announce`): `useLiveRegion` reads Nuxt's state, which a story's type check cannot see.
+// Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a component test can import this file. The
+// live region is the caller's (`announce`): `useLiveRegion` reads Nuxt's state, which a component test's type check cannot see.
 import { computed, inject, nextTick, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { sortChallenges } from "../../shared/utils/sort-challenge";

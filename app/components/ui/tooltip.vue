@@ -80,7 +80,7 @@ const anchorName = `--tip-${id}`;
 const popover = useTemplateRef<HTMLElement>("popover");
 const bubble = useTemplateRef<HTMLElement>("bubble");
 
-// `anchored` where CSS places the bubble, `fixed` where `fallbackPlacement` does. Read when the bubble shows, so a story can
+// `anchored` where CSS places the bubble, `fixed` where `fallbackPlacement` does. Read when the bubble shows, so a component test can
 // stub the support check before the component mounts and a browser's answer is never frozen at import.
 const placement = ref<"anchored" | "fixed">();
 const fixed = ref<Corner>();

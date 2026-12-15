@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The Delete Winnie modal, frames 14a to 14c (#400), a sheet on a phone (14a-phone, #674). Presentational: the container (`WorkspaceDeleteWinnieModal`) deletes and
-// says whether it is `pending` or has `failed`, so the stories render every frame without the store.
+// says whether it is `pending` or has `failed`, so the component tests render every frame without the store.
 const props = defineProps<{
   /** The Winnie's name, in the title. */
   name: string;

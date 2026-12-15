@@ -18,7 +18,7 @@ import { sharedGauntlet, sharedSummary, sharedTeam, sharedWinners } from "~/util
 // name (#184) and no control on any row. Winniebert sits in the summary (#537) in the Mood the shared rule reads off the
 // snapshot on the surface clock (`winniebertMood`), so he shows what the Owner's Winnie card shows and follows each new
 // snapshot. Presentational: the snapshot and the Preference in, the theme popover's picks out, so the
-// full-screen story renders it without the Nuxt app. The page (`pages/s/[segment]/index.vue`) is its container.
+// full-screen component test renders it without the Nuxt app. The page (`pages/s/[segment]/index.vue`) is its container.
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
 // first Complete (C05). With Players on (spec #481, #685; frame 30g) the legend of the team follows, and each row shows

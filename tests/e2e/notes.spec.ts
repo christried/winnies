@@ -5,7 +5,7 @@ import { expect, test, visit } from "./fixtures";
 // The Note on the Shared View (#582, spec #566): the Owner writes a note in the Workspace, an open Shared View shows it
 // at its next poll, and a Viewer previews it with a resting mouse, pins it with a click and closes it with Esc. The
 // Overlay reads the same payload and draws no note. The popover's look, its long notes and its other ways to close are
-// pinned in the stories (`stories/shared/challenge-row.stories.ts`).
+// pinned in the component tests (`tests/components/shared/challenge-row.test.ts`).
 
 // The cadence of #173 (POLL_INTERVAL_MS in app/utils/shared-poll.ts) plus the margin `viewer.spec.ts` explains.
 const POLL_WAIT_MS = 5_000 + 5_000;

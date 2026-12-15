@@ -5,7 +5,7 @@ import type { MessageKey } from "~/utils/translate";
 import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine } from "~/utils/play-myself-prompt";
 
 const props = withDefaults(defineProps<{
-  /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
+  /** The prompt's state and actions: the product's from the container, a component test's from fixtures. */
   prompt: Omit<PlayMyselfPrompt, "start">;
   /** Play this myself! on the Shared View, or Duplicate in the Workspace (#508). */
   kind?: "play" | "duplicate";
@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 // Play this myself!'s prompt (#489, frames 04b, 04f, 04g and 04h; 04i and the failures, #491; SharedViewP6.dc.html's `play-myself-prompt`), built
 // from the kit's modal, field and buttons as Create Winnie's is. It only draws: the prompt comes in as one prop, a
-// `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
+// `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a component test renders every state from fixtures.
 // Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
 // the source Owner (#184): the subtitle names the Winnie alone.
 // Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account and the two sign-ins,

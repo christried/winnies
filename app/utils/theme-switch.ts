@@ -59,7 +59,7 @@ export const THEME_SHOWN_TIMEOUT_MS = 200;
 /**
  * Resolves once `<html data-theme>` shows a theme. The theme reveal takes its new picture of the page when the swap
  * is done, and the app writes the attribute a moment after the Preference changes (the head's writes are batched), so
- * the swap is only done when the attribute is there. Where nothing ever writes it (a story's stage) the wait gives up.
+ * the swap is only done when the attribute is there. Where nothing ever writes it (a component test's stage) the wait gives up.
  * @param html the document's root element
  * @param theme the theme the page is about to show
  * @param timeout how long to wait at most, in ms

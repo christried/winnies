@@ -8,7 +8,7 @@ import { countRain } from "./support/particles";
 // surface's particle layer. A load, a reload and a Complete again after an un-win show only the resting Complete with
 // its banner, and no particles. The Owner acts through the API; the default `page` is the signed-out Streamer's browser
 // source. C03's rain is the only one that starts above the viewport (`countRain`). The hold of the rotation through
-// the entrance is a unit test of `app/utils/overlay-paging.ts`; the entrance's look and motion are the stories'.
+// the entrance is a unit test of `app/utils/overlay-paging.ts`; the entrance's look and motion are the component tests'.
 
 /** The poll's 5 s, and room for the request and the render. */
 const POLL_WAIT_MS = 5_000 + 5_000;

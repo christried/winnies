@@ -9,7 +9,7 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 // choice is saved, and the page does not change, as the Showcase layout holds Kawaii. The popover stays open after a pick, also while the page
 // changes language around it; it closes on a press outside, on Esc (the focus back on the button), when the focus
 // leaves it, and on a page change through `close()`, which the container calls. It only draws and reports: its caller
-// holds `usePreference()`, so a story renders it without the Nuxt app. The hand-off has Language in the account menu
+// holds `usePreference()`, so a component test renders it without the Nuxt app. The hand-off has Language in the account menu
 // (frame 08c): the cog is a deliberate difference (`docs/design-deviations.md`), so that signed-out people have it too.
 const props = defineProps<{
   /** The theme preference in force. */

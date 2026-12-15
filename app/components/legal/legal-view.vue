@@ -8,7 +8,7 @@ import type { Language } from "~~/shared/constants";
 // size container, `cqw`) so that "Datenschutzerklärung" stays on one line wherever its 2rem floor lets it (#638);
 // below that its text's one soft hyphen, "Datenschutz&shy;erklärung", is the only break, since the h1 takes no
 // automatic hyphenation. The h2s are smaller on a phone, and long German words break there. Only a drawing: the page
-// passes the rendered content in through the slot, so a story renders it from fixtures.
+// passes the rendered content in through the slot, so a component test renders it from fixtures.
 defineProps<{
   /** The language of the text in the slot. */
   lang: Language;

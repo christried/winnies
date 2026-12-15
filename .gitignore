@@ -13,11 +13,7 @@ node_modules
 /test-results/
 /playwright-report/
 
-# Storybook: the static build and its debug log
-storybook-static
-debug-storybook.log
-
-# Vitest's own output in browser mode (the attachments of a failed story)
+# Vitest's own output in browser mode (the attachments of a failed component test)
 .vitest
 
 # Logs

@@ -3,7 +3,7 @@
 // A Player's seat on the Bench (spec #481, 03-components.md `bench-seat`, frame 30b): the whole seat is one button, the
 // trigger of the Player's menu, named by the full name it shows (the chip is only its picture). Desktop: a 44px sunken pill, the 36px chip and the name beside
 // it. Phone: a 56px column of the 44px chip and the name under it, cut with an ellipsis. The caller's attributes (the
-// menu's `trigger`) fall through to the button. A state's selector matches the real pseudo-class or the story's hook class
+// menu's `trigger`) fall through to the button. A state's selector matches the real pseudo-class or the component test's hook class
 // (`is-hover`, `is-focus`).
 //
 // The seat drags its Player (#683): `touch-action: none`, so a finger that starts on it drags. While the chip is carried

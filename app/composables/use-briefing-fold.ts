@@ -1,6 +1,6 @@
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { BriefingChoice } from "../utils/briefing-fold";
-// Vue is imported explicitly, as `use-shared-changes.ts` does, so a story can import this file.
+// Vue is imported explicitly, as `use-shared-changes.ts` does, so a component test can import this file.
 import { computed, ref, watch } from "vue";
 import { briefingOpen } from "../utils/briefing-fold";
 import { useWinniesMotion } from "./use-winnies-motion";

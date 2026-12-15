@@ -2,7 +2,7 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // What an Owner sees and a screen reader hears when a field is refused (#312): the message under the input, announced,
-// tied to the input and gone once the input is right. The look and the shake are pinned in the stories.
+// tied to the input and gone once the input is right. The look and the shake are pinned in the component tests.
 
 const NAME = "Kitty vs. the world";
 

@@ -390,7 +390,7 @@ export function providePlayerDrag(put: (who: string, change: PlaceChange) => voi
 }
 
 /**
- * The page's drag of Players' chips, for the Bench and the rows; null outside the Workspace (a story).
+ * The page's drag of Players' chips, for the Bench and the rows; null outside the Workspace (a component test).
  * @returns the drag, or null
  */
 export function usePlayerDrag(): PlayerDrag | null {

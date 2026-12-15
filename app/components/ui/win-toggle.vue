@@ -48,7 +48,7 @@ const attrs = useAttrs();
 const vLoop = useLoopDirective();
 
 // The look is `button.vue`'s clay, as the handoff's `.w-win` draws it. `--lip` is the colour of the lip under the disc and
-// the shadows below read it. A state's selector matches the real pseudo-class or the story's hook class (`is-hover`,
+// the shadows below read it. A state's selector matches the real pseudo-class or the component test's hook class (`is-hover`,
 // `is-active`), so one definition serves both.
 const STATE_CLASSES = {
   open: "bg-control text-text-muted [--lip:var(--color-control-lip)]",

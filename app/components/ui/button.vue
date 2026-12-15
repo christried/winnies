@@ -61,7 +61,7 @@ const root = useTemplateRef<HTMLElement>("root");
 
 // The look of each variant and size, in one place so the icon-only form (#310) adds its cases beside them and does not copy them.
 // Colours are tokens only: light, dark and the dialects come with them. `--lip` is the colour of the clay lip under
-// the button; the shadows below read it. A state's selector matches the real pseudo-class or the story's hook class
+// the button; the shadows below read it. A state's selector matches the real pseudo-class or the component test's hook class
 // (`is-hover`, `is-active`), so one definition serves both. A hover is `hovering:`, which main.css guards with `(hover: hover)`.
 const VARIANT_CLASSES = {
   primary: "bg-accent text-on-accent [--lip:var(--color-accent-lip)]",

@@ -8,7 +8,7 @@ import { releaseDateLabel } from "~/utils/changelog";
 // above one card per Release, newest first, each with its version, name and date and its notes, then "Full changelog"
 // and "Got it". The list scrolls on its own, so the two actions stay in view. Presentational: the container (`WhatsNew`)
 // decides when it opens, passes each Release's notes in through the slot, and marks the Releases as seen however the
-// dialog closes, so the stories render it without the content store. On a phone it is a sheet, Got it lowest (20e-phone,
+// dialog closes, so the component tests render it without the content store. On a phone it is a sheet, Got it lowest (20e-phone,
 // #674).
 
 /** What the notes' slot gets. */

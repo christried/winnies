@@ -3,7 +3,7 @@ import { inject, provide } from "vue";
 
 /**
  * What the Catalog suggests (spec #213): asked by the add row's and the edit card's comboboxes, answered by the server in
- * the app and by fixtures in a story. A request whose `signal` aborts is no longer wanted.
+ * the app and by fixtures in a component test. A request whose `signal` aborts is no longer wanted.
  */
 export interface Catalog {
   /** The names of the Games a word of which starts with the typed text, the most played first, at most 8 (#679). */
