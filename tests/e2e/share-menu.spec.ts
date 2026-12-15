@@ -19,7 +19,10 @@ test("Copy puts the Shared View address on the clipboard and announces it", asyn
   await ownerPage.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = ownerPage.getByRole("dialog", { name: "Share this Winnie" });
   // Each address in its field; a cut one is in its bubble too (#823), so the field is found by its hook.
-  for (const [key, address] of [["view", view], ["overlay", `${view}/overlay`]]) {
+  for (const [key, address] of [
+    ["view", view],
+    ["overlay", `${view}/overlay`],
+  ]) {
     const field = dialog.locator(`[data-share-address=${key}]`);
     await expect(field).toBeVisible();
     await expect(field).toHaveText(address!);
