@@ -301,14 +301,13 @@ describe("which story runs in which variant", () => {
     expect(unpinned).toEqual([]);
   });
 
-  it("declares the frames of the Workspace, the Shared View and the Overlay", () => {
+  it("declares the frames of the Shared View and the Overlay", () => {
     const frames = Object.fromEntries(storyFiles.filter(({ source }) => framesOf(source).length > 0)
       .map(({ file, source }) => [
         file,
         framesOf(source),
       ]));
     expect(frames).toMatchObject({
-      "run/workspace-frames.stories.ts": ["workspace"],
       "shared/frames.stories.ts": ["broadcast"],
       "overlay/overlay-card.stories.ts": ["broadcast"],
     });

@@ -1,8 +1,8 @@
 // A full-screen frame of the run (spec #406): the Workspace of a Winnie between the nav and the footer, as
 // `app/pages/index.vue` lays it out: the summary (#412), the add row (#414), the list's heading and the Challenge rows
 // (#416), from the run's fixtures. The page sits in `HoldClock`, so a play can stop the clock with `holdStill` before the
-// picture. Every frame of the Workspace draws it: 04, 05, 06a and 08d (`stories/run/workspace-frames.stories.ts`), 07
-// (`reorder.stories.ts`), 10a, 06b/06c, 08e and 12.
+// picture. Every frame of the Workspace draws it: 04, 05, 06a and 08d (`tests/components/run/workspace-frames.test.ts`), 07
+// (`reorder.test.ts`), 10a, 06b/06c, 08e and 12.
 import type { Component, VNode } from "vue";
 import type { Catalog } from "../../../app/composables/use-catalog";
 import type { FixtureRunWinnie } from "./run-fixtures";
