@@ -278,3 +278,69 @@ jobs:
     steps:
       - name: Every variant passed
         run: test "${{ needs.stories.result }}" = success
+
+  # The component run (ADR 0015, #810): each part of the app mounted in Vitest's browser mode in the variants it runs in, its
+  # test played and axe run on it. When and where the story run runs, beside it until #818 removes the story run. The list
+  # is the names in `tests/components/support/variants.ts`, and tests/build/component-variants.test.ts holds the two to each other.
+  components:
+    if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
+    name: components / ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      # Every variant reports, not only the first to fail.
+      fail-fast: false
+      matrix:
+        variant:
+          - workspace-light
+          - workspace-dark
+          - browser-prefers-reduced
+          - showcase-light
+          - showcase-dark
+          - broadcast-light
+          - broadcast-dark
+          - german
+          - workspace-minimal-light
+          - workspace-minimal-dark
+          - broadcast-minimal-light
+          - broadcast-minimal-dark
+
+    permissions:
+      contents: read
+
+    # The same pinned image as `stories` and `e2e`: its browsers are installed there. The run takes no picture (ADR-0006).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --ipc=host --init
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Vitest builds nothing, so there is no compiler step, and `nuxt prepare` (the postinstall hook) needs the app's
+      # environment, which this job does not have.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # The variant's component tests: their mount, their checks and axe.
+      - name: Component tests
+        run: pnpm test:components --project ${{ matrix.variant }}
+
+  # The one check branch protection is to require beside `stories`, as `stories-result` is: green when every variant passed;
+  # skipped, like the entries, where the component run does not run.
+  components-result:
+    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
+    name: components
+    needs: components
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every variant passed
+        run: test "${{ needs.components.result }}" = success
