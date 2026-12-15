@@ -9,7 +9,8 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // (#173, #441). On a phone (17b-phone, D54; #672) it is a card under the list: a 40px disc, the state in the display face
 // at 17px and its detail under it, both wrapping.
 //
-// In Minimal (#820) the bar is flat: the bar and each disc have a 1px edge and no lip, the fresh disc has a still dot
+// In Minimal (#820) the bar is flat: the bar and each disc have a 1px edge and no lip (the bar the Shared View's raised
+// shadow, as the summary's, where Broadcast's own is the Overlay's keyline), the fresh disc has a still dot
 // where Kawaii's ring breathes, and the two lines take the Look's display and strong weights from the tokens. No frame
 // draws it (`docs/design-deviations.md`, #820).
 const props = defineProps<{
@@ -59,7 +60,7 @@ watch(() => props.look.tone, (tone, before) => {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-[18px] rounded-[40px] bg-surface py-3 pr-3 pl-3.5 shadow-raised max-sm:rounded-[28px] max-sm:px-4 max-sm:py-3.5 max-sm:shadow-(--shadow-raised-shared)">
+  <div class="flex flex-wrap items-center gap-[18px] rounded-[40px] bg-surface py-3 pr-3 pl-3.5 shadow-raised max-sm:rounded-[28px] max-sm:px-4 max-sm:py-3.5 max-sm:shadow-(--shadow-raised-shared) minimal:shadow-(--shadow-raised-shared)">
     <div
       data-freshness
       :data-tone="look.tone"
