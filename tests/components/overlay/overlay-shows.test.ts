@@ -1,30 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
-import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
-import { expect, within } from "storybook/test";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
-import { withMotionSurface } from "../support/motion-surface";
+import type { OverlayRowChallenge } from "../../../app/utils/overlay-card";
+import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
+import { within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
+import { mount } from "../support/mount";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame } from "../support/overlay-frame";
+import { LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
 import { speaking } from "../support/words";
 
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001, reducedIsCalm: true };
+
 // What the Overlay shows by its Owner's settings (#689, spec #477 stories 15 to 23, 28, 29; frame 29e): a 1920 × 1080
-// browser source over the busy stand-in, light and Broadcast whatever the toolbar says. A part that is off is not
+// browser source over the busy stand-in, light and Broadcast whatever the variant says. A part that is off is not
 // rendered and leaves no gap; without the Challenge Timers the rows tighten; a Note never shows. The Winnie is frame
 // 18b's page while it tracks Losses, with a Note on Elden Ring: every part has something to show.
-
-const meta = {
-  title: "Overlay/What shows",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /** The Note on Elden Ring, which no setting shows. */
 const NOTE = "Remember the Rivers of Blood build";
@@ -58,7 +48,7 @@ function shows(changes: Partial<OverlaySettings>) {
 
 /**
  * The rows on show.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns their elements
  */
 function rowsOf(canvasElement: HTMLElement) {
@@ -85,10 +75,11 @@ const GAMES = [
   "Hades",
 ];
 
-export const TimersOff: Story = {
-  name: "Challenge Timers off",
-  render: shows({ showTimers: false }),
-  async play({ canvasElement }) {
+describe("Overlay/What shows", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("challenge Timers off", async () => {
+    const canvasElement = await mount(shows({ showTimers: false }), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     const rows = rowsOf(canvasElement);
@@ -109,20 +100,17 @@ export const TimersOff: Story = {
     expect(canvas.getByText(speaking("en")("overlay.wonCount", { won: 3, total: 5 }))).toBeVisible();
     expect(canvas.queryByText(NOTE)).toBeNull();
     await picture(canvasElement);
-  },
-};
+  });
 
-export const NamesOnly: Story = {
-  name: "Everything off but the names",
-  render: shows({
-    showTotal: false,
-    showProgress: false,
-    showTimers: false,
-    showCounters: false,
-    showLosses: false,
-    showFaces: false,
-  }),
-  async play({ canvasElement }) {
+  it("everything off but the names", async () => {
+    const canvasElement = await mount(shows({
+      showTotal: false,
+      showProgress: false,
+      showTimers: false,
+      showCounters: false,
+      showLosses: false,
+      showFaces: false,
+    }), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     // The Winnie's name and the games, nothing else: no timer, no pill, no Face, no Counter, no Losses, no marker.
@@ -150,13 +138,10 @@ export const NamesOnly: Story = {
     const head = canvasElement.querySelector("[data-head]")!.getBoundingClientRect();
     expect(rows[0]!.getBoundingClientRect().top - head.bottom).toBe(14);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const ConditionsAndPinned: Story = {
-  name: "Variants and the Pinned marker on",
-  render: shows({ showConditions: true, showPinned: true }),
-  async play({ canvasElement }) {
+  it("variants and the Pinned marker on", async () => {
+    const canvasElement = await mount(shows({ showConditions: true, showPinned: true }), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     // Each Variant on its line under its game.
@@ -178,5 +163,5 @@ export const ConditionsAndPinned: Story = {
     // Still no Note: no setting shows it.
     expect(canvas.queryByText(NOTE)).toBeNull();
     await picture(canvasElement);
-  },
-};
+  });
+});

@@ -1,25 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import OverlaySettingsShows from "../../app/components/overlay-settings/overlay-settings-shows.vue";
-import { withMotionSurface } from "../support/motion-surface";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
+import { mount } from "../support/mount";
 import { overlaySettingsColumn } from "../support/overlay-settings-column";
 import { t } from "../support/words";
 
 // What shows on the Overlay settings page (#689, spec #477 stories 15 to 23; frame 29a): a switch for each part of the
 // card, in the hand-off's order, every one on but the Variants and the Pinned marker (Chris on the design, #744).
 // A press reports the change as the page gets it, and the switch shows it, as the page does once it is written.
-
-const meta = {
-  title: "Overlay settings/What shows",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onUpdate: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /** The card's parts, by their switch's name, and whether each is on by default. */
 const PARTS = [
@@ -34,10 +23,25 @@ const PARTS = [
   ["pinned", false],
 ] as const;
 
-export const Switches: Story = {
-  render: args => overlaySettingsColumn("OverlaySettingsShowsColumn", [OverlaySettingsShows], args),
-  async play({ canvasElement, args }) {
-    const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
+/**
+ * The group in the page's column.
+ * @param args the test's spies
+ * @param args.onUpdate what a change calls
+ * @returns the render function
+ */
+function showsColumn(args: { onUpdate: () => void }) {
+  return overlaySettingsColumn("OverlaySettingsShowsColumn", [OverlaySettingsShows], args);
+}
+
+describe("Overlay settings/What shows", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("switches", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(showsColumn(args), { motion: {} });
+    const onUpdate = args.onUpdate;
     const canvas = within(canvasElement);
     const switches = PARTS.map(([part]) => canvas.getByRole("switch", {
       name: t(`overlaySettings.shows.${part}`),
@@ -59,14 +63,14 @@ export const Switches: Story = {
       expect(switches[3]).toHaveAttribute("aria-checked", "false");
       expect(switches[4]).toHaveAttribute("aria-checked", "true");
     });
-  },
-};
+  });
 
-export const PlayersSwitch: Story = {
-  name: "Players switch",
-  render: Switches.render,
-  async play({ canvasElement, args }) {
-    const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
+  it("players switch", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(showsColumn(args), { motion: {} });
+    const onUpdate = args.onUpdate;
     const canvas = within(canvasElement);
     // The Players (#695) after the card's parts, on by default, with its line.
     const players = canvas.getByRole("switch", {
@@ -82,5 +86,5 @@ export const PlayersSwitch: Story = {
     await userEvent.click(players);
     expect(onUpdate).toHaveBeenLastCalledWith({ showPlayers: false });
     await waitFor(() => expect(players).toHaveAttribute("aria-checked", "false"));
-  },
-};
+  });
+});

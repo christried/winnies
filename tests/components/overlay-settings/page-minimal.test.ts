@@ -1,24 +1,24 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { Component } from "vue";
-import type { PreviewWinnie } from "../../app/utils/overlay-settings/preview";
-import { expect, fn, within } from "storybook/test";
+import type { PreviewWinnie } from "../../../app/utils/overlay-settings/preview";
+import { within } from "@testing-library/dom";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import OverlaySettingsBackground from "../../app/components/overlay-settings/overlay-settings-background.vue";
-import OverlaySettingsColours from "../../app/components/overlay-settings/overlay-settings-colours.vue";
-import OverlaySettingsFont from "../../app/components/overlay-settings/overlay-settings-font.vue";
-import OverlaySettingsMotion from "../../app/components/overlay-settings/overlay-settings-motion.vue";
-import OverlaySettingsPaging from "../../app/components/overlay-settings/overlay-settings-paging.vue";
-import OverlaySettingsPlacement from "../../app/components/overlay-settings/overlay-settings-placement.vue";
-import OverlaySettingsPreview from "../../app/components/overlay-settings/overlay-settings-preview.vue";
-import OverlaySettingsShows from "../../app/components/overlay-settings/overlay-settings-shows.vue";
-import OverlaySettingsSize from "../../app/components/overlay-settings/overlay-settings-size.vue";
+import OverlaySettingsBackground from "../../../app/components/overlay-settings/overlay-settings-background.vue";
+import OverlaySettingsColours from "../../../app/components/overlay-settings/overlay-settings-colours.vue";
+import OverlaySettingsFont from "../../../app/components/overlay-settings/overlay-settings-font.vue";
+import OverlaySettingsMotion from "../../../app/components/overlay-settings/overlay-settings-motion.vue";
+import OverlaySettingsPaging from "../../../app/components/overlay-settings/overlay-settings-paging.vue";
+import OverlaySettingsPlacement from "../../../app/components/overlay-settings/overlay-settings-placement.vue";
+import OverlaySettingsPreview from "../../../app/components/overlay-settings/overlay-settings-preview.vue";
+import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
+import OverlaySettingsSize from "../../../app/components/overlay-settings/overlay-settings-size.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { browserPrefersReduced } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { withOverlaySettings } from "../support/overlay-settings-column";
-import { expectPhoneWidth, PHONE } from "../support/phone";
+import { expectPhoneWidth } from "../support/phone";
 import { t } from "../support/words";
 
 // The Overlay settings page in Minimal (spec #653, #719; frames 26i and 26i-phone, page chrome only): the page takes the
@@ -26,20 +26,6 @@ import { t } from "../support/words";
 // (#720). The preview's part says so with `data-look="kawaii"`: Minimal's tokens and its `minimal:` looks stop there, so
 // the Overlay in it has Kawaii's font, Broadcast's lip and its confetti. The page's own pieces are Minimal's: the preview's
 // box at 16px, the groups under a 1px line, the switches' card at 14px with 1px lines between its rows.
-
-const meta = {
-  title: "Overlay settings/Page in Minimal",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  globals: MINIMAL_GLOBALS,
-  args: {
-    onUpdate: fn(),
-    onPreview: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /** The groups, in the page's order. */
 const GROUPS: Component[] = [
@@ -55,7 +41,7 @@ const GROUPS: Component[] = [
 
 /**
  * The page as `app/pages/overlay.vue` lays it out: its heading, the preview, and the groups in their column.
- * @param args the story's spies
+ * @param args the test's spies
  * @returns the render function
  */
 function page(args: Record<string, unknown>) {
@@ -76,7 +62,7 @@ function page(args: Record<string, unknown>) {
 
 /**
  * The checks of both widths: the page in Minimal, the preview's Overlay in Kawaii.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function checkPage(canvasElement: HTMLElement) {
   const column = canvasElement.querySelector<HTMLElement>("[data-settings-column]")!;
@@ -110,24 +96,29 @@ function checkPage(canvasElement: HTMLElement) {
   expect(getComputedStyle(list.children[0]!).borderBottomWidth).toBe("1px");
 }
 
-export const Desktop: Story = {
-  name: "Desktop, Minimal",
-  render: args => page(args),
-  async play({ canvasElement }) {
+describe("Overlay settings/Page in Minimal", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("desktop, Minimal", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+      onPreview: vi.fn(),
+    };
+    const canvasElement = await mount(page(args), { globals: MINIMAL_GLOBALS, motion: {} });
     checkPage(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
 
-export const Phone: Story = {
-  name: "Phone, Minimal",
-  parameters: PHONE,
-  render: args => page(args),
-  async play({ canvasElement }) {
+  it("phone, Minimal", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+      onPreview: vi.fn(),
+    };
+    const canvasElement = await mount(page(args), { globals: MINIMAL_GLOBALS, viewport: "phone", motion: {} });
     expectPhoneWidth();
     checkPage(canvasElement);
     await parkPointer();
     await finish(canvasElement);
-  },
-};
+  });
+});

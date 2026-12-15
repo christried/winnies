@@ -1,5 +1,5 @@
 import { waitFor } from "@testing-library/dom";
-// What the plays of the Overlay's stories (`stories/overlay/`) check and do alike.
+// What the Overlay's component tests (`tests/components/overlay/`) check and do alike.
 import { expect } from "vitest";
 import { PAGE_DOTS } from "../../support/overlay-parts";
 import { finish, parkPointer } from "./component-checks";

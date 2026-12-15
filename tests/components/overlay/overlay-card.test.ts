@@ -1,35 +1,26 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { OverlayFixtureWinnie, OverlayFramePaging } from "../support/overlay-frame";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h, ref } from "vue";
-import { FATIGUE_STAGES } from "../../shared/utils/mood";
+import { FATIGUE_STAGES } from "../../../shared/utils/mood";
 import { animations, frames, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { step } from "../support/step";
 import { colourOf } from "../support/ui-kit";
 import { speaking } from "../support/words";
 
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001, reducedIsCalm: true };
+
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
-// Challenges, which has no frame (docs/design-deviations.md). Light and Broadcast whatever the toolbar says.
-
-const meta = {
-  title: "Overlay/Card",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
+// Challenges, which has no frame (docs/design-deviations.md). Light and Broadcast whatever the variant says.
 
 /**
  * The checks of frame 18b, over any stand-in: the name, the Total, the pill and the five rows with their Faces and marks.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 async function singlePage(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -63,10 +54,136 @@ async function singlePage(canvasElement: HTMLElement) {
   expect(canvasElement.querySelector("[data-losses-pill]")).toBeNull();
 }
 
-export const Frame18aLoading: Story = {
-  name: "18a Loading",
-  render: overlayFrame(null),
-  async play({ canvasElement, step }) {
+// Frame 07a on the Overlay (#621, OverlayFrameP6.dc.html): Super Mario 64 past its Target, 132 / 120, a Butter well with
+// the gold sticker of its Overshoot inside it; Tetris Effect at its Target, Matcha and no sticker.
+
+// Losses on the Overlay (#620; frame 06a draws none there): while the Winnie tracks them every row shows its Challenge's
+// before its Counter, `heart_broken` and the count on the Shared View's danger pill, the word for a screen reader only.
+// Super Mario 64 holds its Losses beside its Overshoot, inside the card.
+
+// Eight Challenges deal evenly as 4 and 4 (#504).
+const PAGE_1 = [
+  "Elden Ring",
+  "Super Mario 64",
+  "Cuphead",
+  "Celeste",
+];
+const PAGE_2 = [
+  "Dark Souls III",
+  "Hollow Knight",
+  "Hades",
+  "Tetris Effect",
+];
+
+/** The flip test's pages, which it turns. */
+const flipPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
+
+/** The uneven test's pages, which it turns. */
+const unevenPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
+
+/** The stamp test's pages and stamp, which it moves on. */
+const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
+
+const rowOf = (canvasElement: HTMLElement, id: string) => canvasElement.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
+const stampOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-won-stamp]");
+
+/** The Complete banner's element that C03 drops in, or null while it does not show. */
+const bannerOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-complete-banner]");
+
+/** Frame 18e before its moment: every Challenge Won, Elden Ring's stamp still to come, its row open. */
+const BEFORE_COMPLETE: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: { from: 0.4, ms: 0 },
+  queue: [JUST_WON_ID],
+};
+
+/** The 18e test's pages, stamp and entrance, which it moves on. */
+const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
+
+/**
+ * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
+ * @param canvasElement the test's canvas
+ * @returns the banner, once it shows
+ */
+async function completeTheWinnie(canvasElement: HTMLElement) {
+  completePaging.value = BEFORE_COMPLETE;
+  await waitFor(() => expect(bannerOf(canvasElement)).toBeNull());
+  completePaging.value = {
+    ...BEFORE_COMPLETE,
+    queue: [],
+    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
+  };
+  await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
+  // No banner while the stamp shows.
+  expect(bannerOf(canvasElement)).toBeNull();
+  completePaging.value = { ...BEFORE_COMPLETE, queue: [], entrance: true };
+  await waitFor(() => expect(bannerOf(canvasElement)).not.toBeNull());
+  return bannerOf(canvasElement)!;
+}
+
+/**
+ * Completes the Winnie unless a step has: a step that takes full motion is skipped in the reduced-motion run.
+ * @param canvasElement the test's canvas
+ */
+async function completedWinnie(canvasElement: HTMLElement) {
+  if (!bannerOf(canvasElement))
+    await completeTheWinnie(canvasElement);
+}
+
+/**
+ * The checks of the resting Complete of frames 18e and 18f: the banner and its line, the trophy pill and Total, the
+ * keyline.
+ * @param canvasElement the test's canvas
+ */
+function restingComplete(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const banner = bannerOf(canvasElement)!;
+  expect(within(banner).getByText("Complete!")).toBeVisible();
+  expect(within(banner).getByText("Every Challenge Won · 8 / 8 won")).toBeVisible();
+  // 24px over the card, centred on it, and no live region: the Overlay announces nothing.
+  const cardBox = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!.getBoundingClientRect();
+  const bannerBox = banner.getBoundingClientRect();
+  expect(cardBox.top - bannerBox.bottom).toBeCloseTo(24, 0);
+  expect((bannerBox.left + bannerBox.right) / 2).toBeCloseTo((cardBox.left + cardBox.right) / 2, 0);
+  expect(canvas.queryByRole("status")).toBeNull();
+  const pill = canvasElement.querySelector<HTMLElement>("[data-won-pill]")!;
+  expect(pill).toHaveTextContent("8 / 8 won");
+  // The pill turns the banner's Butter.
+  expect(getComputedStyle(pill).backgroundColor).toBe(getComputedStyle(banner.firstElementChild!).backgroundColor);
+  expect(canvas.getByRole("timer", { name: "Total Timer" })).toHaveAttribute("data-state", "complete");
+  expect(canvasElement.querySelector("[data-complete-glow]")).not.toBeNull();
+}
+
+/** The Winnie the Given up test's card shows: the test picks it up again and gives it up anew. */
+const givenUpShown = ref<OverlayFixtureWinnie>(GIVEN_UP_OVERLAY_WINNIE);
+
+/**
+ * The header's parts, in order: the name, the Given up chip and the won-count pill.
+ * @param canvasElement the test's canvas
+ * @returns each part's kind
+ */
+function headerParts(canvasElement: HTMLElement): string[] {
+  const header = within(canvasElement).getByRole("heading", { level: 1 }).parentElement!;
+  return [...header.children].map(c => c.hasAttribute("data-given-up-chip")
+    ? "given up"
+    : c.hasAttribute("data-won-pill")
+      ? "pill"
+      : c.tagName);
+}
+
+// Frame 23e (spec #165, #723): a Given up Winnie's Total well has a Mist disc with the flag and Mist digits, and the
+// card's chip slot says "Given up" in words, popping in as the offline chip does. Nothing else changes: no stamp, banner
+// or particles, and the rows show their stopped times with sleeping Faces. Picked up again, the chip goes and the well
+// shows Paused.
+
+// Frame 23e's chip in German (#545: the card speaks its Owner's language).
+
+describe("Overlay/Card", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("18a Loading", async () => {
+    const canvasElement = await mount(overlayFrame(null), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     expect(canvas.getByText("Loading…")).toBeVisible();
@@ -82,42 +199,28 @@ export const Frame18aLoading: Story = {
       await waitFor(async () => expect(await runningLoops(canvasElement)).toHaveLength(0));
     }));
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Frame18bSinglePage: Story = {
-  name: "18b Single page",
-  render: overlayFrame(SINGLE_PAGE_WINNIE),
-  async play({ canvasElement }) {
+  it("18b Single page", async () => {
+    const canvasElement = await mount(overlayFrame(SINGLE_PAGE_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     await singlePage(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Frame18bSinglePageBright: Story = {
-  name: "18b Single page, bright gameplay",
-  render: overlayFrame(SINGLE_PAGE_WINNIE, "bright"),
-  async play({ canvasElement }) {
+  it("18b Single page, bright gameplay", async () => {
+    const canvasElement = await mount(overlayFrame(SINGLE_PAGE_WINNIE, "bright"), { ...OVERLAY_MOUNT, motion: MOTION });
     await singlePage(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Frame18bSinglePageDark: Story = {
-  name: "18b Single page, dark gameplay",
-  render: overlayFrame(SINGLE_PAGE_WINNIE, "dark"),
-  async play({ canvasElement }) {
+  it("18b Single page, dark gameplay", async () => {
+    const canvasElement = await mount(overlayFrame(SINGLE_PAGE_WINNIE, "dark"), { ...OVERLAY_MOUNT, motion: MOTION });
     await singlePage(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
 
-// Frame 07a on the Overlay (#621, OverlayFrameP6.dc.html): Super Mario 64 past its Target, 132 / 120, a Butter well with
-// the gold sticker of its Overshoot inside it; Tetris Effect at its Target, Matcha and no sticker.
-export const Frame07aCounterOvershoot: Story = {
-  name: "07a Counter past its Target",
-  render: overlayFrame(OVERSHOOT_OVERLAY_WINNIE),
-  async play({ canvasElement }) {
+  it("07a Counter past its Target", async () => {
+    const canvasElement = await mount(overlayFrame(OVERSHOOT_OVERLAY_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     expect(canvas.getByText("4 / 5 won")).toBeVisible();
@@ -144,16 +247,10 @@ export const Frame07aCounterOvershoot: Story = {
     expect(full.querySelector("[data-over]")).toBeNull();
     expect(getComputedStyle(full).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
     await picture(canvasElement);
-  },
-};
+  });
 
-// Losses on the Overlay (#620; frame 06a draws none there): while the Winnie tracks them every row shows its Challenge's
-// before its Counter, `heart_broken` and the count on the Shared View's danger pill, the word for a screen reader only.
-// Super Mario 64 holds its Losses beside its Overshoot, inside the card.
-export const LossesShown: Story = {
-  name: "06a Losses",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE),
-  async play({ canvasElement }) {
+  it("06a Losses", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     const rows = canvas.getAllByRole("listitem");
@@ -182,13 +279,10 @@ export const LossesShown: Story = {
     expect(mario.querySelector("[data-over]")).toHaveTextContent("+12");
     expect(mario.querySelector("[data-losses]")).toHaveTextContent(/^0$/);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Frame18iLongGameNames: Story = {
-  name: "18i Long game names",
-  render: overlayFrame(LONG_NAMES_WINNIE),
-  async play({ canvasElement }) {
+  it("18i Long game names", async () => {
+    const canvasElement = await mount(overlayFrame(LONG_NAMES_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     expect(canvas.getByText("3 / 8 won")).toBeVisible();
@@ -202,8 +296,7 @@ export const Frame18iLongGameNames: Story = {
     expect(Math.round(game.clientHeight / lineHeight)).toBe(2);
     expect(game.scrollHeight).toBeGreaterThan(game.clientHeight);
     for (const row of rows) {
-      const counter = row.querySelector<HTMLElement>("[data-counter]");
-      if (counter)
+      for (const counter of row.querySelectorAll<HTMLElement>("[data-counter]"))
         expect(counter.scrollWidth).toBeLessThanOrEqual(counter.clientWidth);
       // Every slot of the 26px row timer keeps its 0.66em (a digit) or 0.34em (a colon).
       for (const slot of row.querySelectorAll<HTMLElement>("[role=\"timer\"] [data-pos]")) {
@@ -221,32 +314,15 @@ export const Frame18iLongGameNames: Story = {
     // Eight Challenges: two pages, two dots.
     expect(canvasElement.querySelector("[data-page-dots]")!.children).toHaveLength(2);
     await picture(canvasElement);
-  },
-};
+  });
 
-// Eight Challenges deal evenly as 4 and 4 (#504).
-const PAGE_1 = [
-  "Elden Ring",
-  "Super Mario 64",
-  "Cuphead",
-  "Celeste",
-];
-const PAGE_2 = [
-  "Dark Souls III",
-  "Hollow Knight",
-  "Hades",
-  "Tetris Effect",
-];
-
-export const Frame18cPage1Of2: Story = {
-  name: "18c Page 1 of 2",
-  // The prototype's `pages`: the active dot 65% full, with 3.5 s of its 10 s to go, held still for the picture.
-  render: overlayFrame(PAGES_WINNIE, "busy", () => ({
-    page: 0,
-    turn: 0,
-    fill: { from: 0.65, ms: 0 },
-  })),
-  async play({ canvasElement }) {
+  it("18c Page 1 of 2", async () => {
+    // The prototype's `pages`: the active dot 65% full, with 3.5 s of its 10 s to go, held still for the picture.
+    const canvasElement = await mount(overlayFrame(PAGES_WINNIE, "busy", () => ({
+      page: 0,
+      turn: 0,
+      fill: { from: 0.65, ms: 0 },
+    })), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     expect(canvas.getByText("3 / 8 won")).toBeVisible();
@@ -256,23 +332,15 @@ export const Frame18cPage1Of2: Story = {
     const fill = canvasElement.querySelector<HTMLElement>("[data-dot-fill]")!;
     expect(fill.getBoundingClientRect().width).toBeCloseTo(48 * 0.65, 0);
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The flip story's pages, which its play turns. */
-const flipPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
-
-export const PageFlip: Story = {
-  name: "Page flip",
-  render: () => {
+  it("page flip", async () => {
     flipPaging.value = {
       page: 0,
       turn: 0,
       fill: { from: 0, ms: 10_000 },
     };
-    return overlayFrame(PAGES_WINNIE, "busy", () => flipPaging.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(PAGES_WINNIE, "busy", () => flipPaging.value), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
 
@@ -313,24 +381,16 @@ export const PageFlip: Story = {
       await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(PAGE_2));
     });
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The uneven story's pages, which its play turns. */
-const unevenPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
-
-export const UnevenPages: Story = {
-  name: "Uneven pages",
-  // Seven Challenges deal as 4 and 3 (#504); the card is as tall as its fullest page on both.
-  render: () => {
+  it("uneven pages", async () => {
+    // Seven Challenges deal as 4 and 3 (#504); the card is as tall as its fullest page on both.
     unevenPaging.value = {
       page: 0,
       turn: 0,
       fill: { from: 0, ms: 0 },
     };
-    return overlayFrame(UNEVEN_PAGES_WINNIE, "busy", () => unevenPaging.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(UNEVEN_PAGES_WINNIE, "busy", () => unevenPaging.value), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const frame = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!;
     const list = canvasElement.querySelector<HTMLElement>("[data-rows]")!;
@@ -356,19 +416,16 @@ export const UnevenPages: Story = {
       expect(listBox.bottom - rows[2]!.getBoundingClientRect().bottom).toBeGreaterThan(60);
     });
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Frame18dJustWon: Story = {
-  name: "18d A Challenge just Won",
-  // The prototype's `won`: Elden Ring Won on page 1, its stamp held, the dot's fill frozen where the rotation paused.
-  render: overlayFrame(JUST_WON_WINNIE, "busy", () => ({
-    page: 0,
-    turn: 0,
-    fill: { from: 0.4, ms: 0 },
-    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
-  })),
-  async play({ canvasElement }) {
+  it("18d A Challenge just Won", async () => {
+    // The prototype's `won`: Elden Ring Won on page 1, its stamp held, the dot's fill frozen where the rotation paused.
+    const canvasElement = await mount(overlayFrame(JUST_WON_WINNIE, "busy", () => ({
+      page: 0,
+      turn: 0,
+      fill: { from: 0.4, ms: 0 },
+      stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
+    })), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     const stamp = canvasElement.querySelector<HTMLElement>("[data-won-stamp]")!;
@@ -391,22 +448,11 @@ export const Frame18dJustWon: Story = {
     expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
     expect(canvas.getAllByRole("listitem")[0]).toHaveAttribute("data-state", "won");
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The stamp story's pages and stamp, which its play moves on. */
-const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
-
-const rowOf = (canvasElement: HTMLElement, id: string) => canvasElement.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
-const stampOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-won-stamp]");
-
-export const WonStamp: Story = {
-  name: "Won stamp",
-  render: () => {
+  it("won stamp", async () => {
     stampPaging.value = STAMP_WAITING;
-    return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => stampPaging.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => stampPaging.value), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     const card = await restingCard(canvasElement);
     const AFTER = [
@@ -489,76 +535,12 @@ export const WonStamp: Story = {
     stampPhase(stampPaging, null);
     await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The Complete banner's element that C03 drops in, or null while it does not show. */
-const bannerOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-complete-banner]");
-
-/** Frame 18e before its moment: every Challenge Won, Elden Ring's stamp still to come, its row open. */
-const BEFORE_COMPLETE: OverlayFramePaging = {
-  page: 0,
-  turn: 0,
-  fill: { from: 0.4, ms: 0 },
-  queue: [JUST_WON_ID],
-};
-
-/** The 18e story's pages, stamp and entrance, which its play moves on. */
-const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
-
-/**
- * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
- * @param canvasElement the story's canvas
- * @returns the banner, once it shows
- */
-async function completeTheWinnie(canvasElement: HTMLElement) {
-  completePaging.value = BEFORE_COMPLETE;
-  await waitFor(() => expect(bannerOf(canvasElement)).toBeNull());
-  completePaging.value = {
-    ...BEFORE_COMPLETE,
-    queue: [],
-    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
-  };
-  await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
-  // No banner while the stamp shows.
-  expect(bannerOf(canvasElement)).toBeNull();
-  completePaging.value = { ...BEFORE_COMPLETE, queue: [], entrance: true };
-  await waitFor(() => expect(bannerOf(canvasElement)).not.toBeNull());
-  return bannerOf(canvasElement)!;
-}
-
-/**
- * The checks of the resting Complete of frames 18e and 18f: the banner and its line, the trophy pill and Total, the
- * keyline.
- * @param canvasElement the story's canvas
- */
-function restingComplete(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement);
-  const banner = bannerOf(canvasElement)!;
-  expect(within(banner).getByText("Complete!")).toBeVisible();
-  expect(within(banner).getByText("Every Challenge Won · 8 / 8 won")).toBeVisible();
-  // 24px over the card, centred on it, and no live region: the Overlay announces nothing.
-  const cardBox = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!.getBoundingClientRect();
-  const bannerBox = banner.getBoundingClientRect();
-  expect(cardBox.top - bannerBox.bottom).toBeCloseTo(24, 0);
-  expect((bannerBox.left + bannerBox.right) / 2).toBeCloseTo((cardBox.left + cardBox.right) / 2, 0);
-  expect(canvas.queryByRole("status")).toBeNull();
-  const pill = canvasElement.querySelector<HTMLElement>("[data-won-pill]")!;
-  expect(pill).toHaveTextContent("8 / 8 won");
-  // The pill turns the banner's Butter.
-  expect(getComputedStyle(pill).backgroundColor).toBe(getComputedStyle(banner.firstElementChild!).backgroundColor);
-  expect(canvas.getByRole("timer", { name: "Total Timer" })).toHaveAttribute("data-state", "complete");
-  expect(canvasElement.querySelector("[data-complete-glow]")).not.toBeNull();
-}
-
-export const Frame18eCompleteEntrance: Story = {
-  name: "18e Complete, entrance",
-  // The prototype's `complete-in`: Elden Ring's stamp, then C03 once it has left. The picture is where C03 lands.
-  render: () => {
+  it("18e Complete, entrance", async () => {
+    // The prototype's `complete-in`: Elden Ring's stamp, then C03 once it has left. The picture is where C03 lands.
     completePaging.value = BEFORE_COMPLETE;
-    return overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => completePaging.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => completePaging.value), { ...OVERLAY_MOUNT, motion: MOTION });
     const card = await restingCard(canvasElement);
 
     await step("the last Won's stamp, then C03: the banner drops, the card jellies, the Total's digits wave, cannons and rain", () => withMotion("full", async () => {
@@ -595,18 +577,14 @@ export const Frame18eCompleteEntrance: Story = {
       await Promise.all(fades.map(a => a.finished));
     }));
 
-    if (!bannerOf(canvasElement))
-      await completeTheWinnie(canvasElement);
+    await completedWinnie(canvasElement);
     restingComplete(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Frame18fCompleteSustained: Story = {
-  name: "18f Complete, sustained",
-  // The prototype's `complete`: a load of the Complete Winnie, on page 1 of 2, with no entrance.
-  render: overlayFrame(COMPLETE_OVERLAY_WINNIE),
-  async play({ canvasElement, step }) {
+  it("18f Complete, sustained", async () => {
+    // The prototype's `complete`: a load of the Complete Winnie, on page 1 of 2, with no entrance.
+    const canvasElement = await mount(overlayFrame(COMPLETE_OVERLAY_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     restingComplete(canvasElement);
     expect(gamesOnShow(canvasElement)).toHaveLength(4);
@@ -637,13 +615,10 @@ export const Frame18fCompleteSustained: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
 
-export const NoChallenges: Story = {
-  name: "No Challenges",
-  render: overlayFrame(EMPTY_OVERLAY_WINNIE),
-  async play({ canvasElement }) {
+  it("no Challenges", async () => {
+    const canvasElement = await mount(overlayFrame(EMPTY_OVERLAY_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     expect(canvas.getByRole("heading", { name: "Speedrun Saturday" })).toBeVisible();
@@ -652,39 +627,13 @@ export const NoChallenges: Story = {
     expect(canvas.getByRole("timer", { name: "Total Timer" }).querySelector("[data-digits]")).toHaveTextContent("00:00");
     expect(canvas.queryByRole("list")).toBeNull();
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The Winnie the Given up story's card shows: a play picks it up again and gives it up anew. */
-const givenUpShown = ref<OverlayFixtureWinnie>(GIVEN_UP_OVERLAY_WINNIE);
-
-/**
- * The header's parts, in order: the name, the Given up chip and the won-count pill.
- * @param canvasElement the story's canvas
- * @returns each part's kind
- */
-function headerParts(canvasElement: HTMLElement): string[] {
-  const header = within(canvasElement).getByRole("heading", { level: 1 }).parentElement!;
-  return [...header.children].map(c => c.hasAttribute("data-given-up-chip")
-    ? "given up"
-    : c.hasAttribute("data-won-pill")
-      ? "pill"
-      : c.tagName);
-}
-
-// Frame 23e (spec #165, #723): a Given up Winnie's Total well has a Mist disc with the flag and Mist digits, and the
-// card's chip slot says "Given up" in words, popping in as the offline chip does. Nothing else changes: no stamp, banner
-// or particles, and the rows show their stopped times with sleeping Faces. Picked up again, the chip goes and the well
-// shows Paused.
-export const Frame23eGivenUp: Story = {
-  name: "23e Given up",
-  render: () => {
+  it("23e Given up", async () => {
     givenUpShown.value = GIVEN_UP_OVERLAY_WINNIE;
-    return () => h(overlayFrame(givenUpShown.value));
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(() => h(overlayFrame(givenUpShown.value)), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
-    // The card speaks its Owner's language, English here, whatever the story's (#545).
+    // The card speaks its Owner's language, English here, whatever the variant's (#545).
     const t = speaking("en");
     await restingCard(canvasElement);
     const chip = () => canvasElement.querySelector<HTMLElement>("[data-given-up-chip]");
@@ -733,16 +682,12 @@ export const Frame23eGivenUp: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
 
-// Frame 23e's chip in German (#545: the card speaks its Owner's language).
-export const Frame23eGivenUpGerman: Story = {
-  name: "23e Given up, German",
-  render: overlayFrame(GIVEN_UP_OVERLAY_WINNIE, "busy", undefined, {}, "de"),
-  async play({ canvasElement }) {
+  it("23e Given up, German", async () => {
+    const canvasElement = await mount(overlayFrame(GIVEN_UP_OVERLAY_WINNIE, "busy", undefined, {}, "de"), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     expect(canvasElement.querySelector("[data-given-up-chip]")).toHaveTextContent(speaking("de")("common.givenUp"));
     await picture(canvasElement);
-  },
-};
+  });
+});

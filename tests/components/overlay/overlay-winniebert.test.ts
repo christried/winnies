@@ -1,32 +1,23 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
+import type { OverlayRowChallenge } from "../../../app/utils/overlay-card";
 import type { OverlayFixtureWinnie, OverlayFramePaging } from "../support/overlay-frame";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { ref } from "vue";
-import { overlayMotion } from "../../app/utils/overlay-look/motion";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
+import { overlayMotion } from "../../../app/utils/overlay-look/motion";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { isLoop, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_GLOBALS, overlayFrame, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
+import { step } from "../support/step";
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
 // Winniebert on the Overlay (#694, spec #477 stories 26 and 27; frame 29e): small in the card's header, before the
 // Winnie's name, at the 1920 × 1080 source over the busy stand-in. Ready before the Winnie starts; Cheer for as long as
 // a WON! stamp is on, then his Mood again; Party while Complete. Under Calm he stands still in his Mood. No Boop: he is
 // no button and takes no pointer.
-
-const meta = {
-  title: "Overlay/Winniebert",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /** The Owner's settings with Winniebert on, and Full or Calm. */
 const WITH_WINNIEBERT = { ...OVERLAY_SETTINGS_DEFAULTS, showWinniebert: true };
@@ -48,13 +39,13 @@ const NOT_STARTED_WINNIE: OverlayFixtureWinnie = {
 
 /**
  * Winniebert's drawing in the header: the box the kit's `.ov-bert` takes.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the box
  */
 const bertBox = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-overlay-winniebert]")!;
 /**
  * Winniebert himself: the wrapper that breathes and hops, and carries his face as `data-mood`.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns his outer wrapper
  */
 const bertOf = (canvasElement: HTMLElement) => bertBox(canvasElement).querySelector<HTMLElement>("[data-winniebert]")!;
@@ -62,7 +53,7 @@ const bertOf = (canvasElement: HTMLElement) => bertBox(canvasElement).querySelec
 /**
  * Checks his place and size, the same in every Mood: first in the header, the kit's 76 × 77 px at M, poking above the
  * header's line, hidden from assistive technology and taking no pointer.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function inTheHeader(canvasElement: HTMLElement) {
   const head = canvasElement.querySelector<HTMLElement>("[data-head]")!;
@@ -80,10 +71,24 @@ function inTheHeader(canvasElement: HTMLElement) {
 /** The non-loop animations on him: a hop or a jump. */
 const moves = (bert: HTMLElement) => bert.getAnimations().filter(a => !isLoop(a));
 
-export const Ready: Story = {
-  name: "Ready",
-  render: () => overlayFrame(NOT_STARTED_WINNIE, "busy", undefined, {}, "en", WITH_WINNIEBERT)(),
-  async play({ canvasElement, step }) {
+const cheerPaging = ref<OverlayFramePaging>(STAMP_WAITING);
+
+/** The Party test: every Challenge Won but Elden Ring, whose stamp is still to come. */
+const BEFORE_COMPLETE: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: { from: 0.4, ms: 0 },
+  queue: [JUST_WON_ID],
+};
+const partyPaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
+
+const calmPaging = ref<OverlayFramePaging>(STAMP_WAITING);
+
+describe("Overlay/Winniebert", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("ready", async () => {
+    const canvasElement = await mount(overlayFrame(NOT_STARTED_WINNIE, "busy", undefined, {}, "en", WITH_WINNIEBERT), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     inTheHeader(canvasElement);
     expect(bertOf(canvasElement)).toHaveAttribute("data-mood", "ready");
@@ -94,17 +99,11 @@ export const Ready: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
 
-const cheerPaging = ref<OverlayFramePaging>(STAMP_WAITING);
-export const Cheer: Story = {
-  name: "Cheer",
-  render: () => {
+  it("cheer", async () => {
     cheerPaging.value = STAMP_WAITING;
-    return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => cheerPaging.value, {}, "en", WITH_WINNIEBERT)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => cheerPaging.value, {}, "en", WITH_WINNIEBERT), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     inTheHeader(canvasElement);
 
@@ -128,25 +127,11 @@ export const Cheer: Story = {
     stampPhase(cheerPaging, "show");
     await waitFor(() => expect(bertOf(canvasElement)).toHaveAttribute("data-mood", "cheer"));
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The Party story: every Challenge Won but Elden Ring, whose stamp is still to come. */
-const BEFORE_COMPLETE: OverlayFramePaging = {
-  page: 0,
-  turn: 0,
-  fill: { from: 0.4, ms: 0 },
-  queue: [JUST_WON_ID],
-};
-const partyPaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
-
-export const Party: Story = {
-  name: "Party",
-  render: () => {
+  it("party", async () => {
     partyPaging.value = BEFORE_COMPLETE;
-    return overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => partyPaging.value, {}, "en", WITH_WINNIEBERT)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => partyPaging.value, {}, "en", WITH_WINNIEBERT), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     inTheHeader(canvasElement);
 
@@ -171,28 +156,21 @@ export const Party: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
 
-const calmPaging = ref<OverlayFramePaging>(STAMP_WAITING);
-
-export const Calm: Story = {
-  name: "Calm",
-  // The surface's root carries Calm, as the Overlay's page carries it (#693).
-  parameters: {
-    motion: {
-      rate: 0.000001,
-      reducedIsCalm: true,
-      rootAttrs: {
-        ...overlayMotion(CALM),
-      },
-    },
-  },
-  render: () => {
+  it("calm", async () => {
+    // The surface's root carries Calm, as the Overlay's page carries it (#693).
     calmPaging.value = STAMP_WAITING;
-    return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => calmPaging.value, {}, "en", CALM)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => calmPaging.value, {}, "en", CALM), {
+      ...OVERLAY_MOUNT,
+      motion: {
+        rate: 0.000001,
+        reducedIsCalm: true,
+        rootAttrs: {
+          ...overlayMotion(CALM),
+        },
+      },
+    });
     await restingCard(canvasElement);
     inTheHeader(canvasElement);
 
@@ -214,5 +192,5 @@ export const Calm: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
+});

@@ -1,12 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayFont } from "../../shared/schemas/overlay-settings";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import OverlaySettingsFont from "../../app/components/overlay-settings/overlay-settings-font.vue";
-import { OVERLAY_FONT_FACES } from "../../app/utils/overlay-look/font";
-import { OVERLAY_FONTS } from "../../shared/schemas/overlay-settings";
-import { withMotionSurface } from "../support/motion-surface";
+import type { Mock } from "vitest";
+import type { OverlayFont } from "../../../shared/schemas/overlay-settings";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import OverlaySettingsFont from "../../../app/components/overlay-settings/overlay-settings-font.vue";
+import { OVERLAY_FONT_FACES } from "../../../app/utils/overlay-look/font";
+import { OVERLAY_FONTS } from "../../../shared/schemas/overlay-settings";
+import { mount } from "../support/mount";
 import { overlaySettingsColumn } from "../support/overlay-settings-column";
-import { expectPhoneWidth, PHONE } from "../support/phone";
+import { expectPhoneWidth } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
 
@@ -14,18 +16,6 @@ import { t } from "../support/words";
 // in its font over the font's name and a line on its character, Mochiy Pop One chosen by default. A radiogroup; a press
 // or an arrow key chooses, the change is reported as the page gets it and the group shows it, as the page does once it
 // is written. Each tile's sample is drawn in its own font, which the browser downloads as the tile is shown.
-
-const meta = {
-  title: "Overlay settings/Font",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onUpdate: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /**
  * A font's tile, by the font's name.
@@ -41,10 +31,10 @@ function tile(fonts: HTMLElement, font: OverlayFont) {
 
 /**
  * The checks of both widths.
- * @param canvasElement the story's canvas
- * @param args the story's spies
+ * @param canvasElement the test's canvas
+ * @param args the test's spies
  */
-async function controls(canvasElement: HTMLElement, args: Record<string, ReturnType<typeof fn>>) {
+async function controls(canvasElement: HTMLElement, args: Record<string, Mock>) {
   const canvas = within(canvasElement);
   const fonts = canvas.getByRole("radiogroup", {
     name: t("overlaySettings.font.title"),
@@ -87,24 +77,29 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
   }
 }
 
-export const Desktop: Story = {
-  render: args => overlaySettingsColumn("OverlaySettingsFontGroup", [OverlaySettingsFont], args),
-  async play({ canvasElement, args }) {
-    await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
-  },
-};
+describe("Overlay settings/Font", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("desktop", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(overlaySettingsColumn("OverlaySettingsFontGroup", [OverlaySettingsFont], args), { motion: {} });
+    await controls(canvasElement, args);
+  });
 
-export const Phone: Story = {
-  parameters: PHONE,
-  render: args => overlaySettingsColumn("OverlaySettingsFontGroup", [OverlaySettingsFont], args),
-  async play({ canvasElement, args }) {
+  it("phone", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(overlaySettingsColumn("OverlaySettingsFontGroup", [OverlaySettingsFont], args), { viewport: "phone", motion: {} });
     expectPhoneWidth();
-    await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
+    await controls(canvasElement, args);
     // Three tiles a row, inside the phone's width.
     const fonts = within(canvasElement).getByRole("radiogroup", {
       name: t("overlaySettings.font.title"),
     });
     expect(tile(fonts, "mochiy").getBoundingClientRect().top).toBe(tile(fonts, "baloo").getBoundingClientRect().top);
     expectPhoneWidth();
-  },
-};
+  });
+});

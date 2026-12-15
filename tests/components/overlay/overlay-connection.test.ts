@@ -1,46 +1,58 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h, ref } from "vue";
-import OverlayOfflineChip from "../../app/components/overlay/overlay-offline-chip.vue";
+import OverlayOfflineChip from "../../../app/components/overlay/overlay-offline-chip.vue";
 import { frames, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { picture, restingCard } from "../support/overlay-checks";
-import { OVERLAY_GLOBALS, overlayFrame, overlayGoneFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { OVERLAY_MOUNT, overlayFrame, overlayGoneFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { step } from "../support/step";
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
 // The Overlay's lost connection and its Gone (#451): the offline chip in the card's header while Reconnecting (B02, the
 // Overlay's only sign of it, never a banner), and frame 18h (`18h-gone-corner-light-card.jpg`), the Gone card in the
 // corner (B08). Each a 1920 × 1080 browser source over the busy gameplay stand-in, light and Broadcast whatever the
-// toolbar says.
+// variant says.
 
-const meta = {
-  title: "Overlay/Connection",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-/** Whether the page is Reconnecting, which the chip story's play switches. */
+/** Whether the page is Reconnecting, which the chip test switches. */
 const reconnecting = ref(true);
 
-export const OfflineChip: Story = {
-  name: "Offline chip",
-  render: () => {
+const HEADING = "This Winnie doesn’t exist (anymore).";
+
+// Raised to show the card afresh, so its entrance plays again under the motion a step sets.
+const showing = ref(0);
+
+/** Long enough for the entrance (the wave starts at 1100 ms) to have started and ended. */
+const entranceDone = () => new Promise(resolve => setTimeout(resolve, 2200));
+
+/**
+ * The disc and the letters of "(anymore).", which move on show.
+ * @param canvasElement the test's canvas
+ * @returns the disc and every letter
+ */
+function movingParts(canvasElement: HTMLElement) {
+  const disc = canvasElement.querySelector<HTMLElement>("[data-gone-disc]")!;
+  const letters = [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-anymore] > span"),
+  ];
+  expect(letters.map(l => l.textContent).join("")).toBe("(anymore).");
+  return { disc, letters };
+}
+
+describe("Overlay/Connection", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("offline chip", async () => {
     reconnecting.value = true;
-    return overlayFrame(SINGLE_PAGE_WINNIE, "busy", undefined, {
+    const canvasElement = await mount(overlayFrame(SINGLE_PAGE_WINNIE, "busy", undefined, {
       chip: () => reconnecting.value
         ? [
             h(OverlayOfflineChip, { language: "en" }),
           ]
         : [],
-    })();
-  },
-  async play({ canvasElement, step }) {
+    }), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     const chip = () => canvasElement.querySelector<HTMLElement>("[data-offline-chip]");
 
@@ -81,18 +93,15 @@ export const OfflineChip: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
 
-export const OfflineChipOnLoading: Story = {
-  name: "Offline chip on Loading",
-  // A first load that failed, with the poll Reconnecting for the first snapshot (spec #432 "The poll"; no frame).
-  render: overlayFrame(null, "busy", undefined, {
-    chip: () => [
-      h(OverlayOfflineChip, { language: "en" }),
-    ],
-  }),
-  async play({ canvasElement }) {
+  it("offline chip on Loading", async () => {
+    // A first load that failed, with the poll Reconnecting for the first snapshot (spec #432 "The poll"; no frame).
+    const canvasElement = await mount(overlayFrame(null, "busy", undefined, {
+      chip: () => [
+        h(OverlayOfflineChip, { language: "en" }),
+      ],
+    }), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     const chip = () => canvasElement.querySelector<HTMLElement>("[data-offline-chip]");
 
@@ -107,38 +116,11 @@ export const OfflineChipOnLoading: Story = {
     await Promise.all(chip()!.getAnimations().map(a => a.finished));
 
     await picture(canvasElement);
-  },
-};
+  });
 
-const HEADING = "This Winnie doesn’t exist (anymore).";
-
-// Raised to show the card afresh, so its entrance plays again under the motion a step sets.
-const showing = ref(0);
-
-/** Long enough for the entrance (the wave starts at 1100 ms) to have started and ended. */
-const entranceDone = () => new Promise(resolve => setTimeout(resolve, 2200));
-
-/**
- * The disc and the letters of "(anymore).", which move on show.
- * @param canvasElement the story's canvas
- * @returns the disc and every letter
- */
-function movingParts(canvasElement: HTMLElement) {
-  const disc = canvasElement.querySelector<HTMLElement>("[data-gone-disc]")!;
-  const letters = [
-    ...canvasElement.querySelectorAll<HTMLElement>("[data-anymore] > span"),
-  ];
-  expect(letters.map(l => l.textContent).join("")).toBe("(anymore).");
-  return { disc, letters };
-}
-
-export const Frame18hGone: Story = {
-  name: "18h Gone",
-  render: () => {
+  it("18h Gone", async () => {
     showing.value = 0;
-    return overlayGoneFrame("busy", () => showing.value)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayGoneFrame("busy", () => showing.value), { ...OVERLAY_MOUNT, motion: MOTION });
     const canvas = within(canvasElement);
     const card = canvas.getByRole("region", { name: HEADING });
     // The card at rest, once it has entered (or faded in, under reduced motion).
@@ -186,5 +168,5 @@ export const Frame18hGone: Story = {
     }));
 
     await picture(canvasElement);
-  },
-};
+  });
+});

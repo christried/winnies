@@ -8,7 +8,7 @@ import { seedSpeedrunWinnie } from "./support/winnies";
 
 // The Overlay's corner card (#447, #184): where it sits on a 1920 × 1080 browser source, its light look whatever the
 // Preference, its entrance on load (B07) from the on-load pose (#169), and the empty Winnie. The look of each frame is
-// the stories' (`stories/overlay/`); this spec drives the real page.
+// the component tests' (`tests/components/overlay/`); this spec drives the real page.
 
 const SOURCE = { width: 1920, height: 1080 };
 /** The handoff's `--overlay-card-w` and `--overlay-safe`. */

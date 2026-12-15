@@ -1,29 +1,19 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
-import { expect, waitFor } from "storybook/test";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
-import { withMotionSurface } from "../support/motion-surface";
+import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
+import { waitFor } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
+import { mount } from "../support/mount";
 import { picture, restingCard } from "../support/overlay-checks";
-import { LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame } from "../support/overlay-frame";
+import { LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
 // The Overlay's background and colours by its Owner's settings (#692, spec #477 stories 41–47; frames 29b and 29d): a
 // 1920 × 1080 browser source with the light card, the dark card with its outer ring over very dark footage,
 // transparent with outlined text over very bright footage, the light and the dark card at 60 %, an own accent, and the
 // light card on a page whose theme is dark. The card's colours come from its Background, never from the page's theme.
 // Frame 18b's Winnie with Losses: Elden Ring running, two Won, a Counter, the Losses' pill.
-
-const meta = {
-  title: "Overlay/Background and colours",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /**
  * The Owner's settings: today's, with some changed.
@@ -65,7 +55,7 @@ function channels(css: string): [number, number, number, number] {
 
 /**
  * The parts of the card a play reads.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the frame, its plate, the name, the running row and the progress pill
  */
 function parts(canvasElement: HTMLElement) {
@@ -84,10 +74,11 @@ function parts(canvasElement: HTMLElement) {
 const LIGHT_PLATE = [255, 248, 251, 1];
 const LIGHT_INK = "rgb(74, 43, 58)";
 
-export const LightCard: Story = {
-  name: "Light card",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "bright"),
-  async play({ canvasElement }) {
+describe("Overlay/Background and colours", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("light card", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "bright"), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const { frame, plate, name, losses } = parts(canvasElement);
     expect(frame.dataset.theme).toBe("light");
@@ -98,13 +89,10 @@ export const LightCard: Story = {
     // The Losses' number in the Overlay's own ink, which reads at 7:1 on its pill.
     expect(getComputedStyle(losses).color).toBe("rgb(128, 16, 63)");
     await picture(canvasElement);
-  },
-};
+  });
 
-export const DarkCard: Story = {
-  name: "Dark card, its ring over dark footage",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "dark", undefined, {}, "en", settings({ background: "dark" })),
-  async play({ canvasElement }) {
+  it("dark card, its ring over dark footage", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "dark", undefined, {}, "en", settings({ background: "dark" })), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const { frame, plate, name } = parts(canvasElement);
     expect(frame.dataset.theme).toBe("dark");
@@ -115,13 +103,10 @@ export const DarkCard: Story = {
     expect(shadow).toContain("rgb(0, 0, 0) 0px 0px 0px 4px");
     expect(shadow).toContain("rgb(160, 120, 144) 0px 0px 0px 9px");
     await picture(canvasElement);
-  },
-};
+  });
 
-export const Transparent: Story = {
-  name: "Transparent, outlined text over bright footage",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", settings({ background: "transparent", opacity: 60 })),
-  async play({ canvasElement }) {
+  it("transparent, outlined text over bright footage", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", settings({ background: "transparent", opacity: 60 })), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const { frame, plate, name, running, progress } = parts(canvasElement);
     expect(frame.dataset.theme).toBe("dark");
@@ -140,13 +125,10 @@ export const Transparent: Story = {
     expect(channels(getComputedStyle(progress).backgroundColor)).toEqual([155, 227, 180, 1]);
     expect(getComputedStyle(progress).webkitTextStrokeWidth).toBe("0px");
     await picture(canvasElement);
-  },
-};
+  });
 
-export const LightAt60: Story = {
-  name: "Light card at 60 %",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ opacity: 60 })),
-  async play({ canvasElement }) {
+  it("light card at 60 %", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ opacity: 60 })), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const { plate, name, running } = parts(canvasElement);
     // Only the plate lets the game through; its keyline and the rows stay solid.
@@ -159,13 +141,10 @@ export const LightAt60: Story = {
     expect(getComputedStyle(name).webkitTextStrokeWidth).toBe("6px");
     expect(getComputedStyle(name).webkitTextStrokeColor).toBe("rgb(255, 248, 251)");
     await picture(canvasElement);
-  },
-};
+  });
 
-export const DarkAt60: Story = {
-  name: "Dark card at 60 %",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ background: "dark", opacity: 60 })),
-  async play({ canvasElement }) {
+  it("dark card at 60 %", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ background: "dark", opacity: 60 })), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const { plate, name } = parts(canvasElement);
     const [r, g, b, a] = channels(getComputedStyle(plate).backgroundColor);
@@ -173,13 +152,10 @@ export const DarkAt60: Story = {
     expect(a).toBeCloseTo(0.6, 2);
     expect(getComputedStyle(name).webkitTextStrokeColor).toBe("rgb(53, 34, 48)");
     await picture(canvasElement);
-  },
-};
+  });
 
-export const OwnAccent: Story = {
-  name: "An own accent, violet, in the Sky palette",
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ palette: "sky", accent: "#7C3AED" })),
-  async play({ canvasElement }) {
+  it("an own accent, violet, in the Sky palette", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ palette: "sky", accent: "#7C3AED" })), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const { frame, plate, running, progress } = parts(canvasElement);
     expect(frame.dataset.ovPalette).toBe("sky");
@@ -192,15 +168,15 @@ export const OwnAccent: Story = {
     expect(channels(getComputedStyle(frame.querySelector("[data-disc]")!).backgroundColor)).toEqual([124, 58, 237, 1]);
     expect(channels(getComputedStyle(running.querySelector("[data-badge]")!).backgroundColor)).toEqual([124, 58, 237, 1]);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const PageInDark: Story = {
-  name: "Light card on a page in dark",
-  // The settings page follows its Owner's dark Preference; the Overlay in its preview does not (story 47).
-  globals: { ...OVERLAY_GLOBALS, theme: "dark" },
-  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy"),
-  async play({ canvasElement }) {
+  it("light card on a page in dark", async () => {
+    // The settings page follows its Owner's dark Preference; the Overlay in its preview does not (story 47).
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "busy"), {
+      ...OVERLAY_MOUNT,
+      globals: { theme: "dark" },
+      motion: MOTION,
+    });
     expect(document.documentElement.dataset.theme).toBe("dark");
     const { frame, plate, name, running } = parts(canvasElement);
     await waitFor(() => expect(getComputedStyle(plate).animationName).toBe("none"));
@@ -211,5 +187,5 @@ export const PageInDark: Story = {
     // A running Challenge's digits in today's running ink.
     expect(getComputedStyle(running.querySelector("[role=\"timer\"]")!).color).toBe("rgb(128, 16, 63)");
     await picture(canvasElement);
-  },
-};
+  });
+});

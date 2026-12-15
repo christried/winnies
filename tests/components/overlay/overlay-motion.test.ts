@@ -1,35 +1,23 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
+import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { MotionParameters } from "../support/motion-surface";
 import type { OverlayFramePaging } from "../support/overlay-frame";
-import { expect, waitFor, within } from "storybook/test";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { ref } from "vue";
-import { overlayMotion } from "../../app/utils/overlay-look/motion";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
+import { overlayMotion } from "../../../app/utils/overlay-look/motion";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
+import { step } from "../support/step";
 
 // How much the Overlay moves by its Owner's settings (#693, spec #477 stories 48 to 51; Part 9 of 04-motion-and-sound,
-// frame 29e): a 1920 × 1080 browser source over the busy stand-in, light and Broadcast whatever the toolbar says. The
+// frame 29e): a 1920 × 1080 browser source over the busy stand-in, light and Broadcast whatever the variant says. The
 // settings sit on the element that holds the surface (`overlayMotion`), as the Overlay page puts them on its <body>.
 // Calm: the pages fade, the WON! stamp fades in upright with no card hop, the Complete entrance fades in, its keyline
 // stands, and there are no sparkles, no loops and no particles. The confetti off: Full motion and no particle. Reduced
 // motion in the browser source still wins.
-
-const meta = {
-  title: "Overlay/Motion",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 /** Calm, with the confetti on. */
 const CALM: OverlaySettings = { ...OVERLAY_SETTINGS_DEFAULTS, motion: "calm" };
@@ -39,16 +27,14 @@ const CONFETTI_OFF: OverlaySettings = { ...OVERLAY_SETTINGS_DEFAULTS, confetti: 
 /**
  * The surface's parameters for some settings: the meta's, and their attributes on the surface's root.
  * @param settings the Owner's settings
- * @returns the story's `parameters`
+ * @returns the surface's parameters
  */
-function surface(settings: OverlaySettings): { motion: MotionParameters } {
+function surface(settings: OverlaySettings): MotionParameters {
   return {
-    motion: {
-      rate: 0.000001,
-      reducedIsCalm: true,
-      rootAttrs: {
-        ...overlayMotion(settings),
-      },
+    rate: 0.000001,
+    reducedIsCalm: true,
+    rootAttrs: {
+      ...overlayMotion(settings),
     },
   };
 }
@@ -109,12 +95,12 @@ function upright(el: Element) {
   return matrix.a === 1 && matrix.b === 0;
 }
 
-/** The stamp stories' pages and stamp, which their plays move on. */
+/** The stamp tests' pages and stamp, which they move on. */
 const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 
 /**
  * Elden Ring's stamp shows.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @returns the stamp
  */
 async function stampShows(canvasElement: HTMLElement) {
@@ -126,7 +112,7 @@ async function stampShows(canvasElement: HTMLElement) {
 }
 
 /**
- * The stamp story's frame with some settings.
+ * The stamp test's frame with some settings.
  * @param settings the Owner's settings
  * @returns the render function
  */
@@ -137,11 +123,79 @@ function stampFrame(settings: OverlaySettings) {
   };
 }
 
-export const CalmWon: Story = {
-  name: "Calm, Won",
-  parameters: surface(CALM),
-  render: stampFrame(CALM),
-  async play({ canvasElement, step }) {
+/** The flip test's pages, which it turns. */
+const flipPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
+
+/** Frame 18e before its moment: every Challenge Won, Elden Ring's stamp still to come, its row open. */
+const BEFORE_COMPLETE: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: { from: 0.4, ms: 0 },
+  queue: [JUST_WON_ID],
+};
+
+/** The entrance tests' pages, stamp and entrance, which they move on. */
+const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
+
+/**
+ * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
+ * @param canvasElement the test's canvas
+ * @returns the banner, once it shows
+ */
+async function completeTheWinnie(canvasElement: HTMLElement) {
+  completePaging.value = BEFORE_COMPLETE;
+  await waitFor(() => expect(bannerOf(canvasElement)).toBeNull());
+  completePaging.value = {
+    ...BEFORE_COMPLETE,
+    queue: [],
+    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
+  };
+  await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
+  completePaging.value = { ...BEFORE_COMPLETE, queue: [], entrance: true };
+  await waitFor(() => expect(bannerOf(canvasElement)).not.toBeNull());
+  return bannerOf(canvasElement)!;
+}
+
+/**
+ * Completes the Winnie unless a step has: a step that takes full motion is skipped in the reduced-motion run.
+ * @param canvasElement the test's canvas
+ */
+async function completedWinnie(canvasElement: HTMLElement) {
+  if (!bannerOf(canvasElement))
+    await completeTheWinnie(canvasElement);
+}
+
+/**
+ * The entrance test's frame with some settings.
+ * @param settings the Owner's settings
+ * @returns the render function
+ */
+function completeFrame(settings: OverlaySettings) {
+  return () => {
+    completePaging.value = BEFORE_COMPLETE;
+    return overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => completePaging.value, {}, "en", settings)();
+  };
+}
+
+/**
+ * The Total Timer's digits.
+ * @param card the card
+ * @returns their elements
+ */
+function digitsOf(card: HTMLElement) {
+  return [
+    ...card.querySelectorAll<HTMLElement>("[data-digits] [data-pos]"),
+  ];
+}
+
+describe("Overlay/Motion", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("calm, Won", async () => {
+    const canvasElement = await mount(stampFrame(CALM), {
+      ...OVERLAY_MOUNT,
+      motion: surface(CALM),
+    });
     const card = await restingCard(canvasElement);
 
     await step("the stamp fades in upright to .92: no hop and no particles (29e)", () => withMotion("full", async () => {
@@ -181,14 +235,13 @@ export const CalmWon: Story = {
       await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));
     });
     await picture(canvasElement);
-  },
-};
+  });
 
-export const ConfettiOffWon: Story = {
-  name: "Confetti off, Won",
-  parameters: surface(CONFETTI_OFF),
-  render: stampFrame(CONFETTI_OFF),
-  async play({ canvasElement, step }) {
+  it("confetti off, Won", async () => {
+    const canvasElement = await mount(stampFrame(CONFETTI_OFF), {
+      ...OVERLAY_MOUNT,
+      motion: surface(CONFETTI_OFF),
+    });
     const card = await restingCard(canvasElement);
 
     await step("Full motion: the stamp comes down tilted, the card hops, the row jellies, and no particle flies", () => withMotion("full", async () => {
@@ -204,24 +257,18 @@ export const ConfettiOffWon: Story = {
       await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));
     }));
     await picture(canvasElement);
-  },
-};
+  });
 
-/** The flip story's pages, which its play turns. */
-const flipPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
-
-export const CalmPageChange: Story = {
-  name: "Calm, page change",
-  parameters: surface(CALM),
-  render: () => {
+  it("calm, page change", async () => {
     flipPaging.value = {
       page: 0,
       turn: 0,
       fill: { from: 0, ms: 0 },
     };
-    return overlayFrame(PAGES_WINNIE, "busy", () => flipPaging.value, {}, "en", CALM)();
-  },
-  async play({ canvasElement, step }) {
+    const canvasElement = await mount(overlayFrame(PAGES_WINNIE, "busy", () => flipPaging.value, {}, "en", CALM), {
+      ...OVERLAY_MOUNT,
+      motion: surface(CALM),
+    });
     await restingCard(canvasElement);
     const first = gamesOnShow(canvasElement);
 
@@ -243,67 +290,13 @@ export const CalmPageChange: Story = {
       await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));
     }));
     await picture(canvasElement);
-  },
-};
+  });
 
-/** Frame 18e before its moment: every Challenge Won, Elden Ring's stamp still to come, its row open. */
-const BEFORE_COMPLETE: OverlayFramePaging = {
-  page: 0,
-  turn: 0,
-  fill: { from: 0.4, ms: 0 },
-  queue: [JUST_WON_ID],
-};
-
-/** The entrance stories' pages, stamp and entrance, which their plays move on. */
-const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
-
-/**
- * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
- * @param canvasElement the story's canvas
- * @returns the banner, once it shows
- */
-async function completeTheWinnie(canvasElement: HTMLElement) {
-  completePaging.value = BEFORE_COMPLETE;
-  await waitFor(() => expect(bannerOf(canvasElement)).toBeNull());
-  completePaging.value = {
-    ...BEFORE_COMPLETE,
-    queue: [],
-    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
-  };
-  await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
-  completePaging.value = { ...BEFORE_COMPLETE, queue: [], entrance: true };
-  await waitFor(() => expect(bannerOf(canvasElement)).not.toBeNull());
-  return bannerOf(canvasElement)!;
-}
-
-/**
- * The entrance story's frame with some settings.
- * @param settings the Owner's settings
- * @returns the render function
- */
-function completeFrame(settings: OverlaySettings) {
-  return () => {
-    completePaging.value = BEFORE_COMPLETE;
-    return overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => completePaging.value, {}, "en", settings)();
-  };
-}
-
-/**
- * The Total Timer's digits.
- * @param card the card
- * @returns their elements
- */
-function digitsOf(card: HTMLElement) {
-  return [
-    ...card.querySelectorAll<HTMLElement>("[data-digits] [data-pos]"),
-  ];
-}
-
-export const CalmComplete: Story = {
-  name: "Calm, Complete",
-  parameters: surface(CALM),
-  render: completeFrame(CALM),
-  async play({ canvasElement, step }) {
+  it("calm, Complete", async () => {
+    const canvasElement = await mount(completeFrame(CALM), {
+      ...OVERLAY_MOUNT,
+      motion: surface(CALM),
+    });
     const card = await restingCard(canvasElement);
 
     await step("C03 fades in: the banner and the keyline fade, nothing jellies, waves or morphs, and no particle flies", () => withMotion("full", async () => {
@@ -344,17 +337,15 @@ export const CalmComplete: Story = {
       await waitFor(async () => expect(await runningLoops(card.parentElement!)).toHaveLength(0));
     }));
 
-    if (!bannerOf(canvasElement))
-      await completeTheWinnie(canvasElement);
+    await completedWinnie(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const ConfettiOffComplete: Story = {
-  name: "Confetti off, Complete",
-  parameters: surface(CONFETTI_OFF),
-  render: completeFrame(CONFETTI_OFF),
-  async play({ canvasElement, step }) {
+  it("confetti off, Complete", async () => {
+    const canvasElement = await mount(completeFrame(CONFETTI_OFF), {
+      ...OVERLAY_MOUNT,
+      motion: surface(CONFETTI_OFF),
+    });
     const card = await restingCard(canvasElement);
 
     await step("Full C03 without the cannons and the rain: the banner drops, the card jellies, the digits wave", () => withMotion("full", async () => {
@@ -378,8 +369,7 @@ export const ConfettiOffComplete: Story = {
       expect(particleCount()).toBe(0);
     }));
 
-    if (!bannerOf(canvasElement))
-      await completeTheWinnie(canvasElement);
+    await completedWinnie(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
+});

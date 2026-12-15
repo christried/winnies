@@ -1,11 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { PreviewWinnie } from "../../app/utils/overlay-settings/preview";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { PreviewWinnie } from "../../../app/utils/overlay-settings/preview";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import OverlaySettingsMotion from "../../app/components/overlay-settings/overlay-settings-motion.vue";
-import OverlaySettingsPreview from "../../app/components/overlay-settings/overlay-settings-preview.vue";
+import OverlaySettingsMotion from "../../../app/components/overlay-settings/overlay-settings-motion.vue";
+import OverlaySettingsPreview from "../../../app/components/overlay-settings/overlay-settings-preview.vue";
 import { browserPrefersReduced } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { withOverlaySettings } from "../support/overlay-settings-column";
 import { t } from "../support/words";
@@ -16,35 +17,27 @@ import { t } from "../support/words";
 // settings on the part that holds its Overlay, as the Overlay page takes them on its <body>: Calm and the confetti off
 // leave it no particle.
 
-const meta = {
-  title: "Overlay settings/Motion",
+describe("Overlay settings/Motion", {
   tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onUpdate: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const FullOrCalm: Story = {
-  name: "Full or Calm, and the confetti",
-  render: args => withOverlaySettings("OverlaySettingsMotionColumn", args, ({ settings, onUpdate }) => h("main", { class: "box-border flex w-full max-w-[1100px] items-start gap-6 p-4" }, [
-    h("div", { class: "w-[600px] flex-none" }, [
-      h(OverlaySettingsMotion, { settings, onUpdate }),
-    ]),
-    h("div", { class: "min-w-0 flex-1" }, [
-      h(OverlaySettingsPreview, {
-        settings,
-        winnies: [],
-        chosen: null,
-        winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
-      }),
-    ]),
-  ])),
-  async play({ canvasElement, args }) {
-    const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
+}, () => {
+  it("full or Calm, and the confetti", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(withOverlaySettings("OverlaySettingsMotionColumn", args, ({ settings, onUpdate }) => h("main", { class: "box-border flex w-full max-w-[1100px] items-start gap-6 p-4" }, [
+      h("div", { class: "w-[600px] flex-none" }, [
+        h(OverlaySettingsMotion, { settings, onUpdate }),
+      ]),
+      h("div", { class: "min-w-0 flex-1" }, [
+        h(OverlaySettingsPreview, {
+          settings,
+          winnies: [],
+          chosen: null,
+          winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
+        }),
+      ]),
+    ])), { motion: {} });
+    const onUpdate = args.onUpdate;
     const canvas = within(canvasElement);
     const group = canvas.getByRole("region", {
       name: t("overlaySettings.motion.title"),
@@ -104,5 +97,5 @@ export const FullOrCalm: Story = {
     await waitFor(() => expect(part).toHaveAttribute("data-confetti", "off"));
     expect(part).not.toHaveAttribute("data-motion-preset");
     expect(particles()).toBe("0");
-  },
-};
+  });
+});

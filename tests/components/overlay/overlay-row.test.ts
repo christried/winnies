@@ -1,30 +1,22 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
-import { expect, waitFor, within } from "storybook/test";
+import type { OverlayRowChallenge } from "../../../app/utils/overlay-card";
+import { waitFor, within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
 import { h, ref } from "vue";
-import OverlayRow from "../../app/components/overlay/overlay-row.vue";
+import OverlayRow from "../../../app/components/overlay/overlay-row.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { animations, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { mount } from "../support/mount";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
+import { step } from "../support/step";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001 };
 
 // The Overlay's row (#447, the handoff's `overlay-row`) in each of its states, on the card's own surface: open and never
 // started (a muted 00:00), open and paused with a Counter, running (the ring and the `timer` badge), Won (Matcha and the
-// `check` badge) and Won by its Counter (the Matcha well). Light and Broadcast whatever the toolbar says, as the Overlay
+// `check` badge) and Won by its Counter (the Matcha well). Light and Broadcast whatever the variant says, as the Overlay
 // is.
-
-const meta = {
-  title: "Overlay/Row",
-  decorators: [withMotionSurface],
-  globals: { theme: "light", dialect: "broadcast" },
-  parameters: {
-    motion: { rate: 0.000001 },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const [eldenRing, mario, , celeste, , hollowKnight, , tetris] = SAMPLE_CHALLENGES;
 const STATES: OverlayRowChallenge[] = [
@@ -41,7 +33,7 @@ const STATES: OverlayRowChallenge[] = [
  * @returns the render function
  */
 function rows(challenges: () => OverlayRowChallenge[], trackLosses = false) {
-  return () => () => h(HoldClock, null, () => h("div", {
+  return () => h(HoldClock, null, () => h("div", {
     "class": "box-border flex w-(--overlay-card-w) flex-col gap-2.5 bg-(--overlay-card) p-(--overlay-pad)",
     "role": "list",
     "aria-label": "Challenges",
@@ -54,9 +46,28 @@ function rows(challenges: () => OverlayRowChallenge[], trackLosses = false) {
   }))));
 }
 
-export const States: Story = {
-  render: rows(() => STATES),
-  async play({ canvasElement }) {
+// A Challenge Timer the Owner reset (#454): the running row a poll brings back to zero shows the muted 00:00 of a timer
+// that never started, and its ring goes. The Overlay plays nothing else for it.
+const eldenReset = ref(false);
+
+const resetRows = rows(() => [
+  eldenReset.value
+    ? { ...eldenRing!, accumulatedSeconds: 0, runningSince: null }
+    : eldenRing!,
+]);
+
+// The count a poll brings rolls (R23), and nothing rolls under reduced motion.
+const marioCount = ref(mario!.count);
+
+// A Loss a poll brings rolls its number (R23, #620) as a count does, and nothing rolls under reduced motion.
+const eldenLosses = ref(31);
+
+describe("Overlay/Row", () => {
+  it("states", async () => {
+    const canvasElement = await mount(rows(() => STATES), {
+      globals: { theme: "light", dialect: "broadcast" },
+      motion: MOTION,
+    });
     const canvas = within(canvasElement);
     const listed = canvas.getAllByRole("listitem");
     expect(listed.map(r => r.dataset.state)).toEqual([
@@ -86,26 +97,15 @@ export const States: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// A Challenge Timer the Owner reset (#454): the running row a poll brings back to zero shows the muted 00:00 of a timer
-// that never started, and its ring goes. The Overlay plays nothing else for it.
-const eldenReset = ref(false);
-
-const resetRows = rows(() => [
-  eldenReset.value
-    ? { ...eldenRing!, accumulatedSeconds: 0, runningSince: null }
-    : eldenRing!,
-]);
-
-export const Reset: Story = {
-  render: () => {
+  it("reset", async () => {
     // Running again whatever a run before left.
     eldenReset.value = false;
-    return resetRows();
-  },
-  async play({ canvasElement }) {
+    const canvasElement = await mount(resetRows, {
+      globals: { theme: "light", dialect: "broadcast" },
+      motion: MOTION,
+    });
     const canvas = within(canvasElement);
     const timer = () => canvas.getByRole("timer", { name: "Challenge Timer, Elden Ring" });
     expect(timer()).toHaveAttribute("data-state", "running");
@@ -118,18 +118,15 @@ export const Reset: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// The count a poll brings rolls (R23), and nothing rolls under reduced motion.
-const marioCount = ref(mario!.count);
-
-export const CountRolls: Story = {
-  name: "Count rolls",
-  render: rows(() => [
-    { ...mario!, count: marioCount.value },
-  ]),
-  async play({ canvasElement, step }) {
+  it("count rolls", async () => {
+    const canvasElement = await mount(rows(() => [
+      { ...mario!, count: marioCount.value },
+    ]), {
+      globals: { theme: "light", dialect: "broadcast" },
+      motion: MOTION,
+    });
     const count = canvasElement.querySelector<HTMLElement>("[data-count]")!;
     const rolling = () => animations().filter(a => (a.effect as KeyframeEffect | null)?.target === count);
 
@@ -151,18 +148,15 @@ export const CountRolls: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
 
-// A Loss a poll brings rolls its number (R23, #620) as a count does, and nothing rolls under reduced motion.
-const eldenLosses = ref(31);
-
-export const LossesRoll: Story = {
-  name: "Losses roll",
-  render: rows(() => [
-    { ...eldenRing!, losses: eldenLosses.value },
-  ], true),
-  async play({ canvasElement, step }) {
+  it("losses roll", async () => {
+    const canvasElement = await mount(rows(() => [
+      { ...eldenRing!, losses: eldenLosses.value },
+    ], true), {
+      globals: { theme: "light", dialect: "broadcast" },
+      motion: MOTION,
+    });
     const losses = canvasElement.querySelector<HTMLElement>("[data-losses]")!;
     const rolling = () => animations().filter(a => (a.effect as KeyframeEffect | null)?.target === losses);
     expect(losses).toHaveTextContent("31");
@@ -183,5 +177,5 @@ export const LossesRoll: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
-  },
-};
+  });
+});

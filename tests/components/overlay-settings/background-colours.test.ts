@@ -1,11 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { MessageKey } from "../../app/utils/translate";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import OverlaySettingsBackground from "../../app/components/overlay-settings/overlay-settings-background.vue";
-import OverlaySettingsColours from "../../app/components/overlay-settings/overlay-settings-colours.vue";
-import { withMotionSurface } from "../support/motion-surface";
+import type { Mock } from "vitest";
+import type { MessageKey } from "../../../app/utils/translate";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import OverlaySettingsBackground from "../../../app/components/overlay-settings/overlay-settings-background.vue";
+import OverlaySettingsColours from "../../../app/components/overlay-settings/overlay-settings-colours.vue";
+import { mount } from "../support/mount";
 import { overlaySettingsColumn } from "../support/overlay-settings-column";
-import { expectPhoneWidth, PHONE } from "../support/phone";
+import { expectPhoneWidth } from "../support/phone";
 import { t } from "../support/words";
 
 // Background and Colours of the Overlay settings (#692, spec #477 stories 41–46; frames 29a and 29a-phone): three
@@ -13,25 +15,12 @@ import { t } from "../support/words";
 // accent switch, which opens eight swatches and a hex field. A change is reported as the page gets it, and the groups
 // show it, as the page does once it is written.
 
-const meta = {
-  title: "Overlay settings/Background and colours",
-  tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onUpdate: fn(),
-    onPreview: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
 /**
  * The checks of both widths.
- * @param canvasElement the story's canvas
- * @param args the story's spies
+ * @param canvasElement the test's canvas
+ * @param args the test's spies
  */
-async function controls(canvasElement: HTMLElement, args: Record<string, ReturnType<typeof fn>>) {
+async function controls(canvasElement: HTMLElement, args: Record<string, Mock>) {
   const canvas = within(canvasElement);
   // A tile's name is its name and the line under it, "Dark card with a ring for dark games".
   const radio = (group: HTMLElement, name: string) => within(group).getByRole("radio", {
@@ -124,20 +113,27 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
   })).toBeNull());
 }
 
-export const Desktop: Story = {
-  render: args => overlaySettingsColumn("OverlaySettingsBackgroundAndColours", [OverlaySettingsBackground, OverlaySettingsColours], args),
-  async play({ canvasElement, args }) {
-    await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
-  },
-};
+describe("Overlay settings/Background and colours", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("desktop", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+      onPreview: vi.fn(),
+    };
+    const canvasElement = await mount(overlaySettingsColumn("OverlaySettingsBackgroundAndColours", [OverlaySettingsBackground, OverlaySettingsColours], args), { motion: {} });
+    await controls(canvasElement, args);
+  });
 
-export const Phone: Story = {
-  parameters: PHONE,
-  render: args => overlaySettingsColumn("OverlaySettingsBackgroundAndColours", [OverlaySettingsBackground, OverlaySettingsColours], args),
-  async play({ canvasElement, args }) {
+  it("phone", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+      onPreview: vi.fn(),
+    };
+    const canvasElement = await mount(overlaySettingsColumn("OverlaySettingsBackgroundAndColours", [OverlaySettingsBackground, OverlaySettingsColours], args), { viewport: "phone", motion: {} });
     expectPhoneWidth();
-    await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
+    await controls(canvasElement, args);
     // Nothing runs past the screen's edge.
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-  },
-};
+  });
+});

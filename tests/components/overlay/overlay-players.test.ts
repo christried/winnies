@@ -1,34 +1,24 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
-import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
+import type { OverlayRowChallenge } from "../../../app/utils/overlay-card";
+import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { OverlayFixtureWinnie } from "../support/overlay-frame";
-import { expect, within } from "storybook/test";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
-import { withMotionSurface } from "../support/motion-surface";
+import { within } from "@testing-library/dom";
+import { describe, expect, it } from "vitest";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
+import { mount } from "../support/mount";
 import { dots, enteredCard, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { discSlices, team, wonBy } from "../support/team";
 import { speaking } from "../support/words";
 
+/** The motion surface's parameters for every test here. */
+const MOTION = { rate: 0.000001, reducedIsCalm: true };
+
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): a 1920 × 1080 browser source over the busy stand-in,
-// light and Broadcast whatever the toolbar says. While the Winnie has Players on and the settings show them, each row's
+// light and Broadcast whatever the variant says. While the Winnie has Players on and the settings show them, each row's
 // chips sit under its game in the order they were put on, overlapping from the sixth; All is one pill; a Won row has
 // none. The Winnie is frame 18b's page with a team of seven: Kitty and Mo on Elden Ring, All on Super Mario 64, all
 // seven on Cuphead, and Lu on Hollow Knight, which is Won. With its record of winners (#799), a Won row shows its
 // Winners instead: greyed, by the names of the Won, or the greyed All.
-
-const meta = {
-  title: "Overlay/Players",
-  tags: ["frame:broadcast"],
-  decorators: [withMotionSurface],
-  globals: OVERLAY_GLOBALS,
-  parameters: {
-    motion: { rate: 0.000001, reducedIsCalm: true },
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const TEAM = team([
   "Kitty",
@@ -112,7 +102,7 @@ function frame(winnie: OverlayFixtureWinnie, changes: Partial<OverlaySettings> =
 
 /**
  * A row on show, by its game.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  * @param game its game
  * @returns the row
  */
@@ -134,7 +124,7 @@ function chipNames(row: HTMLElement): string[] {
 /**
  * Checks the chips and All on the page's open rows, wherever the card sits: under the game, in the order put on, the
  * sixth and later overlapping, All one pill.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function expectTeamOnRows(canvasElement: HTMLElement) {
   const en = speaking("en");
@@ -171,75 +161,12 @@ function expectTeamOnRows(canvasElement: HTMLElement) {
 
 /**
  * Checks that the Won rows show no chips without Winners: Hollow Knight, though Lu stood on it, and Hades.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function expectNoneWhenWon(canvasElement: HTMLElement) {
   expect(rowOf(canvasElement, "Hollow Knight").querySelector("[data-overlay-players]")).toBeNull();
   expect(rowOf(canvasElement, "Hades").querySelector("[data-overlay-players]")).toBeNull();
 }
-
-export const ChipsAndAll: Story = {
-  name: "Chips and All",
-  render: frame(WINNIE),
-  async play({ canvasElement }) {
-    await restingCard(canvasElement);
-    expect(gamesOnShow(canvasElement)).toEqual([
-      "Elden Ring",
-      "Super Mario 64",
-      "Cuphead",
-      "Hollow Knight",
-      "Hades",
-    ]);
-    expectTeamOnRows(canvasElement);
-    expectNoneWhenWon(canvasElement);
-    await picture(canvasElement);
-  },
-};
-
-export const WithWinConditions: Story = {
-  name: "Chips under the Variant",
-  render: frame(WINNIE, { showConditions: true }),
-  async play({ canvasElement }) {
-    await restingCard(canvasElement);
-    expectTeamOnRows(canvasElement);
-    expectNoneWhenWon(canvasElement);
-    // The chips' line follows the Variant's.
-    const elden = rowOf(canvasElement, "Elden Ring");
-    expect(elden.querySelector("[data-overlay-chip]")!.getBoundingClientRect().top)
-      .toBeGreaterThanOrEqual(elden.querySelector("[data-condition]")!.getBoundingClientRect().bottom);
-    await picture(canvasElement);
-  },
-};
-
-export const Sidebar: Story = {
-  name: "Chips and All in the sidebar",
-  render: frame(WINNIE, { placement: "sidebar-right" }),
-  async play({ canvasElement }) {
-    // The sidebar at the right (#690): docked 24px from the top, right and bottom, 520px wide.
-    await enteredCard(canvasElement);
-    expect(canvasElement.querySelector("[data-overlay-card]")!.getBoundingClientRect().width).toBe(520);
-    // The sidebar's two-line rows with their chips' line fit 4 at M: the five deal 3 and 2, the Won ones on page 2.
-    expect(dots(canvasElement).count).toBe(2);
-    expect(gamesOnShow(canvasElement)).toEqual([
-      "Elden Ring",
-      "Super Mario 64",
-      "Cuphead",
-    ]);
-    expectTeamOnRows(canvasElement);
-    await picture(canvasElement);
-  },
-};
-
-export const SwitchOff: Story = {
-  name: "Players switched off",
-  render: frame(WINNIE, { showPlayers: false }),
-  async play({ canvasElement }) {
-    await restingCard(canvasElement);
-    expect(canvasElement.querySelector("[data-overlay-players]")).toBeNull();
-    expect(within(canvasElement).queryByText("Kitty")).toBeNull();
-    await picture(canvasElement);
-  },
-};
 
 /**
  * The Winnie with its Won rows' Winners (#799): Hollow Knight won by Lu and Al, since removed; Hades by All while the
@@ -264,7 +191,7 @@ const WINNERS_WINNIE: OverlayFixtureWinnie = {
 /**
  * Checks the Won rows' Winners: one group named "Winners" each, greyed 34px chips 6px apart by the names of the Won on
  * the well's fill, and All's greyed pill whose disc keeps the deepened colours of Kitty, Lu and Mo, still on the team.
- * @param canvasElement the story's canvas
+ * @param canvasElement the test's canvas
  */
 function expectWinnersOnRows(canvasElement: HTMLElement) {
   const en = speaking("en");
@@ -313,10 +240,62 @@ function expectWinnersOnRows(canvasElement: HTMLElement) {
   }
 }
 
-export const WinnersOnWonRows: Story = {
-  name: "Winners on the Won rows",
-  render: frame(WINNERS_WINNIE),
-  async play({ canvasElement }) {
+describe("Overlay/Players", {
+  tags: ["frame:broadcast"],
+}, () => {
+  it("chips and All", async () => {
+    const canvasElement = await mount(frame(WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
+    await restingCard(canvasElement);
+    expect(gamesOnShow(canvasElement)).toEqual([
+      "Elden Ring",
+      "Super Mario 64",
+      "Cuphead",
+      "Hollow Knight",
+      "Hades",
+    ]);
+    expectTeamOnRows(canvasElement);
+    expectNoneWhenWon(canvasElement);
+    await picture(canvasElement);
+  });
+
+  it("chips under the Variant", async () => {
+    const canvasElement = await mount(frame(WINNIE, { showConditions: true }), { ...OVERLAY_MOUNT, motion: MOTION });
+    await restingCard(canvasElement);
+    expectTeamOnRows(canvasElement);
+    expectNoneWhenWon(canvasElement);
+    // The chips' line follows the Variant's.
+    const elden = rowOf(canvasElement, "Elden Ring");
+    expect(elden.querySelector("[data-overlay-chip]")!.getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(elden.querySelector("[data-condition]")!.getBoundingClientRect().bottom);
+    await picture(canvasElement);
+  });
+
+  it("chips and All in the sidebar", async () => {
+    const canvasElement = await mount(frame(WINNIE, { placement: "sidebar-right" }), { ...OVERLAY_MOUNT, motion: MOTION });
+    // The sidebar at the right (#690): docked 24px from the top, right and bottom, 520px wide.
+    await enteredCard(canvasElement);
+    expect(canvasElement.querySelector("[data-overlay-card]")!.getBoundingClientRect().width).toBe(520);
+    // The sidebar's two-line rows with their chips' line fit 4 at M: the five deal 3 and 2, the Won ones on page 2.
+    expect(dots(canvasElement).count).toBe(2);
+    expect(gamesOnShow(canvasElement)).toEqual([
+      "Elden Ring",
+      "Super Mario 64",
+      "Cuphead",
+    ]);
+    expectTeamOnRows(canvasElement);
+    await picture(canvasElement);
+  });
+
+  it("players switched off", async () => {
+    const canvasElement = await mount(frame(WINNIE, { showPlayers: false }), { ...OVERLAY_MOUNT, motion: MOTION });
+    await restingCard(canvasElement);
+    expect(canvasElement.querySelector("[data-overlay-players]")).toBeNull();
+    expect(within(canvasElement).queryByText("Kitty")).toBeNull();
+    await picture(canvasElement);
+  });
+
+  it("winners on the Won rows", async () => {
+    const canvasElement = await mount(frame(WINNERS_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     expect(gamesOnShow(canvasElement)).toEqual([
       "Elden Ring",
@@ -328,37 +307,28 @@ export const WinnersOnWonRows: Story = {
     expectTeamOnRows(canvasElement);
     expectWinnersOnRows(canvasElement);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const WinnersSwitchedOff: Story = {
-  name: "Winners with Players switched off",
-  render: frame(WINNERS_WINNIE, { showPlayers: false }),
-  async play({ canvasElement }) {
+  it("winners with Players switched off", async () => {
+    const canvasElement = await mount(frame(WINNERS_WINNIE, { showPlayers: false }), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     expect(canvasElement.querySelector("[data-overlay-players]")).toBeNull();
     expect(within(canvasElement).queryByRole("group")).toBeNull();
     await picture(canvasElement);
-  },
-};
+  });
 
-export const PlayersOff: Story = {
-  name: "A Winnie with Players off",
-  render: frame(SINGLE_PAGE_WINNIE),
-  async play({ canvasElement }) {
+  it("a Winnie with Players off", async () => {
+    const canvasElement = await mount(frame(SINGLE_PAGE_WINNIE), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     expect(canvasElement.querySelector("[data-overlay-players]")).toBeNull();
     // The rows keep their least height: nothing makes room for chips.
     for (const row of canvasElement.querySelectorAll<HTMLElement>("[data-row]"))
       expect(row.getBoundingClientRect().height).toBe(66);
     await picture(canvasElement);
-  },
-};
+  });
 
-export const FewerAPage: Story = {
-  name: "Fewer a page with chips",
-  render: frame(withTeam(PAGES_WINNIE), { perPage: 8 }),
-  async play({ canvasElement }) {
+  it("fewer a page with chips", async () => {
+    const canvasElement = await mount(frame(withTeam(PAGES_WINNIE), { perPage: 8 }), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     // 8 a page are chosen, which fit without Players; with the chips' line 6 fit the 1080px source at M, so the eight
     // take two pages, dealt evenly as 4 and 4 (#504).
@@ -367,5 +337,5 @@ export const FewerAPage: Story = {
     const card = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!.getBoundingClientRect();
     expect(card.top).toBeGreaterThanOrEqual(48);
     await picture(canvasElement);
-  },
-};
+  });
+});

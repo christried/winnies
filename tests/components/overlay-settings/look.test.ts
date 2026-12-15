@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { PreviewWinnie } from "../../app/utils/overlay-settings/preview";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import type { PreviewWinnie } from "../../../app/utils/overlay-settings/preview";
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
-import OverlaySettingsLook from "../../app/components/overlay-settings/overlay-settings-look.vue";
-import OverlaySettingsMotion from "../../app/components/overlay-settings/overlay-settings-motion.vue";
-import OverlaySettingsPreview from "../../app/components/overlay-settings/overlay-settings-preview.vue";
-import OverlaySettingsShows from "../../app/components/overlay-settings/overlay-settings-shows.vue";
-import { withMotionSurface } from "../support/motion-surface";
+import OverlaySettingsLook from "../../../app/components/overlay-settings/overlay-settings-look.vue";
+import OverlaySettingsMotion from "../../../app/components/overlay-settings/overlay-settings-motion.vue";
+import OverlaySettingsPreview from "../../../app/components/overlay-settings/overlay-settings-preview.vue";
+import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
+import { mount } from "../support/mount";
 import { SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { withOverlaySettings } from "../support/overlay-settings-column";
+import { step } from "../support/step";
 import { t } from "../support/words";
 
 // The Overlay's Look among the Overlay settings (spec #653 stories 39–52, #720; frames 26i and 26i-phone): the first
@@ -16,37 +18,29 @@ import { t } from "../support/words";
 // and the confetti are hidden, not disabled, and come back with their values with Kawaii. The preview beside the groups
 // shows the Look in hand at once, whatever the page's own Look.
 
-const meta = {
-  title: "Overlay settings/Look",
+describe("Overlay settings/Look", {
   tags: ["frame:workspace", "look:minimal"],
-  decorators: [withMotionSurface],
-  args: {
-    onUpdate: fn(),
-  },
-} satisfies Meta;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const KawaiiOrMinimal: Story = {
-  name: "Kawaii or Minimal, the switches Minimal hides",
-  render: args => withOverlaySettings("OverlaySettingsLookColumn", args, ({ settings, onUpdate }) => h("main", { class: "box-border flex w-full max-w-[1100px] items-start gap-6 p-4" }, [
-    h("div", { class: "flex w-[600px] flex-none flex-col" }, [
-      h(OverlaySettingsLook, { settings, onUpdate }),
-      h(OverlaySettingsShows, { settings, onUpdate }),
-      h(OverlaySettingsMotion, { settings, onUpdate }),
-    ]),
-    h("div", { class: "min-w-0 flex-1" }, [
-      h(OverlaySettingsPreview, {
-        settings,
-        winnies: [],
-        chosen: null,
-        winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
-      }),
-    ]),
-  ])),
-  async play({ canvasElement, args, step }) {
-    const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
+}, () => {
+  it("kawaii or Minimal, the switches Minimal hides", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(withOverlaySettings("OverlaySettingsLookColumn", args, ({ settings, onUpdate }) => h("main", { class: "box-border flex w-full max-w-[1100px] items-start gap-6 p-4" }, [
+      h("div", { class: "flex w-[600px] flex-none flex-col" }, [
+        h(OverlaySettingsLook, { settings, onUpdate }),
+        h(OverlaySettingsShows, { settings, onUpdate }),
+        h(OverlaySettingsMotion, { settings, onUpdate }),
+      ]),
+      h("div", { class: "min-w-0 flex-1" }, [
+        h(OverlaySettingsPreview, {
+          settings,
+          winnies: [],
+          chosen: null,
+          winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
+        }),
+      ]),
+    ])), { motion: {} });
+    const onUpdate = args.onUpdate;
     const canvas = within(canvasElement);
     const group = canvas.getByRole("region", {
       name: t("overlaySettings.look.title"),
@@ -114,5 +108,5 @@ export const KawaiiOrMinimal: Story = {
       expect(confetti).toHaveAttribute("aria-checked", "true");
       await waitFor(() => expect(part.querySelector("[data-winniebert]")).not.toBeNull());
     });
-  },
-};
+  });
+});
