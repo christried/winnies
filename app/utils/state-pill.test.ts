@@ -71,14 +71,11 @@ describe("state pill table", () => {
   });
 });
 
-// One table of a state's colours (spec #653's review): the pills, and the Shared View rows' status chips, which add Won.
+// One table of a state's colours (spec #653's review).
 describe("state tones", () => {
-  it("colour every pill and every status chip; a state's, in Minimal with a 1px line", () => {
+  it("colour every pill; a state's, in Minimal with a 1px line", () => {
     expect(statePill.STATE_TONES.offline).toBe("bg-offline-surface text-offline-text");
-    for (const tone of [
-      ...STATE_PILL_VARIANTS.filter(v => v !== "offline"),
-      "won",
-    ] as const)
+    for (const tone of STATE_PILL_VARIANTS.filter(v => v !== "offline"))
       expect(statePill.STATE_TONES[tone], tone).toMatch(/minimal:shadow-\[inset_0_0_0_1px_var\(--color-[\w-]+\)\]/);
   });
 });
