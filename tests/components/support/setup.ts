@@ -1,7 +1,8 @@
-// The component run's setup file (`vitest.components.config.ts`): the app's stylesheet, the element matchers, and before
-// each test the variant's filter and a resting pointer. `mount` (`./mount.ts`) does the rest: the globals, the viewport and axe.
+// The component run's setup file (`vitest.components.config.ts`): the app's stylesheet, the element matchers, before each
+// test the variant's filter and a resting pointer, and after each file a garbage collection. `mount` (`./mount.ts`) does
+// the rest: the globals, the viewport and axe.
 import * as jestDom from "@testing-library/jest-dom/matchers";
-import { beforeEach, expect } from "vitest";
+import { afterAll, beforeEach, expect } from "vitest";
 import { userEvent } from "vitest/browser";
 import { variant } from "./mount";
 import { frameOf, MINIMAL_TAG, runsIn } from "./variants";
@@ -26,4 +27,15 @@ beforeEach(async (context) => {
     position: { x: 0, y: 0 },
     force: true,
   });
+});
+
+// Each test file loads its modules into a fresh frame, and the browser asks the server again for every one of them.
+// Chromium keeps a shared-memory buffer of about 2 MiB for each such answer until its next garbage collection, and once
+// a page's renderer holds 32 GiB of them its connection to Vitest drops: "Browser connection was closed" (crbug
+// 530892387, vitest-dev/vitest#12024). A run that skips nearly every test, as a Minimal variant does, loads file after
+// file and hardly allocates, so no collection came in time (#841). Vitest collects after a file only when /tmp runs low
+// on disk, which these buffers never touch, so the run collects after each file itself (`--expose-gc` in
+// vitest.components.config.ts).
+afterAll(() => {
+  gc!();
 });

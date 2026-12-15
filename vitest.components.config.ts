@@ -64,7 +64,11 @@ export default defineConfig({
           // Unset, Playwright starts the Chromium it downloaded. A cloud session's container brings its own instead, and
           // WINNIES_CHROMIUM names it; the pinned image sets none.
           provider: playwright({
-            launchOptions: { executablePath: process.env.WINNIES_CHROMIUM || undefined },
+            launchOptions: {
+              executablePath: process.env.WINNIES_CHROMIUM || undefined,
+              // `gc()` for the setup file, which collects the page's garbage after each test file (see there).
+              args: ["--js-flags=--expose-gc"],
+            },
             // The variant that emulates the browser's own preference for reduced motion (#345); the others keep the defaults.
             contextOptions: contextOptions(variant),
           }),
