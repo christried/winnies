@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProfileView } from "~/utils/profile-view";
+import type { ProfileView, ProfileViewWrite } from "~/utils/profile-view";
 import type { ProfileWinnie } from "~/utils/profile-winnies";
 import { profileViewQuery, readProfileView } from "~/utils/profile-view";
 
@@ -18,19 +18,23 @@ if (error.value)
   throw createError({ statusCode: error.value.statusCode ?? 500, fatal: true });
 const winnies = computed(() => data.value ?? []);
 
-// How the Winnies show, their sort and their filter chips (#725): in the address only, so a reload and Back keep them,
+// How the Winnies show, their sort, their filter chips (#725) and their page (#824): in the address only, so a reload and Back keep them,
 // and each change is a new history entry. Nothing stores it.
 const route = useRoute();
 const router = useRouter();
 const view = computed(() => readProfileView(route.query));
 /**
- * Writes a new view into the address, as a new history entry.
- * @param next the sort and the chips that are on
+ * Writes a new view into the address, as a new history entry; a resize's new page overwrites the entry instead.
+ * @param next the sort, the chips that are on and the page
+ * @param how whether the entry is overwritten
  */
-function showView(next: ProfileView) {
-  void router.push({
+function showView(next: ProfileView, how?: ProfileViewWrite) {
+  const to = {
     query: profileViewQuery(route.query, next),
-  });
+  };
+  void (how?.replace
+    ? router.replace(to)
+    : router.push(to));
 }
 
 const createWinnie = useTemplateRef("createWinnie");

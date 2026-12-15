@@ -59,6 +59,7 @@
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
     "profile": "Profil",
+    "overlaySettings": "Overlay-Einstellungen",
     "signOut": "Abmelden",
     "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
@@ -67,7 +68,7 @@
   "settings": {
     "name": "Einstellungen",
     "theme": {
-      "label": "Design",
+      "label": "Theme",
       "light": "Hell",
       "dark": "Dunkel",
       "system": "System"
@@ -86,7 +87,7 @@
       "label": "Sprache"
     },
     "saveFailed": {
-      "theme": "Das Design ließ sich nicht speichern.",
+      "theme": "Das Theme ließ sich nicht speichern.",
       "reduceMotion": "„Weniger Bewegung“ ließ sich nicht speichern.",
       "language": "Die Sprache ließ sich nicht speichern.",
       "look": "Der Look ließ sich nicht speichern."
@@ -625,7 +626,8 @@
       "title": "Läuft noch?",
       "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
       "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
-      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "hint": "Pausieren stoppt die Winnie ab {time} Uhr, die Zeit seitdem zählt dann nicht.",
+      "hintDay": "Pausieren stoppt die Winnie ab dem {date}, {time} Uhr, die Zeit seitdem zählt dann nicht.",
       "pause": "Pausieren",
       "keepRunning": "Weiterlaufen lassen"
     },
@@ -815,6 +817,13 @@
       "count": "{left} / {lives} Leben | {left} / {lives} Leben",
       "lastLife": "Letztes Leben",
       "short": "{left} / {lives}"
+    },
+    "pages": {
+      "label": "Seiten",
+      "back": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page}",
+      "count": "Seite {page} von {count}"
     }
   },
   "briefing": {
@@ -996,7 +1005,7 @@
   },
   "shared": {
     "header": {
-      "viewOnly": "Nur zuschauen"
+      "viewOnly": "Zuschauer"
     },
     "copyLink": {
       "copy": "Link kopieren",
@@ -1015,13 +1024,7 @@
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen",
-      "status": {
-        "running": "Läuft",
-        "paused": "Pausiert",
-        "won": "Gewonnen",
-        "notStarted": "Nicht gestartet"
-      }
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",

@@ -59,6 +59,7 @@
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
     "profile": "Profile",
+    "overlaySettings": "Overlay settings",
     "signOut": "Sign out",
     "admin": "Admin",
     "signInFailedDiscord": "Couldn’t sign you in with Discord.",
@@ -625,7 +626,8 @@
       "title": "Still running?",
       "since": "Only the Total Timer has been running since {time}. No Challenge Timer is.",
       "sinceDay": "Only the Total Timer has been running since {date}, {time}. No Challenge Timer is.",
-      "hint": "Pause stops the Winnie as of then, so the time since doesn’t count.",
+      "hint": "Pause stops the Winnie as of {time}, so the time since doesn’t count.",
+      "hintDay": "Pause stops the Winnie as of {date}, {time}, so the time since doesn’t count.",
       "pause": "Pause",
       "keepRunning": "Keep running"
     },
@@ -815,6 +817,13 @@
       "count": "{left} / {lives} Life | {left} / {lives} Lives",
       "lastLife": "Last Life",
       "short": "{left} / {lives}"
+    },
+    "pages": {
+      "label": "Pages",
+      "back": "Back",
+      "next": "Next",
+      "page": "Page {page}",
+      "count": "Page {page} of {count}"
     }
   },
   "briefing": {
@@ -1015,13 +1024,7 @@
       "pinned": "Pinned",
       "note": "Note: {note}",
       "noteWord": "Note",
-      "closeNote": "Close note",
-      "status": {
-        "running": "Running",
-        "paused": "Paused",
-        "won": "Won",
-        "notStarted": "Not started"
-      }
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",

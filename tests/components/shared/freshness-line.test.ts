@@ -6,6 +6,7 @@ import SharedFreshnessLine from "../../../app/components/shared/shared-freshness
 import { freshnessLine } from "../../../app/utils/freshness-line";
 import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { i18n } from "../support/i18n";
+import { MINIMAL_GLOBALS } from "../support/minimal";
 import { frames, stillLoops, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { step } from "../support/step";
@@ -50,6 +51,60 @@ function tones() {
   );
 }
 
+/**
+ * The bar around a line.
+ * @param line the line (`[data-freshness]`)
+ * @returns its bar
+ */
+const barOf = (line: HTMLElement) => line.parentElement!;
+
+/**
+ * A token's value on the root.
+ * @param name the custom property
+ * @returns its value
+ */
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/**
+ * Checks Kawaii's bar (frames 17b and 17b-phone), as it was before Minimal got its own (#820): the fresh disc's breathing
+ * ring, the lips under the fresh and the stale discs, and the weights of the handoff.
+ * @param canvasElement the part's container
+ * @param phone whether the page is a phone's
+ */
+function expectKawaiiBar(canvasElement: HTMLElement, phone: boolean) {
+  const [fresh] = linesOf(canvasElement, "fresh");
+  expect(fresh!.querySelector("[data-fresh-ring]"), "the breathing ring").not.toBeNull();
+  expect(fresh!.querySelector("[data-fresh-dot]")).toBeNull();
+  expect(getComputedStyle(fresh!.querySelector("[data-fresh]")!).boxShadow, "the fresh disc's lip").toMatch(/ 0px 4px 0px -1px$/);
+  expect(getComputedStyle(fresh!.querySelector("[data-fresh-detail]")!).fontWeight).toBe(phone ? "600" : "700");
+}
+
+/**
+ * Checks Minimal's bar (#820): flat, with a 1px edge round the bar and each disc and no lip; a still dot on the fresh
+ * disc in place of the breathing ring; the Look's display and strong weights.
+ * @param canvasElement the part's container
+ */
+function expectMinimalBar(canvasElement: HTMLElement) {
+  expect(document.documentElement).toHaveAttribute("data-look", "minimal");
+  for (const line of canvasElement.querySelectorAll<HTMLElement>("[data-freshness]")) {
+    const tone = line.dataset.tone!;
+    expect(getComputedStyle(barOf(line)).boxShadow, `${tone}: the bar's edge`).toMatch(/ 0px 0px 0px 1px(, |$)/);
+    const disc = getComputedStyle(line.querySelector("[data-fresh]")!).boxShadow;
+    expect(disc, `${tone}: the disc's edge`).toMatch(/ 0px 0px 0px 1px inset$/);
+    expect(disc, `${tone}: the disc's lip`).not.toMatch(/ 0px 4px 0px -1px/);
+    expect(getComputedStyle(line.querySelector("[data-fresh-text]")!).fontWeight, `${tone}: the display weight`).toBe(token("--font-weight-display"));
+    expect(getComputedStyle(line.querySelector("[data-fresh-detail]")!).fontWeight, `${tone}: the strong weight`).toBe(token("--font-weight-strong"));
+  }
+  const [fresh] = linesOf(canvasElement, "fresh");
+  expect(fresh!.querySelector("[data-fresh-ring]"), "the breathing ring").toBeNull();
+  const dot = fresh!.querySelector<HTMLElement>("[data-fresh-dot]");
+  expect(dot, "the still dot").not.toBeNull();
+  expect(dot!.checkVisibility()).toBe(true);
+  expect(dot!.getAnimations({ subtree: true }), "the dot moves").toHaveLength(0);
+  for (const tone of ["ageing", "stale", "reconnecting"])
+    expect(linesOf(canvasElement, tone)[0]!.querySelector("[data-fresh-dot]"), tone).toBeNull();
+}
+
 describe("Shared/Freshness line", () => {
   it("tones", async () => {
     turning.value = freshnessLine(i18n.global.t, 12 * S, "live");
@@ -87,6 +142,51 @@ describe("Shared/Freshness line", () => {
     expect(await canvas.findByText("Updated 47s ago")).toBeVisible();
     expect(canvas.getByText("Waiting for the next update. Timers keep counting.")).toBeVisible();
     stillLoops(canvasElement);
+    expectKawaiiBar(canvasElement, false);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("tones, phone", async () => {
+    turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
+    const canvasElement = await mount(tones(), {
+      motion: { rate: 0.000001 },
+      viewport: "phone",
+    });
+    expect(within(canvasElement).getByText("Updated just now")).toBeVisible();
+    expectKawaiiBar(canvasElement, true);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("tones, Minimal", {
+    tags: ["look:minimal"],
+  }, async () => {
+    turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
+    const canvasElement = await mount(tones(), {
+      globals: MINIMAL_GLOBALS,
+      motion: { rate: 0.000001 },
+    });
+    expect(within(canvasElement).getByText("Updated just now")).toBeVisible();
+    await withMotion("full", async () => {
+      await frames(2);
+      expectMinimalBar(canvasElement);
+    });
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("tones, Minimal, phone", {
+    tags: ["look:minimal"],
+  }, async () => {
+    turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
+    const canvasElement = await mount(tones(), {
+      globals: MINIMAL_GLOBALS,
+      motion: { rate: 0.000001 },
+      viewport: "phone",
+    });
+    expect(within(canvasElement).getByText("Updated just now")).toBeVisible();
+    expectMinimalBar(canvasElement);
     await parkPointer();
     await finish(canvasElement);
   });

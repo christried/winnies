@@ -4,6 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import AppNav from "../../../app/components/app-nav.vue";
+import { materialIconBody } from "../../../app/utils/material-icons";
 import { finish, freezeSpinners, openMenu, parkPointer, settled } from "../support/component-checks";
 import { pictureAddress } from "../support/files";
 import { withDialect, withMotion } from "../support/motion-play";
@@ -321,17 +322,24 @@ describe("Shell/Nav", () => {
     }), { motion: {} });
     const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
 
-    // Signed in as {name}, Profile and Sign out, nothing else (spec #384, #612; the handoff's 08c has more).
+    // Signed in as {name}, Profile, Overlay settings and Sign out, nothing else (spec #384, #612, #806; the handoff's 08c has more).
     let menu = await openMenu(avatar);
     expect(within(menu).getByText(t("account.signedInAs", { name: OWNER.name }))).toBeInTheDocument();
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
       t("account.profile"),
+      t("account.overlaySettings"),
       t("account.signOut"),
     ]);
     // Profile is a link to the Owner's Profile.
     expect(within(menu).getByRole("menuitem", {
       name: t("account.profile"),
     })).toHaveAttribute("href", "/profile");
+    // Overlay settings opens the Overlay settings page, with the `tune` icon, between Profile and Sign out (#819).
+    const overlay = within(menu).getByRole("menuitem", {
+      name: t("account.overlaySettings"),
+    });
+    expect(overlay).toHaveAttribute("href", "/overlay");
+    expect(overlay.querySelector("svg")!.innerHTML).toBe(materialIconBody("tune", "w500"));
 
     // Esc closes it, and the focus is back on the avatar.
     await userEvent.keyboard("{Escape}");
@@ -349,6 +357,40 @@ describe("Shell/Nav", () => {
 
     // The picture is the open menu.
     await openMenu(avatar);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // On a phone the account menu is a sheet: Overlay settings is there too, between Profile and Sign out (#819).
+  it("account menu, phone", async () => {
+    const args = {
+      onSelect: vi.fn(),
+      onCreate: vi.fn(),
+      onTheme: vi.fn(),
+      onSignIn: vi.fn(),
+      onSignOut: vi.fn(),
+    };
+    const canvasElement = await mount(() => shell("Nav, the account menu, on a phone", {
+      ...args,
+      form: "owner",
+      user: OWNER,
+      winnies: WINNIES,
+      currentWinnie: CURRENT_WINNIE,
+      shareUrl: SHARE_URL,
+    }, "16px"), { motion: {}, viewport: "phone" });
+    const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
+    const menu = await openMenu(avatar);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("account.profile"),
+      t("account.overlaySettings"),
+      t("account.signOut"),
+    ]);
+    const overlay = within(menu).getByRole("menuitem", {
+      name: t("account.overlaySettings"),
+    });
+    expect(overlay).toHaveAttribute("href", "/overlay");
+    expect(overlay.querySelector("svg")!.innerHTML).toBe(materialIconBody("tune", "w500"));
+    await userEvent.keyboard("{Escape}");
     await parkPointer();
     await finish(canvasElement);
   });
@@ -377,6 +419,7 @@ describe("Shell/Nav", () => {
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
       t("account.admin"),
       t("account.profile"),
+      t("account.overlaySettings"),
       t("account.signOut"),
     ]);
     const admin = within(menu).getByRole("menuitem", {
@@ -384,11 +427,15 @@ describe("Shell/Nav", () => {
     });
     expect(admin).toHaveAttribute("href", "/admin");
 
-    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Profile, then to Sign out.
+    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Profile, Overlay settings, then Sign out.
     await waitFor(() => expect(admin).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}");
     expect(within(menu).getByRole("menuitem", {
       name: t("account.profile"),
+    })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.overlaySettings"),
     })).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(within(menu).getByRole("menuitem", {
@@ -401,7 +448,7 @@ describe("Shell/Nav", () => {
     await finish(canvasElement);
   });
 
-  // The account menu in German (#612): "Profil" above "Abmelden".
+  // The account menu in German (#612): "Profil", "Overlay-Einstellungen" and "Abmelden".
   it("account menu, auf Deutsch", async () => {
     const args = {
       onSelect: vi.fn(),
@@ -415,7 +462,7 @@ describe("Shell/Nav", () => {
       globals: { locale: "de" },
     });
     const menu = await openMenu(within(canvasElement).getByRole("button", { name: `Konto, ${OWNER.name}` }));
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profil", "Abmelden"]);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profil", "Overlay-Einstellungen", "Abmelden"]);
     await parkPointer();
     await finish(canvasElement);
   });

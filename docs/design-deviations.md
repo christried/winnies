@@ -1770,3 +1770,26 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #823 of spec #806 (story 20): every text the app cuts shows in full on hover, on focus and on a long press, and a keyboard user can only bring a line's bubble up by focusing it.
 
 **What the handoff needs to take it in.** In `07-accessibility.md`'s focus orders, the Share menu's cut addresses as stops before their Copy. Then this entry goes.
+## 2026-12-15 · #820 · No state chips in Minimal, and a Minimal freshness bar
+
+**What changed.** In Minimal the Winnie card draws no state pill (Running, Paused, Not started, Complete), on the Workspace (`winnie/winnie-summary.vue`) and on the Shared View's summary (`shared/shared-summary.vue`), where frames 26b, 26b-phone, 26e and 26e-phone draw it before the progress bar or on its own line under it. A Shared View row (`shared/shared-challenge-row.vue`) draws no status chip in any state, in either Look and at any width, where 17b-phone and 26e-phone draw Running, Paused or Won on the chips' line and 26e draws it on a desktop too, with Not started. The Given up pill stays in both Looks, and `UiStatePill` stays for the Profile's phone cards, the Overlay and the admin panel. No state is lost to a screen reader: the Total Timer's and the Challenge Timer's spoken states say it, as in Kawaii since #499. In Minimal the freshness bar under the list (`shared/shared-freshness-line.vue`) is flat: the bar and each disc have a 1px edge where Kawaii has the lip or the 2px ring, the fresh disc carries a still Won dot at its top right where Kawaii's ring breathes, and its two lines take the Look's display and strong weights from the tokens where Kawaii's classes set them. No frame draws the bar in Minimal. Kawaii is unchanged. This is a component change, not a token block.
+
+**Why.** Spec #806, stories 8 to 11 (the second review of 2.0.0): the timer already says the state, so the chips said it twice, and Kawaii's bar did not belong to the Minimal page.
+
+**What the handoff needs to take it in.** Frames 26b, 26b-phone, 26e and 26e-phone without the summary's state pill and the rows' status chips, 17b-phone without the rows' status chips, and a Minimal freshness bar with its 1px edges, the still dot and Minimal's weights. Then this entry goes.
+
+## 2026-12-15 · #824 · The Profile's Winnies in pages, with page controls the hand-off doesn't draw
+
+**What changed.** The Profile's list of the Owner's Winnies (`profile/profile-winnies.vue`, frames 21d and 21d-phone) shows four rows a page, 12 Winnies at three columns, 8 at two and 4 at one, where the frames draw every Winnie. Under the list, once there is more than one page, the page controls (`ui/page-controls.vue`): "Page 2 of 5" („Seite 2 von 5“) in the muted strong text at the left, then Back with `arrow_back`, the page numbers and Next with `arrow_forward`, the kit's small buttons, the current page the accent button and the others ghost buttons, a "…" where numbers are left out (seven places at most). On a phone Back, the count and Next share the first line and the numbers stand centred under them. No frame and no part of `03-components.md` draws page controls; they are built from the kit's buttons.
+
+**Why.** Ticket #824 of spec #806 (2.0.0 review 2, stories 23 to 28): the list grew without end.
+
+**What the handoff needs to take it in.** In 21d and 21d-phone, the list in pages with the controls under it, and the page controls as a component in `03-components.md`. Then this entry goes.
+
+## 2026-12-15 · #822 · The Look switch shows a tiny Winniebert and an outlined circle
+
+**What changed.** The Look switch (`ui/look-switch.vue`, frame 26h and 26i, in the settings menu and the Overlay settings alike) draws Winniebert for Kawaii and Material Symbols' outlined circle (`radio_button_unchecked`) for Minimal, each before its word, where the kit's `look-mini` draws a small coloured card per Look (polka dots on pink, two lines on warm grey). Winniebert is his static Locked in picture with the headband (`winniebertPicture`, the one the Preview Card draws), 18px wide and about 24px high with its lip, whichever Look is chosen and whichever Theme. This breaks the hand-off's rule that Winniebert never appears in a menu and never below 96px; the glossary's exception to "never in the Minimal Look" is on #805. This is a component change, not a token block.
+
+**Why.** Spec #806, stories 14 to 16: the two small coloured cards read oddly in both Looks. Winniebert says Kawaii at a glance and the plain circle says Minimal's calm. Both are decorative and hidden from assistive technology, so the radio's name and its contrast are the word's.
+
+**What the handoff needs to take it in.** In frames 26h and 26i and `03-components.md` (`look-mini`), Winniebert Locked in at 18px for Kawaii and the outlined circle for Minimal in place of the two cards, and the rule on Winniebert's places and smallest size taking the Look switch as an exception. Then this entry goes.

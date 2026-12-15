@@ -233,16 +233,16 @@ describe("Shared/Players", {
       expect(tom!.left).toBe(chris!.left);
     });
 
-    await step("each row's chips get a line of their own under the game, wrapping, above the status and the timer", () => {
+    await step("each row's chips get a line of their own under the game, wrapping, above the timer", () => {
       expectRowChips(canvasElement);
       const row = rowOf(canvasElement, "Super Mario 64");
       const chips = chipsOf(row).map(chip => chip.getBoundingClientRect());
       const game = row.querySelector("[data-spec]")!.getBoundingClientRect();
-      const status = row.querySelector("[data-status-chip]")!.getBoundingClientRect();
+      const timer = within(row).getByRole("timer").getBoundingClientRect();
       for (const chip of chips) {
         expect(chip.height).toBe(30);
         expect(chip.top).toBeGreaterThan(game.bottom);
-        expect(chip.bottom).toBeLessThan(status.top);
+        expect(chip.bottom).toBeLessThan(timer.top);
       }
       // Side by side, 8px apart: no overlap on a phone.
       expect(chips[1]!.left - chips[0]!.right).toBe(8);
@@ -284,16 +284,16 @@ describe("Shared/Players", {
     const canvasElement = await mount((sharedFrame(() => SHARED_WINNERS))(), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
 
-    await step("the Winners get a line of their own under the game, above the status, 8px apart", () => {
+    await step("the Winners get a line of their own under the game, above the timer, 8px apart", () => {
       expectWinners(canvasElement);
       const row = rowOf(canvasElement, "Tetris Effect");
       const chips = within(winnersIn(row)!).getAllByRole("img").map(chip => chip.getBoundingClientRect());
       const game = row.querySelector("[data-spec]")!.getBoundingClientRect();
-      const status = row.querySelector("[data-status-chip]")!.getBoundingClientRect();
+      const timer = within(row).getByRole("timer").getBoundingClientRect();
       for (const chip of chips) {
         expect(chip.height).toBe(30);
         expect(chip.top).toBeGreaterThan(game.bottom);
-        expect(chip.bottom).toBeLessThan(status.top);
+        expect(chip.bottom).toBeLessThan(timer.top);
       }
       expect(chips[1]!.left - chips[0]!.right).toBe(8);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);

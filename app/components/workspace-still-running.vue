@@ -10,13 +10,12 @@ const asks = useStillRunningAsks();
 
 // What the question shows. It follows the Winnie while it asks, and keeps its last words while the dialog leaves.
 const shown = ref({
-  name: "",
   aloneSince: new Date(0).toISOString(),
 });
 watchEffect(() => {
   const winnie = currentWinnie.value;
   if (asks.value && winnie?.totalAloneSince)
-    shown.value = { name: winnie.name, aloneSince: winnie.totalAloneSince };
+    shown.value = { aloneSince: winnie.totalAloneSince };
 });
 
 // When the dialog opens and closes, and what a person's close answers (`stillRunningQuestion`).
@@ -37,7 +36,6 @@ onMounted(() => watch([asks, clock.now], () => {
 <template>
   <WinnieStillRunningModal
     ref="modal"
-    :name="shown.name"
     :alone-since="shown.aloneSince"
     :now="clock.now.value"
     @pause="winnieStore.pauseStillRunning()"
