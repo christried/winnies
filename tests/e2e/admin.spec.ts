@@ -104,6 +104,15 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
   await expect(ownerPage).toHaveURL(/\/admin$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
   await expect(ownerPage).toHaveTitle(/^Admin · /);
+  // The list comes in pages (#832): 25 a page as the address asks, then 50 as chosen, which goes into the address, and a
+  // reload keeps; every test's Winnies are here.
+  await visit(ownerPage, "/admin?size=25");
+  const sizes = ownerPage.getByRole("navigation", { name: "Pages of the Winnies" }).getByRole("radiogroup", { name: "Per page" });
+  await expect(sizes.getByRole("radio", { name: "25" })).toHaveAttribute("aria-checked", "true");
+  await sizes.getByRole("radio", { name: "50" }).click();
+  await expect(ownerPage).toHaveURL(/\/admin\?size=50$/);
+  await visit(ownerPage, "/admin?size=50");
+  await expect(sizes.getByRole("radio", { name: "50" })).toHaveAttribute("aria-checked", "true");
   const row = ownerPage.getByRole("row").filter({ hasText: name });
   await expect(row.getByRole("rowheader")).toHaveText(name);
   // Its Owner, the day it was created (today, UTC), its two Challenges, its Game Mode and its Winnie state.
@@ -123,7 +132,7 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
   await expect(ownerPage.getByRole("row").filter({ hasText: own }).getByRole("cell").first()).toHaveText(owner.user.name);
 
   // The page is there on a fresh load too, as the server renders it, and is kept out of search.
-  const html = await servedHtml(ownerPage, "/admin");
+  const html = await servedHtml(ownerPage, "/admin?size=50");
   expect(html).toContain(name);
   expect(servedMeta(html, "robots")).toBe("noindex, nofollow");
 });
@@ -148,6 +157,8 @@ test("an Admin goes to the Owners, makes another Owner an Admin and deletes them
 
   await expect(ownerPage).toHaveURL(/\/admin\/owners$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Owners", exact: true })).toBeVisible();
+  // 50 a page (#832): every test's Owners are here.
+  await visit(ownerPage, "/admin/owners?size=50");
   const row = ownerPage.getByRole("row").filter({ hasText: name });
   await expect(row.getByRole("cell").first()).toHaveText(other.user.email);
   await expect(row.getByRole("cell").nth(2)).toHaveText("1");
@@ -158,7 +169,7 @@ test("an Admin goes to the Owners, makes another Owner an Admin and deletes them
   const admin = row.getByRole("switch", { name: `Admin, ${name}` });
   await admin.click();
   await expect(admin).toHaveAttribute("aria-checked", "true");
-  expect((await (await ownerPage.request.get("/api/admin/owners")).json()).find((one: { id: string }) => one.id === other.user.id).role).toBe("admin");
+  expect((await (await ownerPage.request.get("/api/admin/owners?size=50")).json()).rows.find((one: { id: string }) => one.id === other.user.id).role).toBe("admin");
 
   await row.getByRole("button", { name: `Delete ${name}` }).click();
   const dialog = ownerPage.getByRole("dialog", { name: `Delete ${name}?` });
@@ -167,7 +178,7 @@ test("an Admin goes to the Owners, makes another Owner an Admin and deletes them
 
   await expect(dialog).toBeHidden();
   await expect(row).toHaveCount(0);
-  await visit(ownerPage, "/admin/owners");
+  await visit(ownerPage, "/admin/owners?size=50");
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Owners", exact: true })).toBeVisible();
   await expect(ownerPage.getByRole("row").filter({ hasText: name })).toHaveCount(0);
 });
@@ -255,6 +266,12 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   await expect(rows.getByRole("rowheader")).toHaveText([gone, kept]);
   await search.fill(`counter ${word}`);
   await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  // The search lives in the address (#832): a reload keeps it.
+  await expect(ownerPage).toHaveURL(/\/admin\/catalog\?search=counter/);
+  const searched = new URL(ownerPage.url());
+  await visit(ownerPage, `${searched.pathname}${searched.search}`);
+  await expect(search).toHaveValue(`counter ${word}`);
+  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
 
   // The Game's page (#703): approving its Variant approves the Game.
   await rows.getByRole("link", { name: kept }).click();
@@ -273,6 +290,8 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   await ownerPage.getByRole("navigation", { name: "The Catalog’s lists" }).getByRole("link", { name: /^Time checks, \d+ waiting$/ }).click();
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\/time-checks$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Time checks" })).toBeVisible();
+  // 50 a page (#832), so the Time check is on the first among every test's.
+  await visit(ownerPage, "/admin/catalog/time-checks?size=50");
   const check = ownerPage.getByRole("row").filter({ hasText: kept });
   await expect(check).toHaveCount(1);
   const cells = check.getByRole("cell");

@@ -487,7 +487,7 @@ describe("given up beyond the Workspace", () => {
     const owner = await signInAsOwner();
     const { winnie } = await givenUpWinnie(owner);
 
-    const listed = (await listAdminWinnies(admin)).find(row => row.id === winnie.id);
+    const listed = (await listAdminWinnies(admin, [winnie.id])).find(row => row.id === winnie.id);
 
     expect(listed?.state).toBe("given-up");
   });

@@ -117,9 +117,6 @@ export const TIME_CHECK_RESULTS = ["counts", "doesnt-count"] as const;
  */
 export type TimeCheckResult = typeof TIME_CHECK_RESULTS[number];
 
-// The admin panel's long lists (spec #654): they load this many rows at a time, and "Show more" the next as many
-export const ADMIN_PART_SIZE = 50;
-
 // An Owner's role (#584): everyone is a `user`, an Admin is an Owner with the role `admin`
 export const ROLES = ["user", "admin"] as const;
 

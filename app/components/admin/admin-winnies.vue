@@ -1,14 +1,26 @@
 <script lang="ts" setup>
 import type { Language } from "#shared/constants";
+import type { AdminPageSize } from "#shared/utils/admin-pages";
 import type { AdminWinnie } from "#shared/utils/admin-winnie";
+import type { AdminPagesState } from "~/utils/admin-list-view";
 
 // The admin panel's list of Winnies (#584, spec #566 story 34): every Winnie of every Owner with its Owner, name,
 // created date, number of Challenges, Game Mode with a Gauntlet's Run (spec #698) and Winnie state; its name leads to its page (#585). A drawing only: the page fetches. A plain table on a raised
 // card, in the Workspace's look; the hand-off has no admin panel (`docs/design-deviations.md`). A long name wraps
-// inside its cell, and a table wider than the card scrolls inside it, with the app's scrollbar.
+// inside its cell, and a table wider than the card scrolls inside it, with the app's scrollbar. The page controls are
+// under the list (#832).
 defineProps<{
-  /** Every Winnie, in the order to show. */
+  /** The Winnies of the page, in the order to show. */
   winnies: readonly AdminWinnie[];
+  /** Where the list's pages stand; none shows no page controls. */
+  paging?: AdminPagesState;
+}>();
+
+const emit = defineEmits<{
+  /** Another page was asked for. */
+  "update:page": [page: number];
+  /** Another page size was chosen. */
+  "update:size": [size: AdminPageSize];
 }>();
 
 const { locale, t } = useI18n();
@@ -127,5 +139,13 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
         </tbody>
       </table>
     </div>
+
+    <AdminPages
+      v-if="paging"
+      :paging="paging"
+      :label="$t('admin.winnies.pages')"
+      @update:page="emit('update:page', $event)"
+      @update:size="emit('update:size', $event)"
+    />
   </section>
 </template>

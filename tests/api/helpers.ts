@@ -1,5 +1,7 @@
 import type { Review, TimeCheckResult } from "../../shared/constants";
-import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminPart, AdminTimeCheck, AdminTimeCheckGiven, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminTimeCheck, AdminTimeCheckGiven, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminOwner } from "../../shared/utils/admin-owner";
+import type { AdminListPage } from "../../shared/utils/admin-pages";
 import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
@@ -391,14 +393,137 @@ export function afterResponse(owner: SignedInOwner, response: Response): SignedI
 }
 
 /**
- * The admin panel's list of Winnies, as an Admin reads it, and checks the status.
+ * Asks for a page of one of the admin panel's lists (#832) and checks it is answered.
  * @param admin the Admin who reads it
- * @returns every Winnie of every Owner
+ * @param path the list's route
+ * @param query what to send, as is: the page, the size, and the list's own search and filters
+ * @returns the page
  */
-export async function listAdminWinnies(admin: SignedInOwner): Promise<AdminWinnie[]> {
-  const response = await api("/api/admin/winnies", { as: admin });
+export async function readAdminPage<Row>(admin: SignedInOwner, path: string, query: Record<string, string> = {}): Promise<AdminListPage<Row>> {
+  const response = await api(`${path}?${new URLSearchParams(query)}`, { as: admin });
   expect(response.status).toBe(200);
   return response.json();
+}
+
+/**
+ * Every row of one of the admin panel's lists (#832), read in pages of 50 in the list's order. The test database is
+ * written by other test files meanwhile, which moves rows between pages: while the total changes between two pages, or
+ * the rows read are not the total, the read begins again, so it skips no row.
+ * @param admin the Admin who reads it
+ * @param path the list's route
+ * @param query the list's own search and filters
+ * @returns the rows of every page
+ */
+export async function readAdminList<Row>(admin: SignedInOwner, path: string, query: Record<string, string> = {}): Promise<Row[]> {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const first = await readAdminPage<Row>(admin, path, { ...query, size: "50" });
+    const rows = [...first.rows];
+    let steady = true;
+    for (let page = 2; page <= Math.ceil(first.total / 50); page++) {
+      const next = await readAdminPage<Row>(admin, path, {
+        ...query,
+        size: "50",
+        page: String(page),
+      });
+      if (next.total !== first.total) {
+        steady = false;
+        break;
+      }
+      rows.push(...next.rows);
+    }
+    if (steady && rows.length === first.total)
+      return rows;
+  }
+  throw new Error(`${path} never held still`);
+}
+
+/**
+ * Expects one of the admin panel's lists in pages (#832) with more than 25 rows: 10 a page at first, 25 or 50 when
+ * asked, the last page for one past the end, each with the list's total, and any other size or page refused.
+ * @param admin the Admin who reads it
+ * @param path the list's route
+ */
+export async function expectAdminPages(admin: SignedInOwner, path: string) {
+  const first = await readAdminPage<{ id: string }>(admin, path);
+  expect(first.page).toBe(1);
+  expect(first.total).toBeGreaterThan(25);
+  expect(first.rows).toHaveLength(10);
+
+  const second = await readAdminPage<{ id: string }>(admin, path, { page: "2" });
+  expect(second.page).toBe(2);
+  expect(second.rows).toHaveLength(10);
+
+  expect((await readAdminPage(admin, path, { size: "25" })).rows).toHaveLength(25);
+  const wide = await readAdminPage(admin, path, { size: "50" });
+  expect(wide.rows).toHaveLength(Math.min(50, wide.total));
+
+  // One past the end is the last page, which the answer names out of its own total
+  const past = await readAdminPage(admin, path, { size: "10", page: "1000000" });
+  expect(past.page).toBe(Math.ceil(past.total / 10));
+  expect(past.rows.length).toBeGreaterThan(0);
+
+  for (const query of [
+    "size=20",
+    "size=ten",
+    "page=0",
+    "page=1.5",
+  ])
+    await expectError(await api(`${path}?${query}`, { as: admin }), 400, "invalid");
+}
+
+/**
+ * The newest rows of one of the admin panel's lists that is newest first (#832), the Winnies or the Owners: its pages of
+ * 50 from the first, until every row asked for has been read. The test database holds every earlier run's rows too, so
+ * the list is read only as far as the test needs: a row made after one of these pushes the rows down, which reads one
+ * twice and skips none; a row deleted meanwhile can skip one, and then the read begins again.
+ * @param admin the Admin who reads it
+ * @param path the list's route
+ * @param through the ids of the rows to read up to; a row the test made before the ones it looks for lets it check
+ *   that those are not listed
+ * @returns the rows read, each once, in the list's order
+ */
+export async function adminRowsThrough<Row extends { id: string }>(admin: SignedInOwner, path: string, through: string[]): Promise<Row[]> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const rows = new Map<string, Row>();
+    for (let page = 1; page <= 10; page++) {
+      const read = await readAdminPage<Row>(admin, path, {
+        size: "50",
+        page: String(page),
+      });
+      for (const row of read.rows) {
+        if (!rows.has(row.id))
+          rows.set(row.id, row);
+      }
+      if (through.every(id => rows.has(id))) {
+        return [
+          ...rows.values(),
+        ];
+      }
+      if (read.page < page)
+        break;
+    }
+  }
+  throw new Error(`${path} lists not every one of ${through.join(", ")}`);
+}
+
+/**
+ * The admin panel's list of Winnies, as an Admin reads it, as far as the test needs (`adminRowsThrough`).
+ * @param admin the Admin who reads it
+ * @param through the Winnies to read up to
+ * @returns the Winnies read, the newest first
+ */
+export function listAdminWinnies(admin: SignedInOwner, through: string[]): Promise<AdminWinnie[]> {
+  return adminRowsThrough<AdminWinnie>(admin, "/api/admin/winnies", through);
+}
+
+/**
+ * The admin panel's list of Owners, as an Admin reads it, as far as the test needs (`adminRowsThrough`).
+ * @param admin the Admin who reads it
+ * @param through the Owners to read up to
+ * @returns the Owners read, the newest first
+ */
+export function listAdminOwners(admin: SignedInOwner, through: string[]): Promise<AdminOwner[]> {
+  return adminRowsThrough<AdminOwner>(admin, "/api/admin/owners", through);
 }
 
 /**
@@ -810,18 +935,18 @@ export async function winConditionOf(admin: SignedInOwner, { gameId, winConditio
 }
 
 /**
- * Asks for a part of the admin panel's list of Games (#702) and checks it is answered.
+ * Asks for a page of the admin panel's list of Games (#702, #832) and checks it is answered: 50 a page, unless the query
+ * says otherwise.
  * @param admin the Admin who reads it
- * @param query the Review, search and the row the part starts after
+ * @param query the Review, the search, the page and its size
  * @param query.review the Review of the Games listed, or `all`
  * @param query.text the search
- * @param query.after the last row shown
- * @returns the part
+ * @param query.page the page, the first being 1
+ * @param query.size the rows a page shows
+ * @returns the page
  */
-export async function listGames(admin: SignedInOwner, query: { review?: string; text?: string; after?: string } = {}): Promise<AdminPart<AdminGame>> {
-  const response = await api(`/api/admin/catalog/games?${new URLSearchParams(query)}`, { as: admin });
-  expect(response.status).toBe(200);
-  return response.json();
+export function listGames(admin: SignedInOwner, query: { review?: string; text?: string; page?: string; size?: string } = {}): Promise<AdminListPage<AdminGame>> {
+  return readAdminPage<AdminGame>(admin, "/api/admin/catalog/games", { size: "50", ...query });
 }
 
 /**
@@ -936,24 +1061,12 @@ export async function winWith(db: ReturnType<typeof createTestDb>["db"], owner: 
 }
 
 /**
- * Every open Time check, read a part at a time, in the list's order.
+ * Every open Time check, read a page at a time, in the list's order.
  * @param admin the Admin who reads them
- * @returns the rows of every part
+ * @returns the rows of every page
  */
-export async function allTimeChecks(admin: SignedInOwner): Promise<AdminTimeCheck[]> {
-  const rows: AdminTimeCheck[] = [];
-  let after: string | undefined;
-  for (;;) {
-    const response = await api(`/api/admin/catalog/time-checks?${new URLSearchParams(after
-      ? { after }
-      : {})}`, { as: admin });
-    expect(response.status).toBe(200);
-    const part: AdminPart<AdminTimeCheck> = await response.json();
-    rows.push(...part.rows);
-    if (!part.more)
-      return rows;
-    after = part.rows.at(-1)!.id;
-  }
+export function allTimeChecks(admin: SignedInOwner): Promise<AdminTimeCheck[]> {
+  return readAdminList<AdminTimeCheck>(admin, "/api/admin/catalog/time-checks");
 }
 
 /**

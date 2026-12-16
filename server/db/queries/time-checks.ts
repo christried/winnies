@@ -1,10 +1,11 @@
 import type { SQL } from "drizzle-orm";
 import type { TimeCheckResult } from "../../../shared/constants";
-import type { AdminPart, AdminTimeCheck, AdminTimeCheckGiven } from "../../../shared/utils/admin-catalog";
+import type { AdminTimeCheck, AdminTimeCheckGiven } from "../../../shared/utils/admin-catalog";
+import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { Tx } from "./completion";
 import { and, eq, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db } from "..";
-import { ADMIN_PART_SIZE } from "../../../shared/constants";
+import { adminPageWindow } from "../../../shared/utils/admin-pages";
 import { unitsOf } from "../../../shared/utils/expected-time";
 import { challenge, countedTime, game, timeCheck, winCondition, winnie } from "../schema";
 import { gameName, realPlay, winConditionName } from "./catalog";
@@ -138,26 +139,14 @@ export async function countOpenTimeChecks(gameId?: string): Promise<number> {
   return open!.count;
 }
 
-/** A Time check's place in the list's order, as the list reads it: its Game's relevance, its Won and its id. */
-interface Place {
-  ownerCount: number;
-  challengeCount: number;
-  gameName: string;
-  gameId: string;
-  wonAt: string;
-  createdAt: string;
-  id: string;
-}
-
 /**
  * Challenges with what a Time check shows of them, those the condition keeps, in the list's order: their Game's relevance
  * as the list of Games has it (the most distinct Owners first, then the most Challenges, then by name), then the one
  * that waits longest (Won longest ago, one Won before Backstage first), then by id.
  * @param where which Challenges
- * @param after the place of the row a part starts after, for a part after it
- * @returns the query, each row with its place
+ * @returns the query
  */
-function timeChecks(where: SQL | undefined, after?: Place) {
+function timeChecks(where: SQL | undefined) {
   const played = db.select({
     gameId: challenge.gameId,
     ownerCount: sql<number>`count(distinct ${winnie.ownerId})::int`.as("owner_count"),
@@ -172,29 +161,17 @@ function timeChecks(where: SQL | undefined, after?: Place) {
   const wonAt = sql`coalesce(${timeCheck.wonAt}, '-infinity')`;
 
   return db.select({
-    row: {
-      id: challenge.id,
-      game: challenge.game,
-      spec: challenge.spec,
-      gameName,
-      winConditionName,
-      winConditionId: challenge.winConditionId,
-      seconds: challengeTime,
-      count: challenge.count,
-      target: challenge.target,
-      winnieId: challenge.winnieId,
-      ...expectedTimeOf(counting),
-    },
-    // A timestamp goes through as text, which keeps its microseconds
-    place: {
-      ownerCount: played.ownerCount,
-      challengeCount: played.challengeCount,
-      gameName,
-      gameId: game.id,
-      wonAt: sql<string>`${wonAt}::text`,
-      createdAt: sql<string>`${challenge.createdAt}::text`,
-      id: challenge.id,
-    },
+    id: challenge.id,
+    game: challenge.game,
+    spec: challenge.spec,
+    gameName,
+    winConditionName,
+    winConditionId: challenge.winConditionId,
+    seconds: challengeTime,
+    count: challenge.count,
+    target: challenge.target,
+    winnieId: challenge.winnieId,
+    ...expectedTimeOf(counting),
   })
     .from(challenge)
     .innerJoin(game, eq(game.id, challenge.gameId))
@@ -202,13 +179,7 @@ function timeChecks(where: SQL | undefined, after?: Place) {
     .innerJoin(played, eq(played.gameId, challenge.gameId))
     .leftJoin(timeCheck, eq(timeCheck.challengeId, challenge.id))
     .leftJoin(counting, eq(counting.winConditionId, challenge.winConditionId))
-    .where(and(
-      where,
-      after
-      // The order as one row: the counts negated, so every part of it is ascending
-        ? sql`(-${played.ownerCount}, -${played.challengeCount}, ${gameName} collate "und-x-icu", ${game.id}, ${wonAt}, ${challenge.createdAt}, ${challenge.id}) > (${-after.ownerCount}::int, ${-after.challengeCount}::int, ${after.gameName}::text collate "und-x-icu", ${after.gameId}::uuid, ${after.wonAt}::timestamptz, ${after.createdAt}::timestamptz, ${after.id}::uuid)`
-        : undefined,
-    ))
+    .where(where)
     .orderBy(
       sql`${played.ownerCount} desc`,
       sql`${played.challengeCount} desc`,
@@ -221,24 +192,16 @@ function timeChecks(where: SQL | undefined, after?: Place) {
 }
 
 /**
- * A part of the Catalog's list of Time checks (#705): the Challenges that wait, in the list's order (`timeChecks`),
- * `ADMIN_PART_SIZE` at a time.
- * @param query what the list shows
- * @param query.after the Challenge the part starts after, by its place in the order now, whether it waits or not: the
- *   last row the Admin was shown. A Challenge deleted since starts the list again.
- * @returns the part, and whether more follow
+ * A page of the Catalog's list of Time checks (#705, #832): the Challenges that wait, in the list's order
+ * (`timeChecks`). Its total is the count on the nav (`countOpenTimeChecks`).
+ * @param paging the page asked for, and its size; past the end, the last one
+ * @returns the page's Time checks, how many wait, and the page answered
  */
-export async function findTimeChecks({ after }: { after?: string }): Promise<AdminPart<AdminTimeCheck>> {
-  const [anchor] = after
-    ? await timeChecks(eq(challenge.id, after))
-    : [];
-
-  const rows = await timeChecks(waits, anchor?.place).limit(ADMIN_PART_SIZE + 1);
-
-  return {
-    rows: rows.slice(0, ADMIN_PART_SIZE).map(({ row }) => row),
-    more: rows.length > ADMIN_PART_SIZE,
-  };
+export async function findTimeChecks(paging: AdminPaging): Promise<AdminListPage<AdminTimeCheck>> {
+  const total = await countOpenTimeChecks();
+  const { page, offset } = adminPageWindow(total, paging);
+  const rows = await timeChecks(waits).limit(paging.size).offset(offset);
+  return { rows, total, page };
 }
 
 /**

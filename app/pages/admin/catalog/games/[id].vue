@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { Review } from "#shared/constants";
-import type { AdminGame, AdminGameDetail, AdminMerged, AdminPart, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { AdminGame, AdminGameDetail, AdminMerged, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { AdminListPage } from "#shared/utils/admin-pages";
 import type { Genre } from "#shared/utils/genres";
 import type { CatalogChoice } from "~/utils/admin-catalog-merge";
 import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { MAX_SUGGESTIONS } from "#shared/constants";
+import { ADMIN_PAGE_SIZES } from "#shared/utils/admin-pages";
 
 // A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its
 // Variants' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
@@ -354,11 +356,15 @@ async function mergeChoices(text: string, signal: AbortSignal): Promise<CatalogC
   if (target.kind === "win-condition")
     return winConditionChoices(game.value.winConditions, target.id, text);
 
-  const part = await $fetch<AdminPart<AdminGame>>("/api/admin/catalog/games", {
-    query: { review: "all", text },
+  const found = await $fetch<AdminListPage<AdminGame>>("/api/admin/catalog/games", {
+    query: {
+      review: "all",
+      text,
+      size: Math.max(...ADMIN_PAGE_SIZES),
+    },
     signal,
   });
-  return part.rows
+  return found.rows
     .filter(row => row.id !== target.id)
     .slice(0, MAX_SUGGESTIONS)
     .map(({ id, name }) => ({ id, name }));

@@ -1,15 +1,16 @@
+import type { AdminGame } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { askCatalogCounts, askReview, catalogCounts, createChallenge, createWinnie, deleteChallenge, expectError, expectValidationError, giveReview, listGames, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
+import { askCatalogCounts, askReview, catalogCounts, createChallenge, createWinnie, deleteChallenge, expectError, expectValidationError, giveReview, listGames, readAdminPage, suggestGames, suggestWinConditions, uniqueWord, winnieWith } from "./helpers";
 
 // The admin panel's Catalog (spec #654, #702): the Games with their Review, listed filtered, searched and by relevance in
-// parts of 50, the Review an Admin gives them, and the count of Unreviewed Games for the nav. The Catalog is one for the
+// pages of 10, 25 or 50 (#832), the Review an Admin gives them, and the count of Unreviewed Games for the nav. The Catalog is one for the
 // whole run, so every test searches a word of its own and reads the counts of its own Games.
 
-/** The names a part lists, in its order. */
-async function namesOf(admin: SignedInOwner, query: { review?: string; text?: string; after?: string }): Promise<string[]> {
+/** The names a page lists, in its order. */
+async function namesOf(admin: SignedInOwner, query: { review?: string; text?: string; page?: string; size?: string }): Promise<string[]> {
   return (await listGames(admin, query)).rows.map(row => row.name);
 }
 
@@ -99,30 +100,54 @@ describe("the admin panel's list of Games", () => {
     ]);
   });
 
-  it("answers 50 at a time, and the next part after the last row shown, missing none a Review took out meanwhile", async () => {
+  // Spec #808 stories 1, 2, 5 and 6 (#832)
+  it("answers a page of 10, 25 or 50 with the total, the filter and the search over every page", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const games = Array.from({ length: 55 }, (_, index) => `${word} ${String(index).padStart(2, "0")}`);
+    const games = Array.from({ length: 27 }, (_, index) => `${word} ${String(index).padStart(2, "0")}`);
     for (const part of [
-      games.slice(0, 30),
-      games.slice(30),
+      games.slice(0, 14),
+      games.slice(14),
     ]) {
       const winnie = await createWinnie(owner);
       for (const game of part)
         await createChallenge(owner, winnie.id, { game });
     }
 
-    const first = await listGames(admin, { text: word });
-    expect(first.rows.map(row => row.name)).toEqual(games.slice(0, 50));
-    expect(first.more).toBe(true);
+    // 10 at first
+    const first = await readAdminPage<AdminGame>(admin, "/api/admin/catalog/games", { text: word });
+    expect(first.rows.map(row => row.name)).toEqual(games.slice(0, 10));
+    expect(first).toMatchObject({ total: 27, page: 1 });
+    expect(await listGames(admin, { text: word, size: "10", page: "3" })).toMatchObject({ total: 27, page: 3 });
+    expect(await namesOf(admin, { text: word, size: "10", page: "3" })).toEqual(games.slice(20));
+    expect(await namesOf(admin, { text: word, size: "25", page: "2" })).toEqual(games.slice(25));
+    expect(await namesOf(admin, { text: word, size: "50" })).toEqual(games);
+    // One past the end is the last page
+    expect(await listGames(admin, { text: word, size: "25", page: "9" })).toMatchObject({ total: 27, page: 2 });
 
-    // Approving a shown row takes it out of the Unreviewed: the next part still starts after the last row shown
+    // A Review takes the Game out of the Unreviewed on every page: the next one moves up into page 1
     await giveReview(admin, `games/${first.rows[0]!.id}`, "approved");
-    await giveReview(admin, `games/${first.rows[49]!.id}`, "approved");
-    const next = await listGames(admin, { text: word, after: first.rows[49]!.id });
-    expect(next.rows.map(row => row.name)).toEqual(games.slice(50));
-    expect(next.more).toBe(false);
+    const last = (await listGames(admin, { text: word, size: "10", page: "3" })).rows.at(-1)!;
+    await giveReview(admin, `games/${last.id}`, "approved");
+    expect(await listGames(admin, { text: word, size: "10" })).toMatchObject({ total: 25, page: 1 });
+    expect(await namesOf(admin, { text: word, size: "10" })).toEqual(games.slice(1, 11));
+    expect(await namesOf(admin, { text: word, size: "10", page: "3" })).toEqual(games.slice(21, 26));
+    expect(await listGames(admin, { text: word, review: "approved", size: "10" })).toMatchObject({ total: 2, page: 1 });
+    expect(await namesOf(admin, { text: word, review: "approved", size: "10" })).toEqual([games[0], games[26]]);
+  });
+
+  it("refuses a page size or a page there is none of", async () => {
+    const admin = await signInAsAdmin();
+
+    for (const query of [
+      "size=20",
+      "size=0",
+      "page=0",
+      "page=-1",
+      "page=two",
+    ])
+      await expectError(await api(`/api/admin/catalog/games?${query}`, { as: admin }), 400, "invalid");
   });
 
   it("lists nothing for a search nobody played", async () => {
@@ -131,7 +156,7 @@ describe("the admin panel's list of Games", () => {
     expect(await listGames(admin, {
       text: uniqueWord(),
       review: "all",
-    })).toEqual({ rows: [], more: false });
+    })).toEqual({ rows: [], total: 0, page: 1 });
   });
 
   it("refuses a Review filter there is none of", async () => {

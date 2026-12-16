@@ -2,20 +2,19 @@
 import type { Role } from "#shared/constants";
 import type { AdminOwner } from "#shared/utils/admin-owner";
 
-// The admin panel's Owners (#586, spec #566 stories 44 to 49): every Owner, the role switch and the delete with its
-// confirm. Hidden as the door is (`index.vue`): the middleware for everyone but an Admin, the API's own guard, and a
+// The admin panel's Owners (#586, spec #566 stories 44 to 49): every Owner, a page at a time (#832), the role switch and
+// the delete with its confirm, after which the page is read again. Hidden as the door is (`index.vue`): the middleware for everyone but an Admin, the API's own guard, and a
 // refused read is the 404 page here too.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
 });
 
-const { data, error } = await useFetch<AdminOwner[]>("/api/admin/owners");
+const { rows: owners, paging, error, showPage, showSize, update, refresh } = await useAdminPages<AdminOwner>("/api/admin/owners");
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
 const { t } = useI18n();
-const owners = ref<AdminOwner[]>(data.value ?? []);
 const user = useCurrentUser();
 const adminId = computed(() => user.value?.id ?? "");
 
@@ -36,9 +35,7 @@ async function setRole(owner: AdminOwner, role: Role) {
       method: "PATCH",
       body: { role },
     });
-    owners.value = owners.value.map(one => one.id === updated.id
-      ? { ...one, role: updated.role }
-      : one);
+    update(updated.id, { role: updated.role });
   }
   catch (failure) {
     toastApiError(failure);
@@ -84,6 +81,7 @@ async function confirmDelete() {
   }
   owners.value = owners.value.filter(one => one.id !== owner.id);
   modal.value?.close();
+  await refresh();
   useToast().success(t("admin.deleteOwner.deleted", { name: owner.name }));
 }
 </script>
@@ -92,10 +90,13 @@ async function confirmDelete() {
   <div>
     <AdminOwners
       :owners="owners"
+      :paging="paging"
       :admin-id="adminId"
       :pending="pending"
       @role="setRole"
       @delete="askDelete"
+      @update:page="showPage"
+      @update:size="showSize"
     />
     <AdminDeleteOwnerModal
       ref="modal"

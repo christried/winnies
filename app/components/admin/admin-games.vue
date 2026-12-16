@@ -1,18 +1,20 @@
 <script lang="ts" setup>
 import type { Review } from "#shared/constants";
 import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
+import type { AdminPageSize } from "#shared/utils/admin-pages";
 import type { Genre } from "#shared/utils/genres";
+import type { AdminPagesState } from "~/utils/admin-list-view";
 import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): a Review filter, or the Games that fit no Genre (#712),
 // a search, and each Game with its name, which opens its page (#703), Review, Owners, Challenges, Unreviewed Variants
 // and Genres (spec #655, #711) or that it fits none, the most played first, with Approve and Reject, one click
-// each. A drawing only: the page fetches, searches, writes and
-// loads the next part. The same card and table as the list of Owners
+// each. A drawing only: the page fetches, searches, writes and holds the page; the page controls are under the list
+// (#832), and the filter and the search cover every page. The same card and table as the list of Owners
 // (`admin-owners.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 defineProps<{
-  /** The Games of the parts loaded so far, in the order to show. */
+  /** The Games of the page, in the order to show. */
   games: readonly AdminGame[];
   /** The list of Genres (ADR 0014), which names each Game's. */
   genreList: readonly Genre[];
@@ -20,10 +22,8 @@ defineProps<{
   filter: GameFilter;
   /** The search as typed. */
   search: string;
-  /** More Games follow the last one shown. */
-  more?: boolean;
-  /** The next part is being loaded. */
-  loadingMore?: boolean;
+  /** Where the list's pages stand; none shows no page controls. */
+  paging?: AdminPagesState;
   /** The Games whose Review is being written: their buttons wait. */
   pending?: readonly string[];
 }>();
@@ -35,8 +35,10 @@ const emit = defineEmits<{
   "update:search": [search: string];
   /** Approve or Reject was pressed. The row changes only once the page has written it. */
   "review": [game: AdminGame, review: Review];
-  /** "Show more" was pressed. */
-  "more": [];
+  /** Another page was asked for. */
+  "update:page": [page: number];
+  /** Another page size was chosen. */
+  "update:size": [size: AdminPageSize];
 }>();
 
 const { t } = useI18n();
@@ -211,10 +213,12 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       </table>
     </div>
 
-    <AdminShowMore
-      v-if="more && games.length > 0"
-      :busy="loadingMore"
-      @more="emit('more')"
+    <AdminPages
+      v-if="paging"
+      :paging="paging"
+      :label="$t('admin.catalog.gameList.pages')"
+      @update:page="emit('update:page', $event)"
+      @update:size="emit('update:size', $event)"
     />
   </section>
 </template>

@@ -1,3 +1,5 @@
+import type { Ref } from "vue";
+import type { AdminPagesState } from "../../../app/utils/admin-list-view";
 import type { Review, TimeCheckResult } from "../../../shared/constants";
 import type { AdminGame, AdminTimeCheck, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "../../../shared/utils/genre-sorting";
@@ -20,7 +22,7 @@ import { mount } from "../support/mount";
 import { t } from "../support/words";
 
 // The admin panel's Catalog (spec #654, #702, #703, #705): the nav with the count of what waits, the switch between the
-// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered, and Sort
+// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered, with their page controls (#832), and Sort
 // into Genres above the Games (spec #655, #712). Small harnesses play the page: they take a Review, a Time check or a
 // press of Sort into Genres at once, and filter the Games they were given by the Review, or whether they fit no Genre,
 // and the search. The hand-off has no admin panel: it is built from the kit in the Workspace's look
@@ -91,18 +93,40 @@ const LONG: AdminGame[] = [
   },
 ];
 
+/**
+ * The page's answer to the page controls, as the page and the server give it: another page, or another size from page 1
+ * with the pages it makes of the total.
+ * @param paging where the harness's list stands
+ * @returns the handlers to hand the list
+ */
+function pagingHandlers(paging: Ref<AdminPagesState | undefined>) {
+  return {
+    "onUpdate:page": (page: number) => {
+      paging.value = { ...paging.value!, page };
+    },
+    "onUpdate:size": (size: AdminPagesState["size"]) => {
+      paging.value = {
+        ...paging.value!,
+        page: 1,
+        size,
+        pageCount: Math.max(1, Math.ceil(paging.value!.total / size)),
+      };
+    },
+  };
+}
+
 const Harness = defineComponent({
   name: "AdminGamesHarness",
   props: {
     games: { type: Array as () => AdminGame[], required: true },
     filter: { type: String as () => GameFilter, required: true },
-    more: { type: Boolean, default: false },
+    paging: { type: Object as () => AdminPagesState, default: undefined },
   },
   setup(props) {
     const games = ref(props.games.map(game => ({ ...game })));
     const filter = ref<GameFilter>(props.filter);
     const search = ref("");
-    const moreAsked = ref(0);
+    const paging = ref(props.paging);
 
     function shown() {
       const kept = (game: AdminGame) => filter.value === "all"
@@ -123,12 +147,11 @@ const Harness = defineComponent({
       "genreList": migratedGenreList(),
       "filter": filter.value,
       "search": search.value,
-      "more": props.more,
+      "paging": paging.value,
       "onUpdate:filter": (value: GameFilter) => filter.value = value,
       "onUpdate:search": (value: string) => search.value = value,
       "onReview": setReview,
-      "onMore": () => moreAsked.value++,
-      "data-more-asked": moreAsked.value,
+      ...pagingHandlers(paging),
     });
   },
 });
@@ -210,12 +233,12 @@ const TimeChecksHarness = defineComponent({
   name: "AdminTimeChecksHarness",
   props: {
     timeChecks: { type: Array as () => AdminTimeCheck[], required: true },
-    more: { type: Boolean, default: false },
+    paging: { type: Object as () => AdminPagesState, default: undefined },
   },
   setup(props) {
     const timeChecks = ref(props.timeChecks.map(timeCheck => ({ ...timeCheck })));
     const given = ref<Record<string, TimeCheckResult>>({});
-    const moreAsked = ref(0);
+    const paging = ref(props.paging);
 
     // As the server: Counts adds the time to its Variant's counted times, the first one its Expected time per Unit, and
     // one with a Counter makes the Variant Countable (#838)
@@ -235,12 +258,11 @@ const TimeChecksHarness = defineComponent({
     }
 
     return () => h(AdminTimeChecks, {
-      "timeChecks": timeChecks.value,
-      "given": given.value,
-      "more": props.more,
-      "onCheck": check,
-      "onMore": () => moreAsked.value++,
-      "data-more-asked": moreAsked.value,
+      timeChecks: timeChecks.value,
+      given: given.value,
+      paging: paging.value,
+      onCheck: check,
+      ...pagingHandlers(paging),
     });
   },
 });
@@ -338,7 +360,16 @@ describe("Admin/Catalog", {
   tags: ["frame:workspace", "look:minimal"],
 }, () => {
   it("default", async () => {
-    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all", more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(Harness, {
+      games: GAMES,
+      filter: "all",
+      paging: {
+        page: 1,
+        pageCount: 3,
+        size: 10,
+        total: 23,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -427,11 +458,15 @@ describe("Admin/Catalog", {
     }));
     expect(texts(rowsOf(canvasElement)[3]!)[1]).toBe(t("admin.catalog.review.rejected"));
 
-    // More follow: Show more asks the page for them.
-    await userEvent.click(canvas.getByRole("button", {
-      name: t("admin.catalog.showMore"),
+    // Under the list its pages (#832): "Page 1 of 3" with the total, and Next asks the page for the next one.
+    const pages = canvas.getByRole("navigation", {
+      name: t("admin.catalog.gameList.pages"),
+    });
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 3, total: 23 }))).toBeVisible();
+    await userEvent.click(within(pages).getByRole("button", {
+      name: t("common.pages.next"),
     }));
-    expect(canvasElement.querySelector("[data-more-asked]")).toHaveAttribute("data-more-asked", "1");
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 2, count: 3, total: 23 }))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
@@ -463,9 +498,9 @@ describe("Admin/Catalog", {
       name: t("admin.catalog.gameList.search"),
     }), "ring");
     expect(namesOf(canvasElement)).toEqual(["Elden Ring"]);
-    // No more follow: no Show more.
-    expect(canvas.queryByRole("button", {
-      name: t("admin.catalog.showMore"),
+    // No pages handed: no page controls.
+    expect(canvas.queryByRole("navigation", {
+      name: t("admin.catalog.gameList.pages"),
     })).toBeNull();
 
     await expectInsideTheLayout(canvasElement);
@@ -590,13 +625,22 @@ describe("Admin/Catalog", {
   });
 
   it("empty", async () => {
-    const canvasElement = await mount(() => page(h(Harness, { games: [], filter: "unreviewed", more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(Harness, {
+      games: [],
+      filter: "unreviewed",
+      paging: {
+        page: 1,
+        pageCount: 1,
+        size: 10,
+        total: 0,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.gameList.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
-    expect(canvas.queryByRole("button", {
-      name: t("admin.catalog.showMore"),
+    expect(canvas.queryByRole("navigation", {
+      name: t("admin.catalog.gameList.pages"),
     })).toBeNull();
 
     await parkPointer();
@@ -606,7 +650,15 @@ describe("Admin/Catalog", {
   // The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Variant's
   // Expected time and counted times, a link to the Winnie, and Counts and Doesn't count.
   it("time checks", async () => {
-    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS, more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, {
+      timeChecks: TIME_CHECKS,
+      paging: {
+        page: 1,
+        pageCount: 6,
+        size: 10,
+        total: 57,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -683,11 +735,14 @@ describe("Admin/Catalog", {
     }));
     expect(within(rows[1]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.doesntCount"));
 
-    // More follow: Show more asks the page for them.
-    await userEvent.click(canvas.getByRole("button", {
-      name: t("admin.catalog.showMore"),
-    }));
-    expect(canvasElement.querySelector("[data-more-asked]")).toHaveAttribute("data-more-asked", "1");
+    // Under the list its pages (#832): 25 a page asks the page for them, from page 1.
+    const pages = canvas.getByRole("navigation", {
+      name: t("admin.catalog.timeCheckList.pages"),
+    });
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 6, total: 57 }))).toBeVisible();
+    await userEvent.click(within(pages).getByRole("radio", { name: "25" }));
+    expect(within(pages).getByRole("radio", { name: "25" })).toHaveAttribute("aria-checked", "true");
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 3, total: 57 }))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
@@ -715,13 +770,21 @@ describe("Admin/Catalog", {
   });
 
   it("time checks empty", async () => {
-    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: [], more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, {
+      timeChecks: [],
+      paging: {
+        page: 1,
+        pageCount: 1,
+        size: 10,
+        total: 0,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.timeCheckList.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
-    expect(canvas.queryByRole("button", {
-      name: t("admin.catalog.showMore"),
+    expect(canvas.queryByRole("navigation", {
+      name: t("admin.catalog.timeCheckList.pages"),
     })).toBeNull();
 
     await parkPointer();

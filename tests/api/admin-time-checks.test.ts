@@ -1,11 +1,11 @@
-import type { AdminPart, AdminTimeCheck } from "../../shared/utils/admin-catalog";
+import type { AdminTimeCheck } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
+import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, readAdminPage, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
 // count towards its Variant's Expected time or not. The Catalog is one for the whole run, so every test plays
@@ -142,7 +142,8 @@ describe("the open Time checks", () => {
     ]);
   });
 
-  it("go on after a row the Admin was shown, also once its check is given", async () => {
+  // Spec #808 stories 1, 2 and 6 (#832)
+  it("come in pages of 10, 25 or 50, with how many wait", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -153,17 +154,22 @@ describe("the open Time checks", () => {
     ]);
     for (const challenge of challenges)
       await winWith(db, owner, challenge.id, 60);
-    const [first, second, third] = await timeChecksOf(admin, word);
-    const after = async (row: AdminTimeCheck) => {
-      const response = await api(`/api/admin/catalog/time-checks?${new URLSearchParams({ after: row.id })}`, { as: admin });
-      expect(response.status).toBe(200);
-      const part: AdminPart<AdminTimeCheck> = await response.json();
-      return part.rows.slice(0, 2).map(one => one.id);
-    };
+    const path = "/api/admin/catalog/time-checks";
 
-    expect(await after(first!)).toEqual([second!.id, third!.id]);
-    await giveTimeCheck(admin, first!, "doesnt-count");
-    expect(await after(first!)).toEqual([second!.id, third!.id]);
+    const first = await readAdminPage<AdminTimeCheck>(admin, path);
+    expect(first.page).toBe(1);
+    expect(first.total).toBeGreaterThanOrEqual(3);
+    expect(first.rows).toHaveLength(Math.min(10, first.total));
+    const wide = await readAdminPage<AdminTimeCheck>(admin, path, { size: "25" });
+    expect(wide.rows).toHaveLength(Math.min(25, wide.total));
+    const past = await readAdminPage<AdminTimeCheck>(admin, path, { size: "10", page: "1000000" });
+    expect(past.page).toBe(Math.ceil(past.total / 10));
+    expect(past.rows.length).toBeGreaterThan(0);
+    // The pages read one after the other hold every one, in the list's order
+    expect((await timeChecksOf(admin, word)).map(row => row.id)).toHaveLength(3);
+
+    for (const query of ["size=20", "page=0"])
+      await expectError(await api(`${path}?${query}`, { as: admin }), 400, "invalid");
   });
 
   it("are counted on the nav", async () => {
