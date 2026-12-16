@@ -5,7 +5,8 @@ import type { ProfileView } from "~/utils/profile-view";
 import type { ProfileWinnie } from "~/utils/profile-winnies";
 import type { TimerState } from "~/utils/total-timer";
 import { openWinnieHref } from "~/utils/open-winnie";
-import { filterProfileWinnies, PROFILE_FILTER_STATES, sortProfileWinnies, toggleProfileState } from "~/utils/profile-view";
+import { clampPage, listPageCount, pageHolding, pageSlice } from "~/utils/pages";
+import { filterProfileWinnies, PROFILE_FILTER_STATES, profilePageSize, sortProfileWinnies, toggleProfileState } from "~/utils/profile-view";
 import { profileDates, profileWinnieState } from "~/utils/profile-winnies";
 
 // The Profile's first part (#612, spec #602 stories 49 to 53): the Owner's Winnies at a glance, each with its name, its
@@ -17,6 +18,10 @@ import { profileDates, profileWinnieState } from "~/utils/profile-winnies";
 // offers Create Winnie. A drawing only: the page fetches and opens Create Winnie. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`). In Minimal (spec #653, frames 26d and
 // 26d-phone) the cards take 16px corners and "No Winnies match" the empty state's icon in place of Winniebert asleep.
+// The list comes in pages of four rows (#824, spec #806 stories 23 to 28): 12 Winnies at three columns, 8 at two, 4 at
+// one, the column count read off the grid as it lays out; the page controls under it once there is more than one page.
+// A sort or a chip goes back to page 1; a resize that changes the column count keeps the page that holds the first
+// Winnie shown. The page is the view's, so the address holds it beside the sort and the chips.
 const props = defineProps<{
   /** The Owner's Winnies, in any order: the part sorts them. */
   winnies: readonly ProfileWinnie[];
@@ -27,8 +32,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** Create Winnie was pressed in the empty state. */
   "create": [];
-  /** The sort or the chips changed. */
-  "update:view": [view: ProfileView];
+  /**
+   * The sort, the chips or the page changed. `replace` when the Owner did not ask for it: a resize moved the page, which
+   * the page writes over the address's entry instead of adding one.
+   */
+  "update:view": [view: ProfileView, how?: "replace"];
 }>();
 
 const { t, locale } = useI18n();
@@ -67,7 +75,18 @@ const TIMER_STATES = {
   "complete": "complete",
 } as const satisfies Record<WinnieState, TimerState>;
 
-const listed = computed(() => filterProfileWinnies(sortProfileWinnies(props.winnies, props.view.sort), props.view.states).map((winnie) => {
+// The grid's column count, read off its laid-out tracks once it is on screen; until then (the server, the first paint)
+// the desktop's three.
+const DEFAULT_COLUMNS = 3;
+const columns = ref<number | null>(null);
+const pageSize = computed(() => profilePageSize(columns.value ?? DEFAULT_COLUMNS));
+
+const listed = computed(() => filterProfileWinnies(sortProfileWinnies(props.winnies, props.view.sort), props.view.states));
+const pages = computed(() => listPageCount(listed.value.length, pageSize.value));
+// The page shown: an address's page past the end shows the last one.
+const page = computed(() => clampPage(props.view.page, pages.value));
+
+const shown = computed(() => pageSlice(listed.value, page.value, pageSize.value).map((winnie) => {
   const state = profileWinnieState(winnie);
   return {
     winnie,
@@ -91,12 +110,21 @@ function toggle(state: WinnieState) {
   emit("update:view", {
     ...props.view,
     states: toggleProfileState(props.view.states, state),
+    page: 1,
   });
 }
 
-/** All, and Show all: every chip off, the sort kept. */
+/** All, and Show all: every chip off, the sort kept, back to page 1. */
 function showAll() {
-  emit("update:view", { ...props.view, states: [] });
+  emit("update:view", { ...props.view, states: [], page: 1 });
+}
+
+/**
+ * A press in the page controls.
+ * @param next the page asked for
+ */
+function showPage(next: number) {
+  emit("update:view", { ...props.view, page: next });
 }
 
 // The cards that stay glide to their new place when the sort or the chips change, the list's reorder (FLIP, R13–R21):
@@ -113,11 +141,66 @@ function cards(): [string, HTMLElement][] {
     ...list.value?.querySelectorAll<HTMLElement>("[data-profile-winnie]") ?? [],
   ].map(el => [el.dataset.id!, el]);
 }
-watch(() => listed.value.map(l => l.winnie.id).join(), async () => {
+watch(() => shown.value.map(l => l.winnie.id).join(), async () => {
   const prev = m.capture(cards());
   await nextTick();
   m.flip(prev, cards());
 }, { flush: "pre" });
+
+// The first Winnie the Owner saw on the page they chose, counted from 0, and the page a resize moved to for it: a run
+// of resizes (a window dragged through two columns to one and back) keeps that Winnie on the page, not the first one
+// of each page in between. A page, a sort or a chip the Owner chooses lets it go.
+/** The first Winnie a run of resizes keeps on the page. */
+interface Anchor {
+  /** Its place in the listed Winnies, counted from 0. */
+  index: number;
+  /** The page the last resize moved to for it. */
+  page: number;
+}
+let anchor: Anchor | null = null;
+watch(() => `${props.view.sort}?${props.view.states.join()}`, () => {
+  anchor = null;
+});
+watch(() => props.view.page, (now) => {
+  if (anchor && now !== anchor.page)
+    anchor = null;
+});
+
+/**
+ * Reads the grid's column count. A change from one known before keeps the page that holds the first Winnie the page
+ * showed (spec #806 story 26); the first reading only takes the count, so a reload keeps the address's page.
+ */
+function measureColumns() {
+  const el = list.value;
+  if (!el)
+    return;
+  // The laid-out tracks, each a length; before the grid is laid out the value is `none`, which is no reading.
+  const now = getComputedStyle(el).gridTemplateColumns.match(/[\d.]+px/g)?.length ?? 0;
+  const before = columns.value;
+  if (now === 0 || now === before)
+    return;
+  // The first Winnie shown, read before the new count changes the page size.
+  const index = anchor?.index ?? (page.value - 1) * pageSize.value;
+  columns.value = now;
+  if (before === null)
+    return;
+  const next = pageHolding(index, profilePageSize(now));
+  anchor = { index, page: next };
+  if (next !== props.view.page)
+    emit("update:view", { ...props.view, page: next }, "replace");
+}
+
+// The list comes and goes with the chips ("No Winnies match"), so the observer follows the element.
+let observer: ResizeObserver | undefined;
+watch(list, (el) => {
+  observer?.disconnect();
+  if (!el)
+    return;
+  observer ??= new ResizeObserver(measureColumns);
+  observer.observe(el);
+  measureColumns();
+}, { flush: "post" });
+onBeforeUnmount(() => observer?.disconnect());
 
 /**
  * A Winnie's two dates, read when the part draws it; "today" is the surface clock's (ADR-0003).
@@ -159,7 +242,7 @@ function dates(winnie: ProfileWinnie) {
         <ProfileSort
           class="max-sm:order-3 max-sm:basis-full"
           :model-value="view.sort"
-          @update:model-value="emit('update:view', { ...view, sort: $event })"
+          @update:model-value="emit('update:view', { ...view, sort: $event, page: 1 })"
         />
         <div class="flex basis-full max-sm:order-2">
           <UiFilterChips
@@ -227,7 +310,7 @@ function dates(winnie: ProfileWinnie) {
       class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 p-0"
     >
       <li
-        v-for="{ winnie, state, href, timer } in listed"
+        v-for="{ winnie, state, href, timer } in shown"
         :key="winnie.id"
         data-profile-winnie
         :data-id="winnie.id"
@@ -302,5 +385,13 @@ function dates(winnie: ProfileWinnie) {
         </div>
       </li>
     </ul>
+
+    <UiPageControls
+      v-if="listed.length > 0 && pages > 1"
+      :page
+      :page-count="pages"
+      :label="$t('profile.winnies.pages')"
+      @update:page="showPage"
+    />
   </section>
 </template>

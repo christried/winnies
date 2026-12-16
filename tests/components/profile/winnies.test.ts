@@ -5,11 +5,12 @@ import type { MessageKey } from "../../../app/utils/translate";
 import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { page as browserPage } from "vitest/browser";
 import { defineComponent, h, ref } from "vue";
 import ProfileWinnies from "../../../app/components/profile/profile-winnies.vue";
 import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
-import { mount } from "../support/mount";
+import { mount, VIEWPORTS } from "../support/mount";
 import { expectPhoneWidth } from "../support/phone";
 import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
@@ -106,8 +107,32 @@ const LONG = [
   },
 ];
 
+// Thirty Winnies, never played, made a day apart: "Winnie 1" the newest, so today's order is 1 to 30. Every third is
+// Complete, its one Challenge Won without the timer, the rest Not started.
+const MANY = Array.from({ length: 30 }, (_, i) => listed(100 + i, {
+  name: `Winnie ${i + 1}`,
+  createdAt: new Date(Date.UTC(2025, 11, 31 - i, 12)).toISOString(),
+  challengeCount: 1,
+  wonCount: i % 3 === 2
+    ? 1
+    : 0,
+}));
+
+/**
+ * The names of Winnies `from` to `to` of `MANY`, counted from 1, in either direction.
+ * @param from the first
+ * @param to the last
+ * @returns their names
+ */
+function namesFrom(from: number, to: number) {
+  const step = from <= to
+    ? 1
+    : -1;
+  return Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => `Winnie ${from + i * step}`);
+}
+
 /** Today's order and no chip on, as an address without a query. */
-const DEFAULT_VIEW: ProfileView = { sort: "played-newest", states: [] };
+const DEFAULT_VIEW: ProfileView = { sort: "played-newest", states: [], page: 1 };
 
 /**
  * The part as the Profile shows it: in the page's `main`, under its heading, its sort and chips held as the page holds
@@ -115,10 +140,11 @@ const DEFAULT_VIEW: ProfileView = { sort: "played-newest", states: [] };
  *
  * @param winnies what `/api/winnies` answered
  * @param args the test's spies
- * @param start the sort and the chips the page starts with
+ * @param start the sort, the chips and the page the page starts with
+ * @param written each view the part asked for, with how the address would take it, `replace` or a new entry
  * @returns the page
  */
-function page(winnies: ProfileWinnie[], args: Record<string, unknown>, start: ProfileView = DEFAULT_VIEW) {
+function page(winnies: ProfileWinnie[], args: Record<string, unknown>, start: ProfileView = DEFAULT_VIEW, written: [ProfileView, string | undefined][] = []) {
   return defineComponent({
     setup() {
       const view = ref<ProfileView>(start);
@@ -128,7 +154,8 @@ function page(winnies: ProfileWinnie[], args: Record<string, unknown>, start: Pr
           winnies,
           "view": view.value,
           ...args,
-          "onUpdate:view": (next: ProfileView) => {
+          "onUpdate:view": (next: ProfileView, how?: string) => {
+            written.push([next, how]);
             view.value = next;
           },
         }),
@@ -141,6 +168,25 @@ function cardsOf(canvasElement: HTMLElement) {
   return [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-profile-winnie]"),
   ];
+}
+
+/**
+ * How many columns the list lays out: the cards' distinct left edges on its first row.
+ * @param canvasElement the part's container
+ * @returns the column count
+ */
+function columnsOf(canvasElement: HTMLElement) {
+  const cards = cardsOf(canvasElement).map(card => card.getBoundingClientRect());
+  return cards.filter(box => Math.abs(box.top - cards[0]!.top) < 1).length;
+}
+
+/**
+ * How many rows the list lays out.
+ * @param canvasElement the part's container
+ * @returns the row count
+ */
+function rowsOf(canvasElement: HTMLElement) {
+  return new Set(cardsOf(canvasElement).map(card => Math.round(card.getBoundingClientRect().top))).size;
 }
 
 const nameOf = (card: HTMLElement) => within(card).getByRole("link").textContent?.trim();
@@ -210,11 +256,12 @@ function checkMinimalChips(canvasElement: HTMLElement, height: string) {
 /**
  * The checks of the cards in Minimal: 16px corners and no Face or Winniebert.
  * @param canvasElement the part's container
+ * @param count how many cards the page shows: all six at three columns, four rows of one on a phone
  */
-function checkMinimalCards(canvasElement: HTMLElement) {
+function checkMinimalCards(canvasElement: HTMLElement, count = EVERY_STATE.length) {
   expectMinimal(canvasElement);
   const cards = cardsOf(canvasElement);
-  expect(cards).toHaveLength(EVERY_STATE.length);
+  expect(cards).toHaveLength(count);
   for (const card of cards)
     expect(getComputedStyle(card).borderTopLeftRadius).toBe("16px");
 }
@@ -254,6 +301,10 @@ describe("Profile/Winnies", {
       level: 2,
       name: t("profile.winnies.heading"),
     })).toBeVisible();
+    // Six Winnies fit on one page: no page controls.
+    expect(canvas.queryByRole("navigation", {
+      name: t("profile.winnies.pages"),
+    })).toBeNull();
     // The subtitle "Last played first." is gone: the list speaks for itself.
     expect(canvas.queryByText(inLanguage({ en: "Last played first.", de: "Zuletzt gespielt zuerst." }))).toBeNull();
 
@@ -496,6 +547,7 @@ describe("Profile/Winnies", {
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
       states: ["given-up"],
+      page: 1,
     }), { motion: MOTION });
     await expectNoMatch(canvasElement);
     await userEvent.click(within(canvasElement).getByRole("button", {
@@ -514,6 +566,7 @@ describe("Profile/Winnies", {
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
       states: ["given-up"],
+      page: 1,
     }), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectNoMatch(canvasElement);
@@ -528,6 +581,7 @@ describe("Profile/Winnies", {
     const canvasElement = await mount(page(EVERY_STATE, args, {
       sort: "played-newest",
       states: ["running", "paused"],
+      page: 1,
     }), { motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
@@ -591,7 +645,7 @@ describe("Profile/Winnies", {
     };
     const canvasElement = await mount(page(EVERY_STATE, args), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
-    checkMinimalCards(canvasElement);
+    checkMinimalCards(canvasElement, 4);
     checkMinimalChips(canvasElement, "44px");
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
@@ -607,6 +661,7 @@ describe("Profile/Winnies", {
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
       states: ["given-up"],
+      page: 1,
     }), { globals: MINIMAL_GLOBALS, motion: MOTION });
     await expectMinimalNoMatch(canvasElement);
     checkMinimalChips(canvasElement, "40px");
@@ -627,10 +682,140 @@ describe("Profile/Winnies", {
     const canvasElement = await mount(page([RUNNING, PAUSED, NOT_STARTED], args, {
       sort: "played-newest",
       states: ["given-up"],
+      page: 1,
     }), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
     await expectMinimalNoMatch(canvasElement);
     checkMinimalChips(canvasElement, "44px");
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // The Profile in pages (#824, spec #806 stories 23 to 28): four rows a page, 12 Winnies at three columns, the page
+  // controls under the list, back to page 1 on a sort or a chip.
+  it("pages", async () => {
+    const args = {
+      ...spies(),
+    };
+    const canvasElement = await mount(page(MANY, args), { motion: MOTION });
+    const canvas = within(canvasElement);
+    // Three columns, four rows: 12 Winnies, the newest created first.
+    expect(columnsOf(canvasElement)).toBe(3);
+    expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(1, 12));
+    expect(rowsOf(canvasElement)).toBe(4);
+    // The count still says how many the chips let through, not how many the page shows.
+    expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.count", { shown: 30, total: 30 }));
+    const nav = canvas.getByRole("navigation", {
+      name: t("profile.winnies.pages"),
+    });
+    expect(within(nav).getByText(t("common.pages.position", { page: 1, count: 3 }))).toBeVisible();
+    // Under the list.
+    expect(nav.getBoundingClientRect().top).toBeGreaterThanOrEqual(cardsOf(canvasElement)[0]!.parentElement!.getBoundingClientRect().bottom);
+
+    await userEvent.click(within(nav).getByRole("button", {
+      name: t("common.pages.next"),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(13, 24)));
+    expect(within(nav).getByText(t("common.pages.position", { page: 2, count: 3 }))).toBeVisible();
+    await userEvent.click(within(nav).getByRole("button", {
+      name: t("common.pages.page", { page: 3 }),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(25, 30)));
+
+    // A sort goes back to page 1.
+    await openMenu(canvas.getByRole("button", {
+      name: sortName("profile.winnies.sort.playedNewest"),
+    }));
+    await userEvent.click(within(document.body).getByRole("menuitemradio", {
+      name: t("profile.winnies.sort.createdOldest"),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(30, 19)));
+    expect(within(nav).getByText(t("common.pages.position", { page: 1, count: 3 }))).toBeVisible();
+
+    // A chip goes back to page 1 too: 20 Not started Winnies are two pages.
+    await userEvent.click(within(nav).getByRole("button", {
+      name: t("common.pages.next"),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(18, 7)));
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.notStarted")));
+    await waitFor(() => expect(within(nav).getByText(t("common.pages.position", { page: 1, count: 2 }))).toBeVisible());
+    expect(cardsOf(canvasElement)).toHaveLength(12);
+    expect(cardsOf(canvasElement)[0]).toBe(cardsOf(canvasElement).find(card => nameOf(card) === "Winnie 29"));
+    // With one page left, 10 Complete Winnies, the controls go.
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.notStarted")));
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.complete")));
+    await waitFor(() => expect(canvas.queryByRole("navigation", {
+      name: t("profile.winnies.pages"),
+    })).toBeNull());
+    expect(cardsOf(canvasElement)).toHaveLength(10);
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  it("pages phone", async () => {
+    const args = {
+      ...spies(),
+    };
+    const canvasElement = await mount(page(MANY, args), { motion: MOTION, viewport: "phone" });
+    expectPhoneWidth();
+    // One column, four rows: 4 Winnies, 8 pages.
+    expect(columnsOf(canvasElement)).toBe(1);
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(1, 4)));
+    const nav = within(canvasElement).getByRole("navigation", {
+      name: t("profile.winnies.pages"),
+    });
+    expect(within(nav).getByText(t("common.pages.position", { page: 1, count: 8 }))).toBeVisible();
+    await userEvent.click(within(nav).getByRole("button", {
+      name: t("common.pages.next"),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(5, 8)));
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // A reload keeps the page the address names, at any width: the first reading of the grid does not move it.
+  it("a page from the address", async () => {
+    const args = {
+      ...spies(),
+    };
+    const written: [ProfileView, string | undefined][] = [];
+    const canvasElement = await mount(page(MANY, args, { ...DEFAULT_VIEW, page: 2 }, written), { motion: MOTION, viewport: "phone" });
+    await waitFor(() => expect(columnsOf(canvasElement)).toBe(1));
+    await settled();
+    expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(5, 8));
+    expect(written).toEqual([]);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // A resize keeps the page that holds the first Winnie shown, and writes over the address's entry.
+  it("resize", async () => {
+    const args = {
+      ...spies(),
+    };
+    const written: [ProfileView, string | undefined][] = [];
+    const canvasElement = await mount(page(MANY, args, { ...DEFAULT_VIEW, page: 2 }, written), { motion: MOTION });
+    expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(13, 24));
+
+    // At one column page 2's first Winnie, the 13th, is on page 4.
+    await browserPage.viewport(VIEWPORTS.phone.width, VIEWPORTS.phone.height);
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(13, 16)));
+    expect(written).toEqual([
+      [
+        { ...DEFAULT_VIEW, page: 4 },
+        "replace",
+      ],
+    ]);
+
+    // Back at three columns it is on page 2 again.
+    await browserPage.viewport(VIEWPORTS.desktop.width, VIEWPORTS.desktop.height);
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual(namesFrom(13, 24)));
+    expect(written.at(-1)).toEqual([
+      { ...DEFAULT_VIEW, page: 2 },
+      "replace",
+    ]);
     await parkPointer();
     await finish(canvasElement);
   });
