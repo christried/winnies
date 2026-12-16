@@ -1754,3 +1754,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
 
 **What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
+
+## 2026-12-16 · #824 · The Profile's Winnies in pages, and page controls from the kit
+
+**What changed.** The Profile's list of the Owner's Winnies (`profile/profile-winnies.vue`) shows four rows a page, 12 Winnies at three columns, 8 at two and 4 at one, with page controls under it once there is more than one page. The controls are a new kit part, `ui/page-controls.vue`, which the hand-off does not draw: Back (`arrow_back`) and Next (`arrow_forward`) as the small secondary button, the page numbers as the small round button, the current one the primary colour and the rest ghost, a gap ("…") for the pages left out past seven, and "Page 2 of 5" in the muted strong text under them. On a phone the numbers take a line of their own, then Back and Next at the line's two ends, then "Page 2 of 5". This is a component change, not a token block.
+
+**Why.** Ticket #824 of spec #806 (2.0.0's second review, stories 23 to 28): the list grew without end. The spec asks for no new design, so the controls are built from the kit; the admin panel's lists reuse them (#832).
+
+**What the handoff needs to take it in.** A frame of the Profile's list with the page controls under it, on a desktop and a phone, and the page controls in `03-components.md` with their states (first page, last page, past seven pages). Then this entry goes.

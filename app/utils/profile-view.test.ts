@@ -1,6 +1,6 @@
 import type { ProfileWinnie } from "./profile-winnies";
 import { describe, expect, it } from "vitest";
-import { filterProfileWinnies, profileViewQuery, readProfileView, sortProfileWinnies, toggleProfileState } from "./profile-view";
+import { filterProfileWinnies, profilePageSize, profileViewQuery, readProfileView, sortProfileWinnies, toggleProfileState } from "./profile-view";
 
 function winnie(id: string, fields: Partial<ProfileWinnie> = {}): ProfileWinnie {
   return {
@@ -135,7 +135,7 @@ describe("toggleProfileState", () => {
 // The choice lives in the address only (D10): read on every move, written as a new entry.
 describe("readProfileView", () => {
   it("is the default with nothing in the address: Last played, newest first, no chip on", () => {
-    expect(readProfileView({})).toEqual({ sort: "played-newest", states: [] });
+    expect(readProfileView({})).toEqual({ sort: "played-newest", states: [], page: 1 });
   });
 
   it("reads the sort and the states, the states in the chips' order", () => {
@@ -143,6 +143,7 @@ describe("readProfileView", () => {
       .toEqual({
         sort: "created-oldest",
         states: ["running", "complete"],
+        page: 1,
       });
   });
 
@@ -159,6 +160,12 @@ describe("readProfileView", () => {
     expect(readProfileView({ state: null }).states).toEqual([]);
   });
 
+  it("reads the page, the first for none or one it can't read", () => {
+    expect(readProfileView({ page: "3" }).page).toBe(3);
+    expect(readProfileView({ page: "0" }).page).toBe(1);
+    expect(readProfileView({ page: "x" }).page).toBe(1);
+  });
+
   it("reads a state given twice as both", () => {
     expect(readProfileView({
       state: ["given-up", "paused"],
@@ -168,16 +175,22 @@ describe("readProfileView", () => {
 
 describe("profileViewQuery", () => {
   it("writes the sort and the states, and leaves the default out", () => {
-    expect(profileViewQuery({}, { sort: "played-newest", states: [] })).toEqual({});
+    expect(profileViewQuery({}, { sort: "played-newest", states: [], page: 1 })).toEqual({});
     expect(profileViewQuery({}, {
       sort: "created-newest",
       states: ["running", "given-up"],
+      page: 2,
     }))
-      .toEqual({ sort: "created-newest", state: "running,given-up" });
+      .toEqual({ sort: "created-newest", state: "running,given-up", page: "2" });
   });
 
   it("keeps what else the address holds, and takes out what the default leaves out", () => {
-    expect(profileViewQuery({ other: "1", sort: "created-oldest", state: "paused" }, { sort: "played-newest", states: [] }))
+    expect(profileViewQuery({
+      other: "1",
+      sort: "created-oldest",
+      state: "paused",
+      page: "4",
+    }, { sort: "played-newest", states: [], page: 1 }))
       .toEqual({ other: "1" });
   });
 
@@ -185,7 +198,17 @@ describe("profileViewQuery", () => {
     const view = {
       sort: "played-oldest",
       states: ["not-started", "complete"],
+      page: 3,
     } as const;
     expect(readProfileView(profileViewQuery({}, view))).toEqual(view);
+  });
+});
+
+// The Profile in pages (#824, spec #806 stories 23 to 28): four rows of Winnies a page, at the grid's column count.
+describe("profilePageSize", () => {
+  it("is four rows of the grid's columns: 12 at three, 8 at two, 4 at one", () => {
+    expect(profilePageSize(3)).toBe(12);
+    expect(profilePageSize(2)).toBe(8);
+    expect(profilePageSize(1)).toBe(4);
   });
 });

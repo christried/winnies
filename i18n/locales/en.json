@@ -11,6 +11,12 @@
     "tabTitleGivenUp": "⚑ Given up · {name}",
     "givenUp": "Given up",
     "winners": "Winners",
+    "pages": {
+      "back": "Back",
+      "next": "Next",
+      "page": "Page {page}",
+      "position": "Page {page} of {count}"
+    },
     "genres": {
       "action": "Action",
       "adventure": "Adventure",
@@ -1486,6 +1492,7 @@
         "body": "Create one and it shows up here."
       },
       "count": "{shown} of {total} shown",
+      "pages": "Pages of your Winnies",
       "filter": {
         "label": "Show Winnies by state",
         "all": "All"
