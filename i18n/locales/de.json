@@ -11,6 +11,12 @@
     "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
     "givenUp": "Aufgegeben",
     "winners": "Sieger",
+    "pages": {
+      "back": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page}",
+      "position": "Seite {page} von {count}"
+    },
     "genres": {
       "action": "Action",
       "adventure": "Abenteuer",
@@ -1017,13 +1023,7 @@
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen",
-      "status": {
-        "running": "Läuft",
-        "paused": "Pausiert",
-        "won": "Gewonnen",
-        "notStarted": "Nicht gestartet"
-      }
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",
@@ -1488,6 +1488,7 @@
         "body": "Erstell eine, dann steht sie hier."
       },
       "count": "{shown} von {total} sichtbar",
+      "pages": "Seiten deiner Winnies",
       "filter": {
         "label": "Winnies nach Zustand zeigen",
         "all": "Alle"

@@ -11,6 +11,12 @@
     "tabTitleGivenUp": "⚑ Given up · {name}",
     "givenUp": "Given up",
     "winners": "Winners",
+    "pages": {
+      "back": "Back",
+      "next": "Next",
+      "page": "Page {page}",
+      "position": "Page {page} of {count}"
+    },
     "genres": {
       "action": "Action",
       "adventure": "Adventure",
@@ -1017,13 +1023,7 @@
       "pinned": "Pinned",
       "note": "Note: {note}",
       "noteWord": "Note",
-      "closeNote": "Close note",
-      "status": {
-        "running": "Running",
-        "paused": "Paused",
-        "won": "Won",
-        "notStarted": "Not started"
-      }
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",
@@ -1488,6 +1488,7 @@
         "body": "Create one and it shows up here."
       },
       "count": "{shown} of {total} shown",
+      "pages": "Pages of your Winnies",
       "filter": {
         "label": "Show Winnies by state",
         "all": "All"

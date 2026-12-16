@@ -2,7 +2,7 @@ import type { SharedChallenge, SharedWinnie } from "./shared-view";
 import { describe, expect, it } from "vitest";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { translatorFor } from "../../tests/support/translator";
-import { runView, sharedCompleteLine, sharedGauntlet, sharedSummary, statusChip } from "./shared-view";
+import { runView, sharedCompleteLine, sharedGauntlet, sharedSummary } from "./shared-view";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -107,34 +107,6 @@ describe("sharedCompleteLine", () => {
   it("says it in German", () => {
     expect(sharedCompleteLine(de, 8, 52327)).toBe("8 Challenges gewonnen. Der Gesamt-Timer blieb bei 14:32:07 stehen.");
     expect(sharedCompleteLine(de, 1, 125)).toBe("1 Challenge gewonnen. Der Gesamt-Timer blieb bei 02:05 stehen.");
-  });
-});
-
-describe("statusChip", () => {
-  it("says Running with the timer on a running row", () => {
-    expect(statusChip("running")).toEqual({ word: "shared.list.status.running", icon: "timer", tone: "running" });
-  });
-
-  it("says Paused with the pause bars on a row whose timer has counted", () => {
-    expect(statusChip("paused")).toEqual({ word: "shared.list.status.paused", icon: "pause", tone: "paused" });
-  });
-
-  it("says Won with the check on a Won row", () => {
-    expect(statusChip("complete")).toEqual({ word: "shared.list.status.won", icon: "check_circle", tone: "won" });
-  });
-
-  it("shows nothing on a row never started", () => {
-    expect(statusChip("notStarted")).toBeNull();
-  });
-
-  it("says Not started with the empty circle in Minimal, on a desktop as on a phone (frame 26e)", () => {
-    expect(statusChip("notStarted", "minimal")).toEqual({ word: "shared.list.status.notStarted", icon: "radio_button_unchecked", tone: "not-started" });
-  });
-
-  it("says the other states in Minimal as in Kawaii", () => {
-    expect(statusChip("running", "minimal")).toEqual(statusChip("running"));
-    expect(statusChip("complete", "minimal")).toEqual({ word: "shared.list.status.won", icon: "check_circle", tone: "won" });
-    expect(statusChip("givenUp", "minimal")).toBeNull();
   });
 });
 
