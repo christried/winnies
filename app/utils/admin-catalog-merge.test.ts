@@ -20,6 +20,8 @@ function row(id: string, name: string): AdminWinCondition {
     medianSeconds: null,
     adminExpectedSeconds: null,
     expectedSeconds: null,
+    adminCountable: null,
+    countable: false,
   };
 }
 

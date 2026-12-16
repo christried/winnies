@@ -61,6 +61,7 @@ describe("the open Time checks", () => {
         winnieId: winnie.id,
         countedTimeCount: 0,
         expectedSeconds: null,
+        countable: false,
       },
     ]);
   });
@@ -197,7 +198,12 @@ describe("a Time check", () => {
     expect(await giveTimeCheck(admin, seen!, "counts")).toEqual({
       id: hitless.id,
       result: "counts",
-      winCondition: { id: hitless.winConditionId, countedTimeCount: 1, expectedSeconds: 5400 },
+      winCondition: {
+        id: hitless.winConditionId,
+        countedTimeCount: 1,
+        expectedSeconds: 5400,
+        countable: false,
+      },
     });
     expect(await timeChecksOf(admin, word)).toEqual([]);
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 1, expectedSeconds: 5400 });
@@ -216,7 +222,12 @@ describe("a Time check", () => {
     expect(await giveTimeCheck(admin, seen!, "doesnt-count")).toEqual({
       id: hitless.id,
       result: "doesnt-count",
-      winCondition: { id: hitless.winConditionId, countedTimeCount: 0, expectedSeconds: null },
+      winCondition: {
+        id: hitless.winConditionId,
+        countedTimeCount: 0,
+        expectedSeconds: null,
+        countable: false,
+      },
     });
     expect(await timeChecksOf(admin, word)).toEqual([]);
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });

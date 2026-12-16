@@ -83,6 +83,12 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
   },
   {
     method: "PUT",
+    path: "/api/admin/catalog/win-conditions/:id/countable",
+    target: "win-condition",
+    json: { countable: true },
+  },
+  {
+    method: "PUT",
     path: "/api/admin/catalog/games/:id/genres",
     target: "game",
     json: {

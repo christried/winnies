@@ -5,8 +5,8 @@ import type { Genre } from "#shared/utils/genres";
 import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { REVIEWS } from "#shared/constants";
-import { formatChallengeDuration } from "#shared/utils/timer";
 import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
+import { expectedTimeWords } from "~/utils/admin-expected-time";
 
 // A Game's page in the admin panel (spec #654 stories 15 to 17 and 28 to 33, #703): its name, its Review, which the
 // Admin changes, back to Unreviewed too, the spellings its Challenges use with how often, and its Variants, "no
@@ -21,6 +21,9 @@ import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
 // for the Game, and in a Variant's row actions where the Game has another with a name: "no Variant" neither
 // merges nor takes another. Under the Review, the Game's Genres (spec #655, #711) and who set them, or that it fits no
 // Genre (#712), with "Set Genres" and, once an Admin set them, "Hand back to Winnies".
+// A Variant's Countable (ADR 0016, #838) is a switch in its row, with the line that says whether an Admin chose it or
+// why Winnies' rule did, and once an Admin chose, the button that hands it back to the rule. A Countable Variant's
+// Expected time, and the median beside an Admin's, read "per Unit".
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
@@ -43,6 +46,11 @@ const emit = defineEmits<{
   setExpectedTime: [target: ExpectedTimeTarget];
   /** Remove Expected time was pressed (#706), which brings the median back. It shows once the page has written it. */
   removeExpectedTime: [target: ExpectedTimeTarget];
+  /**
+   * A Variant's Countable switch was flipped, or its hand-back pressed with null (#838). It shows once the page has
+   * written it.
+   */
+  setCountable: [winCondition: AdminWinCondition, countable: boolean | null];
   /** Merge into… was pressed, on the Game or a Variant (#707): the page asks for the one to merge it into. */
   merge: [target: CatalogTarget];
   /** Set Genres was pressed (#711): the page asks for them. */
@@ -88,6 +96,7 @@ function expectedTimeTarget(winCondition: AdminWinCondition): ExpectedTimeTarget
     id: winCondition.id,
     name: `${props.game.name}, ${nameOf(winCondition)}`,
     seconds: winCondition.adminExpectedSeconds,
+    countable: winCondition.countable,
   };
 }
 
@@ -100,8 +109,21 @@ function adminTimeNote(winCondition: AdminWinCondition): string {
   return winCondition.medianSeconds === null
     ? t("admin.catalog.game.adminTimeNoMedian")
     : t("admin.catalog.game.adminTime", {
-        median: formatChallengeDuration(winCondition.medianSeconds, true),
+        median: expectedTimeWords(winCondition.medianSeconds, winCondition.countable, t),
       });
+}
+
+/**
+ * What the Countable cell says under its switch (#838): that an Admin chose it, or why Winnies' rule did.
+ * @param winCondition the row's Variant
+ * @returns the sentence of the note, in the Admin's language
+ */
+function countableNote(winCondition: AdminWinCondition): string {
+  if (winCondition.adminCountable !== null)
+    return t("admin.catalog.game.countableByAdmin");
+  return t(winCondition.countable
+    ? "admin.catalog.game.countableByCounter"
+    : "admin.catalog.game.countableByNoCounter");
 }
 
 /**
@@ -262,7 +284,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       aria-labelledby="admin-game-win-conditions"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[1000px] border-collapse font-body">
+      <table class="w-full min-w-[1200px] border-collapse font-body">
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -298,6 +320,15 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
               :class="[HEAD]"
             >
               {{ $t("admin.catalog.game.winConditionColumns.expectedTime") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              <span class="inline-flex items-center gap-1.5">
+                {{ $t("admin.catalog.game.winConditionColumns.countable") }}
+                <UiInfoPopover
+                  :label="$t('common.aboutField', { name: $t('admin.catalog.game.winConditionColumns.countable') })"
+                  :text="$t('admin.catalog.game.aboutCountableText')"
+                />
+              </span>
             </th>
             <th scope="col" :class="HEAD">
               <span class="sr-only">{{ $t("admin.catalog.game.winConditionColumns.actions") }}</span>
@@ -352,7 +383,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
                 <span :class="winCondition.expectedSeconds === null ? 'text-text-muted' : ''">
                   {{ winCondition.expectedSeconds === null
                     ? $t("admin.catalog.game.noExpectedTime")
-                    : formatChallengeDuration(winCondition.expectedSeconds, true) }}
+                    : expectedTimeWords(winCondition.expectedSeconds, winCondition.countable, t) }}
                 </span>
                 <!-- The Admin's time is the Expected time whatever is counted; the median shows how far off it is -->
                 <span
@@ -361,6 +392,35 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
                   class="text-xs text-text-muted"
                 >
                   {{ adminTimeNote(winCondition) }}
+                </span>
+              </div>
+            </td>
+            <!-- Countable (#838): the Admin's choice, or Winnies' rule until they chose, with the line that says which -->
+            <td
+              :class="[CELL]"
+              data-admin-countable
+              :data-countable="winCondition.countable"
+            >
+              <div class="flex flex-col items-start gap-1.5">
+                <div class="flex items-center gap-2">
+                  <UiSwitch
+                    :model-value="winCondition.countable"
+                    :label="$t('admin.catalog.game.countableLabel', { game: game.name, winCondition: nameOf(winCondition) })"
+                    :disabled="pending?.includes(winCondition.id)"
+                    @update:model-value="emit('setCountable', winCondition, $event)"
+                  />
+                  <UiIconButton
+                    v-if="winCondition.adminCountable !== null"
+                    size="sm"
+                    variant="ghost"
+                    icon="undo"
+                    :label="$t('admin.catalog.game.handBackCountableLabel', { game: game.name, winCondition: nameOf(winCondition) })"
+                    :disabled="pending?.includes(winCondition.id)"
+                    @click="emit('setCountable', winCondition, null)"
+                  />
+                </div>
+                <span data-admin-countable-note class="max-w-[200px] text-xs text-text-muted">
+                  {{ countableNote(winCondition) }}
                 </span>
               </div>
             </td>

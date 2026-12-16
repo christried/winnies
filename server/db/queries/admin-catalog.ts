@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminCountable, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
 import type { Tx } from "./completion";
 import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
@@ -172,13 +172,14 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     challengeCount,
     ...expectedTimeOf(counting),
     ...expectedTimePartsOf(counting),
+    adminCountable: winCondition.adminCountable,
   })
     .from(winCondition)
     .leftJoin(challenge, and(eq(challenge.winConditionId, winCondition.id), realPlay))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
     .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
     .where(and(eq(winCondition.gameId, gameId), notDevOwnersAlone(challenge.winConditionId, winCondition.id)))
-    .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds)
+    .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds, counting.anyCounter)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winConditionName} collate "und-x-icu"`, winCondition.id);
 
   return {
@@ -405,6 +406,35 @@ export async function setExpectedTime(winConditionId: string, seconds: number | 
       .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
       .where(eq(winCondition.id, winConditionId));
     return times;
+  });
+}
+
+/**
+ * Sets whether a Variant is Countable, or clears the Admin's choice with null, which gives it back to the rule: Countable
+ * when any of its counted times that count came from a Challenge with a Counter (ADR 0016, #838).
+ * @param winConditionId the Variant
+ * @param countable the Admin's choice, or null
+ * @returns the Variant's choice and Countable now, or undefined when there is no such Variant
+ */
+export async function setCountable(winConditionId: string, countable: boolean | null): Promise<AdminCountable | undefined> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx.update(winCondition)
+      .set({ adminCountable: countable })
+      .where(eq(winCondition.id, winConditionId))
+      .returning({ id: winCondition.id });
+    if (!updated)
+      return undefined;
+
+    const counting = countingTimes();
+    const [now] = await tx.select({
+      id: winCondition.id,
+      adminCountable: winCondition.adminCountable,
+      countable: expectedTimeOf(counting).countable,
+    })
+      .from(winCondition)
+      .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
+      .where(eq(winCondition.id, winConditionId));
+    return now;
   });
 }
 

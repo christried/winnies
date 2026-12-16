@@ -892,6 +892,21 @@ export function setExpectedTime(admin: SignedInOwner, winConditionId: string, se
 }
 
 /**
+ * Sets a Variant's Countable as an Admin, or clears the choice with null (#838).
+ * @param admin the Admin
+ * @param winConditionId the Variant
+ * @param countable the choice, null to clear it, or whatever is to be refused
+ * @returns the answer
+ */
+export function setCountable(admin: SignedInOwner, winConditionId: string, countable: unknown): Promise<Response> {
+  return api(`/api/admin/catalog/win-conditions/${winConditionId}/countable`, {
+    as: admin,
+    method: "PUT",
+    json: { countable },
+  });
+}
+
+/**
  * Sets a Game's Genres as an Admin, or hands the Game back to Winnies with null (spec #655, #711).
  * @param admin the Admin
  * @param gameId the Game

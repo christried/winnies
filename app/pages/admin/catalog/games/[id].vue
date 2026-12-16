@@ -14,7 +14,8 @@ import { MAX_SUGGESTIONS } from "#shared/constants";
 // Variant approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704), and so is a Variant's Expected time (#706).
 // A merge (#707) is held in a dialog that keeps a refusal in its error box; a Game merged away opens the page of the one
 // kept. The Game's Genres (spec #655, #711) are set in a dialog that keeps a refusal under its toggles; handing the Game
-// back to Winnies is one press.
+// back to Winnies is one press. A Variant's Countable (#838) is one press of its switch, and so is handing it back to the
+// rule.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
@@ -230,6 +231,31 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
   }
 }
 
+/**
+ * Writes a Variant's Countable, or hands it back to the rule with null (#838), then reads the Game again. A refusal is
+ * a toast, and the row stays as it was.
+ * @param winCondition the row's Variant
+ * @param countable the Admin's choice, or null
+ */
+async function setCountable(winCondition: AdminWinCondition, countable: boolean | null) {
+  if (pending.value.includes(winCondition.id))
+    return;
+  pending.value = [...pending.value, winCondition.id];
+  try {
+    await $fetch(`/api/admin/catalog/win-conditions/${winCondition.id}/countable`, {
+      method: "PUT",
+      body: { countable },
+    });
+    await refresh();
+  }
+  catch (failure) {
+    toastApiError(failure);
+  }
+  finally {
+    pending.value = pending.value.filter(one => one !== winCondition.id);
+  }
+}
+
 const genresModal = useTemplateRef("genresModal");
 /** Whether the Genres dialog is there (#711). */
 const choosingGenres = ref(false);
@@ -392,6 +418,7 @@ async function confirmMerge(into: CatalogChoice) {
       @clear-name="clearName"
       @set-expected-time="setExpectedTime"
       @remove-expected-time="removeExpectedTime"
+      @set-countable="setCountable"
       @merge="merge"
       @set-genres="setGenres"
       @hand-back="handBack"
@@ -421,6 +448,7 @@ async function confirmMerge(into: CatalogChoice) {
       ref="expectedModal"
       :name="timing.name"
       :seconds="timing.seconds"
+      :countable="timing.countable"
       :pending="timePending"
       :error="timeError"
       @save="saveExpectedTime"

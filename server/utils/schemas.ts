@@ -153,6 +153,12 @@ export const expectedTimeBodySchema = z.object({
     .nullable(),
 });
 
+// An Admin's Countable choice of a Variant (ADR 0016, #838): Countable or not; null clears it, which gives it back to the
+// rule.
+export const countableBodySchema = z.object({
+  countable: z.boolean().nullable(),
+});
+
 // A Genre's key as a request names it. Whether the list has it is the route's to check (`genreListNaming`): the list is
 // in the database (ADR 0014, #835).
 const genreKeySchema = z.string();
