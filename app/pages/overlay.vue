@@ -9,7 +9,7 @@ import { previewWinnie } from "~/utils/overlay-settings/preview";
 // their Overlay looks for every Winnie. Behind the Workspace's guard: signed out it sends to the Landing, where the
 // sign-in is, which comes back here once signed in (story 13, docs/design-deviations.md). It is the Profile's surface: no Dialect, the nav of an Owner without a current
 // Winnie. Its title and line, then the settings in nine groups, the Overlay's Look first (#720), with Reset to default
-// under them, and the preview beside them; on a phone the preview stands above them.
+// under them, and the preview beside them at the window's full width (#825); on a phone the preview stands above them.
 //
 // A group is a component of its own under `app/components/overlay-settings/`, which reads the settings in hand and
 // reports a change: `update` is shown and written at once, `preview` only shown (a slider while it is dragged). The
@@ -18,6 +18,8 @@ definePageMeta({
   layout: "profile",
   middleware: "auth",
   signInReturns: true,
+  // The full width of the window, not the Profile's column (#825): the preview takes what the settings leave.
+  wide: true,
 });
 
 const { t } = useI18n();
@@ -82,66 +84,65 @@ function confirmReset() {
       </UiButton>
     </div>
 
-    <div class="grid items-start gap-8 max-sm:gap-4 lg:grid-cols-[600px_minmax(0,1fr)]">
-      <OverlaySettingsPreview
-        class="lg:order-last"
+    <OverlaySettingsColumns>
+      <template #preview>
+        <OverlaySettingsPreview
+          :settings="settings"
+          :winnies="winnies"
+          :chosen="chosen"
+          :winnie="previewed"
+          @pick="picked = $event"
+        />
+      </template>
+
+      <OverlaySettingsLook :settings="settings" @update="write" />
+      <OverlaySettingsShows :settings="settings" @update="write" />
+      <OverlaySettingsPlacement
         :settings="settings"
-        :winnies="winnies"
-        :chosen="chosen"
-        :winnie="previewed"
-        @pick="picked = $event"
+        @update="write"
+        @preview="show"
+      />
+      <OverlaySettingsFont
+        :settings="settings"
+        @update="write"
+        @preview="show"
+      />
+      <OverlaySettingsSize
+        :settings="settings"
+        @update="write"
+        @preview="show"
+      />
+      <OverlaySettingsPaging
+        :settings="settings"
+        @update="write"
+        @preview="show"
+      />
+      <OverlaySettingsBackground
+        :settings="settings"
+        @update="write"
+        @preview="show"
+      />
+      <OverlaySettingsColours
+        :settings="settings"
+        @update="write"
+        @preview="show"
+      />
+      <OverlaySettingsMotion
+        :settings="settings"
+        @update="write"
+        @preview="show"
       />
 
-      <div class="flex min-w-0 flex-col">
-        <OverlaySettingsLook :settings="settings" @update="write" />
-        <OverlaySettingsShows :settings="settings" @update="write" />
-        <OverlaySettingsPlacement
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-        <OverlaySettingsFont
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-        <OverlaySettingsSize
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-        <OverlaySettingsPaging
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-        <OverlaySettingsBackground
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-        <OverlaySettingsColours
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-        <OverlaySettingsMotion
-          :settings="settings"
-          @update="write"
-          @preview="show"
-        />
-
-        <div class="pt-4.5 pb-2">
-          <UiButton
-            icon="restart_alt"
-            data-overlay-settings-reset
-            @click="resetModal?.open()"
-          >
-            {{ t("overlaySettings.reset.button") }}
-          </UiButton>
-        </div>
+      <div class="pt-4.5 pb-2">
+        <UiButton
+          icon="restart_alt"
+          data-overlay-settings-reset
+          @click="resetModal?.open()"
+        >
+          {{ t("overlaySettings.reset.button") }}
+        </UiButton>
       </div>
-    </div>
+    </OverlaySettingsColumns>
 
     <!-- Nothing is lost that a few presses would not bring back: a plain click, no hold. -->
     <UiModal
