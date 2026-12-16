@@ -5,6 +5,7 @@ import type { AdminPageSize } from "#shared/utils/admin-pages";
 import type { AdminPagesState } from "~/utils/admin-list-view";
 import type { MessageKey } from "~/utils/translate";
 import { formatChallengeDuration } from "#shared/utils/timer";
+import { expectedTimeWords } from "~/utils/admin-expected-time";
 
 // The Catalog's list of Time checks (spec #654 stories 44 to 51, #705): each Won Challenge that waits, the most played
 // Games first, with what its Owner typed, the Catalog's names, its time and Counter, its Variant's Expected time
@@ -195,7 +196,7 @@ const NONE = "italic";
             >
               {{ timeCheck.expectedSeconds === null
                 ? $t("admin.catalog.timeCheckList.noExpectedTime")
-                : formatChallengeDuration(timeCheck.expectedSeconds, true) }}
+                : expectedTimeWords(timeCheck.expectedSeconds, timeCheck.countable, t) }}
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ timeCheck.countedTimeCount }}

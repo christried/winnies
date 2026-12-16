@@ -56,6 +56,8 @@ describe("a Game's page", () => {
           medianSeconds: null,
           adminExpectedSeconds: null,
           expectedSeconds: null,
+          adminCountable: null,
+          countable: false,
         },
         {
           id: none.winConditionId,
@@ -68,6 +70,8 @@ describe("a Game's page", () => {
           medianSeconds: null,
           adminExpectedSeconds: null,
           expectedSeconds: null,
+          adminCountable: null,
+          countable: false,
         },
         {
           id: expect.any(String),
@@ -80,6 +84,8 @@ describe("a Game's page", () => {
           medianSeconds: null,
           adminExpectedSeconds: null,
           expectedSeconds: null,
+          adminCountable: null,
+          countable: false,
         },
       ],
     });
