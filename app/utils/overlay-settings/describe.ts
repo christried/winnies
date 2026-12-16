@@ -1,22 +1,22 @@
-import type { OverlaySettings, OverlaySize, OverlayWidth } from "../../../shared/schemas/overlay-settings";
+import type { OverlaySettings, OverlaySizePreset, OverlayWidthPreset } from "../../../shared/schemas/overlay-settings";
 import type { MessageKey, Translate } from "../translate";
 import { OVERLAY_FONT_FACES } from "../overlay-look/font";
 
 // The words for the Overlay settings that a screen reader hears where the eye sees a picture (spec #477 story 58): the
 // sizes' full names behind their letters, and the preview's look in one sentence, since the preview itself is inert.
 
-/** Each width's name. */
-export const WIDTH_NAMES: Readonly<Record<OverlayWidth, MessageKey>> = {
+/** Each width tile's name. */
+export const WIDTH_NAMES: Readonly<Record<OverlayWidthPreset, MessageKey>> = {
   narrow: "overlaySettings.width.narrow",
   normal: "overlaySettings.width.normal",
   wide: "overlaySettings.width.wide",
 };
 
-/** The sizes' letters, the same in every language (frame 29a). */
-export const SIZE_LETTERS: Readonly<Record<OverlaySize, string>> = { s: "S", m: "M", l: "L", xl: "XL" };
+/** The size tiles' letters, the same in every language (frame 29a). */
+export const SIZE_LETTERS: Readonly<Record<OverlaySizePreset, string>> = { s: "S", m: "M", l: "L", xl: "XL" };
 
-/** The sizes' full names, which their letters stand for. */
-export const SIZE_NAMES: Readonly<Record<OverlaySize, MessageKey>> = {
+/** The size tiles' full names, which their letters stand for. */
+export const SIZE_NAMES: Readonly<Record<OverlaySizePreset, MessageKey>> = {
   s: "overlaySettings.size.s",
   m: "overlaySettings.size.m",
   l: "overlaySettings.size.l",
@@ -46,8 +46,8 @@ function backgroundWords(settings: OverlaySettings, t: Translate): string {
 export function previewDescription(settings: OverlaySettings, t: Translate): string {
   return t("overlaySettings.preview.description", {
     look: t(`settings.look.${settings.look}`),
-    width: t(WIDTH_NAMES[settings.width]),
-    size: t(SIZE_NAMES[settings.size]),
+    width: t("overlaySettings.width.spoken", { px: settings.width }),
+    size: t("overlaySettings.size.spoken", { percent: settings.size }),
     font: OVERLAY_FONT_FACES[settings.font].family,
     background: backgroundWords(settings, t),
     motion: t(`overlaySettings.motion.${settings.motion}`),

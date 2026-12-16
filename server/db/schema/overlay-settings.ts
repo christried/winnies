@@ -7,8 +7,6 @@ import {
   OVERLAY_FONTS,
   OVERLAY_MOTIONS,
   OVERLAY_PALETTES,
-  OVERLAY_SIZES,
-  OVERLAY_WIDTHS,
   OVERLAY_WON,
 } from "../../../shared/schemas/overlay-settings";
 import { user } from "./auth";
@@ -34,9 +32,10 @@ export const overlaySettings = pgTable("overlay_settings", {
   showWinniebert: boolean().notNull().default(DEFAULTS.showWinniebert),
   won: text({ enum: OVERLAY_WON }).notNull().default(DEFAULTS.won),
 
-  // How big it is (#690). The placement went with spec #807 (#826): the Overlay is always the corner card top left.
-  width: text({ enum: OVERLAY_WIDTHS }).notNull().default(DEFAULTS.width),
-  size: text({ enum: OVERLAY_SIZES }).notNull().default(DEFAULTS.size),
+  // How big it is (#690): the width in px and the size in percent, any step between the tiles (#827). The placement went
+  // with spec #807 (#826): the Overlay is always the corner card top left.
+  width: integer().notNull().default(DEFAULTS.width),
+  size: integer().notNull().default(DEFAULTS.size),
 
   // The font (#691)
   font: text({ enum: OVERLAY_FONTS }).notNull().default(DEFAULTS.font),

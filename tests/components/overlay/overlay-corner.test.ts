@@ -107,13 +107,18 @@ describe("Overlay/Corner and size", {
     await picture(canvasElement);
   });
 
-  wide("narrow", "narrow", 540);
+  wide("narrow", 540, 540);
 
-  wide("wide", "wide", 800);
+  wide("wide", 800, 800);
 
-  scaled("size S", "s", 0.8);
+  // Any width and size between the tiles (#827).
+  wide("720 px, between the tiles", 720, 720);
 
-  scaled("size XL", "xl", 1.4);
+  scaled("size S", 80, 0.8);
+
+  scaled("size XL", 140, 1.4);
+
+  scaled("115 %, between the tiles", 115, 1.15);
 
   it("complete", async () => {
     // The source has no room above the card: the Complete banner hangs below it.
@@ -134,7 +139,7 @@ describe("Overlay/Corner and size", {
       turn: 0,
       fill: { from: 0.4, ms: 0 },
       stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
-    }), {}, "en", sized({ width: "narrow" })), { ...OVERLAY_MOUNT, motion: MOTION });
+    }), {}, "en", sized({ width: 540 })), { ...OVERLAY_MOUNT, motion: MOTION });
     const box = await cardBox(canvasElement);
     expect(box.width).toBe(540);
     const stamp = canvasElement.querySelector<HTMLElement>("[data-won-stamp]")!;

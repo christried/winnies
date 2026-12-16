@@ -901,6 +901,8 @@
     },
     "width": {
       "label": "Width",
+      "value": "{px} px",
+      "spoken": "{px} pixels",
       "narrow": "Narrow",
       "normal": "Normal",
       "wide": "Wide"
@@ -926,7 +928,9 @@
     },
     "size": {
       "title": "Size",
-      "lead": "Everything grows together. M is the size you know.",
+      "lead": "How wide the card is, and how large everything on it. Normal and M are what you know.",
+      "value": "{percent} %",
+      "spoken": "{percent} percent",
       "s": "Small",
       "m": "Medium",
       "l": "Large",

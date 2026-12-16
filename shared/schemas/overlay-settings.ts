@@ -15,8 +15,6 @@ import { DEFAULT_LOOK, LOOKS } from "../constants";
 
 /** Won Challenges: at the end of the pages, as today, or hidden (spec #477 story 25). */
 export const OVERLAY_WON = ["end", "hidden"] as const;
-/** The Overlay's width (story 32). */
-export const OVERLAY_WIDTHS = ["narrow", "normal", "wide"] as const;
 /**
  * The twelve fonts: the hand-off's six (`02-tokens.md` "Overlay fonts"), Mochiy Pop One first and the default (story 34,
  * 35), then the six of #828 (spec #807, stories 13 to 15).
@@ -35,8 +33,6 @@ export const OVERLAY_FONTS = [
   "outfit",
   "spacegrotesk",
 ] as const;
-/** The four sizes, M as today (story 37). */
-export const OVERLAY_SIZES = ["s", "m", "l", "xl"] as const;
 /** The card's background (story 41). */
 export const OVERLAY_BACKGROUNDS = ["light", "dark", "transparent"] as const;
 /** The six palettes of the hand-off (`02-tokens.md` "Overlay palettes"), Winnies (today's) first (story 45). */
@@ -62,21 +58,26 @@ export const OVERLAY_PER_PAGE = { min: 3, max: 8 } as const;
 export const OVERLAY_PAGE_SECONDS = { min: 5, max: 30 } as const;
 /** The card's opacity in percent (story 43). */
 export const OVERLAY_OPACITY = { min: 50, max: 100 } as const;
-
+/** The card's width at M in px, any step of 10 from 540 to 800 (spec #807 story 9, #827). */
+export const OVERLAY_WIDTH = { min: 540, max: 800, step: 10 } as const;
 /**
- * Each size as one scale factor of every length of the card, M as today (`02-tokens.md` "Overlay sizes", story 38). The
- * 48 px safe margin to the edge of the source stays.
+ * The Overlay's size in percent, one scale factor of every length of the card (`02-tokens.md` "Overlay sizes"): any step
+ * of 5 from 80 to 140 (spec #807 story 10, #827). The 48 px safe margin to the edge of the source stays.
  */
-export const OVERLAY_SIZE_SCALE = { s: 0.8, m: 1, l: 1.2, xl: 1.4 } as const satisfies Record<OverlaySize, number>;
+export const OVERLAY_SIZE = { min: 80, max: 140, step: 5 } as const;
+/** The width's tiles and their px (story 9): Normal is the width the Overlay had before. */
+export const OVERLAY_WIDTH_PRESETS = { narrow: 540, normal: 660, wide: 800 } as const;
+/** The size's tiles and their percent (story 10): M is the size the Overlay had before. */
+export const OVERLAY_SIZE_PRESETS = { s: 80, m: 100, l: 120, xl: 140 } as const;
 
 /** Where the Won Challenges go on the Overlay's pages: at the end, as today, or hidden (story 25). */
 export type OverlayWon = typeof OVERLAY_WON[number];
-/** How wide the Overlay is (story 32). */
-export type OverlayWidth = typeof OVERLAY_WIDTHS[number];
+/** A tile of the width (story 9). */
+export type OverlayWidthPreset = keyof typeof OVERLAY_WIDTH_PRESETS;
 /** The Overlay's display face (story 34). */
 export type OverlayFont = typeof OVERLAY_FONTS[number];
-/** How large the whole Overlay is (story 37). */
-export type OverlaySize = typeof OVERLAY_SIZES[number];
+/** A tile of the size (story 10). */
+export type OverlaySizePreset = keyof typeof OVERLAY_SIZE_PRESETS;
 /** The card's background: light, dark or none (story 41). */
 export type OverlayBackground = typeof OVERLAY_BACKGROUNDS[number];
 /** The colours of the card (story 45). */
@@ -98,6 +99,18 @@ const NOTHING_TO_UPDATE: FieldErrorCode = "nothing-to-update";
  */
 function wholeIn(range: { min: number; max: number }) {
   return z.number().int().min(range.min).max(range.max);
+}
+
+/**
+ * A whole number in a range, on its steps from the smallest. Every refusal is `invalid`, as `wholeIn`'s.
+ * @param range its smallest and its largest value, and its step
+ * @param range.min the smallest
+ * @param range.max the largest
+ * @param range.step how far apart its values are
+ * @returns the schema
+ */
+function stepIn(range: { min: number; max: number; step: number }) {
+  return wholeIn(range).refine(value => (value - range.min) % range.step === 0);
 }
 
 /**
@@ -128,9 +141,9 @@ const settingsFields = z.strictObject({
   showPlayers: z.boolean(),
   showWinniebert: z.boolean(),
   won: z.enum(OVERLAY_WON),
-  // How big it is (#690)
-  width: z.enum(OVERLAY_WIDTHS),
-  size: z.enum(OVERLAY_SIZES),
+  // How big it is (#690): the width in px and the size in percent, any step between the tiles (#827)
+  width: stepIn(OVERLAY_WIDTH),
+  size: stepIn(OVERLAY_SIZE),
   // The font (#691)
   font: z.enum(OVERLAY_FONTS),
   // Paging (#688)
@@ -181,8 +194,8 @@ export const OVERLAY_SETTINGS_DEFAULTS: Readonly<OverlaySettings> = Object.freez
   showPlayers: false,
   showWinniebert: true,
   won: "end",
-  width: "normal",
-  size: "m",
+  width: OVERLAY_WIDTH_PRESETS.normal,
+  size: OVERLAY_SIZE_PRESETS.m,
   font: "mochiy",
   perPage: 5,
   pageSeconds: 10,

@@ -35,26 +35,26 @@ describe("the Challenges a page", () => {
   });
 
   it("holds what fits when the chosen count does not: 7 at L, 5 at XL", () => {
-    expect(overlayPaging(settings({ perPage: 8, size: "l" }), noPlayers).size).toBe(7);
-    expect(overlayPaging(settings({ perPage: 8, size: "xl" }), noPlayers).size).toBe(5);
+    expect(overlayPaging(settings({ perPage: 8, size: 120 }), noPlayers).size).toBe(7);
+    expect(overlayPaging(settings({ perPage: 8, size: 140 }), noPlayers).size).toBe(5);
   });
 
   it("holds 4 at XL with the Variants on, as frame 29c draws it", () => {
-    expect(overlayPaging(settings({ perPage: 8, size: "xl", showConditions: true }), noPlayers).size).toBe(4);
+    expect(overlayPaging(settings({ perPage: 8, size: 140, showConditions: true }), noPlayers).size).toBe(4);
   });
 
   it("holds the chosen count when it is fewer than what fits", () => {
-    expect(overlayPaging(settings({ perPage: 3, size: "xl", showConditions: true }), noPlayers).size).toBe(3);
+    expect(overlayPaging(settings({ perPage: 3, size: 140, showConditions: true }), noPlayers).size).toBe(3);
   });
 
   it("fits more where the rows tighten without their Challenge Timers", () => {
-    expect(overlayPaging(settings({ perPage: 8, size: "xl", showTimers: false }), noPlayers).size).toBe(6);
+    expect(overlayPaging(settings({ perPage: 8, size: 140, showTimers: false }), noPlayers).size).toBe(6);
   });
 
   it("fits more without the header's name and progress", () => {
     expect(overlayPaging(settings({
       perPage: 8,
-      size: "xl",
+      size: 140,
       showName: false,
       showProgress: false,
     }), noPlayers).size).toBe(6);
@@ -67,7 +67,7 @@ describe("the Challenges a page", () => {
   it("holds at least one Challenge, whatever fits", () => {
     expect(overlayPaging(settings({
       perPage: 3,
-      size: "xl",
+      size: 140,
       showConditions: true,
     }), { players: true }).size).toBeGreaterThanOrEqual(1);
   });

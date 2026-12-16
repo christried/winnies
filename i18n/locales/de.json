@@ -901,6 +901,8 @@
     },
     "width": {
       "label": "Breite",
+      "value": "{px} px",
+      "spoken": "{px} Pixel",
       "narrow": "Schmal",
       "normal": "Normal",
       "wide": "Breit"
@@ -926,7 +928,9 @@
     },
     "size": {
       "title": "Größe",
-      "lead": "Alles wächst mit. M ist die Größe, die du kennst.",
+      "lead": "Wie breit die Karte ist und wie groß alles darauf. Normal und M kennst du schon.",
+      "value": "{percent} %",
+      "spoken": "{percent} Prozent",
       "s": "Klein",
       "m": "Mittel",
       "l": "Groß",

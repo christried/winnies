@@ -1,5 +1,5 @@
 import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
-import { OVERLAY_SIZE_SCALE } from "../../../shared/schemas/overlay-settings";
+import { overlayScale } from "./size";
 
 // How many of the Overlay's rows fit the 1920 × 1080 source (#688, Chris on the design #744: a page holds the chosen
 // count or what fits, whichever is less; `08-open-questions.md` "Rows per page vs screen height"). Worked out from the
@@ -95,7 +95,7 @@ function chromeHeight(settings: OverlaySettings): number {
  * @returns at least 1
  */
 export function rowsThatFit(settings: OverlaySettings, winnie: FitWinnie): number {
-  const room = ROOM / OVERLAY_SIZE_SCALE[settings.size] - chromeHeight(settings);
+  const room = ROOM / overlayScale(settings) - chromeHeight(settings);
   const gap = settings.showTimers ? M.rowGap.normal : M.rowGap.tight;
   // n rows take n × row + (n − 1) × gap.
   return Math.max(1, Math.floor((room + gap) / (rowHeight(settings, winnie) + gap)));

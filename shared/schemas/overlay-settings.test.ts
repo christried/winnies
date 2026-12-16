@@ -30,6 +30,10 @@ describe("the Overlay settings' defaults", () => {
     expect(OVERLAY_SETTINGS_DEFAULTS.won).toBe("end");
   });
 
+  it("are Normal wide (660 px) at M (100 %)", () => {
+    expect(OVERLAY_SETTINGS_DEFAULTS).toMatchObject({ width: 660, size: 100 });
+  });
+
   it("have no placement", () => {
     expect(OVERLAY_SETTINGS_DEFAULTS).not.toHaveProperty("placement");
   });
@@ -58,6 +62,22 @@ describe("the parse of the Overlay settings", () => {
 
     expect(refused.success).toBe(false);
     expect(refused.error?.issues[0]?.message).toBe("nothing-to-update");
+  });
+
+  it.each([540, 720, 800])("saves a width of %i px", (width) => {
+    expect(overlaySettingsPatchSchema.parse({ width })).toEqual({ width });
+  });
+
+  it.each([530, 810, 725, 660.5, "660", "normal"])("refuses a width of %s: out of 540 to 800 px or off the step of 10", (width) => {
+    expect(overlaySettingsPatchSchema.safeParse({ width }).success).toBe(false);
+  });
+
+  it.each([80, 115, 140])("saves a size of %i %%", (size) => {
+    expect(overlaySettingsPatchSchema.parse({ size })).toEqual({ size });
+  });
+
+  it.each([75, 145, 112, 1.15, "m"])("refuses a size of %s: out of 80 to 140 %% or off the step of 5", (size) => {
+    expect(overlaySettingsPatchSchema.safeParse({ size }).success).toBe(false);
   });
 
   it("still refuses a field the settings never had", () => {

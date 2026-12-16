@@ -1811,3 +1811,11 @@ This is a component change, not a token block.
 **Why.** Ticket #825 of spec #807 (2.0.0 – Showtime, stories 1–4): at 380px a streamer could not judge the Overlay as it looks on a 1920 × 1080 stream.
 
 **What the handoff needs to take it in.** 29a at the full width, the settings at 440px and the preview filling the rest, centred in the viewport. Then this entry goes.
+
+## 2026-12-16 · #827 · Overlay settings: Width and Size in one group, with sliders
+
+**What changed.** The Size group (`overlay-settings/overlay-settings-size.vue`) holds the Width and then the Size, each under its name: its tiles as the kit's segmented choice over the row (Narrow, Normal and Wide; S, M, L and XL) and under them the kit's slider in a raised panel, as Paging's, with its value beside it ("720 px", "115 %") and its ends under it. The slider's own name is for a screen reader only, since the name above the tiles says it. A tile is marked exactly when its slider stands on it, and none between the tiles. Frame 29a draws the size letters alone and the width as three tiles beside the placement, with no slider. The width is any step of 10 px from 540 to 800 and the size any step of 5 % from 80 to 140, where `02-tokens.md` "Overlay sizes" names only the tiles' values. This is a component change, not a token block.
+
+**Why.** Ticket #827 of spec #807 (the Overlay settings, stories 8 to 12): everything about the Overlay's size in one place, with any width and size between the presets.
+
+**What the handoff needs to take it in.** Frame 29a's Size group with both parts, their tiles and sliders, and `02-tokens.md` "Overlay sizes" with the ranges and steps. Then this entry goes.
