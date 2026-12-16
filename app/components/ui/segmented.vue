@@ -12,6 +12,8 @@ import { stepIndex } from "~/utils/radiogroup";
 // 52px tall, three over the row (#795; the frames' 2 × 2 `seg--grid` held four). On a phone they keep 44px and their
 // padding shrinks, and a word too long for its third of a narrow row wraps rather than leave it. Their value can be
 // none of the choices: then none is on, and the first takes the Tab.
+// `fit` sizes each choice to its words (#834): on a phone the group takes the row, its choices grow from their words to
+// fill each line and wrap where the row ends, in a well with the segmented links' corners (`admin-segment-links.vue`).
 
 /** One choice of the group. */
 interface SegmentOption<Value> {
@@ -36,6 +38,11 @@ const props = defineProps<{
   label: string;
   /** Over the whole row, each choice as wide as the next. */
   block?: boolean;
+  /**
+   * Each choice as wide as its words rather than as the widest, and choices that do not fit the row wrap to the next
+   * line: the admin panel's filters, whose words differ in length (spec #808 story 7, #834).
+   */
+  fit?: boolean;
   /** No choice takes a press. */
   disabled?: boolean;
 }>();
@@ -82,8 +89,11 @@ function onKeydown(event: KeyboardEvent, index: number) {
     role="radiogroup"
     :aria-label="label"
     data-segmented
-    class="gap-1 rounded-pill bg-surface-sunken p-1 shadow-well max-sm:flex max-sm:w-full"
-    :class="block ? 'flex w-full' : 'inline-flex'"
+    class="gap-1 bg-surface-sunken p-1 shadow-well max-sm:flex max-sm:w-full"
+    :class="[
+      block ? 'flex w-full' : 'inline-flex',
+      fit ? 'max-w-full flex-wrap rounded-[25px]' : 'rounded-pill',
+    ]"
   >
     <button
       v-for="(option, index) in options"
@@ -95,11 +105,12 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :aria-checked="modelValue === option.value ? 'true' : 'false'"
       :tabindex="index === tabStop ? 0 : -1"
       :disabled="disabled"
-      class="inline-flex min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45"
+      class="inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45"
       :class="[
         modelValue === option.value
           ? `bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)] ${CONTROL_EDGE} minimal:[--focus-lip:0px]`
           : 'bg-transparent',
+        fit ? 'flex-[1_0_auto]' : 'min-w-0 flex-[1_1_0]',
         option.detail ? 'h-[52px] flex-col gap-1 max-sm:h-auto max-sm:min-h-11 max-sm:gap-0.5 max-sm:px-1 max-sm:py-1 max-sm:text-center max-sm:whitespace-normal' : 'h-10 max-sm:px-2',
       ]"
       @click="choose(option.value)"

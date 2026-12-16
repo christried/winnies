@@ -11,7 +11,8 @@ import { MAX_ADMIN_SEARCH_LENGTH } from "#shared/utils/admin-pages";
 // button, on every row but the acting Admin's own. A drawing only: the page fetches and writes. The same card and
 // table as the list of Winnies (`admin-winnies.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 // Above the list the search of their Display names and emails (#833, spec #808 story 36), which the page asks the
-// server for, so it covers every page.
+// server for, so it covers every page. The Owner's name stands out in the Look's accent ink and display font (spec #808
+// story 38, #834).
 withDefaults(defineProps<{
   /** The Owners of the page, in the order to show. */
   owners: readonly AdminOwner[];
@@ -85,14 +86,15 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       {{ search.trim() === "" ? $t("admin.owners.empty") : $t("admin.owners.noMatch") }}
     </p>
 
-    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. -->
+    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. Positioned, so the
+         head's hidden "Actions" scrolls with it rather than widen the page on a phone (#834). -->
     <div
       v-else
       data-admin-scroll
       role="group"
       tabindex="0"
       aria-labelledby="admin-owners-heading"
-      class="overflow-auto rounded-[22px] focus-halo-outline"
+      class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
       <table class="w-full min-w-[820px] border-collapse font-body">
         <thead>
@@ -133,8 +135,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               class="max-w-[300px] text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
-              {{ owner.name }}
-              <span v-if="!mayChangeAccount(adminId, owner.id)" class="text-text-muted">({{ $t("admin.owners.you") }})</span>
+              <span data-admin-owner-name :class="ADMIN_NAME">{{ owner.name }}</span> <span v-if="!mayChangeAccount(adminId, owner.id)" class="text-text-muted">({{ $t("admin.owners.you") }})</span>
             </th>
             <td class="max-w-[300px] [overflow-wrap:anywhere]" :class="[CELL]">
               {{ owner.email }}

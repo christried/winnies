@@ -1825,3 +1825,11 @@ This is a component change, not a token block.
 **Why.** Ticket #827 of spec #807 (the Overlay settings, stories 8 to 12): everything about the Overlay's size in one place, with any width and size between the presets.
 
 **What the handoff needs to take it in.** Frame 29a's Size group with both parts, their tiles and sliders, and `02-tokens.md` "Overlay sizes" with the ranges and steps. Then this entry goes.
+
+## 2026-12-16 · #834 · The admin panel reads by colour, and filter pills as wide as their words
+
+**What changed.** The admin panel's lists (#584 and #586 entries above) are no longer plain, in both Looks, light and dark. In the list of Winnies (`admin/admin-winnies.vue`) the Game Mode is a 30px chip on the Game Mode tokens the mode picker wears: Standard on `--mode-standard-disc` with its ink, a Gauntlet on `--mode-gauntlet-disc` with its ink and the flame (`local_fire_department`) before "Gauntlet · Run 4"; the Winnie state is the app's `state-pill` in its small form, where the #584 entry kept it a word. The Winnie's, the Owner's (also in the list of Owners, `admin/admin-owners.vue`) and the Game's names (`admin/admin-games.vue`) are in the Look's `--color-text-accent` and `--font-display`. The kit's segmented choice (`ui/segmented.vue`) gains `fit`: each choice as wide as its words, not as the widest, and on a narrow row the choices wrap in a well with the segmented links' 25px corners; the Games' filter and the Winnies' Game Mode filter use it, every other segmented choice keeps equal widths. This is a set of components, not a token block.
+
+**Why.** Ticket #834 of spec #808 (stories 7, 11, 33 to 35, 38 and 49): the panel read as bare words, and "Fits no Genre" („Passt in kein Genre“) broke out of its pill. The spec rules a new design out: the colour comes from the Look's own tokens.
+
+**What the handoff needs to take it in.** Nothing has to: the panel is the maintainer's tool. If it is designed, its lists with the mode chip, the state pill and the names in the accent ink, and `03-components.md`'s `seg` with a fit-to-words form. Then this entry goes.

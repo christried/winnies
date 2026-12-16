@@ -8,9 +8,10 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import AdminWinnies from "../../../app/components/admin/admin-winnies.vue";
 import { ADMIN_PAGE_WIDTH, adminPage } from "../support/admin-page";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
 import { finish, openMenu, parkPointer } from "../support/component-checks";
 import { mount } from "../support/mount";
+import { colourOf } from "../support/ui-kit";
 import { inLanguage, t } from "../support/words";
 
 // The admin panel's list of Winnies (#584, spec #566 story 34), as the page hands it what the admin API answered. The
@@ -144,6 +145,44 @@ describe("Admin/Winnies", {
     await finish(canvasElement);
   });
 
+  // Spec #808 stories 33 to 35 (#834): the Game Mode as a chip from the Game Mode tokens, Standard in pink and Gauntlet in
+  // cherry with its flame; the Winnie state as the app's state pill; the Winnie's and the Owner's names in the Look's
+  // accent ink and display font.
+  it("colour", async () => {
+    const canvasElement = await mount(() => page(WINNIES), { motion: {} });
+
+    const rows = rowsOf(canvasElement);
+    const chipOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-game-mode] > span")!;
+    const gauntlet = chipOf(rows[0]!);
+    expect(getComputedStyle(gauntlet).backgroundColor).toBe(colourOf("--mode-gauntlet-disc", "backgroundColor"));
+    expect(getComputedStyle(gauntlet).color).toBe(colourOf("--mode-gauntlet-ink"));
+    expect(gauntlet.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(gauntlet.textContent?.trim()).toBe(t("admin.winnies.gameMode.gauntlet", { run: 4 }));
+    const standard = chipOf(rows[1]!);
+    expect(getComputedStyle(standard).backgroundColor).toBe(colourOf("--mode-standard-disc", "backgroundColor"));
+    expect(getComputedStyle(standard).color).toBe(colourOf("--mode-standard-ink"));
+    expect(standard.querySelector("svg")).toBeNull();
+
+    // The state pill: its icon and word, in the state's colours
+    expect(rows.map(row => row.querySelector("td[data-state] > [data-state]")?.getAttribute("data-state"))).toEqual([
+      "running",
+      "paused",
+      "complete",
+      "not-started",
+    ]);
+    const running = rows[0]!.querySelector<HTMLElement>("td[data-state] > [data-state]")!;
+    expect(getComputedStyle(running).backgroundColor).toBe(colourOf("--color-accent", "backgroundColor"));
+    expect(running.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+
+    for (const row of rows) {
+      expectHighlightedName(row.querySelector("th a")!);
+      expectHighlightedName(row.querySelector("[data-admin-owner-name]")!);
+    }
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
   it("long names", async () => {
     const canvasElement = await mount(() => page(LONG), { motion: {} });
 
@@ -236,10 +275,13 @@ function heldView(canvasElement: HTMLElement): View {
 describe("Admin/Winnies searched, filtered and sorted", {
   tags: ["frame:workspace", "look:minimal"],
 }, () => {
-  // The panel's width, and a narrow one, below which the table scrolls inside its card (spec #566, story 51)
-  for (const width of [ADMIN_PAGE_WIDTH, "640px"]) {
-    it(`controls at ${width}`, async () => {
-      const canvasElement = await mount(() => adminPage(h(Harness, { winnies: WINNIES, view: EVERY }), width), { motion: {} });
+  // The panel's width, and a phone's, where the table scrolls inside its card (spec #566, story 51)
+  for (const [width, viewport] of [
+    [ADMIN_PAGE_WIDTH, "desktop"],
+    ["100%", "phone"],
+  ] as const) {
+    it(`controls on ${viewport}`, async () => {
+      const canvasElement = await mount(() => adminPage(h(Harness, { winnies: WINNIES, view: EVERY }), width), { motion: {}, viewport });
 
       const canvas = within(canvasElement);
       await userEvent.type(canvas.getByRole("searchbox", {

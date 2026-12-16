@@ -255,10 +255,10 @@ describe("Admin/Games row", {
     await finish(canvasElement);
   });
 
-  // Below 1280px (spec #654) the table scrolls inside its card, the open field too. At the phone's width the list's
-  // filter pills stick out of the card before this ticket: #834 sizes them to their words.
-  it("fix name narrow", async () => {
-    const canvasElement = await mount(() => adminPage(h(Harness), "640px"), { motion: {} });
+  // Below 1280px (spec #654), down to a phone, the table scrolls inside its card, the open field too; the list's filter
+  // pills are as wide as their words (#834) and stay inside it.
+  it("fix name phone", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness), "100%"), { motion: {}, viewport: "phone" });
 
     await openName(canvasElement, "Elden Ring");
 
