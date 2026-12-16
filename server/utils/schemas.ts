@@ -172,6 +172,12 @@ export const expectedTimeBodySchema = z.object({
     .nullable(),
 });
 
+// An Admin's Countable choice of a Variant (ADR 0016, #838): Countable or not; null clears it, which gives it back to the
+// rule.
+export const countableBodySchema = z.object({
+  countable: z.boolean().nullable(),
+});
+
 // A Genre's key as a request names it. Whether the list has it is the route's to check (`genreListNaming`): the list is
 // in the database (ADR 0014, #835).
 const genreKeySchema = z.string();
@@ -184,6 +190,12 @@ export const genresBodySchema = z.object({
     .max(MAX_GENRES, GENRES_OUT_OF_RANGE)
     .refine(eachOnce, LISTED_TWICE)
     .nullable(),
+});
+
+// A Genre of the list (ADR 0014, #836): the routes under `/api/admin/catalog/genres/[key]`. Whether the list has it is the
+// route's to find out.
+export const genreParamSchema = z.object({
+  key: z.string().min(1),
 });
 
 // The Surprise (spec #655, #713). The hours it is drawn for: whole ones from `MIN_SURPRISE_HOURS` to

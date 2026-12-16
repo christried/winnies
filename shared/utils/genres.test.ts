@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { genreListFingerprint, inGenreOrder } from "./genres";
+import { genreKeyOf, genreListFingerprint, inGenreOrder } from "./genres";
 
 // Winnies' own list of Genres (GLOSSARY.md, spec #655, #711): the order of a Game's Genres, and the fingerprint a Game
 // marked "fits no Genre" was judged against. The list itself is the database's (ADR 0014, #835): the API tests read it.
@@ -46,5 +46,22 @@ describe("the fingerprint of the list of Genres", () => {
       "party",
     ];
     expect(genreListFingerprint(codesList)).toBe("5641b731");
+  });
+});
+
+describe("a new Genre's key (#836)", () => {
+  it("is its English name in lower-case words joined by hyphens", () => {
+    expect(genreKeyOf("Visual Novel")).toBe("visual-novel");
+    expect(genreKeyOf("  Bullet   Hell ")).toBe("bullet-hell");
+    expect(genreKeyOf("Deckbuilder")).toBe("deckbuilder");
+  });
+
+  it("drops accents and every sign that is no letter or digit", () => {
+    expect(genreKeyOf("Jump ’n’ Run")).toBe("jump-n-run");
+    expect(genreKeyOf("Rétro 3D-Shooter!")).toBe("retro-3d-shooter");
+  });
+
+  it("is empty for a name without a letter or a digit", () => {
+    expect(genreKeyOf("?! –")).toBe("");
   });
 });

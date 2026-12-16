@@ -51,6 +51,11 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
   "game-not-found": { en: "That Game is no longer in the Catalog.", de: "Dieses Spiel gibt es im Katalog nicht mehr." },
   "win-condition-not-found": { en: "That Variant is no longer in the Catalog.", de: "Diese Variante gibt es im Katalog nicht mehr." },
+  "genre-not-found": { en: "That Genre is no longer on the list.", de: "Dieses Genre steht nicht mehr auf der Liste." },
+  "genre-name-taken": {
+    en: "Another Genre already has that name.",
+    de: "Ein anderes Genre hat diesen Namen schon.",
+  },
   "game-name-taken": {
     en: "That name already leads to the Game Elden Ring. Merge the two instead.",
     de: "Dieser Name führt schon zum Spiel Elden Ring. Führe die beiden stattdessen zusammen.",
@@ -291,6 +296,8 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
       de: "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
     },
     "genres-out-of-range": { en: "Pick one to three Genres.", de: "Wähl ein bis drei Genres." },
+    "description-required": { en: "Description is required.", de: "Die Beschreibung fehlt." },
+    "description-too-long": { en: "Description is too long.", de: "Die Beschreibung ist zu lang." },
   };
 })();
 

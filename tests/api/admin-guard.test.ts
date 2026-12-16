@@ -12,7 +12,8 @@ afterAll(() => pool.end());
 
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here. Sort into
 // Genres' press (#712) is the one an Admin makes in its own file alone (`adminElsewhere`): a press from here could come
-// between that file telling the Claude stand-in how to answer and its own press, and sort its Games first.
+// between that file telling the Claude stand-in how to answer and its own press, and sort its Games first. The writes of
+// the list of Genres (#836) are made there alone too: a change asks every Game that fits no Genre again.
 // A route that acts on another Owner, or on their Winnie or Challenge, or on a Game or a Variant of the Catalog,
 // or on a Won Challenge that waits for its Time check, or merges a Game or a Variant into another, gets it from
 // `target`, made fresh for each request; a body that names more of the target is made from what `targetOf` answers.
@@ -83,6 +84,12 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
   },
   {
     method: "PUT",
+    path: "/api/admin/catalog/win-conditions/:id/countable",
+    target: "win-condition",
+    json: { countable: true },
+  },
+  {
+    method: "PUT",
     path: "/api/admin/catalog/games/:id/genres",
     target: "game",
     json: {
@@ -110,6 +117,20 @@ const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unkn
   },
   { method: "GET", path: "/api/admin/catalog/genre-sorting" },
   { method: "POST", path: "/api/admin/catalog/genre-sorting", adminElsewhere: true },
+  { method: "GET", path: "/api/admin/catalog/genres" },
+  {
+    method: "POST",
+    path: "/api/admin/catalog/genres",
+    json: { nameEn: "Deckbuilder", nameDe: "Deckbuilder", description: "Games about building a deck of cards." },
+    adminElsewhere: true,
+  },
+  {
+    method: "PUT",
+    path: "/api/admin/catalog/genres/action",
+    json: { nameEn: "Action", nameDe: "Action", description: "Fast games." },
+    adminElsewhere: true,
+  },
+  { method: "DELETE", path: "/api/admin/catalog/genres/action", adminElsewhere: true },
 ];
 
 /**

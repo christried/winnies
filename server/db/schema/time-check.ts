@@ -1,4 +1,4 @@
-import { index, integer, pgEnum, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgEnum, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
 import { TIME_CHECK_RESULTS } from "../../../shared/constants";
 
 import { challenge } from "./challenge";
@@ -30,11 +30,17 @@ tableColumns => [
 
 // The counted times (ADR 0012, #705): a time an Admin let count towards a Variant's Expected time, a bare number
 // that outlives its Challenge. It counts while its Challenge is deleted, or is Won with this time in this Variant.
-// A Challenge has at most one; a new Counts replaces it and Doesn't count removes it.
+// A Challenge has at most one; a new Counts replaces it and Doesn't count removes it. It keeps its Units beside its
+// seconds (ADR 0016, #838), and the Expected time is the median of its Variant's counted times per Unit.
 export const countedTime = pgTable("counted_time", {
   id: uuid().primaryKey().defaultRandom(),
   winConditionId: uuid().notNull().references(() => winCondition.id),
   seconds: integer().notNull(),
+  // Its Units (GLOSSARY.md): its Challenge's Counter's count at the Time check, Overshoot included, else 1 (`unitsOf`)
+  units: integer().notNull().default(1),
+  // Whether its Challenge had a Counter at the Time check: one that does makes its Variant Countable until an Admin
+  // chooses (`isCountable`)
+  counter: boolean().notNull().default(false),
   // The Challenge it came from, none once it is deleted
   challengeId: uuid().unique().references(() => challenge.id, { onDelete: "set null" }),
 },

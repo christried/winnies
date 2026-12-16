@@ -6,6 +6,7 @@ import type { Tx } from "./completion";
 import { and, eq, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db } from "..";
 import { adminPageWindow } from "../../../shared/utils/admin-pages";
+import { unitsOf } from "../../../shared/utils/expected-time";
 import { challenge, countedTime, game, timeCheck, winCondition, winnie } from "../schema";
 import { gameName, realPlay, winConditionName } from "./catalog";
 
@@ -58,16 +59,18 @@ export async function noteWon(tx: Tx, challengeId: string) {
 }
 
 /**
- * The counted times that count of each Variant that has one (ADR 0012): how many, and their median, the mean of
- * the middle two for an even number, rounded to the second. A counted time counts while its Challenge is deleted, or is
- * Won with the time and in the Variant it was counted for.
+ * The counted times that count of each Variant that has one (ADR 0012): how many, their median per Unit (ADR 0016,
+ * `medianPerUnit`), the mean of the middle two for an even number, rounded to the second, and whether any came from a
+ * Challenge with a Counter, which makes the Variant Countable until an Admin chooses (`isCountable`). A counted time
+ * counts while its Challenge is deleted, or is Won with the time and in the Variant it was counted for.
  * @returns the subquery, by Variant
  */
 export function countingTimes() {
   return db.select({
     winConditionId: countedTime.winConditionId,
     countedTimeCount: sql<number>`count(*)::int`.as("counted_time_count"),
-    medianSeconds: sql<number>`round(percentile_cont(0.5) within group (order by ${countedTime.seconds})::numeric)::int`.as("median_seconds"),
+    medianSeconds: sql<number>`round(percentile_cont(0.5) within group (order by ${countedTime.seconds}::numeric / ${countedTime.units})::numeric)::int`.as("median_seconds"),
+    anyCounter: sql<boolean>`bool_or(${countedTime.counter})`.as("any_counter"),
   })
     .from(countedTime)
     .leftJoin(challenge, eq(challenge.id, countedTime.challengeId))
@@ -89,8 +92,10 @@ type Counting = ReturnType<typeof countingTimes>;
 
 /**
  * What a Variant's Expected time is (GLOSSARY.md): an Admin's own (#706) whatever is counted, else the median of
- * its counted times, none without either; and how many counted times count. The one place the Expected time is made:
- * the query joins the Variant and, left, its counted times.
+ * its counted times per Unit, none without either; how many counted times count; and whether it is Countable (ADR 0016,
+ * `isCountable`), its Expected time then being for one Unit of a Counter: the Admin's choice, else whether a counted
+ * time that counts came from a Challenge with a Counter. The one place the Expected time is made: the query joins the
+ * Variant and, left, its counted times.
  * @param counting the counted times, as `countingTimes` answers them
  * @returns the fields to select
  */
@@ -98,6 +103,7 @@ export function expectedTimeOf(counting: Counting) {
   return {
     countedTimeCount: sql<number>`coalesce(${counting.countedTimeCount}, 0)`,
     expectedSeconds: sql<number | null>`coalesce(${winCondition.adminExpectedSeconds}, ${counting.medianSeconds})`,
+    countable: sql<boolean>`coalesce(${winCondition.adminCountable}, ${counting.anyCounter}, false)`,
   };
 }
 
@@ -200,8 +206,8 @@ export async function findTimeChecks(paging: AdminPaging): Promise<AdminListPage
 
 /**
  * Gives a Challenge its Time check (#705), for the time and in the Variant the Admin saw, if it waits with them:
- * Counts writes its counted time, replacing the one it had; Doesn't count removes it. An Admin never changes the
- * Challenge's time.
+ * Counts writes its counted time, replacing the one it had, with its Units and whether it has a Counter (ADR 0016);
+ * Doesn't count removes it. An Admin never changes the Challenge.
  * @param challengeId the Won Challenge whose time is checked
  * @param check what the Admin gave and saw
  * @param check.result Counts or Doesn't count
@@ -214,7 +220,7 @@ export function giveTimeCheck(challengeId: string, { result, seconds, winConditi
   return db.transaction(async (tx) => {
     // Locked first, so no write changes the Challenge between the look below and the check
     await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.id, challengeId)).for("no key update");
-    const [waiting] = await tx.select({ id: challenge.id })
+    const [waiting] = await tx.select({ count: challenge.count, target: challenge.target })
       .from(challenge)
       .innerJoin(game, eq(game.id, challenge.gameId))
       .innerJoin(winCondition, eq(winCondition.id, challenge.winConditionId))
@@ -232,11 +238,18 @@ export function giveTimeCheck(challengeId: string, { result, seconds, winConditi
       .values({ challengeId, ...given })
       .onConflictDoUpdate({ target: timeCheck.challengeId, set: given });
     if (result === "counts") {
+      // Its Units as its Counter stands now, and whether it has one (ADR 0016)
+      const counted = {
+        winConditionId,
+        seconds,
+        units: unitsOf(waiting),
+        counter: waiting.target > 0,
+      };
       await tx.insert(countedTime)
-        .values({ challengeId, winConditionId, seconds })
+        .values({ challengeId, ...counted })
         .onConflictDoUpdate({
           target: countedTime.challengeId,
-          set: { winConditionId, seconds },
+          set: counted,
         });
     }
     else {

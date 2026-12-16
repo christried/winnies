@@ -22,6 +22,8 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "account-not-found": "errors.accountNotFound",
   "game-not-found": "errors.gameNotFound",
   "win-condition-not-found": "errors.winConditionNotFound",
+  "genre-not-found": "errors.genreNotFound",
+  "genre-name-taken": "errors.genreNameTaken",
   "game-name-taken": "errors.gameNameTaken",
   "win-condition-name-taken": "errors.winConditionNameTaken",
   "no-win-condition-name": "errors.noWinConditionName",
@@ -97,6 +99,8 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "lives-below-floor": "errors.fields.livesBelowFloor",
   "expected-time-out-of-range": "errors.fields.expectedTimeOutOfRange",
   "genres-out-of-range": "errors.fields.genresOutOfRange",
+  "description-required": "errors.fields.descriptionRequired",
+  "description-too-long": "errors.fields.descriptionTooLong",
 };
 
 /** The values a field's sentence names of its own: the bounds it accepts. */

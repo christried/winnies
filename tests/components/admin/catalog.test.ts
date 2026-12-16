@@ -12,6 +12,7 @@ import AdminGames from "../../../app/components/admin/admin-games.vue";
 import AdminGenreSorting from "../../../app/components/admin/admin-genre-sorting.vue";
 import AdminNav from "../../../app/components/admin/admin-nav.vue";
 import AdminTimeChecks from "../../../app/components/admin/admin-time-checks.vue";
+import { secondsPerUnit, unitsOf } from "../../../shared/utils/expected-time";
 import { migratedGenreList } from "../../support/genres";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
@@ -169,6 +170,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f1",
     countedTimeCount: 2,
     expectedSeconds: 4980,
+    countable: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000e2",
@@ -183,6 +185,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f2",
     countedTimeCount: 2,
     expectedSeconds: 4980,
+    countable: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000e3",
@@ -197,6 +200,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f3",
     countedTimeCount: 0,
     expectedSeconds: null,
+    countable: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000e4",
@@ -211,6 +215,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f4",
     countedTimeCount: 0,
     expectedSeconds: null,
+    countable: false,
   },
 ];
 
@@ -235,13 +240,19 @@ const TimeChecksHarness = defineComponent({
     const given = ref<Record<string, TimeCheckResult>>({});
     const paging = ref(props.paging);
 
-    // As the server: Counts adds the time to its Variant's counted times, the first one its Expected time
+    // As the server: Counts adds the time to its Variant's counted times, the first one its Expected time per Unit, and
+    // one with a Counter makes the Variant Countable (#838)
     function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {
       given.value = { ...given.value, [timeCheck.id]: result };
       if (result === "counts") {
         timeCheck = timeChecks.value.find(one => one.id === timeCheck.id)!;
         timeChecks.value = timeChecks.value.map(one => one.winConditionId === timeCheck.winConditionId
-          ? { ...one, countedTimeCount: one.countedTimeCount + 1, expectedSeconds: one.expectedSeconds ?? timeCheck.seconds }
+          ? {
+              ...one,
+              countedTimeCount: one.countedTimeCount + 1,
+              expectedSeconds: one.expectedSeconds ?? secondsPerUnit(timeCheck.seconds, unitsOf(timeCheck)),
+              countable: one.countable || timeCheck.target > 0,
+            }
           : one);
       }
     }
@@ -708,13 +719,17 @@ describe("Admin/Catalog", {
       name: t("admin.catalog.timeCheckList.openWinnieLabel", named),
     })).toHaveAttribute("href", `/admin/winnies/${TIME_CHECKS[2]!.winnieId}`);
 
-    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Variant.
+    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Variant, per Unit of
+    // its Counter, which stood at 12 (#838).
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.countsLabel", named),
     }));
     expect(within(rows[2]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
     expect(within(rows[2]!).queryAllByRole("button")).toEqual([]);
-    expect(lines(rowsOf(canvasElement)[2]!).slice(4)).toEqual(["48:00:00", "1"]);
+    expect(lines(rowsOf(canvasElement)[2]!).slice(4)).toEqual([
+      t("admin.catalog.perUnit", { time: "4:00:00" }),
+      "1",
+    ]);
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.doesntCountLabel", { game: "elden ring", winCondition: "Hitless" }),
     }));

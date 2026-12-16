@@ -160,6 +160,8 @@
     "accountNotFound": "That account no longer exists.",
     "gameNotFound": "That Game is no longer in the Catalog.",
     "winConditionNotFound": "That Variant is no longer in the Catalog.",
+    "genreNotFound": "That Genre is no longer on the list.",
+    "genreNameTaken": "Another Genre already has that name.",
     "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
     "winConditionNameTaken": "That name already leads to the Variant {name} of this Game. Merge the two instead.",
     "noWinConditionName": "“No Variant” has no name to fix.",
@@ -221,7 +223,9 @@
       "livesBelowFloor": "At least {min}: this Run has lost {lost}.",
       "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run.",
       "expectedTimeOutOfRange": "Use a time from 1 minute to 999 hours.",
-      "genresOutOfRange": "Pick one to three Genres."
+      "genresOutOfRange": "Pick one to three Genres.",
+      "descriptionRequired": "Description is required.",
+      "descriptionTooLong": "Description is too long."
     }
   },
   "workspace": {
@@ -1261,6 +1265,8 @@
       "lists": "The Catalog’s lists",
       "games": "Games",
       "timeChecks": "Time checks",
+      "genreTab": "Genres",
+      "perUnit": "{time} per Unit",
       "review": {
         "unreviewed": "Unreviewed",
         "approved": "Approved",
@@ -1311,6 +1317,7 @@
           "challenges": "Challenges",
           "countedTimes": "Counted times",
           "expectedTime": "Expected time",
+          "countable": "Countable",
           "actions": "Actions"
         },
         "noWinCondition": "No Variant",
@@ -1327,6 +1334,12 @@
         "adminTimeNoMedian": "Set by an Admin, no median",
         "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
         "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}",
+        "aboutCountableText": "A Countable Variant is played as many times over as one Challenge, such as wins: its Expected time is for one Unit, one step of its Counter. Without an Admin's choice, it is Countable when a counted time had a Counter.",
+        "countableLabel": "Countable, {game}, {winCondition}",
+        "countableByAdmin": "Set by an Admin",
+        "countableByCounter": "A counted time had a Counter",
+        "countableByNoCounter": "No counted time had a Counter",
+        "handBackCountableLabel": "Hand Countable back to Winnies, {game}, {winCondition}",
         "merge": "Merge into…",
         "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}",
         "genres": "Genres",
@@ -1349,6 +1362,7 @@
         "hours": "Hours",
         "minutes": "Minutes",
         "hint": "Whole minutes, from 1 minute to 999 hours. It is the Expected time whatever is counted later; the median of the counted times shows beside it.",
+        "hintPerUnit": "Whole minutes, from 1 minute to 999 hours, for one Unit: one step of its Counter. It is the Expected time whatever is counted later; the median of the counted times per Unit shows beside it.",
         "action": "Save time",
         "busy": "Saving…"
       },
@@ -1409,6 +1423,41 @@
         "sorting": "Sorting…",
         "result": "Done: {sorted} sorted, {fitNoGenre} fits no Genre, {failed} failed, {left} left. | Done: {sorted} sorted, {fitNoGenre} fit no Genre, {failed} failed, {left} left.",
         "off": "Sorting is off: the server has no key for Claude (ANTHROPIC_API_KEY)."
+      },
+      "genreList": {
+        "heading": "Genres",
+        "summary": "Winnies’ list of Genres: Winnies sorts Approved Games into them by each one’s description, and the Surprise draws from them. Any change asks the Games that fit no Genre again.",
+        "empty": "The list has no Genres yet.",
+        "columns": {
+          "nameEn": "English",
+          "nameDe": "German",
+          "description": "Description",
+          "games": "Games",
+          "actions": "Actions"
+        },
+        "add": "Add Genre",
+        "edit": "Edit {name}",
+        "delete": "Delete {name}"
+      },
+      "editGenre": {
+        "addTitle": "Add a Genre",
+        "editTitle": "Edit {name}",
+        "nameEn": "English name",
+        "nameDe": "German name",
+        "keyHint": "Its key comes from this name and stays when the Genre is renamed.",
+        "description": "Description",
+        "descriptionInfo": "One line in English of what the Genre covers. Winnies sorts Games into Genres by it; only Claude reads it.",
+        "add": "Add Genre",
+        "save": "Save Genre",
+        "busy": "Saving…"
+      },
+      "deleteGenre": {
+        "title": "Delete {name}?",
+        "action": "Delete Genre",
+        "busy": "Deleting…",
+        "body": "No Game has it. This cannot be undone. | {count} Game loses it, and is sorted again by Winnies if it has no other Genre. This cannot be undone. | {count} Games lose it, and each left with no other Genre is sorted again by Winnies. This cannot be undone.",
+        "error": "Couldn’t delete this Genre. Nothing was removed. Check your connection and try again.",
+        "deleted": "Deleted {name}."
       }
     },
     "deleteOwner": {
