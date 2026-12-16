@@ -66,6 +66,8 @@ describe("a dev Owner's Challenges", () => {
         unreviewedWinConditionCount: 1,
       },
     ]);
+    // Nor in the list's total (#832)
+    expect((await listGames(admin, { review: "all", text: word })).total).toBe(1);
     expect((await readAdminGame(admin, devShared.gameId)).winConditions.map(({ name, ownerCount, challengeCount }) => ({ name, ownerCount, challengeCount }))).toEqual([
       { name: "Heat 32", ownerCount: 1, challengeCount: 1 },
     ]);

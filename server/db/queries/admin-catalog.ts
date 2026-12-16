@@ -1,12 +1,13 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
 import type { Tx } from "./completion";
-import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
+import { and, countDistinct, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
-import { ADMIN_PART_SIZE } from "../../../shared/constants";
+import { adminPageWindow } from "../../../shared/utils/admin-pages";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
 import { gameName, matching, nameCatalog, notDevOwnersAlone, realPlay, TRIMMED, winConditionName } from "./catalog";
@@ -62,10 +63,9 @@ function gameFilter(filter: GameFilter, fingerprint: string): SQL | undefined {
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
  * @param fingerprint today's list of Genres' (`todaysGenreFingerprint`)
  * @param where which Games
- * @param after a condition on the order's values, for a part after a row
  * @returns the query
  */
-function playedGames(fingerprint: string, where: SQL | undefined, after?: SQL) {
+function playedGames(fingerprint: string, where: SQL | undefined) {
   return db.select({
     id: game.id,
     name: gameName,
@@ -81,45 +81,53 @@ function playedGames(fingerprint: string, where: SQL | undefined, after?: SQL) {
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
     .where(and(realPlay, where))
     .groupBy(game.id)
-    .having(after)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${gameName} collate "und-x-icu"`, game.id);
 }
 
 /**
- * A part of the admin panel's list of Games (#702): those with the Review asked for, or all, or those that fit no Genre
- * (#712), a key of which matches the searched text as the suggestions match it, in relevance order, `ADMIN_PART_SIZE` at
- * a time.
+ * How many Games `playedGames` lists for the condition.
+ * @param where which Games
+ * @returns their number
+ */
+async function countPlayedGames(where: SQL | undefined): Promise<number> {
+  const [counted] = await db.select({
+    count: countDistinct(game.id),
+  })
+    .from(game)
+    .innerJoin(challenge, eq(challenge.gameId, game.id))
+    .where(and(realPlay, where));
+  return counted!.count;
+}
+
+/**
+ * A page of the admin panel's list of Games (#702, #832): those with the Review asked for, or all, or those that fit no
+ * Genre (#712), a key of which matches the searched text as the suggestions match it, in relevance order. The filter and
+ * the search cover every page.
  * @param query what the list shows
  * @param query.review the Review of the Games listed, or `all`, or `fits-no-genre` (#712)
  * @param query.text the search; a text without a key's word searches nothing
- * @param query.after the Game the part starts after, by its place in the order now, whatever its Review: the last row
- *   the Admin was shown. A Game gone since (merged away, or no Challenge points to it now) starts the list again.
- * @returns the part, and whether more follow
+ * @param query.page the page asked for, the first being 1; past the end, the last one
+ * @param query.size how many Games a page shows
+ * @returns the page's Games, how many the list has, and the page answered
  */
-export async function findAdminGames({ review, text, after }: { review: GameFilter; text: string; after?: string }): Promise<AdminPart<AdminGame>> {
+export async function findAdminGames({ review, text, ...paging }: { review: GameFilter; text: string } & AdminPaging): Promise<AdminListPage<AdminGame>> {
   const words = catalogKey(text).split(" ").filter(Boolean);
   const fingerprint = await todaysGenreFingerprint();
-  const [anchor] = after
-    ? await playedGames(fingerprint, eq(game.id, after))
-    : [];
+  const where = and(
+    gameFilter(review, fingerprint),
+    words.length === 0
+      ? undefined
+      : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
+  );
 
-  const rows = await playedGames(
-    fingerprint,
-    and(
-      gameFilter(review, fingerprint),
-      words.length === 0
-        ? undefined
-        : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
-    ),
-    anchor
-    // The order as one row: the counts negated, so every part of it is ascending
-      ? sql`(-${ownerCount}, -${challengeCount}, ${gameName} collate "und-x-icu", ${game.id}) > (${-anchor.ownerCount}::int, ${-anchor.challengeCount}::int, ${anchor.name}::text collate "und-x-icu", ${anchor.id}::uuid)`
-      : undefined,
-  ).limit(ADMIN_PART_SIZE + 1);
+  const total = await countPlayedGames(where);
+  const { page, offset } = adminPageWindow(total, paging);
+  const rows = await playedGames(fingerprint, where).limit(paging.size).offset(offset);
 
   return {
-    rows: rows.slice(0, ADMIN_PART_SIZE),
-    more: rows.length > ADMIN_PART_SIZE,
+    rows,
+    total,
+    page,
   };
 }
 

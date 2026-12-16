@@ -6,7 +6,7 @@ import { winnie as winnieTable } from "../../server/db/schema";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { challengeTimerOk, createWinnie, ISO, listAdminWinnies, patchChallenge, postWinnie, winnieTimer, winnieWith } from "./helpers";
+import { challengeTimerOk, createWinnie, expectAdminPages, ISO, listAdminWinnies, patchChallenge, postWinnie, winnieTimer, winnieWith } from "./helpers";
 
 // The admin panel's list (#584, spec #566 story 34): every Winnie across all Owners, with its Owner, name, created
 // date, number of Challenges and Winnie state; and its Game Mode with, for a Gauntlet, its Run (spec #698).
@@ -16,7 +16,7 @@ afterAll(() => pool.end());
 
 /** The listed Winnie with this id; the test database holds other tests' Winnies too. */
 async function listed(admin: SignedInOwner, winnieId: string): Promise<AdminWinnie> {
-  const found = (await listAdminWinnies(admin)).find(winnie => winnie.id === winnieId);
+  const found = (await listAdminWinnies(admin, [winnieId])).find(winnie => winnie.id === winnieId);
   if (!found)
     throw new Error(`Winnie ${winnieId} is not in the admin list`);
   return found;
@@ -34,7 +34,7 @@ describe("the admin panel's list of Winnies", () => {
     const second = await createWinnie(moth, "Moth's Winnie");
     const own = await createWinnie(admin, "The Admin's own");
 
-    const all = await listAdminWinnies(admin);
+    const all = await listAdminWinnies(admin, [first.id, second.id, own.id]);
 
     expect(all.find(winnie => winnie.id === first.id)).toEqual({
       id: first.id,
@@ -84,7 +84,7 @@ describe("the admin panel's list of Winnies", () => {
     const older = await createWinnie(owner, "Older");
     const newer = await createWinnie(owner, "Newer");
 
-    const ids = (await listAdminWinnies(admin)).map(winnie => winnie.id);
+    const ids = (await listAdminWinnies(admin, [older.id, newer.id])).map(winnie => winnie.id);
 
     expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
   });
@@ -112,7 +112,13 @@ describe("the admin panel's list of Winnies", () => {
     // No Challenges: never Complete (GLOSSARY.md).
     const empty = await createWinnie(owner, "Empty");
 
-    const all = await listAdminWinnies(admin);
+    const all = await listAdminWinnies(admin, [
+      notStarted.id,
+      running.id,
+      paused.id,
+      complete.id,
+      empty.id,
+    ]);
     const stateOf = (id: string) => all.find(winnie => winnie.id === id)?.state;
 
     expect(stateOf(notStarted.id)).toBe("not-started");
@@ -120,6 +126,18 @@ describe("the admin panel's list of Winnies", () => {
     expect(stateOf(paused.id)).toBe("paused");
     expect(stateOf(complete.id)).toBe("complete");
     expect(stateOf(empty.id)).toBe("not-started");
+  });
+
+  // Spec #808 stories 1, 2 and 6 (#832)
+  it("comes in pages of 10, 25 or 50, with how many Winnies there are", async () => {
+    const admin = await signInAsAdmin();
+    for (let owner = 0; owner < 3; owner++) {
+      const made = await signInAsOwner();
+      for (let winnie = 0; winnie < 9; winnie++)
+        await createWinnie(made, `Page ${winnie}`);
+    }
+
+    await expectAdminPages(admin, "/api/admin/winnies");
   });
 });
 

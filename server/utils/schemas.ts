@@ -7,6 +7,7 @@ import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, lookSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
+import { ADMIN_PAGE_SIZES, DEFAULT_ADMIN_PAGE_SIZE } from "../../shared/utils/admin-pages";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
@@ -99,23 +100,23 @@ export const roleBodySchema = z.object({
   role: z.enum(ROLES),
 });
 
+// A page of one of the admin panel's lists (spec #808, #832): its number, from 1, and its size, 10, 25 or 50; the first
+// page of 10 when none is asked for. A page past the end is answered as the last one.
+export const adminPageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(2_147_483_647).default(1),
+  size: z.coerce.number().pipe(z.literal(ADMIN_PAGE_SIZES)).default(DEFAULT_ADMIN_PAGE_SIZE),
+});
+
 // The admin panel's list of Games (spec #654, #702): a Review or all, or the Games that fit no Genre (#712), Unreviewed
-// when none is asked for; a search with the suggestions' matching, as long as a game may be; and the part after the Game
-// with this id, the first without one.
-export const adminGamesQuerySchema = z.object({
+// when none is asked for; a search with the suggestions' matching, as long as a game may be; and a page (#832).
+export const adminGamesQuerySchema = adminPageQuerySchema.extend({
   review: z.enum(GAME_FILTERS).default("unreviewed"),
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),
-  after: z.uuid(INVALID_ID).optional(),
 });
 
 // What waits in the Catalog (spec #654): of the Game with this id alone, of the whole Catalog without one.
 export const adminCatalogCountsQuerySchema = z.object({
   game: z.uuid(INVALID_ID).optional(),
-});
-
-// The Catalog's list of Time checks (#705): the part after the Challenge with this id, the first without one.
-export const adminTimeChecksQuerySchema = z.object({
-  after: z.uuid(INVALID_ID).optional(),
 });
 
 // An Admin's Time check (#705): Counts or Doesn't count, for the time (whole seconds, more than 0, as a database integer)

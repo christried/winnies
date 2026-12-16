@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { Language, Role } from "#shared/constants";
 import type { AdminOwner } from "#shared/utils/admin-owner";
+import type { AdminPageSize } from "#shared/utils/admin-pages";
+import type { AdminPagesState } from "~/utils/admin-list-view";
 import { isAdmin, mayChangeAccount } from "#shared/utils/admin";
 
 // The admin panel's list of Owners (#586, spec #566 stories 44 to 48): every Owner with their name, email, join date,
@@ -8,8 +10,10 @@ import { isAdmin, mayChangeAccount } from "#shared/utils/admin";
 // button, on every row but the acting Admin's own. A drawing only: the page fetches and writes. The same card and
 // table as the list of Winnies (`admin-winnies.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 defineProps<{
-  /** Every Owner, in the order to show. */
+  /** The Owners of the page, in the order to show. */
   owners: readonly AdminOwner[];
+  /** Where the list's pages stand; none shows no page controls (#832). */
+  paging?: AdminPagesState;
   /** The acting Admin, whose own row offers no role switch and no delete. */
   adminId: string;
   /** The Owners whose role is being written: their switch waits. */
@@ -18,9 +22,13 @@ defineProps<{
 
 const emit = defineEmits<{
   /** The switch asked for this role. The list changes only once the page has written it. */
-  role: [owner: AdminOwner, role: Role];
+  "role": [owner: AdminOwner, role: Role];
   /** The delete was pressed: the page asks first. */
-  delete: [owner: AdminOwner];
+  "delete": [owner: AdminOwner];
+  /** Another page was asked for. */
+  "update:page": [page: number];
+  /** Another page size was chosen. */
+  "update:size": [size: AdminPageSize];
 }>();
 
 const { locale } = useI18n();
@@ -137,5 +145,13 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
         </tbody>
       </table>
     </div>
+
+    <AdminPages
+      v-if="paging"
+      :paging="paging"
+      :label="$t('admin.owners.pages')"
+      @update:page="emit('update:page', $event)"
+      @update:size="emit('update:size', $event)"
+    />
   </section>
 </template>

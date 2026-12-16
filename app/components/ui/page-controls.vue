@@ -8,7 +8,9 @@ import { pageNumbers } from "~/utils/pages";
 // focusable at the ends, so a press on Next to the last page leaves the focus where it was. The hand-off draws no page
 // controls: they are built from the kit (`docs/design-deviations.md`). Desktop: Back, the numbers and Next on one line,
 // "Page 2 of 5" under them. Phone: the numbers on a line of their own, then Back and Next at the line's two ends, then
-// "Page 2 of 5".
+// "Page 2 of 5". The admin panel's lists (#832, spec #808 stories 2 and 6) add the list's total to that line, "Page 2 of 14
+// · 137 in all", and a page-size choice under it, a segmented "Per page" of their sizes; they show the controls with one
+// page too, so a size can be chosen back.
 const props = defineProps<{
   /** The page shown, the first being 1. */
   page: number;
@@ -16,12 +18,25 @@ const props = defineProps<{
   pageCount: number;
   /** The accessible name of the controls, which says whose pages they are, such as "Pages of your Winnies". */
   label: string;
+  /** How many rows the whole list has, said beside the page; none says nothing. */
+  total?: number;
+  /** The rows a page shows, the choice in force. With `sizes`, the size choice shows. */
+  size?: number;
+  /** The page sizes to choose from, smallest first. */
+  sizes?: readonly number[];
 }>();
 
 const emit = defineEmits<{
   /** A page was asked for: always another one, between 1 and `pageCount`. */
   "update:page": [page: number];
+  /** Another page size was chosen. */
+  "update:size": [size: number];
 }>();
+
+const sizeOptions = computed(() => (props.sizes ?? []).map(size => ({
+  value: String(size),
+  label: String(size),
+})));
 
 const places = computed(() => pageNumbers(props.page, props.pageCount));
 
@@ -93,7 +108,25 @@ function go(page: number) {
       data-page-position
       class="m-0 basis-full text-center text-sm leading-[1.3] [font-weight:var(--font-weight-strong)] text-text-muted max-sm:order-4"
     >
-      {{ $t("common.pages.position", { page, count: pageCount }) }}
+      {{ total === undefined
+        ? $t("common.pages.position", { page, count: pageCount })
+        : $t("common.pages.positionTotal", { page, count: pageCount, total }) }}
     </p>
+    <div
+      v-if="size !== undefined && sizeOptions.length > 0"
+      data-page-size
+      class="flex basis-full items-center justify-center gap-3 max-sm:order-5"
+    >
+      <span
+        aria-hidden="true"
+        class="text-sm [font-weight:var(--font-weight-strong)] whitespace-nowrap text-text-muted"
+      >{{ $t("common.pages.size") }}</span>
+      <UiSegmented
+        :model-value="String(size)"
+        :options="sizeOptions"
+        :label="$t('common.pages.size')"
+        @update:model-value="emit('update:size', Number($event))"
+      />
+    </div>
   </nav>
 </template>

@@ -1,9 +1,11 @@
 import type { Role } from "../../../shared/constants";
 import type { AdminOwner } from "../../../shared/utils/admin-owner";
+import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { AdminWinnie, AdminWinnieDetail } from "../../../shared/utils/admin-winnie";
 import type { ChallengeEdit } from "./challenge";
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "..";
+import { adminPageWindow } from "../../../shared/utils/admin-pages";
 import { adminGameMode } from "../../../shared/utils/admin-winnie";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, user, winnie } from "../schema";
@@ -25,10 +27,14 @@ export async function findRole(userId: string): Promise<Role | undefined> {
 }
 
 /**
- * Lists every Winnie of every Owner, newest first.
- * @returns Each Winnie with its Owner, how many Challenges it has, its Winnie state and its Game Mode (spec #698).
+ * A page of every Winnie of every Owner, newest first (#832).
+ * @param paging the page asked for, and its size
+ * @returns Each Winnie of the page with its Owner, how many Challenges it has, its Winnie state and its Game Mode
+ *   (spec #698); how many Winnies there are; and the page answered.
  */
-export async function findAllWinnies(): Promise<AdminWinnie[]> {
+export async function findAdminWinnies(paging: AdminPaging): Promise<AdminListPage<AdminWinnie>> {
+  const total = await db.$count(winnie);
+  const { page, offset } = adminPageWindow(total, paging);
   const winnies = await db.query.winnie.findMany({
     columns: {
       id: true,
@@ -52,17 +58,23 @@ export async function findAllWinnies(): Promise<AdminWinnie[]> {
       desc(winnie.createdAt),
       desc(winnie.id),
     ],
+    limit: paging.size,
+    offset,
   });
 
-  return winnies.map(({ id, name, createdAt, owner, challenges, gameMode, runNumber, ...total }) => ({
-    id,
-    name,
-    createdAt,
-    owner,
-    challengeCount: challenges.length,
-    state: winnieState({ ...total, challenges }),
-    ...adminGameMode({ gameMode, runNumber }),
-  }));
+  return {
+    rows: winnies.map(({ id, name, createdAt, owner, challenges, gameMode, runNumber, ...totalTimer }) => ({
+      id,
+      name,
+      createdAt,
+      owner,
+      challengeCount: challenges.length,
+      state: winnieState({ ...totalTimer, challenges }),
+      ...adminGameMode({ gameMode, runNumber }),
+    })),
+    total,
+    page,
+  };
 }
 
 /**
@@ -142,11 +154,15 @@ export function adminEditChallenge(challengeId: string, edit: AdminChallengeEdit
 }
 
 /**
- * Lists every Owner, the newest first (#586).
- * @returns Each Owner with their email, the day they joined, how many Winnies they have and their role.
+ * A page of every Owner, the newest first (#586, #832).
+ * @param paging the page asked for, and its size
+ * @returns Each Owner of the page with their email, the day they joined, how many Winnies they have and their role;
+ *   how many Owners there are; and the page answered.
  */
-export async function findAllOwners(): Promise<AdminOwner[]> {
-  return db
+export async function findAdminOwners(paging: AdminPaging): Promise<AdminListPage<AdminOwner>> {
+  const total = await db.$count(user);
+  const { page, offset } = adminPageWindow(total, paging);
+  const rows = await db
     .select({
       id: user.id,
       name: user.name,
@@ -158,7 +174,10 @@ export async function findAllOwners(): Promise<AdminOwner[]> {
     .from(user)
     .leftJoin(winnie, eq(winnie.ownerId, user.id))
     .groupBy(user.id)
-    .orderBy(desc(user.createdAt), desc(user.id));
+    .orderBy(desc(user.createdAt), desc(user.id))
+    .limit(paging.size)
+    .offset(offset);
+  return { rows, total, page };
 }
 
 /**

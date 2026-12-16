@@ -146,17 +146,6 @@ export interface AdminTimeCheckGiven {
 }
 
 /**
- * A part of one of the panel's long lists (spec #654): at most `ADMIN_PART_SIZE` rows, and whether more follow. The next
- * part is asked for after the id of the last row shown (`after`), so a row a write took out of the list meanwhile moves
- * no other row past the part's edge.
- */
-export interface AdminPart<Row> {
-  rows: Row[];
-  /** Whether rows follow the last one of this part. */
-  more: boolean;
-}
-
-/**
  * What the list of Games is filtered by: one Review, or `all`, or the Games Winnies found no Genre of today's list for
  * (#712). Unreviewed is the list's first.
  */

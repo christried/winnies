@@ -2,8 +2,8 @@
 import type { TimeCheckResult } from "#shared/constants";
 import type { AdminTimeCheck, AdminTimeCheckGiven } from "#shared/utils/admin-catalog";
 
-// The Catalog's list of Time checks (spec #654 stories 44 to 56, #705): every Won Challenge that waits, a part at a
-// time, and the check an Admin gives each with one click, for the time and Variant the row shows. Hidden as the
+// The Catalog's list of Time checks (spec #654 stories 44 to 56, #705): every Won Challenge that waits, a page at a
+// time (#832), and the check an Admin gives each with one click, for the time and Variant the row shows. Hidden as the
 // rest of the panel: the middleware for everyone but an Admin, the API's own guard, and a refused read is the 404 page
 // here too.
 definePageMeta({
@@ -11,9 +11,8 @@ definePageMeta({
   middleware: "admin",
 });
 
-const { rows: timeChecks, more, loadingMore, error, showMore, update, refresh } = await useAdminParts<AdminTimeCheck>(
+const { rows: timeChecks, paging, error, showPage, showSize, update, refresh } = await useAdminPages<AdminTimeCheck>(
   "/api/admin/catalog/time-checks",
-  {},
 );
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
@@ -73,11 +72,11 @@ async function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {
     <AdminTimeChecks
       :time-checks="timeChecks"
       :given="given"
-      :more="more"
-      :loading-more="loadingMore"
+      :paging="paging"
       :pending="pending"
       @check="check"
-      @more="showMore"
+      @update:page="showPage"
+      @update:size="showSize"
     />
   </div>
 </template>

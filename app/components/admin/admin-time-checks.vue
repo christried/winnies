@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { TimeCheckResult } from "#shared/constants";
 import type { AdminTimeCheck } from "#shared/utils/admin-catalog";
+import type { AdminPageSize } from "#shared/utils/admin-pages";
+import type { AdminPagesState } from "~/utils/admin-list-view";
 import type { MessageKey } from "~/utils/translate";
 import { formatChallengeDuration } from "#shared/utils/timer";
 
@@ -8,26 +10,26 @@ import { formatChallengeDuration } from "#shared/utils/timer";
 // Games first, with what its Owner typed, the Catalog's names, its time and Counter, its Variant's Expected time
 // and counted times, a link to its Winnie in the panel, and Counts and Doesn't count, one click each. A check given stays
 // in its row, the buttons gone, until the list is read again. A drawing only: the page fetches, gives the checks and
-// loads the next part. The same card and table as the list of Games (`admin-games.vue`); the hand-off has no admin
-// panel (`docs/design-deviations.md`).
+// holds the page; the page controls are under the list (#832). The same card and table as the list of Games
+// (`admin-games.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 const props = defineProps<{
-  /** The Time checks of the parts loaded so far, in the order to show. */
+  /** The Time checks of the page, in the order to show. */
   timeChecks: readonly AdminTimeCheck[];
   /** The checks given since the list was read, by Challenge: their rows show the result. */
   given?: Readonly<Record<string, TimeCheckResult>>;
-  /** More Time checks follow the last one shown. */
-  more?: boolean;
-  /** The next part is being loaded. */
-  loadingMore?: boolean;
+  /** Where the list's pages stand; none shows no page controls. */
+  paging?: AdminPagesState;
   /** The Challenges whose check is being given: their buttons wait. */
   pending?: readonly string[];
 }>();
 
 const emit = defineEmits<{
   /** Counts or Doesn't count was pressed. The row changes only once the page has given it. */
-  check: [timeCheck: AdminTimeCheck, result: TimeCheckResult];
-  /** "Show more" was pressed. */
-  more: [];
+  "check": [timeCheck: AdminTimeCheck, result: TimeCheckResult];
+  /** Another page was asked for. */
+  "update:page": [page: number];
+  /** Another page size was chosen. */
+  "update:size": [size: AdminPageSize];
 }>();
 
 const { t } = useI18n();
@@ -251,10 +253,12 @@ const NONE = "italic";
       </table>
     </div>
 
-    <AdminShowMore
-      v-if="more && timeChecks.length > 0"
-      :busy="loadingMore"
-      @more="emit('more')"
+    <AdminPages
+      v-if="paging"
+      :paging="paging"
+      :label="$t('admin.catalog.timeCheckList.pages')"
+      @update:page="emit('update:page', $event)"
+      @update:size="emit('update:size', $event)"
     />
   </section>
 </template>
