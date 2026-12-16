@@ -162,6 +162,7 @@
     "winConditionNotFound": "Diese Variante gibt es im Katalog nicht mehr.",
     "genreNotFound": "Dieses Genre steht nicht mehr auf der Liste.",
     "genreNameTaken": "Ein anderes Genre hat diesen Namen schon.",
+    "lastGenre": "Die Liste behält mindestens ein Genre, also lässt sich ihr letztes nicht löschen.",
     "gameNameTaken": "Dieser Name führt schon zum Spiel {name}. Führe die beiden stattdessen zusammen.",
     "winConditionNameTaken": "Dieser Name führt schon zur Variante {name} dieses Spiels. Führe die beiden stattdessen zusammen.",
     "noWinConditionName": "„Keine Variante“ hat keinen Namen, den du korrigieren könntest.",

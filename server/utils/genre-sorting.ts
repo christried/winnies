@@ -107,6 +107,16 @@ export async function sortIntoGenres(apiKey: string | undefined): Promise<GenreS
     keys,
     fingerprint: genreListFingerprint(keys),
   };
+  // A list of none, which a delete never leaves (`deleteGenre`), has no Genre to give and none to ask Claude about
+  if (genres.length === 0) {
+    return {
+      sorted: 0,
+      fitNoGenre: 0,
+      failed: 0,
+      left: await countGamesToSort(list.fingerprint),
+    };
+  }
+
   const games = await findGamesToSort(GENRE_SORTING_PER_PRESS, list.fingerprint);
   const requests: (typeof games)[] = [];
   for (let start = 0; start < games.length; start += PER_REQUEST)

@@ -197,13 +197,24 @@ export async function editGenre(key: string, body: GenreBody): Promise<AdminGenr
 
 /**
  * Deletes a Genre (ADR 0014): every Game loses it, an Admin's choice included, and a Game left with none is handed back
- * to Winnies, who sorts it again (spec #808 story 44). The Games' rows are locked first, in id order as sorting and a
- * merge lock them, so the three never deadlock.
+ * to Winnies, who sorts it again (spec #808 story 44). The list keeps at least one Genre: Winnies sorts against it, and
+ * a list of none has nothing to sort into. The list's rows are locked first, so two deletes never take its last two at
+ * once, then the Games' rows, in id order as sorting and a merge lock them, so the three never deadlock.
  * @param key the key of the Genre to delete
- * @returns how many Games lost it, or `not-found` when the list has no such Genre
+ * @returns how many Games lost it, `not-found` when the list has no such Genre, or `last-genre` when it is the list's
+ * only one
  */
-export async function deleteGenre(key: string): Promise<{ key: string; gameCount: number } | "not-found"> {
+export async function deleteGenre(key: string): Promise<{ key: string; gameCount: number } | "not-found" | "last-genre"> {
   return db.transaction(async (tx) => {
+    const keys = (await tx.select({ key: genre.key })
+      .from(genre)
+      .orderBy(genre.key)
+      .for("no key update")).map(row => row.key);
+    if (!keys.includes(key))
+      return "not-found";
+    if (keys.length === 1)
+      return "last-genre";
+
     const holders = (await tx.select({ id: game.id })
       .from(game)
       .innerJoin(gameGenre, eq(gameGenre.gameId, game.id))
@@ -212,9 +223,7 @@ export async function deleteGenre(key: string): Promise<{ key: string; gameCount
       .for("no key update", { of: game })).map(row => row.id);
 
     // The Games' Genres of it go with it (`gameGenre`'s cascade)
-    const [deleted] = await tx.delete(genre).where(eq(genre.key, key)).returning({ key: genre.key });
-    if (!deleted)
-      return "not-found";
+    await tx.delete(genre).where(eq(genre.key, key));
     if (holders.length > 0) {
       await tx.update(game)
         .set({ genresSetBy: "none", fitsNoGenreFingerprint: null })

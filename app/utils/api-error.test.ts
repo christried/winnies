@@ -56,6 +56,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "Another Genre already has that name.",
     de: "Ein anderes Genre hat diesen Namen schon.",
   },
+  "last-genre": {
+    en: "The list keeps at least one Genre, so its last one can’t be deleted.",
+    de: "Die Liste behält mindestens ein Genre, also lässt sich ihr letztes nicht löschen.",
+  },
   "game-name-taken": {
     en: "That name already leads to the Game Elden Ring. Merge the two instead.",
     de: "Dieser Name führt schon zum Spiel Elden Ring. Führe die beiden stattdessen zusammen.",

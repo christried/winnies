@@ -36,6 +36,8 @@ export const API_ERROR_STATUS = {
    * whose English name gives a key the list has (`genreKeyOf`).
    */
   "genre-name-taken": 409,
+  /** An Admin's delete of the list's only Genre (#836): the list keeps at least one, which Winnies sorts into. */
+  "last-genre": 409,
   /** An Admin's merge of a Game or a Variant into itself (#707). */
   "merge-into-itself": 409,
   /** An Admin's merge of a Variant into one of another Game (#707): only two Games merge across them. */

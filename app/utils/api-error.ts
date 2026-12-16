@@ -24,6 +24,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "win-condition-not-found": "errors.winConditionNotFound",
   "genre-not-found": "errors.genreNotFound",
   "genre-name-taken": "errors.genreNameTaken",
+  "last-genre": "errors.lastGenre",
   "game-name-taken": "errors.gameNameTaken",
   "win-condition-name-taken": "errors.winConditionNameTaken",
   "no-win-condition-name": "errors.noWinConditionName",

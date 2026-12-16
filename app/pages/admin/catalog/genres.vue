@@ -29,13 +29,15 @@ function nameOf(genre: AdminGenre): string {
 }
 
 /**
- * A Genre deleted meanwhile, by another Admin: a toast says so, the dialog closes and the list is read again.
+ * A list that is not as the Admin sees it: a Genre deleted meanwhile, by another Admin, or a delete of the list's last
+ * Genre, which it keeps. A toast says so, the dialog closes and the list is read again.
  * @param failure what the write threw
  * @param close closes the dialog
  * @returns true when that is what happened
  */
-async function goneMeanwhile(failure: unknown, close: () => void): Promise<boolean> {
-  if (apiErrorCode(failure) !== "genre-not-found")
+async function listChanged(failure: unknown, close: () => void): Promise<boolean> {
+  const code = apiErrorCode(failure);
+  if (code !== "genre-not-found" && code !== "last-genre")
     return false;
   toastApiError(failure);
   close();
@@ -92,7 +94,7 @@ async function save(body: GenreBody) {
     editModal.value?.close();
   }
   catch (failure) {
-    if (await goneMeanwhile(failure, () => editModal.value?.close()))
+    if (await listChanged(failure, () => editModal.value?.close()))
       return;
     fieldErrors.value = Object.fromEntries((["nameEn", "nameDe", "description"] as const)
       .map(field => [field, serverFieldError(failure, field, t) ?? undefined])
@@ -121,7 +123,7 @@ function askDelete(genre: AdminGenre) {
   deleteModal.value?.open();
 }
 
-/** Deletes the Genre the confirm names. A failure removes nothing and offers Try again. */
+/** Deletes the Genre the confirm names. A failure removes nothing and offers Try again; a refusal closes the confirm. */
 async function confirmDelete() {
   const genre = deleting.value;
   if (!genre || deletePending.value)
@@ -133,7 +135,7 @@ async function confirmDelete() {
     await $fetch(`/api/admin/catalog/genres/${genre.key}`, { method: "DELETE" });
   }
   catch (failure) {
-    if (!await goneMeanwhile(failure, () => deleteModal.value?.close()))
+    if (!await listChanged(failure, () => deleteModal.value?.close()))
       deleteFailed.value = true;
     return;
   }

@@ -162,6 +162,7 @@
     "winConditionNotFound": "That Variant is no longer in the Catalog.",
     "genreNotFound": "That Genre is no longer on the list.",
     "genreNameTaken": "Another Genre already has that name.",
+    "lastGenre": "The list keeps at least one Genre, so its last one can’t be deleted.",
     "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
     "winConditionNameTaken": "That name already leads to the Variant {name} of this Game. Merge the two instead.",
     "noWinConditionName": "“No Variant” has no name to fix.",
