@@ -1,5 +1,7 @@
 import type { SignedInOwner } from "../support/owner";
-import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { afterAll, describe, expect, it } from "vitest";
+import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath, unusedShareCode } from "../support/share-address";
 import { api } from "./api";
@@ -10,31 +12,33 @@ import { expectError, expectValidationError, NOT_SIGNED_IN, winnieWith } from ".
 
 const PATH = "/api/user/overlay-settings";
 
-// Every field with its default: today's look (spec #477 "Schema"), with Variants and the Pinned marker off as Chris
-// decided on the design (#744), since today's Overlay shows neither.
+const { pool } = createTestDb();
+afterAll(() => pool.end());
+
+// Every field with its default (spec #807 stories 26–28): the run shows, with Variants, the Pinned marker and
+// Winniebert; Losses, Faces and Players start off. No placement: the Overlay is always the corner card top left (#826).
 const DEFAULTS = {
   showName: true,
   showTotal: true,
   showProgress: true,
   showTimers: true,
-  showConditions: false,
+  showConditions: true,
   showCounters: true,
-  showLosses: true,
-  showFaces: true,
-  showPinned: false,
-  showPlayers: true,
-  showWinniebert: false,
+  showLosses: false,
+  showFaces: false,
+  showPinned: true,
+  showPlayers: false,
+  showWinniebert: true,
   won: "end",
-  placement: "bottom-right",
-  width: "normal",
+  width: 660,
   font: "mochiy",
-  size: "m",
+  size: 100,
   perPage: 5,
   pageSeconds: 10,
   background: "light",
   opacity: 100,
   palette: "winnies",
-  accent: null,
+  colour: null,
   motion: "full",
   confetti: true,
   look: "kawaii",
@@ -64,7 +68,7 @@ async function settingsOf(owner: SignedInOwner): Promise<typeof DEFAULTS> {
 }
 
 describe("reading the Overlay settings", () => {
-  it("an Owner who never chose reads the defaults: today's look", async () => {
+  it("an Owner who never chose reads the defaults", async () => {
     const owner = await signInAsOwner();
 
     const response = await read(owner);
@@ -102,24 +106,23 @@ describe("writing the Overlay settings", () => {
       showTotal: false,
       showProgress: false,
       showTimers: false,
-      showConditions: true,
+      showConditions: false,
       showCounters: false,
-      showLosses: false,
-      showFaces: false,
-      showPinned: true,
-      showPlayers: false,
-      showWinniebert: true,
+      showLosses: true,
+      showFaces: true,
+      showPinned: false,
+      showPlayers: true,
+      showWinniebert: false,
       won: "hidden",
-      placement: "sidebar-left",
-      width: "wide",
+      width: 800,
       font: "atkinson",
-      size: "xl",
+      size: 140,
       perPage: 3,
       pageSeconds: 5,
       background: "transparent",
       opacity: 50,
-      palette: "graphite",
-      accent: "#7C3AED",
+      palette: "own",
+      colour: "#7C3AED",
       motion: "calm",
       confetti: false,
       look: "minimal",
@@ -131,11 +134,61 @@ describe("writing the Overlay settings", () => {
     expect(await response.json()).toEqual(everyField);
   });
 
-  it("an own accent is kept in capitals, and null takes it away", async () => {
+  it.each([
+    "inter",
+    "poppins",
+    "montserrat",
+    "rubik",
+    "outfit",
+    "spacegrotesk",
+  ])("saves the font %s and reads it back", async (font) => {
     const owner = await signInAsOwner();
 
-    expect((await (await write(owner, { accent: "#00d1e0" })).json()).accent).toBe("#00D1E0");
-    expect((await (await write(owner, { accent: null })).json()).accent).toBeNull();
+    const response = await write(owner, { font });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, font });
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, font });
+  });
+
+  // "Own" (#829, spec #807): a palette derived from the Streamer's colour, which another palette keeps for it.
+  it("saves Own with its colour, in capitals, and keeps the colour through another palette", async () => {
+    const owner = await signInAsOwner();
+
+    const response = await write(owner, { palette: "own", colour: "#00d1e0" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, palette: "own", colour: "#00D1E0" });
+    await write(owner, { palette: "sky" });
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, palette: "sky", colour: "#00D1E0" });
+    expect((await (await write(owner, { palette: "own" })).json()).colour).toBe("#00D1E0");
+  });
+
+  it("puts the Own palette's colour on the Overlay's snapshot", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+    await write(owner, { palette: "own", colour: "#7C3AED" });
+
+    const body = await (await api(overlayApiPath(winnie))).json();
+
+    expect(body.overlaySettings).toMatchObject({ palette: "own", colour: "#7C3AED" });
+  });
+
+  it("null takes the colour away", async () => {
+    const owner = await signInAsOwner();
+    await write(owner, { colour: "#7C3AED" });
+
+    expect((await (await write(owner, { colour: null })).json()).colour).toBeNull();
+  });
+
+  it("knows no own accent any more", async () => {
+    const owner = await signInAsOwner();
+
+    await expectError(await write(owner, { accent: "#7C3AED" }), 422, "invalid");
+
+    expect(await settingsOf(owner)).toEqual(DEFAULTS);
   });
 
   it.each([
@@ -148,14 +201,22 @@ describe("writing the Overlay settings", () => {
     ["opacity", 49],
     ["opacity", 101],
     ["won", "first"],
-    ["placement", "middle"],
-    ["width", "huge"],
+    ["width", "wide"],
+    ["width", 530],
+    ["width", 810],
+    ["width", 725],
+    ["width", "720"],
     ["font", "comic-sans"],
-    ["size", "xxl"],
+    ["size", "xl"],
+    ["size", 75],
+    ["size", 145],
+    ["size", 112],
+    ["size", 1.15],
     ["background", "neon"],
     ["palette", "rainbow"],
-    ["accent", "pink"],
-    ["accent", "#12345"],
+    ["colour", "pink"],
+    ["colour", "#12345"],
+    ["colour", "#7C3AED80"],
     ["motion", "wild"],
     ["showName", "yes"],
     ["confetti", null],
@@ -168,6 +229,34 @@ describe("writing the Overlay settings", () => {
     await expectValidationError(await write(owner, { pageSeconds: 20, [field]: value }), field, "invalid");
 
     expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, perPage: 4 });
+  });
+
+  it("saves any width and size between the tiles, on their steps, and reads them back", async () => {
+    const owner = await signInAsOwner();
+
+    const response = await write(owner, { width: 720, size: 115 });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, width: 720, size: 115 });
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, width: 720, size: 115 });
+  });
+
+  it("takes the smallest width and size too", async () => {
+    const owner = await signInAsOwner();
+
+    await write(owner, { width: 540, size: 80 });
+
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, width: 540, size: 80 });
+  });
+
+  it("saves a write that still carries a placement, and drops the placement", async () => {
+    const owner = await signInAsOwner();
+
+    const response = await write(owner, { perPage: 4, placement: "sidebar-left" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, perPage: 4 });
+    expect(await settingsOf(owner)).not.toHaveProperty("placement");
   });
 
   it("refuses a field the settings do not have, and changes nothing", async () => {
@@ -234,11 +323,16 @@ describe("reset to default", () => {
   it("brings back every default", async () => {
     const owner = await signInAsOwner();
     await write(owner, {
+      width: 720,
+      size: 115,
+      showFaces: true,
+      showLosses: true,
+      showWinniebert: false,
       perPage: 3,
       pageSeconds: 25,
       won: "hidden",
-      palette: "sky",
-      accent: "#E0245E",
+      palette: "own",
+      colour: "#E0245E",
       look: "minimal",
     });
 
@@ -354,5 +448,52 @@ describe("the snapshots", () => {
     await expectError(await api(overlayApiPath({
       shareCode: unusedShareCode(),
     })), 404, "winnie-not-found");
+  });
+});
+
+describe("the migration to px and percent", () => {
+  it("turns each stored tile into its value, and takes Normal and M as the defaults", async () => {
+    const folder = "server/db/migrations";
+    const migration = readdirSync(folder)
+      .filter(file => file.endsWith(".sql"))
+      .map(file => readFileSync(`${folder}/${file}`, "utf8"))
+      .find(sql => sql.includes("\"width\" SET DATA TYPE integer"));
+    expect(migration).toBeDefined();
+
+    // The migration's own statements, on a table of settings from before it, in a schema of its own: the app's tables
+    // are not touched.
+    const client = await pool.connect();
+    try {
+      await client.query("drop schema if exists size_migration cascade");
+      await client.query("create schema size_migration");
+      await client.query("set search_path to size_migration");
+      await client.query(`create table overlay_settings (
+        id integer primary key,
+        width text not null default 'normal',
+        size text not null default 'm'
+      )`);
+      await client.query(`insert into overlay_settings (id, width, size) values
+        (1, 'narrow', 's'), (2, 'normal', 'm'), (3, 'wide', 'l'), (4, 'wide', 'xl')`);
+
+      for (const statement of migration!.split("--> statement-breakpoint"))
+        await client.query(statement);
+
+      const { rows } = await client.query<{ width: number; size: number }>("select width, size from overlay_settings order by id");
+      expect(rows).toEqual([
+        { width: 540, size: 80 },
+        { width: 660, size: 100 },
+        { width: 800, size: 120 },
+        { width: 800, size: 140 },
+      ]);
+
+      await client.query("insert into overlay_settings (id) values (5)");
+      const { rows: [fresh] } = await client.query<{ width: number; size: number }>("select width, size from overlay_settings where id = 5");
+      expect(fresh).toEqual({ width: 660, size: 100 });
+    }
+    finally {
+      await client.query("drop schema if exists size_migration cascade");
+      await client.query("reset search_path");
+      client.release();
+    }
   });
 });

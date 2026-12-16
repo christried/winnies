@@ -4,11 +4,10 @@ import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
 import { overlayMotion } from "../../../app/utils/overlay-look/motion";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { isLoop, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, FRAME_SETTINGS, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
 import { step } from "../support/step";
 
 /** The motion surface's parameters for every test here. */
@@ -20,7 +19,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
 // no button and takes no pointer.
 
 /** The Owner's settings with Winniebert on, and Full or Calm. */
-const WITH_WINNIEBERT = { ...OVERLAY_SETTINGS_DEFAULTS, showWinniebert: true };
+const WITH_WINNIEBERT = { ...FRAME_SETTINGS, showWinniebert: true };
 const CALM = { ...WITH_WINNIEBERT, motion: "calm" as const };
 
 /** Frame 18b's page before anything started: every timer at zero, nothing Won. */

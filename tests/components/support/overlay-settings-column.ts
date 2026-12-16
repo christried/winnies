@@ -13,7 +13,7 @@ export interface OverlaySettingsHandlers {
   settings: OverlaySettings;
   /** A change shown and written, as the page's `write` */
   onUpdate: (patch: OverlaySettingsPatch) => void;
-  /** A change only shown, as the page's `show` (a slider while it is dragged) */
+  /** A change only shown, as the page's `show` (a slider while it is dragged): the settings in hand take it */
   onPreview: (patch: OverlaySettingsPatch) => void;
 }
 
@@ -36,7 +36,15 @@ export function withOverlaySettings(name: string, args: Record<string, unknown>,
         } as OverlaySettings;
         (args.onUpdate as (patch: OverlaySettingsPatch) => void)(patch);
       };
-      const onPreview = (patch: OverlaySettingsPatch) => (args.onPreview as ((patch: OverlaySettingsPatch) => void) | undefined)?.(patch);
+      // A change only shown still changes the settings in hand, as the page's `show` does (#827): a slider being dragged
+      // is handed the value under the drag back as its own.
+      const onPreview = (patch: OverlaySettingsPatch) => {
+        settings.value = {
+          ...settings.value,
+          ...patch,
+        } as OverlaySettings;
+        (args.onPreview as ((patch: OverlaySettingsPatch) => void) | undefined)?.(patch);
+      };
       return () => view({ settings: settings.value, onUpdate, onPreview });
     },
   });

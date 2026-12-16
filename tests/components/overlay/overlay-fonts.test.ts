@@ -3,16 +3,15 @@ import type { OverlayFixtureWinnie } from "../support/overlay-frame";
 import { waitFor } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { OVERLAY_FONT_FACES } from "../../../app/utils/overlay-look/font";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
 import { enteredCard, picture } from "../support/overlay-checks";
-import { OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { FRAME_SETTINGS, OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 
 /** The motion surface's parameters for every test here. */
 const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
-// The Overlay's six fonts (#691, spec #477 stories 34 to 36; frame 29d): a 1920 × 1080 browser source with the card in
+// The Overlay's twelve fonts (#691, #828, spec #477 stories 34 to 36; frame 29d): a 1920 × 1080 browser source with the card in
 // each font, over a long German Winnie name and game with an emoji. The font draws the display face (the name, the
 // games, the pills and the timers); the Variants stay in M PLUS Rounded 1c; the umlauts come from the font, and
 // the emoji from the device's emoji font (docs/design-deviations.md, #691). Light and Broadcast, as every Overlay test.
@@ -78,7 +77,7 @@ function inFont(font: OverlayFont) {
   const { family, weight } = OVERLAY_FONT_FACES[font];
   it(`in ${family}`, async () => {
     const canvasElement = await mount(overlayFrame(GERMAN_WINNIE, "busy", undefined, {}, "de", {
-      ...OVERLAY_SETTINGS_DEFAULTS,
+      ...FRAME_SETTINGS,
       font,
       showConditions: true,
     }), { ...OVERLAY_MOUNT, motion: MOTION });
@@ -105,6 +104,25 @@ function inFont(font: OverlayFont) {
     await document.fonts.ready;
     const faces = [...document.fonts].filter(face => face.family.replace(/["']/g, "") === family && face.status === "loaded");
     expect(faces.length).toBeGreaterThan(0);
+
+    // A running timer does not wobble (#828): every character sits in a slot of a fixed width, so a digit's own width in
+    // the font changes nothing, and no digit of a font but Mochiy's, whose slots are as the hand-off draws them, is wider than its slot by more than a hair.
+    const measure = document.createElement("canvas").getContext("2d")!;
+    for (const digits of card.querySelectorAll<HTMLElement>("[data-digits]")) {
+      const slots = [
+        ...digits.querySelectorAll<HTMLElement>("[data-pos]"),
+      ].filter(slot => /\d/.test(slot.textContent!));
+      expect(slots.length).toBeGreaterThan(1);
+      const size = Number.parseFloat(getComputedStyle(digits).fontSize);
+      measure.font = `${weight} ${size}px "${family}"`;
+      const widest = Math.max(..."0123456789".split("").map(digit => measure.measureText(digit).width));
+      for (const slot of slots) {
+        expect(slot.getBoundingClientRect().width).toBeCloseTo(slots[0]!.getBoundingClientRect().width, 1);
+        expect(font === "mochiy"
+          ? 0
+          : widest).toBeLessThanOrEqual(slot.getBoundingClientRect().width + size * 0.05);
+      }
+    }
 
     // The Variants keep the body face.
     for (const condition of card.querySelectorAll<HTMLElement>("[data-condition]"))
@@ -133,7 +151,7 @@ function emojiShown(font: OverlayFont) {
       : c),
   };
   it(`emoji in ${OVERLAY_FONT_FACES[font].family}`, async () => {
-    const canvasElement = await mount(overlayFrame(winnie, "busy", undefined, {}, "de", { ...OVERLAY_SETTINGS_DEFAULTS, font }), { ...OVERLAY_MOUNT, motion: MOTION });
+    const canvasElement = await mount(overlayFrame(winnie, "busy", undefined, {}, "de", { ...FRAME_SETTINGS, font }), { ...OVERLAY_MOUNT, motion: MOTION });
     await enteredCard(canvasElement);
     await document.fonts.ready;
     const card = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!;
@@ -160,10 +178,22 @@ describe("Overlay/Fonts", {
   inFont("nunito");
   inFont("lexend");
   inFont("atkinson");
+  inFont("inter");
+  inFont("poppins");
+  inFont("montserrat");
+  inFont("rubik");
+  inFont("outfit");
+  inFont("spacegrotesk");
   emojiShown("mochiy");
   emojiShown("fredoka");
   emojiShown("baloo");
   emojiShown("nunito");
   emojiShown("lexend");
   emojiShown("atkinson");
+  emojiShown("inter");
+  emojiShown("poppins");
+  emojiShown("montserrat");
+  emojiShown("rubik");
+  emojiShown("outfit");
+  emojiShown("spacegrotesk");
 });

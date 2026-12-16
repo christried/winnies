@@ -1394,6 +1394,7 @@ This is a component change, not a token block.
 - A chosen font other than Mochiy Pop One falls back to M PLUS Rounded 1c and then the device's fonts (`'Fredoka', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`), where the kit's `--ov-font` puts the whole display stack after it, Mochiy and the ellipsis face (#525) included. So the Overlay downloads only the chosen font, and the "…" of a cut name is the chosen font's own. Mochiy Pop One keeps today's display stack.
 - The tiles name each font by its family, the same in both languages; only its line and the sample "Bär 1:24" come from the message files.
 - The fonts are set on the card's frame as `--font-display` and `--font-weight-display`, which every display part already reads, where the kit sets `--ov-font` and `--ov-fw`.
+- Since #828 (spec #807, stories 13–15) there are twelve fonts, where frame 29d draws six: Inter (700), Poppins (600), Montserrat (700), Rubik (600), Outfit (600) and Space Grotesk (700) join, each with a tile, self-hosted like the six (OFL-1.1, `licences/`). Their digits need no figures of their own: every timer character sits in a fixed slot, and no digit of the six is wider than the slot.
   This is a component change, not a token block.
 
 **Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.
@@ -1778,3 +1779,43 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Spec #806, stories 8 to 11 (the second review of 2.0.0): the chip said what the timer, the colour and the state mark already said, and the freshness bar was Kawaii's on a Minimal page.
 
 **What the handoff needs to take it in.** Frames 26b, 26b-phone, 26e, 26e-phone and 17b-phone without the state pill and the status chips, and a Minimal freshness bar on 26e and 26e-phone. Then this entry goes.
+
+## 2026-12-16 · #829 · "Own": a palette from the Streamer's colour
+
+**What changed.** The Colours group (`overlay-settings/overlay-settings-colours.vue`, frame 29a) has a seventh palette tile, "Own" („Eigene“), where 29a draws the Own accent switch with its eight swatches and hex field under it. Its swatch is the palette of the Streamer's colour, the first swatch's until one is picked. A press of it (a click, Enter or Space, not the arrows) chooses it and opens the browser's colour picker. While Own is chosen, the eight swatches stand under the tiles as quick picks, and after them the browser's colour input (`ui/colour-swatches.vue`): a 36px round control in the colour in force, inside a 3px ring of the swatches' hues, with "Any colour" („Beliebige Farbe“) beside it. The picker shows its colour on the preview while it moves and writes it where it is let go. The hex field is gone. Another palette keeps the colour for Own.
+
+The palette (`app/utils/overlay-look/own-palette.ts`) replaces 02-tokens.md's "Own accent", which drew the ring as picked and deepened the progress: every colour of the palettes' table changes with the colour, on both cards and in both Looks. Each takes the colour's OKLCH hue and the lightness of its step, the average of Winnies, Lilac, Sky and Peach in that column. The ring keeps the colour's own chroma; the other steps take those palettes' chroma, less for a paler colour, so a grey gives greys. Where sRGB cannot show a step, its chroma gives way. An ink moves away from its surfaces until it reads at 7:1, the progress's on its pill included, and the ring until it stands at 3:1 on the card and under its glyph, which is white on the light card and cocoa on the dark one, as on the other palettes. The card's frame carries the palette as `--ov-own-*`, which a `[data-ov-palette="own"]` block of the token file sets as its `--ov-*` colours, so transparent's white text still wins. It amends the #692 entry (the Own accent's row with `tune`, the accent's progress fill and the hex field). This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #829 of spec #807 (2.0.0's Overlay settings, stories 16 to 20 and 25): the own accent seemed to do nothing on a paused preview, its hex field took a colour only on Enter or when it was left, and a colour of the Streamer's own should give a whole palette, as readable as the other six. A colour picker of our own is out of the spec's scope.
+
+**What the handoff needs to take it in.** In 29a and `03-components.md` Part 9 "Colours", the Own tile and, under the tiles, the swatches and the colour input in place of the switch and the hex field; in `02-tokens.md`, "Own" with its steps and contrast rules in place of "Own accent". Then this entry goes.
+
+## 2026-12-16 · #826 · No Placement: the Overlay is the corner card top left, and the Landing keeps its look
+
+**What changed.** The Overlay settings have no Placement group (frame 29a's six picture tiles) and the Overlay no sidebar (frame 29c's `sidebar-left` and `sidebar-right`): the card always sits top left in its 1920 × 1080 source, 48px from the left and top edges, and grows downward (`overlay-look.css`). The Complete banner hangs 24px under the card, as it did under a top corner's, where frames 18e and 18f draw it over a bottom-right card. The Width moved into the Size group, under the size letters, until #827 builds that group anew. A new Streamer's What shows starts with the Variants, the Pinned marker and Winniebert on and Losses, Faces and Players off. The Landing's example run (`landing/landing-example-overlay.vue`) keeps the card it has always shown: at the bottom right, clear of the stage's LIVE pill, with Faces, Losses and Players on and no Variants, Pinned marker or Winniebert. This is a component change, not a token block; `--overlay-sidebar-w` stays in the token copy until the hand-off drops it.
+
+**Why.** Ticket #826 of spec #807 (the Overlay settings, stories 6, 7 and 26 to 30): a Streamer places and crops the browser source in OBS anyway, and the defaults should show the run and start lean.
+
+**What the handoff needs to take it in.** Frame 29a without the Placement group, frame 29c without the sidebar, frames 18b to 18f with the card top left and the Complete banner under it, frame 29e with the new defaults, and `--overlay-sidebar-w` gone from `02-tokens.md` and the tokens. Then this entry goes.
+
+## 2026-12-16 · #825 · Overlay settings: the full width, the preview taking the rest
+
+**What changed.** The Overlay settings page (frames 29a and 29a-phone) differs from the hand-off in these points:
+
+- The page uses the window's full width, not the Profile's 1080px column (`wide` in the page's meta, read by the Profile's layout); the nav and the footer span it too.
+- From `lg` on, the settings stand in a column of 440px and the preview takes the rest, where 29a draws the settings at 600px and the preview at about 380px. The preview sticks vertically centred in the viewport (24px from the top while it is taller than the viewport), and on a very wide window its width stops where its height would leave the viewport.
+- Below `lg` the preview comes first and sticks at the top, as 29a-phone draws it.
+
+This is a component change, not a token block.
+
+**Why.** Ticket #825 of spec #807 (2.0.0 – Showtime, stories 1–4): at 380px a streamer could not judge the Overlay as it looks on a 1920 × 1080 stream.
+
+**What the handoff needs to take it in.** 29a at the full width, the settings at 440px and the preview filling the rest, centred in the viewport. Then this entry goes.
+
+## 2026-12-16 · #827 · Overlay settings: Width and Size in one group, with sliders
+
+**What changed.** The Size group (`overlay-settings/overlay-settings-size.vue`) holds the Width and then the Size, each under its name: its tiles as the kit's segmented choice over the row (Narrow, Normal and Wide; S, M, L and XL) and under them the kit's slider in a raised panel, as Paging's, with its value beside it ("720 px", "115 %") and its ends under it. The slider's own name is for a screen reader only, since the name above the tiles says it. A tile is marked exactly when its slider stands on it, and none between the tiles. Frame 29a draws the size letters alone and the width as three tiles beside the placement, with no slider. The width is any step of 10 px from 540 to 800 and the size any step of 5 % from 80 to 140, where `02-tokens.md` "Overlay sizes" names only the tiles' values. This is a component change, not a token block.
+
+**Why.** Ticket #827 of spec #807 (the Overlay settings, stories 8 to 12): everything about the Overlay's size in one place, with any width and size between the presets.
+
+**What the handoff needs to take it in.** Frame 29a's Size group with both parts, their tiles and sliders, and `02-tokens.md` "Overlay sizes" with the ranges and steps. Then this entry goes.

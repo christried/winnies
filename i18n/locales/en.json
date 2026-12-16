@@ -869,7 +869,7 @@
     "preview": {
       "picker": "Preview: {winnie}",
       "note": "1920 × 1080 over gameplay. Your Overlay in OBS follows within a few seconds; no need to reload it.",
-      "description": "Your Overlay in the preview: Look {look}. {placement}, width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
+      "description": "Your Overlay in the preview: Look {look}. Width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
     },
     "look": {
       "title": "Look",
@@ -899,18 +899,10 @@
       "wonEnd": "At the end",
       "wonHidden": "Hidden"
     },
-    "placement": {
-      "title": "Placement",
-      "lead": "Where the Overlay sits on your stream. Your name is never on it.",
-      "bottomRight": "Bottom right",
-      "bottomLeft": "Bottom left",
-      "topRight": "Top right",
-      "topLeft": "Top left",
-      "sidebarLeft": "Sidebar left",
-      "sidebarRight": "Sidebar right"
-    },
     "width": {
       "label": "Width",
+      "value": "{px} px",
+      "spoken": "{px} pixels",
       "narrow": "Narrow",
       "normal": "Normal",
       "wide": "Wide"
@@ -925,12 +917,20 @@
         "baloo": "bold and friendly",
         "nunito": "rounded, calm",
         "lexend": "clear, made for reading",
-        "atkinson": "most sober, most legible"
+        "atkinson": "most sober, most legible",
+        "inter": "neutral, crisp",
+        "poppins": "geometric, friendly",
+        "montserrat": "urban, wide",
+        "rubik": "soft corners, sturdy",
+        "outfit": "clean, modern",
+        "spacegrotesk": "techy, quirky"
       }
     },
     "size": {
       "title": "Size",
-      "lead": "Everything grows together. M is the size you know.",
+      "lead": "How wide the card is, and how large everything on it. Normal and M are what you know.",
+      "value": "{percent} %",
+      "spoken": "{percent} percent",
       "s": "Small",
       "m": "Medium",
       "l": "Large",
@@ -959,21 +959,19 @@
     },
     "colours": {
       "title": "Colours",
-      "lead": "A palette for the card, and your own accent if you like.",
+      "lead": "A palette for the card, or one made from your own colour.",
       "palette": {
         "winnies": "Winnies (today)",
         "lilac": "Lilac",
         "sky": "Sky",
         "peach": "Peach",
         "cocoa": "Cocoa",
-        "graphite": "Graphite"
+        "graphite": "Graphite",
+        "own": "Own"
       },
-      "accent": "Own accent",
-      "accentNote": "For the running ring and the progress. We deepen it where text needs it.",
       "palettes": "Palette",
-      "swatches": "Accent colour",
-      "hex": "Hex colour",
-      "hexInvalid": "A colour as # and six digits or letters A to F, like #7C3AED.",
+      "swatches": "Your colour",
+      "picker": "Any colour",
       "swatch": {
         "pink": "Pink",
         "purple": "Purple",

@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import OverlaySettingsBackground from "../../../app/components/overlay-settings/overlay-settings-background.vue";
 import OverlaySettingsColours from "../../../app/components/overlay-settings/overlay-settings-colours.vue";
+import OverlaySettingsColumns from "../../../app/components/overlay-settings/overlay-settings-columns.vue";
 import OverlaySettingsFont from "../../../app/components/overlay-settings/overlay-settings-font.vue";
 import OverlaySettingsMotion from "../../../app/components/overlay-settings/overlay-settings-motion.vue";
 import OverlaySettingsPaging from "../../../app/components/overlay-settings/overlay-settings-paging.vue";
-import OverlaySettingsPlacement from "../../../app/components/overlay-settings/overlay-settings-placement.vue";
 import OverlaySettingsPreview from "../../../app/components/overlay-settings/overlay-settings-preview.vue";
 import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
 import OverlaySettingsSize from "../../../app/components/overlay-settings/overlay-settings-size.vue";
@@ -30,7 +30,6 @@ import { t } from "../support/words";
 /** The groups, in the page's order. */
 const GROUPS: Component[] = [
   OverlaySettingsShows,
-  OverlaySettingsPlacement,
   OverlaySettingsFont,
   OverlaySettingsSize,
   OverlaySettingsPaging,
@@ -45,18 +44,17 @@ const GROUPS: Component[] = [
  * @returns the render function
  */
 function page(args: Record<string, unknown>) {
-  return withOverlaySettings("OverlaySettingsPageMinimal", args, handlers => h("main", { class: "box-border flex w-full max-w-[1240px] flex-col gap-6 p-4" }, [
+  return withOverlaySettings("OverlaySettingsPageMinimal", args, handlers => h("main", { class: "box-border flex w-full flex-col gap-6 p-4" }, [
     h("h1", { class: "m-0 [font-family:var(--font-display)] text-[40px] [font-weight:var(--font-weight-display)]" }, t("overlaySettings.title")),
-    h("div", { class: "grid items-start gap-8 max-sm:gap-4 lg:grid-cols-[600px_minmax(0,1fr)]" }, [
-      h(OverlaySettingsPreview, {
-        class: "lg:order-last",
+    h(OverlaySettingsColumns, null, {
+      preview: () => h(OverlaySettingsPreview, {
         settings: handlers.settings,
         winnies: [],
         chosen: null,
         winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
       }),
-      h("div", { "class": "flex min-w-0 flex-col", "data-settings-column": "" }, GROUPS.map(group => h(group, handlers))),
-    ]),
+      default: () => GROUPS.map(group => h(group, handlers)),
+    }),
   ]));
 }
 

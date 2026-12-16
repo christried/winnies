@@ -869,7 +869,7 @@
     "preview": {
       "picker": "Vorschau: {winnie}",
       "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen.",
-      "description": "Dein Overlay in der Vorschau: Look {look}. {placement}, Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
+      "description": "Dein Overlay in der Vorschau: Look {look}. Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
     },
     "look": {
       "title": "Look",
@@ -899,18 +899,10 @@
       "wonEnd": "Am Ende",
       "wonHidden": "Ausgeblendet"
     },
-    "placement": {
-      "title": "Position",
-      "lead": "Wo das Overlay in deinem Stream sitzt. Dein Name steht nie darauf.",
-      "bottomRight": "Unten rechts",
-      "bottomLeft": "Unten links",
-      "topRight": "Oben rechts",
-      "topLeft": "Oben links",
-      "sidebarLeft": "Seitenleiste links",
-      "sidebarRight": "Seitenleiste rechts"
-    },
     "width": {
       "label": "Breite",
+      "value": "{px} px",
+      "spoken": "{px} Pixel",
       "narrow": "Schmal",
       "normal": "Normal",
       "wide": "Breit"
@@ -925,12 +917,20 @@
         "baloo": "kräftig und freundlich",
         "nunito": "gerundet, ruhig",
         "lexend": "klar, fürs Lesen gemacht",
-        "atkinson": "am nüchternsten, am besten lesbar"
+        "atkinson": "am nüchternsten, am besten lesbar",
+        "inter": "neutral, klar",
+        "poppins": "geometrisch, freundlich",
+        "montserrat": "urban, breit",
+        "rubik": "weiche Ecken, kräftig",
+        "outfit": "sauber, modern",
+        "spacegrotesk": "technisch, eigenwillig"
       }
     },
     "size": {
       "title": "Größe",
-      "lead": "Alles wächst mit. M ist die Größe, die du kennst.",
+      "lead": "Wie breit die Karte ist und wie groß alles darauf. Normal und M kennst du schon.",
+      "value": "{percent} %",
+      "spoken": "{percent} Prozent",
       "s": "Klein",
       "m": "Mittel",
       "l": "Groß",
@@ -959,21 +959,19 @@
     },
     "colours": {
       "title": "Farben",
-      "lead": "Eine Palette für die Karte und, wenn du magst, deine eigene Akzentfarbe.",
+      "lead": "Eine Palette für die Karte oder eine aus deiner eigenen Farbe.",
       "palette": {
         "winnies": "Winnies (bisher)",
         "lilac": "Flieder",
         "sky": "Himmel",
         "peach": "Pfirsich",
         "cocoa": "Kakao",
-        "graphite": "Graphit"
+        "graphite": "Graphit",
+        "own": "Eigene"
       },
-      "accent": "Eigene Akzentfarbe",
-      "accentNote": "Für den laufenden Ring und den Fortschritt. Wo Text draufsteht, machen wir sie dunkler.",
       "palettes": "Palette",
-      "swatches": "Akzentfarbe",
-      "hex": "Hex-Farbe",
-      "hexInvalid": "Eine Farbe als # und sechs Ziffern oder Buchstaben A bis F, etwa #7C3AED.",
+      "swatches": "Deine Farbe",
+      "picker": "Beliebige Farbe",
       "swatch": {
         "pink": "Pink",
         "purple": "Lila",

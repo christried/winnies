@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { seedWinnie } from "../support/owner-api";
+import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { overlayDots, overlayGames } from "./support/overlay";
@@ -8,8 +8,8 @@ import { signInWithDiscordFromNav } from "./support/sign-in";
 
 // Overlay settings in the built app (#688, spec #477 stories 1–3, 10, 11, 13, 18 and 39): an Owner opens the page from
 // the share menu and the Profile, sets the Challenges a page and turns the Challenge Timers off, and the Overlay in OBS
-// (here a second, signed-out context) takes each at its next poll, without a reload; Reset to default brings today's
-// look back. The controls' look and keys are the component tests', the rules of the pages and the cap the unit tests', the
+// (here a second, signed-out context) takes each at its next poll, without a reload; Reset to default brings the
+// defaults back. The controls' look and keys are the component tests', the rules of the pages and the cap the unit tests', the
 // API's answers the API tests'.
 
 test.use({
@@ -111,6 +111,9 @@ test("an Owner sets the Overlay's Look to Minimal, and the Overlay shows no Face
       { game: "Game 2" },
     ],
   });
+
+  // Faces are off by default (spec #807, #826): the Owner turns them on first.
+  await ownerRequest(ownerPage.request, "PATCH", "/api/user/overlay-settings", { showFaces: true });
 
   await visit(page, overlayPath(winnie));
   await expect(page.locator("[data-overlay-card] [data-face]").first()).toBeVisible();

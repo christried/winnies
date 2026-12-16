@@ -3,9 +3,9 @@ import type { OverlayFont, OverlaySettings, OverlaySettingsPatch } from "#shared
 import { OVERLAY_FONTS } from "#shared/schemas/overlay-settings";
 import { OVERLAY_FONT_FACES } from "~/utils/overlay-look/font";
 
-// Font (#691, frame 29a), a group of the Overlay settings: six picture tiles, each a sample, "Bär 1:24", in its font
+// Font (#691, frame 29a), a group of the Overlay settings: twelve picture tiles, each a sample, "Bär 1:24", in its font
 // over the font's name and a line on its character. A sample names its font only once its tile has come into view, or
-// for the chosen font, so the page downloads a font when its tile is seen or chosen, not all six on render; until then
+// for the chosen font, so the page downloads a font when its tile is seen or chosen, not all twelve on render; until then
 // it is in the body face. A choice is an `update`, which the page shows and writes.
 const props = defineProps<{
   /** The settings in hand */

@@ -8,11 +8,13 @@ import { overlayPaging } from "./paging";
 // Challenges at the end or hidden. The expected counts are worked out from the hand-off's Overlay lengths at M
 // (`frames/kit/winnies-kit.css`, the `.ov` pieces): the card's 22 px padding, 14 px between its parts, the name on two
 // lines of 28 px × 1.38, the 96 px Total Timer, 66 px rows 10 px apart (77.35 px with a Variant line), the 20 px
-// dots; every length times the size, inside the 1080 px less the two 48 px safe margins.
+// dots; every length times the size, inside the 1080 px less the two 48 px safe margins. The counts are taken without
+// the Variants' line unless a test turns it on.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
     ...OVERLAY_SETTINGS_DEFAULTS,
+    showConditions: false,
     ...changes,
   };
 }
@@ -33,33 +35,29 @@ describe("the Challenges a page", () => {
   });
 
   it("holds what fits when the chosen count does not: 7 at L, 5 at XL", () => {
-    expect(overlayPaging(settings({ perPage: 8, size: "l" }), noPlayers).size).toBe(7);
-    expect(overlayPaging(settings({ perPage: 8, size: "xl" }), noPlayers).size).toBe(5);
+    expect(overlayPaging(settings({ perPage: 8, size: 120 }), noPlayers).size).toBe(7);
+    expect(overlayPaging(settings({ perPage: 8, size: 140 }), noPlayers).size).toBe(5);
   });
 
   it("holds 4 at XL with the Variants on, as frame 29c draws it", () => {
-    expect(overlayPaging(settings({ perPage: 8, size: "xl", showConditions: true }), noPlayers).size).toBe(4);
+    expect(overlayPaging(settings({ perPage: 8, size: 140, showConditions: true }), noPlayers).size).toBe(4);
   });
 
   it("holds the chosen count when it is fewer than what fits", () => {
-    expect(overlayPaging(settings({ perPage: 3, size: "xl", showConditions: true }), noPlayers).size).toBe(3);
+    expect(overlayPaging(settings({ perPage: 3, size: 140, showConditions: true }), noPlayers).size).toBe(3);
   });
 
   it("fits more where the rows tighten without their Challenge Timers", () => {
-    expect(overlayPaging(settings({ perPage: 8, size: "xl", showTimers: false }), noPlayers).size).toBe(6);
+    expect(overlayPaging(settings({ perPage: 8, size: 140, showTimers: false }), noPlayers).size).toBe(6);
   });
 
   it("fits more without the header's name and progress", () => {
     expect(overlayPaging(settings({
       perPage: 8,
-      size: "xl",
+      size: 140,
       showName: false,
       showProgress: false,
     }), noPlayers).size).toBe(6);
-  });
-
-  it("fits fewer in the sidebar, whose rows take two lines", () => {
-    expect(overlayPaging(settings({ perPage: 8, placement: "sidebar-right", showConditions: true }), noPlayers).size).toBe(5);
   });
 
   it("fits fewer when the rows carry their Players' chips", () => {
@@ -69,8 +67,7 @@ describe("the Challenges a page", () => {
   it("holds at least one Challenge, whatever fits", () => {
     expect(overlayPaging(settings({
       perPage: 3,
-      size: "xl",
-      placement: "sidebar-left",
+      size: 140,
       showConditions: true,
     }), { players: true }).size).toBeGreaterThanOrEqual(1);
   });

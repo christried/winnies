@@ -5,13 +5,13 @@ import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
 import { overlayMotion } from "../../../app/utils/overlay-look/motion";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { expectMinimal, MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
 import { isLoop, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import {
   COMPLETE_OVERLAY_WINNIE,
+  FRAME_SETTINGS,
   JUST_WON_ID,
   JUST_WON_SINGLE_PAGE_WINNIE,
   LOSSES_OVERLAY_WINNIE,
@@ -22,6 +22,7 @@ import {
   STAMP_WAITING,
   stampPhase,
 } from "../support/overlay-frame";
+import { ownPaletteRgb } from "../support/own-palette";
 import { step } from "../support/step";
 import { speaking } from "../support/words";
 
@@ -39,7 +40,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
 // The Overlay in its Minimal Look (spec #653 stories 39–52, #720; frame 26j): a 1920 × 1080 browser source at `source`
 // size. The card's 2px keyline and no lip, the dark card's outer ring, transparent with no plate; the Winnies palette's
-// own Minimal card, another palette keeping its colours; Full's rising pages and Calm's fade; a Won's green ring with no
+// own Minimal card, another palette and Own keeping their colours; Full's rising pages and Calm's fade; a Won's green ring with no
 // stamp; Complete's pill and line with no banner; Gone's plain card. No Faces, no Winniebert and no confetti, though the
 // Owner's switches for them are on.
 
@@ -50,7 +51,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
  */
 function minimal(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
-    ...OVERLAY_SETTINGS_DEFAULTS,
+    ...FRAME_SETTINGS,
     showFaces: true,
     showWinniebert: true,
     confetti: true,
@@ -242,6 +243,21 @@ describe("Overlay/Minimal", {
     expect(rgb(getComputedStyle(plate).backgroundColor)).toBe("rgb(245, 250, 255)");
     expect(getComputedStyle(name).color).toBe("rgb(20, 50, 74)");
     expect(getComputedStyle(plate).boxShadow).toContain("rgb(20, 50, 74) 0px 0px 0px 2px");
+    await picture(canvasElement);
+  });
+
+  it("minimal, the Own palette", async () => {
+    // Own (#829, spec #807 story 20): Minimal draws the palette of the Streamer's colour as Kawaii does.
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", minimal({ palette: "own", colour: "#22C55E" })), { ...MINIMAL_MOUNT, motion: MOTION });
+    await restingCard(canvasElement);
+    expectNoKawaii(canvasElement);
+    const { plate, name } = parts(canvasElement);
+    const own = ownPaletteRgb("#22C55E", "light");
+    expect(rgb(getComputedStyle(plate).backgroundColor)).toBe(own.card);
+    expect(getComputedStyle(name).color).toBe(own.ink);
+    expect(getComputedStyle(plate).boxShadow).toContain(`${own.ink} 0px 0px 0px 2px`);
+    const running = canvasElement.querySelector<HTMLElement>("[data-row][data-state=\"running\"]")!;
+    expect(getComputedStyle(running).boxShadow).toBe(`${own.ring} 0px 0px 0px 3px`);
     await picture(canvasElement);
   });
 

@@ -1,9 +1,8 @@
 import { within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
 import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE } from "../support/overlay-frame";
+import { FRAME_SETTINGS, OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE } from "../support/overlay-frame";
 import { speaking } from "../support/words";
 
 /** The motion surface's parameters for every test here. */
@@ -23,7 +22,7 @@ describe("Overlay/Settings applied", {
       turn: 0,
       fill: { from: 0, ms: 0 },
     }), {}, "en", {
-      ...OVERLAY_SETTINGS_DEFAULTS,
+      ...FRAME_SETTINGS,
       perPage: 3,
       won: "hidden",
     }), { ...OVERLAY_MOUNT, motion: MOTION });

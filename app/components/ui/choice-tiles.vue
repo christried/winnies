@@ -6,6 +6,8 @@ import { stepIndex } from "~/utils/radiogroup";
 // picture, its name and an optional line under it. The chosen one wears a 3px running-ring outline and a check badge. A
 // radiogroup: the arrows move and choose, as in `UiSegmented`. It holds no state: the parent takes the value. The
 // picture is the caller's, in the `picture` slot, given the option. No transition on any state, as the segmented choice.
+// A press of a tile (a click, Enter or Space), chosen or not, is also reported as such, apart from the arrows' choice:
+// the Own palette opens the colour picker on it (#829).
 
 /** One choice of the group. */
 interface TileOption<Value> {
@@ -35,6 +37,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** The chosen value, on a click or an arrow key that picks another choice. */
   "update:modelValue": [value: T];
+  /** A tile pressed, chosen already or not: a click, Enter or Space, never an arrow key. */
+  "press": [value: T];
 }>();
 
 defineSlots<{
@@ -51,6 +55,15 @@ const radios = useTemplateRef<HTMLElement[]>("radios");
 function choose(value: T) {
   if (value !== props.modelValue)
     emit("update:modelValue", value);
+}
+
+/**
+ * A press of a tile chooses it, and is reported as a press.
+ * @param value the tile's value
+ */
+function press(value: T) {
+  choose(value);
+  emit("press", value);
 }
 
 /**
@@ -90,7 +103,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :class="modelValue === option.value
         ? '[box-shadow:0_4px_0_-1px_var(--color-lip),0_0_0_3px_var(--color-running-ring)] minimal:[box-shadow:0_0_0_2px_var(--color-running-ring)]'
         : '[box-shadow:0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)] minimal:[box-shadow:inset_0_0_0_1px_var(--color-border)]'"
-      @click="choose(option.value)"
+      @click="press(option.value)"
       @keydown="onKeydown($event, index)"
     >
       <span

@@ -70,20 +70,21 @@ describe("Overlay settings/Look", {
     expect(note).toBeVisible();
     expect(looks).toHaveAttribute("aria-describedby", note.id);
 
-    await step("Kawaii by default: every switch, the Faces in the preview", async () => {
+    await step("Kawaii by default: every switch, Winniebert in the preview", async () => {
       expect(kawaii).toBeChecked();
       expect(hidden().every(s => s !== null)).toBe(true);
       expect(part).toHaveAttribute("data-look", "kawaii");
-      await waitFor(() => expect(part.querySelectorAll("[data-face]").length).toBeGreaterThan(0));
+      await waitFor(() => expect(part.querySelector("[data-winniebert]")).not.toBeNull());
       expect(description).toHaveTextContent(t("settings.look.kawaii"));
     });
 
-    await step("Winniebert on, then Minimal: the three switches leave, and the preview turns Minimal at once", async () => {
+    await step("Faces on, then Minimal: the three switches leave, and the preview turns Minimal at once", async () => {
+      // Faces are off by default (spec #807, #826).
       await userEvent.click(canvas.getByRole("switch", {
-        name: t("overlaySettings.shows.winniebert"),
+        name: t("overlaySettings.shows.faces"),
       }));
-      expect(onUpdate).toHaveBeenLastCalledWith({ showWinniebert: true });
-      await waitFor(() => expect(part.querySelector("[data-winniebert]")).not.toBeNull());
+      expect(onUpdate).toHaveBeenLastCalledWith({ showFaces: true });
+      await waitFor(() => expect(part.querySelectorAll("[data-face]").length).toBeGreaterThan(0));
 
       await userEvent.click(minimal);
       expect(onUpdate).toHaveBeenLastCalledWith({ look: "minimal" });
@@ -107,6 +108,7 @@ describe("Overlay settings/Look", {
       expect(winniebert).toHaveAttribute("aria-checked", "true");
       expect(confetti).toHaveAttribute("aria-checked", "true");
       await waitFor(() => expect(part.querySelector("[data-winniebert]")).not.toBeNull());
+      expect(part.querySelectorAll("[data-face]").length).toBeGreaterThan(0);
     });
   });
 });

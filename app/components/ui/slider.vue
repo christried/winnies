@@ -13,8 +13,12 @@ const props = withDefaults(defineProps<{
   min: number;
   /** The highest value. */
   max: number;
+  /** The steps it moves in from the lowest, 1 by default: the Overlay's width moves in tens (#827). */
+  step?: number;
   /** Its name, shown above it. */
   label: string;
+  /** Its name for a screen reader only, where a heading above it says it already (the Overlay's Size group, #827). */
+  hideLabel?: boolean;
   /** The value as shown beside it and at its ends, "10 s"; the number by default. */
   format?: (value: number) => string;
   /** The value as a screen reader says it, "10 seconds"; what is shown by default. */
@@ -22,6 +26,8 @@ const props = withDefaults(defineProps<{
   /** Out of reach, as the Opacity under Transparent (#692): dimmed to the kit's .45, no drag, no key. */
   disabled?: boolean;
 }>(), {
+  step: 1,
+  hideLabel: false,
   format: (value: number) => String(value),
   spoken: undefined,
   disabled: false,
@@ -54,14 +60,14 @@ function dragged(event: Event) {
 }
 
 /**
- * The value it was let go at.
+ * The value it was let go at. Always reported: the browser fires `change` only when the value moved, and the caller may
+ * have taken each `input` as its `modelValue` already (the Overlay settings' preview, #827), so a check against it would
+ * never save a drag.
  * @param event the range input's `change`
  */
 function letGo(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  live.value = value;
-  if (value !== props.modelValue)
-    emit("update:modelValue", value);
+  live.value = Number((event.target as HTMLInputElement).value);
+  emit("update:modelValue", live.value);
 }
 </script>
 
@@ -71,14 +77,18 @@ function letGo(event: Event) {
     class="flex flex-col gap-1.5 [--thumb:32px] max-sm:[--thumb:44px]"
     :class="disabled && 'opacity-45'"
   >
-    <span :id="labelId" class="text-base leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text">{{ label }}</span>
+    <span
+      :id="labelId"
+      :class="hideLabel && 'sr-only'"
+      class="text-base leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text"
+    >{{ label }}</span>
     <div class="flex min-h-11 items-center gap-3.5">
       <div class="relative h-11 min-w-0 flex-1">
         <input
           type="range"
           :min="min"
           :max="max"
-          step="1"
+          :step="step"
           :value="live"
           :aria-labelledby="labelId"
           :aria-valuetext="valueText"

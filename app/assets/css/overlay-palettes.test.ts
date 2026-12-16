@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_PALETTES } from "../../../shared/schemas/overlay-settings";
-import { contrastRatio, overlayPlayerFill } from "../../utils/overlay-look/accent";
+import { OVERLAY_TOKEN_PALETTES } from "../../../shared/schemas/overlay-settings";
+import { contrastRatio, overlayPlayerFill } from "../../utils/overlay-look/contrast";
+import { OVERLAY_OWN_SWATCHES, ownPaletteStyle } from "../../utils/overlay-look/own-palette";
 
 // The Overlay's palettes in the token file (#692, spec #477 stories 45 and 47; `02-tokens.md` "Overlay palettes"): every
 // palette in both columns, the light card's and the dark card's, and every text on the card at 7:1 or more against what
 // it sits on. The glyph on the running badge and the Total Timer's disc is no text: 3:1. The Player fills on the
-// Overlay are the app's colours deepened until their white initials reach 7:1.
+// Overlay are the app's colours deepened until their white initials reach 7:1. The Own palette (#829) is derived from the
+// Streamer's colour, which the frame carries and the token file's Own block reads: the same rules, for colours across
+// the wheel.
 
 const css = readFileSync(new URL("./winnies-tokens.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -27,6 +30,23 @@ function declared(...selectors: string[]): Map<string, string> {
 }
 
 const root = declared(":root");
+
+/** The colours of the hand-off's table of a palette (`02-tokens.md` "Overlay palettes"), but the dark card's outer ring. */
+const TABLE = [
+  "--ov-card",
+  "--ov-row",
+  "--ov-well",
+  "--ov-lip",
+  "--ov-border",
+  "--ov-ink",
+  "--ov-soft",
+  "--ov-ring",
+  "--ov-run",
+  "--ov-prog",
+  "--ov-prog-ink",
+  "--ov-dot",
+  "--ov-keyline",
+];
 const LIGHT = ":root, [data-theme=\"light\"]";
 
 /**
@@ -66,26 +86,12 @@ function frame(palette: string, theme: "light" | "dark"): Map<string, string> {
   ]);
 }
 
-describe.each(OVERLAY_PALETTES.flatMap(p => (["light", "dark"] as const).map(theme => [p, theme] as const)))("the %s palette's %s card", (palette, theme) => {
+describe.each(OVERLAY_TOKEN_PALETTES.flatMap(p => (["light", "dark"] as const).map(theme => [p, theme] as const)))("the %s palette's %s card", (palette, theme) => {
   const own = frame(palette, theme);
   const ratio = (ink: string, on: string) => contrastRatio(colour(own, ink), colour(own, on));
 
   it("has every colour of the hand-off's table", () => {
-    for (const name of [
-      "--ov-card",
-      "--ov-row",
-      "--ov-well",
-      "--ov-lip",
-      "--ov-border",
-      "--ov-ink",
-      "--ov-soft",
-      "--ov-ring",
-      "--ov-run",
-      "--ov-prog",
-      "--ov-prog-ink",
-      "--ov-dot",
-      "--ov-keyline",
-    ])
+    for (const name of TABLE)
       expect(own.has(name), name).toBe(true);
     expect(own.has("--ov-outer")).toBe(theme === "dark");
   });
@@ -200,5 +206,73 @@ describe.each(["light", "dark"] as const)("the Winnies palette's %s card in Mini
 
   it("draws the glyph on the ring at 3:1", () => {
     expect(ratio("--ov-accent-ink", "--ov-accent")).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** Colours across the wheel: the swatches, pure hues, and greys from black to white. */
+const ACROSS_THE_WHEEL = [
+  ...OVERLAY_OWN_SWATCHES,
+  "#FF0000",
+  "#FFFF00",
+  "#00FF00",
+  "#00FFFF",
+  "#0000FF",
+  "#FF00FF",
+  "#400010",
+  "#FFE0F0",
+  "#000000",
+  "#808080",
+  "#FFFFFF",
+];
+
+/** The Own block's selector: one for both cards, as the frame carries the column of its own theme. */
+const OWN = "[data-ov-palette=\"own\"][data-theme]";
+
+// Own (#829, spec #807 stories 18–20): the frame carries the colours of `own-palette.ts` as `--ov-own-*`, and the token
+// file's Own block sets every `--ov-*` colour from them. On the card, as the cascade gives it in Kawaii and in Minimal,
+// every text reads at 7:1, the progress's included, and the glyph on the ring at 3:1.
+describe.each(["light", "dark"] as const)("the Own palette's %s card", (theme) => {
+  it("takes every colour of the hand-off's table, the outer ring and the glyph's ink from the frame", () => {
+    const block = declared(OWN);
+    for (const name of [
+      ...TABLE,
+      "--ov-outer",
+      "--ov-accent-ink",
+    ])
+      expect(block.get(name), name).toBe(`var(${name.replace("--ov-", "--ov-own-")})`);
+  });
+
+  describe.each(["kawaii", "minimal"] as const)("in %s", (look) => {
+    const app = look === "kawaii"
+      ? new Map<string, string>()
+      : new Map([
+          ...declared("[data-look=\"minimal\"]"),
+          ...declaredIn(`[data-look="minimal"] [data-theme="${theme}"]`),
+        ]);
+
+    it.each(ACROSS_THE_WHEEL)("reads every text at 7:1 for %s", (pick) => {
+      const own = new Map([
+        ...frame("own", theme),
+        ...app,
+        ...declared(OWN),
+        ...Object.entries(ownPaletteStyle(pick, theme)),
+      ]);
+      const ratio = (ink: string, on: string) => contrastRatio(colour(own, ink), colour(own, on));
+
+      for (const on of [
+        "--ov-card",
+        "--ov-row",
+        "--ov-well",
+        "--ov-run",
+      ]) {
+        expect(ratio("--ov-ink", on), `ink on ${on}`).toBeGreaterThanOrEqual(7);
+        expect(ratio("--ov-soft", on), `soft on ${on}`).toBeGreaterThanOrEqual(7);
+      }
+      expect(ratio("--ov-run-ink", "--ov-run"), "a running Challenge's timer").toBeGreaterThanOrEqual(7);
+      expect(ratio("--ov-prog-ink", "--ov-prog"), "the progress").toBeGreaterThanOrEqual(7);
+      expect(ratio("--ov-ink", "--color-won-surface"), "a Won row").toBeGreaterThanOrEqual(7);
+      expect(ratio("--ov-loss-ink", "--color-danger-surface"), "the Losses' number").toBeGreaterThanOrEqual(7);
+      expect(ratio("--ov-accent-ink", "--ov-accent"), "the glyph on the ring").toBeGreaterThanOrEqual(3);
+    });
   });
 });

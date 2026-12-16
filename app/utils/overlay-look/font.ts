@@ -9,7 +9,11 @@ export interface OverlayFontFace {
   weight: number;
 }
 
-/** The six fonts of the hand-off (`02-tokens.md` "Overlay fonts", frame 29d), each self-hosted at one weight. */
+/**
+ * The twelve fonts, each self-hosted at one weight: the hand-off's six (`02-tokens.md` "Overlay fonts", frame 29d) and
+ * #828's six. Every timer digit sits in a fixed slot (`UiTotalTimer`), so no font's digits wobble, whatever its figures'
+ * widths: each of the new six has digits no wider than the slot, 0.7em.
+ */
 export const OVERLAY_FONT_FACES: Readonly<Record<OverlayFont, OverlayFontFace>> = {
   mochiy: { family: "Mochiy Pop One", weight: 400 },
   fredoka: { family: "Fredoka", weight: 600 },
@@ -17,13 +21,19 @@ export const OVERLAY_FONT_FACES: Readonly<Record<OverlayFont, OverlayFontFace>> 
   nunito: { family: "Nunito", weight: 800 },
   lexend: { family: "Lexend", weight: 600 },
   atkinson: { family: "Atkinson Hyperlegible", weight: 700 },
+  inter: { family: "Inter", weight: 700 },
+  poppins: { family: "Poppins", weight: 600 },
+  montserrat: { family: "Montserrat", weight: 700 },
+  rubik: { family: "Rubik", weight: 600 },
+  outfit: { family: "Outfit", weight: 600 },
+  spacegrotesk: { family: "Space Grotesk", weight: 700 },
 };
 
 /**
  * The display stack of a font: the font, then the body face for what it lacks, then the device's fonts, which draw the
- * emoji as everywhere else in the app (`docs/design-deviations.md`, #691). Neither Mochiy nor another of the six stands
+ * emoji as everywhere else in the app (`docs/design-deviations.md`, #691). Neither Mochiy nor another of the twelve stands
  * in it, so a browser downloads only the chosen font.
- * @param font the chosen one of the six
+ * @param font the chosen one of the twelve
  * @returns the CSS font-family list
  */
 export function overlayFontStack(font: OverlayFont): string {

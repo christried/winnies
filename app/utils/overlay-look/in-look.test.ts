@@ -22,7 +22,7 @@ describe("overlayInLook", () => {
   });
 
   it("does not write the settings it is handed", () => {
-    const minimal = { ...OVERLAY_SETTINGS_DEFAULTS, look: "minimal" as const };
+    const minimal = { ...OVERLAY_SETTINGS_DEFAULTS, showFaces: true, look: "minimal" as const };
     overlayInLook(minimal);
     expect(minimal.showFaces).toBe(true);
     expect(minimal.confetti).toBe(true);

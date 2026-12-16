@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import OverlayResetCard from "../../../app/components/overlay/overlay-reset-card.vue";
 import { sharedGauntlet } from "../../../app/utils/shared-view";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
 import { enteredCard, picture, restingCard } from "../support/overlay-checks";
-import { OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
+import { FRAME_SETTINGS, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
 import { SHARED_GAUNTLET, SHARED_GAUNTLET_PER_CHALLENGE, sharedReset } from "../support/shared-fixtures";
 import { speaking } from "../support/words";
 
@@ -68,7 +67,7 @@ describe("Overlay/Gauntlet", {
 
   it("25i The Gauntlet line, with every part of the card off", async () => {
     const canvasElement = await mount(overlayFrame(SHARED_GAUNTLET, "busy", undefined, {}, "en", {
-      ...OVERLAY_SETTINGS_DEFAULTS,
+      ...FRAME_SETTINGS,
       showName: false,
       showTotal: false,
       showProgress: false,
@@ -81,15 +80,15 @@ describe("Overlay/Gauntlet", {
   });
 
   it("25i The last Life, on a dark card", async () => {
-    const canvasElement = await mount(overlayFrame(LAST_LIFE, "dark", undefined, {}, "en", { ...OVERLAY_SETTINGS_DEFAULTS, background: "dark" }), { ...OVERLAY_MOUNT, motion: MOTION });
+    const canvasElement = await mount(overlayFrame(LAST_LIFE, "dark", undefined, {}, "en", { ...FRAME_SETTINGS, background: "dark" }), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
     const line = expectLine(canvasElement, 4, 1, 5);
     expect(line.querySelector("[data-shield=last]")).not.toBeNull();
     await picture(canvasElement);
   });
 
-  it("25i Lives Per Challenge, in the sidebar", async () => {
-    const canvasElement = await mount(overlayFrame(SHARED_GAUNTLET_PER_CHALLENGE, "busy", undefined, {}, "en", { ...OVERLAY_SETTINGS_DEFAULTS, placement: "sidebar-right" }), { ...OVERLAY_MOUNT, motion: MOTION });
+  it("25i Lives Per Challenge", async () => {
+    const canvasElement = await mount(overlayFrame(SHARED_GAUNTLET_PER_CHALLENGE, "busy", undefined, {}, "en", FRAME_SETTINGS), { ...OVERLAY_MOUNT, motion: MOTION });
     await enteredCard(canvasElement);
     const line = canvasElement.querySelector<HTMLElement>("[data-overlay-card] [data-gauntlet-line]")!;
     expect(within(line).getByText(t("workspace.summary.gauntlet.perChallenge", { lives: 3 }, 3))).toBeVisible();
@@ -101,7 +100,7 @@ describe("Overlay/Gauntlet", {
   });
 
   it("25i The Reset card", async () => {
-    const canvasElement = await mount(overlayFrame(RESET, "busy", undefined, {}, "en", OVERLAY_SETTINGS_DEFAULTS, () => h(OverlayResetCard, {
+    const canvasElement = await mount(overlayFrame(RESET, "busy", undefined, {}, "en", FRAME_SETTINGS, () => h(OverlayResetCard, {
       reset: RESET_GAUNTLET.reset.lastReset!,
       line: RESET_GAUNTLET.line,
       language: "en",

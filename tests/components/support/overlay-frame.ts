@@ -41,6 +41,21 @@ export type OverlayFixtureWinnie = OverlayCardWinnie & { challenges: OverlayFixt
 /** A Challenge of such a Winnie: what the row reads, and the position that orders it. */
 type OverlayFixtureChallenge = OverlayRowChallenge & Pick<FixtureChallenge, "position">;
 
+/**
+ * The Overlay settings the hand-off's frames draw (18a to 29e): Faces, Losses and Players on, no Variants, no Pinned
+ * marker and no Winniebert. A new Streamer's defaults differ (spec #807 stories 26–28, #826); the frames' tests keep the
+ * look they pin.
+ */
+export const FRAME_SETTINGS: Readonly<OverlaySettings> = Object.freeze({
+  ...OVERLAY_SETTINGS_DEFAULTS,
+  showConditions: false,
+  showLosses: true,
+  showFaces: true,
+  showPinned: false,
+  showPlayers: true,
+  showWinniebert: false,
+});
+
 /** Frame 18b's Winnie (OverlayFrame.dc.html `single`): five of the sample's Challenges, 2 / 5 Won, Elden Ring running. */
 export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   name: "Kitty vs. the world",
@@ -222,11 +237,11 @@ const FIRST_PAGE: OverlayFramePaging = {
  * @param paging where its pages stand, read on every render so a test can turn them; page 1 by default
  * @param slots what the card's slots hold, such as the offline chip (#451)
  * @param language the language the card, its banner and its stamp speak, as the page hands them its Owner's (#545)
- * @param chosen the Owner's Overlay settings, which the card applies in their Look and the pages follow (#688, #720); today's by default
+ * @param chosen the Owner's Overlay settings, which the card applies in their Look and the pages follow (#688, #720); the frames' look by default
  * @param over what the page lays over the whole source, such as a Gauntlet's Reset card (#737)
  * @returns the render function
  */
-export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", chosen: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS, over?: () => VNode | null): () => VNode {
+export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", chosen: OverlaySettings = FRAME_SETTINGS, over?: () => VNode | null): () => VNode {
   // As the page reads them: in its Look, so Minimal shows no Faces, Winniebert or confetti, and no banner or stamp (#720).
   const settings = overlayInLook(chosen);
   const kawaii = settings.look === "kawaii";
