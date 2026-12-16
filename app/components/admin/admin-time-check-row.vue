@@ -11,7 +11,8 @@ import { correctedSeconds, correctedUnits, rowExpectedSeconds, TIME_HOURS_DIGITS
 
 // One row of the Time checks (spec #808 stories 12 to 19, #839): what its Owner typed, the Catalog's names, its time and
 // Counter, and the fields an Admin corrects it in before one press: the time in hours and minutes, the Units, and the
-// Variant's Expected time, with the time per Unit that would count. Counts hands the corrections to the page, which
+// Variant's Expected time, with the time per Unit that would count. A Challenge without a Counter is one Unit (ADR 0016,
+// story 22): its row has no Units to correct, and the server refuses others. Counts hands the corrections to the page, which
 // saves them; Doesn't count discards them. The fields are the row's own, opened with the Challenge's time and Units and
 // an empty Expected time, which leaves it as it is; the list keys a row by the time and Variant it was loaded with, so a
 // row read again opens afresh. A check given shows in place of the buttons, the fields giving way to what was saved.
@@ -182,9 +183,9 @@ const COLON = "pt-2.5 text-text-muted";
         ? $t("admin.catalog.timeCheckList.counter", { count: timeCheck.count, target: timeCheck.target })
         : $t("admin.catalog.timeCheckList.noCounter") }}
     </td>
-    <!-- The Units it counts with, a field until the check is given -->
+    <!-- The Units it counts with, a field until the check is given; without a Counter its one Unit -->
     <td class="text-right whitespace-nowrap tabular-nums" :class="[CELL]">
-      <span v-if="given" class="block">{{ unitCount ?? unitsOf(timeCheck) }}</span>
+      <span v-if="given || timeCheck.target === 0" class="block">{{ unitCount ?? unitsOf(timeCheck) }}</span>
       <span v-else class="flex justify-end">
         <UiTextInput
           :model-value="units"

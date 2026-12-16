@@ -210,7 +210,9 @@ export async function findTimeChecks(paging: AdminPaging): Promise<AdminListPage
  * Gives a Challenge its Time check (#705), for the time and in the Variant the Admin saw, if it waits with them:
  * Counts writes its counted time, replacing the one it had, with its Units and whether it has a Counter (ADR 0016);
  * Doesn't count removes it. The time and the Units counted are the Admin's corrections where given (#839), else the
- * Challenge's own; whether it has a Counter is always the Challenge's. An Admin never changes the Challenge.
+ * Challenge's own; whether it has a Counter is always the Challenge's. A Challenge without a Counter is one Unit (spec
+ * #808 story 22): Counts with other Units for it is refused, as its Variant would get a time per Unit while nothing made
+ * it Countable. An Admin never changes the Challenge.
  * @param challengeId the Won Challenge whose time is checked
  * @param check what the Admin gave and saw
  * @param check.result Counts or Doesn't count
@@ -218,10 +220,11 @@ export async function findTimeChecks(paging: AdminPaging): Promise<AdminListPage
  * @param check.winConditionId the Variant the Admin saw
  * @param check.countedSeconds the time Counts counts, as the Admin corrected it; none counts the time seen
  * @param check.units the Units Counts counts, as the Admin corrected them; none counts the Challenge's (`unitsOf`)
- * @returns the check given and what its Variant's counted times make now, or undefined when the Challenge does
- *   not wait with that time in that Variant: changed since the Admin saw it, checked already, or gone
+ * @returns the check given and what its Variant's counted times make now; undefined when the Challenge does not wait
+ *   with that time in that Variant: changed since the Admin saw it, checked already, or gone; `units-without-counter`
+ *   when Counts has Units other than 1 for a Challenge without a Counter, nothing given
  */
-export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId, countedSeconds, units }: { result: TimeCheckResult; seconds: number; winConditionId: string; countedSeconds?: number; units?: number }): Promise<AdminTimeCheckGiven | undefined> {
+export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId, countedSeconds, units }: { result: TimeCheckResult; seconds: number; winConditionId: string; countedSeconds?: number; units?: number }): Promise<AdminTimeCheckGiven | "units-without-counter" | undefined> {
   return db.transaction(async (tx) => {
     // Locked first, so no write changes the Challenge between the look below and the check
     await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.id, challengeId)).for("no key update");
@@ -237,6 +240,8 @@ export function giveTimeCheck(challengeId: string, { result, seconds, winConditi
       ));
     if (!waiting)
       return undefined;
+    if (result === "counts" && waiting.target === 0 && units !== undefined && units !== 1)
+      return "units-without-counter";
 
     const given = { result, seconds, winConditionId };
     await tx.insert(timeCheck)

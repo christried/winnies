@@ -5,7 +5,7 @@ import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, readAdminPage, readWinnie, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
+import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, readAdminPage, readWinnie, setCount, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
 // count towards its Variant's Expected time or not. The Catalog is one for the whole run, so every test plays
@@ -21,6 +21,19 @@ afterAll(() => pool.end());
  */
 async function unwin(owner: SignedInOwner, challengeId: string) {
   expect((await patchChallenge(owner, challengeId, { status: "active" })).status).toBe(200);
+}
+
+/**
+ * Wins a Challenge with a Counter and a time, as its Owner: its timer stopped at the time, then its Counter set to its
+ * count, which Wins it at its Target.
+ * @param owner its Owner
+ * @param challengeId the Challenge
+ * @param seconds its time
+ * @param count its Counter's count, at least its Target
+ */
+async function winWithCount(owner: SignedInOwner, challengeId: string, seconds: number, count: number) {
+  await timerAt(db, challengeId, seconds, null);
+  expect((await setCount(owner, challengeId, count)).status).toBe(200);
 }
 
 /**
@@ -384,14 +397,14 @@ describe("a Time check with corrections", () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
     const { winnie, challenges: [wins, other] } = await winnieWith(owner, [
-      { game: `Mystery Heroes ${word}`, spec: "Wins" },
-      { game: `Mystery Heroes ${word}`, spec: "Wins" },
+      { game: `Mystery Heroes ${word}`, spec: "Wins", target: 1 },
+      { game: `Mystery Heroes ${word}`, spec: "Wins", target: 1 },
     ]);
-    await winWith(db, owner, wins.id, 7200);
-    await winWith(db, owner, other.id, 1500);
+    await winWithCount(owner, wins.id, 7200, 1);
+    await winWithCount(owner, other.id, 1500, 1);
     const seen = (await timeChecksOf(admin, word)).find(row => row.id === wins.id)!;
 
-    // A timer left running: 2 hours that were 1 hour 30, for 3 wins
+    // A timer left running: 2 hours that were 1 hour 30, for 3 wins where the Counter stood at 1
     expect(await giveTimeCheck(admin, seen, "counts", { seconds: 5400, units: 3 })).toEqual({
       id: wins.id,
       result: "counts",
@@ -399,7 +412,7 @@ describe("a Time check with corrections", () => {
         id: wins.winConditionId,
         countedTimeCount: 1,
         expectedSeconds: 1800,
-        countable: false,
+        countable: true,
       },
     });
     const [rest] = await timeChecksOf(admin, word);
@@ -411,8 +424,30 @@ describe("a Time check with corrections", () => {
     expect(challenge).toMatchObject({
       status: "won",
       accumulatedSeconds: 7200,
-      count: wins.count,
-      target: wins.target,
+      count: 1,
+      target: 1,
+    });
+  });
+
+  // A Challenge without a Counter is one Unit (ADR 0016, spec #808 story 22): Units an Admin sends for one would give
+  // its Variant a time per Unit while nothing makes it Countable
+  it("of Counts is refused, counting nothing, with Units other than 1 for a Challenge without a Counter", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { challenges: [hitless] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+    ]);
+    await winWith(db, owner, hitless.id, 3600);
+    const [seen] = await timeChecksOf(admin, word);
+
+    await expectValidationError(await checkTime(admin, seen!, "counts", { seconds: 3600, units: 3 }), "units", "invalid");
+    expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
+    expect(await timeChecksOf(admin, word)).toHaveLength(1);
+
+    // Its one Unit, sent or left out, counts; Doesn't count takes no notice of Units
+    expect(await giveTimeCheck(admin, seen!, "counts", { seconds: 3000, units: 1 })).toMatchObject({
+      winCondition: { countedTimeCount: 1, expectedSeconds: 3000, countable: false },
     });
   });
 
@@ -424,7 +459,7 @@ describe("a Time check with corrections", () => {
       { game: `Mystery Heroes ${word}`, spec: "Wins" },
     ]);
     await winWith(db, owner, wins.id, 7200);
-    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts", { seconds: 3600, units: 2 });
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts", { seconds: 1800, units: 1 });
 
     await unwin(owner, wins.id);
     expect((await patchChallenge(owner, wins.id, { status: "won" })).status).toBe(200);

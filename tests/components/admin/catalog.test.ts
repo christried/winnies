@@ -805,7 +805,7 @@ describe("Admin/Catalog", {
 
   // Spec #808 stories 12 to 17 (#839): a row corrects the time and the Units and sets the Expected time, showing the time
   // per Unit that would count; Counts hands them all over, Doesn't count discards them, and a field out of range is
-  // refused under it.
+  // refused under it. A Challenge without a Counter is one Unit (ADR 0016, story 22): its row has no Units to correct.
   it("time checks corrected", async () => {
     const checked: [string, TimeCheckResult, TimeCheckCorrection?][] = [];
     const canvasElement = await mount(() => page(h(TimeChecksHarness, {
@@ -813,17 +813,18 @@ describe("Admin/Catalog", {
       onChecked: (id: string, result: TimeCheckResult, correction?: TimeCheckCorrection) => checked.push([id, result, correction]),
     })), { motion: {} });
     const canvas = within(canvasElement);
-    const [first, second, , fourth] = rowsOf(canvasElement);
+    const [first, second, third, fourth] = rowsOf(canvasElement);
     const field = (row: HTMLElement, label: string, named = { game: "Elden Ring", winCondition: "hitless" }) => within(row).getByRole("spinbutton", {
       name: t(`admin.catalog.timeCheckList.${label}` as Parameters<typeof t>[0], named),
     });
 
-    // 1:30:00 was a timer left running: 1:00 for 2 Units, 0:30:00 a Unit; the Variant's Expected time 0:40.
+    // No Counter, one Unit: 1:30:00 was a timer left running, 1:00:00 it is; the Variant's Expected time 0:40.
+    expect(within(first!).queryByRole("spinbutton", {
+      name: t("admin.catalog.timeCheckList.unitsLabel", { game: "Elden Ring", winCondition: "hitless" }),
+    })).toBeNull();
     await userEvent.clear(field(first!, "minutesLabel"));
     await userEvent.type(field(first!, "minutesLabel"), "0");
-    await userEvent.clear(field(first!, "unitsLabel"));
-    await userEvent.type(field(first!, "unitsLabel"), "2");
-    expect(first!.querySelector("[data-admin-per-unit]")).toHaveTextContent("0:30:00");
+    expect(first!.querySelector("[data-admin-per-unit]")).toHaveTextContent("1:00:00");
     await userEvent.type(field(first!, "expectedMinutesLabel"), "40");
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.countsLabel", { game: "Elden Ring", winCondition: "hitless" }),
@@ -832,7 +833,7 @@ describe("Admin/Catalog", {
       [
         TIME_CHECKS[0]!.id,
         "counts",
-        { seconds: 3600, units: 2, expectedSeconds: 2400 },
+        { seconds: 3600, units: 1, expectedSeconds: 2400 },
       ],
     ]);
     expect(within(first!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
@@ -840,17 +841,37 @@ describe("Admin/Catalog", {
     expect(lines(first!).slice(2, 7)).toEqual([
       "1:30:00 · 1:00:00",
       t("admin.catalog.timeCheckList.noCounter"),
-      "2",
-      "0:30:00",
+      "1",
+      "1:00:00",
       "0:40:00",
     ]);
     // The Variant's other row shows its new Expected time, its own fields as they were.
     expect(lines(second!)[6]).toBe("0:40:00");
 
+    // With a Counter that stood at 1, the Golden strawberry was played 3 times: 0:15:00 a Unit.
+    const fourthNamed = { game: "Celeste", winCondition: "Golden strawberry" };
+    await userEvent.clear(field(fourth!, "unitsLabel", fourthNamed));
+    await userEvent.type(field(fourth!, "unitsLabel", fourthNamed), "3");
+    expect(fourth!.querySelector("[data-admin-per-unit]")).toHaveTextContent("0:15:00");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", fourthNamed),
+    }));
+    expect(checked.at(-1)).toEqual([
+      TIME_CHECKS[3]!.id,
+      "counts",
+      { seconds: 2700, units: 3 },
+    ]);
+    expect(lines(fourth!).slice(4, 7)).toEqual([
+      "3",
+      "0:15:00",
+      t("admin.catalog.perUnit", { time: "0:15:00" }),
+    ]);
+
     // Doesn't count discards what was typed.
     const secondNamed = { game: "elden ring", winCondition: "Hitless" };
-    await userEvent.clear(field(second!, "unitsLabel", secondNamed));
-    await userEvent.type(field(second!, "unitsLabel", secondNamed), "3");
+    await userEvent.clear(field(second!, "minutesLabel", secondNamed));
+    await userEvent.type(field(second!, "minutesLabel", secondNamed), "5");
+    expect(second!.querySelector("[data-admin-per-unit]")).toHaveTextContent("0:05:00");
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.doesntCountLabel", secondNamed),
     }));
@@ -858,19 +879,22 @@ describe("Admin/Catalog", {
     expect(lines(second!).slice(4, 6)).toEqual(["1", "0:00:03"]);
 
     // No Units, no time, or an Expected time out of range: refused under the fields, nothing handed over.
-    const fourthNamed = { game: "Celeste", winCondition: "Golden strawberry" };
-    await userEvent.clear(field(fourth!, "unitsLabel", fourthNamed));
-    await userEvent.clear(field(fourth!, "minutesLabel", fourthNamed));
-    await userEvent.type(field(fourth!, "expectedMinutesLabel", fourthNamed), "75");
-    expect(fourth!.querySelector("[data-admin-per-unit]")).toHaveTextContent(t("admin.catalog.timeCheckList.noTimePerUnit"));
+    const thirdNamed = {
+      game: "Elden Rign",
+      winCondition: t("admin.catalog.timeCheckList.noWinCondition"),
+    };
+    await userEvent.clear(field(third!, "unitsLabel", thirdNamed));
+    await userEvent.clear(field(third!, "hoursLabel", thirdNamed));
+    await userEvent.type(field(third!, "expectedMinutesLabel", thirdNamed), "75");
+    expect(third!.querySelector("[data-admin-per-unit]")).toHaveTextContent(t("admin.catalog.timeCheckList.noTimePerUnit"));
     await userEvent.click(canvas.getByRole("button", {
-      name: t("admin.catalog.timeCheckList.countsLabel", fourthNamed),
+      name: t("admin.catalog.timeCheckList.countsLabel", thirdNamed),
     }));
-    expect(checked).toHaveLength(2);
-    expect(within(fourth!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeVisible();
-    expect(within(fourth!).getByText(t("admin.catalog.timeCheckList.timeOutOfRange"))).toBeVisible();
-    expect(within(fourth!).getByText(t("errors.fields.expectedTimeOutOfRange"))).toBeVisible();
-    expect(field(fourth!, "unitsLabel", fourthNamed)).toHaveAttribute("aria-invalid", "true");
+    expect(checked).toHaveLength(3);
+    expect(within(third!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeVisible();
+    expect(within(third!).getByText(t("admin.catalog.timeCheckList.timeOutOfRange"))).toBeVisible();
+    expect(within(third!).getByText(t("errors.fields.expectedTimeOutOfRange"))).toBeVisible();
+    expect(field(third!, "unitsLabel", thirdNamed)).toHaveAttribute("aria-invalid", "true");
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
@@ -880,15 +904,15 @@ describe("Admin/Catalog", {
   // On a phone the row's fields scroll with the table inside its card, and a refusal stays in its cell's reach.
   it("time checks phone", async () => {
     const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS }), "100%"), { motion: {}, viewport: "phone" });
-    const [first] = rowsOf(canvasElement);
-    const named = { game: "Elden Ring", winCondition: "hitless" };
-    await userEvent.clear(within(first!).getByRole("spinbutton", {
+    const [, , , fourth] = rowsOf(canvasElement);
+    const named = { game: "Celeste", winCondition: "Golden strawberry" };
+    await userEvent.clear(within(fourth!).getByRole("spinbutton", {
       name: t("admin.catalog.timeCheckList.unitsLabel", named),
     }));
-    await userEvent.click(within(first!).getByRole("button", {
+    await userEvent.click(within(fourth!).getByRole("button", {
       name: t("admin.catalog.timeCheckList.countsLabel", named),
     }));
-    expect(within(first!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeInTheDocument();
+    expect(within(fourth!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeInTheDocument();
 
     expectPhoneWidth();
     await expectInsideTheLayout(canvasElement);
