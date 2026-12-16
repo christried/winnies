@@ -63,7 +63,7 @@ describe("clampedWon", () => {
 });
 
 // The bar plays R29 only when the percent moves (`progress-bar.vue` compares these two numbers), so the cases the
-// stories cannot show cheaply are fixed here.
+// component tests cannot show cheaply are fixed here.
 describe("progressPercent between two states of a bar", () => {
   it("a win on 3 of 10 moves the fill from 30 to 40", () => {
     expect([

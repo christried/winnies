@@ -1,4 +1,5 @@
 import type { MotionEnv } from "./types";
+import { MOTION_SETTING_ATTRIBUTES } from "./types";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -6,8 +7,9 @@ function noop() {}
 
 /**
  * The environment the engine runs in: the real computed style, `CSS.supports`, `matchMedia` and a
- * `MutationObserver` on `<html>` and `<body>`. Each member touches its global only when called and answers for the
- * server when the global is missing, so importing this module never needs a browser.
+ * `MutationObserver` on `<html>` and `<body>`, with one on the document for the Overlay's motion settings. Each member
+ * touches its global only when called and answers for the server when the global is missing, so importing this module
+ * never needs a browser.
  *
  * @returns the browser's environment
  */
@@ -31,7 +33,8 @@ export function browserEnv(): MotionEnv {
     onAttrChange: (cb) => {
       if (typeof MutationObserver === "undefined" || typeof document === "undefined")
         return noop;
-      // Theme and motion live on <html>, the dialect on <body>: one observer on each.
+      // Theme and motion live on <html>, the dialect on <body>: one observer on each. The Overlay's motion settings sit
+      // on whichever element holds the surface (#693): a second observer watches the whole document for them.
       const observer = new MutationObserver(cb);
       observer.observe(document.documentElement, {
         attributes: true,
@@ -41,7 +44,16 @@ export function browserEnv(): MotionEnv {
         attributes: true,
         attributeFilter: ["data-dialect"],
       });
-      return () => observer.disconnect();
+      const settings = new MutationObserver(cb);
+      settings.observe(document.documentElement, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: [...MOTION_SETTING_ATTRIBUTES],
+      });
+      return () => {
+        observer.disconnect();
+        settings.disconnect();
+      };
     },
   };
 }

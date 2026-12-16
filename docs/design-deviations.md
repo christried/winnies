@@ -106,7 +106,7 @@ Since 2026-12-09 the hand-off holds no prototypes, screenshots or token copy (`d
 
 ## 2026-12-03 · #427, #430 · On touch a cut line has no tooltip
 
-**What changed.** A game or Win Condition cut with an ellipsis (`app/components/challenge/clipped-text.vue`) shows its whole text in R10's tooltip on a mouse's hover and on a keyboard's focus only. A tap brings up none: the press that focuses the line hides the bubble (`app/components/ui/tooltip.vue`), so on a phone the whole text is read in the edit card, which a tap on the game or the menu's Edit opens. R10 and spec story 58 bring the tooltip up on focus, which a tap also gives. This is a component change, not a token block.
+**What changed.** A game or Variant cut with an ellipsis (`app/components/challenge/clipped-text.vue`) shows its whole text in R10's tooltip on a mouse's hover and on a keyboard's focus only. A tap brings up none: the press that focuses the line hides the bubble (`app/components/ui/tooltip.vue`), so on a phone the whole text is read in the edit card, which a tap on the game or the menu's Edit opens. R10 and spec story 58 bring the tooltip up on focus, which a tap also gives. This is a component change, not a token block.
 
 **Why.** Touch never hovers, and a press hides every tooltip of the kit, so a bubble does not sit on the menu or card that the same press opens (#430). The edit card already holds the whole text (`03-components.md` `challenge-row`, long content).
 
@@ -114,11 +114,11 @@ Since 2026-12-09 the hand-off holds no prototypes, screenshots or token copy (`d
 
 ## 2026-12-03 · #435 · The Shared View's rows wrap to two lines and have no Idle word
 
-**What changed.** From 640px up, on the Shared View's rows (`app/components/shared/shared-challenge-row.vue`) the game and the Win Condition each wrap to two lines and are then cut with an ellipsis, with no tooltip. SharedView.dc.html keeps each on one line with an ellipsis, and no frame draws a wrapped row. An open row, never started or paused, shows no word in the state column, where the prototype's rows show an "Idle" pill with `pause`; running and Won rows keep their "Running" and "Won" pills, and Pinned keeps its pin and word beside the game. This is a component change, not a token block.
+**What changed.** From 640px up, on the Shared View's rows (`app/components/shared/shared-challenge-row.vue`) the game and the Variant each wrap to two lines and are then cut with an ellipsis, with no tooltip. SharedView.dc.html keeps each on one line with an ellipsis, and no frame draws a wrapped row. An open row, never started or paused, shows no word in the state column, where the prototype's rows show an "Idle" pill with `pause`; running and Won rows keep their "Running" and "Won" pills, and Pinned keeps its pin and word beside the game. This is a component change, not a token block.
 
 **Why.** Spec #432 decided the wrapping: a Viewer has no edit card and the Broadcast Dialect no tooltip, so two lines are where nearly all of a long text is read. "Idle" is not a glossary word (it blurs Not started and Paused, `GLOSSARY.md`), and the Workspace's row (`challengeRowLook`) has no word for an open Challenge either.
 
-**What the handoff needs to take it in.** `03-components.md` `challenge-row`, variant broadcast, and SharedView.dc.html's rows with the game and the Win Condition on up to two lines each, then the ellipsis, and with no word for an open row. Then this entry goes.
+**What the handoff needs to take it in.** `03-components.md` `challenge-row`, variant broadcast, and SharedView.dc.html's rows with the game and the Variant on up to two lines each, then the ellipsis, and with no word for an open row. Then this entry goes.
 
 ## 2026-12-03 · #447 · The Overlay with no Challenges
 
@@ -356,7 +356,7 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-05 · #499 · No state pills and no "created" on the Workspace and the Shared View
 
-**What changed.** The Workspace's and the Shared View's Challenge rows draw no Pinned, Running or Won pill beside the game (`app/components/challenge/challenge-row.vue`, `app/components/shared/shared-challenge-row.vue`), and the Shared View's row loses its state column: its grid is Face · game and Win Condition · Counter · Challenge Timer. The Winnie summary and the Shared View's summary draw no Winnie state pill and no "created dd.mm.yy" (`app/components/winnie/winnie-summary.vue`, `app/components/shared/shared-summary.vue`). Neither Complete area draws the "Complete" pill (`app/components/winnie/winnie-complete-area.vue`, `app/components/shared/shared-complete.vue`). No state is lost to a screen reader: the Challenge Timer's and the Total Timer's spoken state say running, paused, won and Complete, the toggles' names say them on the Workspace, the Complete areas are named "Winnie Complete" with their heading, and a Pinned row carries a visually hidden "Pinned" after its game. `UiStatePill` keeps only its `offline` variant, for the Overlay's offline chip; the other eight variants, the loading spinner and the slot are gone. The public Shared View payload still carries the creation date. This is a component change, not a token block.
+**What changed.** The Workspace's and the Shared View's Challenge rows draw no Pinned, Running or Won pill beside the game (`app/components/challenge/challenge-row.vue`, `app/components/shared/shared-challenge-row.vue`), and the Shared View's row loses its state column: its grid is Face · game and Variant · Counter · Challenge Timer. The Winnie summary and the Shared View's summary draw no Winnie state pill and no "created dd.mm.yy" (`app/components/winnie/winnie-summary.vue`, `app/components/shared/shared-summary.vue`). Neither Complete area draws the "Complete" pill (`app/components/winnie/winnie-complete-area.vue`, `app/components/shared/shared-complete.vue`). No state is lost to a screen reader: the Challenge Timer's and the Total Timer's spoken state say running, paused, won and Complete, the toggles' names say them on the Workspace, the Complete areas are named "Winnie Complete" with their heading, and a Pinned row carries a visually hidden "Pinned" after its game. `UiStatePill` keeps only its `offline` variant, for the Overlay's offline chip; the other eight variants, the loading spinner and the slot are gone. The public Shared View payload still carries the creation date. This is a component change, not a token block.
 
 **Why.** Spec #494 (1.1.1, the review of 1.1.0): every state was said twice, by the Face, the timer, the colours and the toggles, and then by a pill. "created" is no longer needed on either summary.
 
@@ -372,7 +372,7 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-05 · #502 · The Target field sits left of the Counter switch, takes room only while the Counter is on, and hugs its digits
 
-**What changed.** In the add row (`app/components/challenge/challenge-add-row.vue`) the Target field comes before the Counter switch, where frame 03 puts it after. It is there only while the Counter is on (#629, #638, which reversed #502's held place): with the Counter off it takes no room and Game and Win Condition fill the row up to the switch, and switching the Counter on brings it in between Win Condition and the switch, taking its room from them, while the switch does not move either way. Its well is two digits wide, with one digit's room more for the caret, and grows with a longer number up to the four digits of the largest Target (`UiTextInput`'s `digits`), where the hand-off's is 180px, plus 8px of room a side, which is no padding, so the placeholder sits centred in the well. As it grows it takes more room from Game and Win Condition: it stays 12px from Win Condition and from the switch. Its placeholder reads "Target" in the body font at 11px, where the hand-off's reads "Target (optional)" in the well's display font, and is gone while the field has the focus. Its message may run past the narrow well, up to 16rem, under the switch and Add Challenge. The edit card's Target (`app/components/challenge/challenge-edit-card.vue`) is labelled "Target", without "(optional)", has no placeholder ("No counter" would not fit; the hint under it still says what an empty Target means), and its well is sized the same way inside its 190px column. The add row stands 12px further from the Winnie card, so the card's lip no longer lies over it. This is a component change, not a token block.
+**What changed.** In the add row (`app/components/challenge/challenge-add-row.vue`) the Target field comes before the Counter switch, where frame 03 puts it after. It is there only while the Counter is on (#629, #638, which reversed #502's held place): with the Counter off it takes no room and Game and Variant fill the row up to the switch, and switching the Counter on brings it in between Variant and the switch, taking its room from them, while the switch does not move either way. Its well is two digits wide, with one digit's room more for the caret, and grows with a longer number up to the four digits of the largest Target (`UiTextInput`'s `digits`), where the hand-off's is 180px, plus 8px of room a side, which is no padding, so the placeholder sits centred in the well. As it grows it takes more room from Game and Variant: it stays 12px from Variant and from the switch. Its placeholder reads "Target" in the body font at 11px, where the hand-off's reads "Target (optional)" in the well's display font, and is gone while the field has the focus. Its message may run past the narrow well, up to 16rem, under the switch and Add Challenge. The edit card's Target (`app/components/challenge/challenge-edit-card.vue`) is labelled "Target", without "(optional)", has no placeholder ("No counter" would not fit; the hint under it still says what an empty Target means), and its well is sized the same way inside its 190px column. The add row stands 12px further from the Winnie card, so the card's lip no longer lies over it. This is a component change, not a token block.
 
 **Why.** Spec #494: the switch moved sideways when switched on, and a 180px field for a one or two digit number with a placeholder that did not fit read as rough in the review of 1.1.0.
 
@@ -532,7 +532,7 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-05 · #531 · Screenshots of real games behind the Example run's Overlay
 
-**What changed.** The Example run's Overlay part (`app/components/landing/landing-example-run.vue`, frame 19a's `data-ovworld`) is drawn over screenshots of real games, where the handoff has its busy CSS gameplay stand-in (`Gameplay.dc.html`). Seven pictures, given by the maintainer, sit in `app/assets/screenshots/` as WebP at the Overlay source's 1920 × 1080, with a note beside them that they belong to their publishers and are not under the repository's licence. A slideshow (`landing-example-screenshots.vue`) shows one at a time behind the card, for 10 seconds on the surface clock each, in a loop: Fall Guys, Counter-Strike 2, League of Legends, Fortnite, Elden Ring, a platform party game, World of Warcraft, in a random order that is shuffled once per page load (every picture once per round, the same round again and again). The next one fades in over the shown one (`m.screenshotFade`, an Ambient recipe of opacity 0 to 1 over `--dur-land` on the in-out ease, a moment `04-motion-and-sound.md` doesn't have); where the Ambient tier is off, under reduced motion or with the ambient motion paused, the first of the shuffled order stays (`exampleScreenshotsAt`, `exampleScreenshotOrder`), so it differs from visit to visit. Only the shown picture and the next one are in the page. Until one has loaded, the stage shows its plain backdrop, the sunken surface. There is no dark veil under the light card: the card is an opaque surface with its keyline, lip and drop shadow, and it reads clearly over both the brightest picture (Fall Guys) and the darkest (Elden Ring), so a veil would only darken the games. The Overlay's own stories keep the three CSS stand-ins (`app/utils/gameplay.ts`). This is a component change, not a token block.
+**What changed.** The Example run's Overlay part (`app/components/landing/landing-example-run.vue`, frame 19a's `data-ovworld`) is drawn over screenshots of real games, where the handoff has its busy CSS gameplay stand-in (`Gameplay.dc.html`). Seven pictures, given by the maintainer, sit in `app/assets/screenshots/` as WebP at the Overlay source's 1920 × 1080, with a note beside them that they belong to their publishers and are not under the repository's licence. A slideshow (`landing-example-screenshots.vue`) shows one at a time behind the card, for 10 seconds on the surface clock each, in a loop: Fall Guys, Counter-Strike 2, League of Legends, Fortnite, Elden Ring, a platform party game, World of Warcraft, in a random order that is shuffled once per page load (every picture once per round, the same round again and again). The next one fades in over the shown one (`m.screenshotFade`, an Ambient recipe of opacity 0 to 1 over `--dur-land` on the in-out ease, a moment `04-motion-and-sound.md` doesn't have); where the Ambient tier is off, under reduced motion or with the ambient motion paused, the first of the shuffled order stays (`exampleScreenshotsAt`, `exampleScreenshotOrder`), so it differs from visit to visit. Only the shown picture and the next one are in the page. Until one has loaded, the stage shows its plain backdrop, the sunken surface. There is no dark veil under the light card: the card is an opaque surface with its keyline, lip and drop shadow, and it reads clearly over both the brightest picture (Fall Guys) and the darkest (Elden Ring), so a veil would only darken the games. The Overlay's own component tests keep the three CSS stand-ins (`app/utils/gameplay.ts`). This is a component change, not a token block.
 
 **Why.** Spec #518: a review of 1.1.0 found the made-up background ("CRIT!", "MISS") looks nothing like a stream; a real game behind the card shows how the Overlay sits on one.
 
@@ -630,8 +630,8 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 **What changed.** The German follows the binding terms of spec #483 (story 29, `GLOSSARY.md` § German) and the English as it stands after 1.1.4, where the hand-off's German (`copy/strings-by-surface.md`, the German frames 6a 11) says otherwise:
 
-- The wordmark's name is „winnies, zur Startseite“, where the hand-off has „winnies, zu deinem Workspace“: the wordmark leads to the Landing since #533, and the app calls the Workspace „Meine Winnies“. The name starts with the wordmark's visible "winnies", which axe's name check holds (the story run has it on, #549).
-- The Winnie name's placeholder is „Benenn deine Winnie, z. B. Kitty vs. the world“, where the hand-off has „z. B. Kitty gegen den Rest der Welt“: the sample Winnie keeps its name in every language, as the Example run's does (spec #483, story 27). The How it works cards keep it too, and their games and Win Conditions: the Challenge card's is the Example run's Fortnite with „Ranked Duos“ (#576).
+- The wordmark's name is „winnies, zur Startseite“, where the hand-off has „winnies, zu deinem Workspace“: the wordmark leads to the Landing since #533, and the app calls the Workspace „Meine Winnies“. The name starts with the wordmark's visible "winnies", which axe's name check holds (the component run has it on, #549).
+- The Winnie name's placeholder is „Benenn deine Winnie, z. B. Kitty vs. the world“, where the hand-off has „z. B. Kitty gegen den Rest der Welt“: the sample Winnie keeps its name in every language, as the Example run's does (spec #483, story 27). The How it works cards keep it too, and their games and Variants: the Challenge card's is the Example run's Fortnite with „Ranked Duos“ (#576).
 - A Winnie is feminine, „die Winnie“ (Chris's call after the 1.2.0 staging check), where the hand-off writes „der Winnie“, e.g. „Name des Winnies“, „Gib deinem Winnie einen Namen.“ and „für diesen Winnie“: the app writes „Name der Winnie“, „Gib deiner Winnie einen Namen.“ and refers to a Winnie with „sie“.
 - The theme's third option reads „System“, where the hand-off has „Wie das System“ (Chris's call after the 1.2.0 staging check).
 - How it works' lead reads „Eine Winnie ist der Run. Eine Challenge ist ein Spiel darin und der Rest sind Timer.“, the English "A Winnie is the run. A Challenge is one game in it, and everything else is timers." (Chris's wording after the 1.2.0 staging check).
@@ -705,7 +705,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 ## 2026-12-06 · #576 · The sample Winnie holds Challenges from real runs
 
-**What changed.** The Landing's Example run (`app/utils/example-run.ts`) and both pictures of How it works (`app/components/landing/landing-how-it-works.vue`) show a sample of their own where `LandingPage.dc.html`'s `DATA` has Elden Ring, Super Mario 64, Cuphead, Celeste, Dark Souls III, Hollow Knight, Hades and Tetris Effect. The Winnie is still "Kitty vs. the world", created 03.10.26, with the made-up Share Link, and holds, in this order: Overwatch ("Quick Play Role Queue, two wins back to back"), Pinned and running; Fortnite ("Ranked Duos"), Counter 1 / 2; Trackmania Nations Forever ("Beat 5 Fullspeed maps"), Counter 2 / 5; Dead by Daylight ("Escape with 3+ survivors"), Open with time on it; Pratfall ("Beat Level 1 and 2"), never started; Counter-Strike 2 ("Win a Competitive match"), Brotato ("Win a run on Danger Nightmare (co-op mod)") and Teamfight Tactics ("Top 4 three times, then win a Normal game"), Won. The Total Timer stands at 20:49:40, not 14:32:07. The script tells the handoff's story with its step timing: Overwatch is Won 3 s in; Pratfall starts and is Won 4 s later; Fortnite starts and its Counter reaches 2 / 2, which wins it; Trackmania Nations Forever starts and counts 3, 4, 5, which wins it; Dead by Daylight starts and is Won, which makes the Winnie Complete, 8 / 8, 43 s in; the Complete entrance plays for 9 s and the sample starts again. Between a Won and the next start nothing runs, so the Total Timer pauses there, as the handoff's does. How it works' Winnie picture shows Overwatch Running, Pratfall Ready and Counter-Strike 2 Won, where it shows Elden Ring, Cuphead and Hades. How it works' Challenge picture shows Fortnite with "Ranked Duos", its Counter at 1 / 2 and its Challenge Timer at the sample's 2:13:44, where it shows Super Mario 64, "All stars", 87 / 120 and 4:01:10, so one press of + wins it; its Win Condition is the same in every language, and the card's line names "a Counter like 1 / 2 wins". The sample is the same in every language. This is a component change, not a token block.
+**What changed.** The Landing's Example run (`app/utils/example-run.ts`) and both pictures of How it works (`app/components/landing/landing-how-it-works.vue`) show a sample of their own where `LandingPage.dc.html`'s `DATA` has Elden Ring, Super Mario 64, Cuphead, Celeste, Dark Souls III, Hollow Knight, Hades and Tetris Effect. The Winnie is still "Kitty vs. the world", created 03.10.26, with the made-up Share Link, and holds, in this order: Overwatch ("Quick Play Role Queue, two wins back to back"), Pinned and running; Fortnite ("Ranked Duos"), Counter 1 / 2; Trackmania Nations Forever ("Beat 5 Fullspeed maps"), Counter 2 / 5; Dead by Daylight ("Escape with 3+ survivors"), Open with time on it; Pratfall ("Beat Level 1 and 2"), never started; Counter-Strike 2 ("Win a Competitive match"), Brotato ("Win a run on Danger Nightmare (co-op mod)") and Teamfight Tactics ("Top 4 three times, then win a Normal game"), Won. The Total Timer stands at 20:49:40, not 14:32:07. The script tells the handoff's story with its step timing: Overwatch is Won 3 s in; Pratfall starts and is Won 4 s later; Fortnite starts and its Counter reaches 2 / 2, which wins it; Trackmania Nations Forever starts and counts 3, 4, 5, which wins it; Dead by Daylight starts and is Won, which makes the Winnie Complete, 8 / 8, 43 s in; the Complete entrance plays for 9 s and the sample starts again. Between a Won and the next start nothing runs, so the Total Timer pauses there, as the handoff's does. How it works' Winnie picture shows Overwatch Running, Pratfall Ready and Counter-Strike 2 Won, where it shows Elden Ring, Cuphead and Hades. How it works' Challenge picture shows Fortnite with "Ranked Duos", its Counter at 1 / 2 and its Challenge Timer at the sample's 2:13:44, where it shows Super Mario 64, "All stars", 87 / 120 and 4:01:10, so one press of + wins it; its Variant is the same in every language, and the card's line names "a Counter like 1 / 2 wins". The sample is the same in every language. This is a component change, not a token block.
 
 **Why.** Spec #565 (1.3.0 – Hello, Twitch, stories 21 to 31): the handoff's sample read like a wish list of famous hard games, not like the challenges people run together.
 
@@ -721,7 +721,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 ## 2026-12-07 · #577 · Real game footage behind the Example run's Overlay
 
-**What changed.** The Example run's Overlay part (`app/components/landing/landing-example-run.vue`, frame 19a's `data-ovworld`) plays seven short clips of real games behind the card, where the handoff has its busy CSS gameplay stand-in (`Gameplay.dc.html`) and the #531 entry has screenshots, which are gone. The clips are the maintainer's: League of Legends, Elden Ring, Fortnite, World of Warcraft, Counter-Strike 2, Falling Platforms and Fall Guys, 5 to 8 s each, made by `pnpm footage` (`scripts/footage/`) into `app/assets/footage/` as 1280 × 720, 30 fps H.264 MP4 without an audio track, about 1 MB each, each with a WebP still of its first frame and a record of their sizes, hashes and lengths (`footage.json`), and a note beside them that they belong to their publishers and are not under the repository's licence. The player (`landing-example-footage.vue`) is muted, inline, without controls and hidden from assistive technology. Each clip plays once through for its recorded length on the surface clock, and then the next fades in over it (`m.footageFade`, the #531 entry's `m.screenshotFade` renamed: opacity 0 to 1 over `--dur-land` on the in-out ease), in a loop, in an order shuffled once per page load (`exampleFootageAt`, `exampleFootageOrder`). Only the playing clip and the next are in the page. Where the Ambient tier is off, under reduced motion, with the ambient motion paused, or once a clip could not play, the still of the first clip of the shuffled order stays, and no clip is loaded. The Overlay's own stories keep the three CSS stand-ins (`app/utils/gameplay.ts`). It replaces the #531 entry's screenshots and slideshow; the rest of that entry (no veil under the card, the sunken backdrop until a picture has loaded) stands. This is a component change and assets, not a token block.
+**What changed.** The Example run's Overlay part (`app/components/landing/landing-example-run.vue`, frame 19a's `data-ovworld`) plays seven short clips of real games behind the card, where the handoff has its busy CSS gameplay stand-in (`Gameplay.dc.html`) and the #531 entry has screenshots, which are gone. The clips are the maintainer's: League of Legends, Elden Ring, Fortnite, World of Warcraft, Counter-Strike 2, Falling Platforms and Fall Guys, 5 to 8 s each, made by `pnpm footage` (`scripts/footage/`) into `app/assets/footage/` as 1280 × 720, 30 fps H.264 MP4 without an audio track, about 1 MB each, each with a WebP still of its first frame and a record of their sizes, hashes and lengths (`footage.json`), and a note beside them that they belong to their publishers and are not under the repository's licence. The player (`landing-example-footage.vue`) is muted, inline, without controls and hidden from assistive technology. Each clip plays once through for its recorded length on the surface clock, and then the next fades in over it (`m.footageFade`, the #531 entry's `m.screenshotFade` renamed: opacity 0 to 1 over `--dur-land` on the in-out ease), in a loop, in an order shuffled once per page load (`exampleFootageAt`, `exampleFootageOrder`). Only the playing clip and the next are in the page. Where the Ambient tier is off, under reduced motion, with the ambient motion paused, or once a clip could not play, the still of the first clip of the shuffled order stays, and no clip is loaded. The Overlay's own component tests keep the three CSS stand-ins (`app/utils/gameplay.ts`). It replaces the #531 entry's screenshots and slideshow; the rest of that entry (no veil under the card, the sunken backdrop until a picture has loaded) stands. This is a component change and assets, not a token block.
 
 **Why.** Spec #565 (1.3.0 – Hello, Twitch, stories 38 to 46): over a still picture a visitor can't judge how the Overlay sits on a live stream (#516). The maintainer and the players visible in the footage have agreed to its publication.
 
@@ -747,7 +747,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **What changed.** Frame 09a's Note, as built (`app/components/challenge/challenge-edit-card.vue`, `app/components/ui/text-area.vue`, `app/components/ui/note-button.vue`):
 
-- The note field has no `maxLength` and no always-visible `n / 200`: like Game and Win Condition it takes any length, shows the counter from 190 characters, turns it Cherry past 200, and Save is refused on the field with "Keep it to 200 characters. This one has {count}." The label row is the kit's field label (`text-sm`, heavy, the text colour) with the filled `sticky_note_2` at the kit's 18 px, where 09a has 800 13px/1.3 muted and 17 px: the edit card's other labels are `UiTextInput`'s. The field has no placeholder: the spec's hint (#566 stories 2 and 5), "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.", is the field's hint, the kit's muted message line under the field, where 09a has the first two sentences as the placeholder and "Shift+Enter for a new line" under the field. An error takes the hint's place.
+- The note field has no `maxLength` and no always-visible `n / 200`: like Game and Variant it takes any length, shows the counter from 190 characters, turns it Cherry past 200, and Save is refused on the field with "Keep it to 200 characters. This one has {count}." The label row is the kit's field label (`text-sm`, heavy, the text colour) with the filled `sticky_note_2` at the kit's 18 px, where 09a has 800 13px/1.3 muted and 17 px: the edit card's other labels are `UiTextInput`'s. The field has no placeholder: the spec's hint (#566 stories 2 and 5), "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.", is the field's hint, the kit's muted message line under the field, where 09a has the first two sentences as the placeholder and "Shift+Enter for a new line" under the field. An error takes the hint's place.
 - The Workspace row's note button previews the note in the note popover of 09b, not in the kit tooltip that WorkspaceP6 gives it (`data-tip`): the raised panel under the button, `menuIn` in, the note in 600 17px/1.5 with its line breaks kept (`white-space: pre-line`) and long words wrapped, at most 560 px wide. It has no heading, no Owner's initial, no arrow and no close button: the Workspace is the Owner's own. A resting mouse opens it after 300 ms (04-motion "Challenge notes"), leaving the button closes it.
 - A click on the Workspace's note button pins the note open, as on the Shared View, where WorkspaceP6 opens the edit card at the note; the menu's Add note and Edit note open the card there. A second click, Esc or a press outside closes it, Esc with the focus back on the button.
 - Focus on the button opens nothing; Enter or Space does, as a click. WorkspaceP6 and SharedViewP6 preview on focus too.
@@ -769,6 +769,8 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **What changed.** The admin panel (#584 entry above) gains its second page, the list of every Owner at `/admin/owners` (`app/components/admin/admin-owners.vue`): the same raised card and plain table as the list of Winnies, with Owner, Email, Joined, Winnies and Admin, the acting Admin's own row marked "(you)". The role is a `UiSwitch` in its row, named "Admin, {name}"; the delete is a small ghost `UiIconButton` with the icon `delete` at the row's end. On the acting Admin's own row both are disabled. The delete asks first in a modal modelled on the Delete Winnie modal (frames 14a and 14c, `admin-delete-owner-modal.vue`): the Owner's name in the title, how many Winnies go in the body, the confirm held for a second (#507). Above the pages, under the nav, the layout gains a nav between them (`admin-nav.vue`): two links, Winnies and Owners, in the segmented look of the theme switch (`ui/theme-switch.vue`), the current page on the raised control colour and marked `aria-current="page"`. This is a set of components, not a token block.
 
+**Searching, filtering and sorting (#833).** Above the list of Winnies a `UiTextInput` search (Winnies and Owners) beside the Profile's sort button (`profile-sort.vue`, #725), and under them a `UiSegmented` Game Mode filter (All, Standard, Gauntlet) beside the Profile's Winnie state chips (`UiFilterChips`); above the list of Owners a `UiTextInput` search (names and emails). A search or a filter that finds nothing says "No Winnies match." or "No Owners match." in the empty box.
+
 **Why.** Spec #566 (1.4.0 – Notes, stories 44 to 49): the maintainer removes abandoned accounts and makes another Owner an Admin without the database console. The spec rules a new design from Claude Design out: the panel is built from the app's kit. The confirm follows the Delete Winnie modal because the spec names it as the model.
 
 **What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Owners page, its confirm and the panel's nav in `01-screen-index.md`. Then this entry goes.
@@ -782,7 +784,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 - The close button of a pinned note is the kit's ghost icon button at its small size, 38px with a 22px icon, where 09b has 36px and 20px.
 - The row's spoken label gains no ", has a note": the Shared View's row has no label of its own (#435). The pill, named after the note, says it.
 - Focus on the pill opens nothing; Enter or Space does, as a click (as on the Workspace, #581). SharedViewP6 previews on focus.
-- A changed note lights the row with the change highlight and no chip, as a changed game, Win Condition or Target does (`snapshot-comparison.ts`).
+- A changed note lights the row with the change highlight and no chip, as a changed game, Variant or Target does (`snapshot-comparison.ts`).
 - Below 640px the note opens inside its row instead, as frame 6a-09b-phone draws it (#672); what the bullets above say of the popover holds from 640px up.
   This is a component change, not a token block.
 
@@ -792,7 +794,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 ## 2026-12-07 · #585 · The admin panel's Winnie page, which the handoff does not have
 
-**What changed.** The admin panel (#584 entry above) gains a page per Winnie at `/admin/winnies/<id>` (`app/components/admin/admin-winnie-repair.vue`), reached from the Winnie's name in the list of Winnies, which becomes a link. It is the same raised card as the panel's lists: a small ghost "All Winnies" button back to the list, the Winnie's name as a Mochiy heading that `UiInlineEdit` renames (the Workspace summary's rename, #412, opened by a small "Rename" button or a click on the name), a small danger "Delete Winnie" button, a muted line with the Owner and the Winnie state as words, and a plain table of the Challenges in the Owner's order: Game, Win Condition, Note (its line breaks kept), Counter (`2 / 5`, or "No Counter") and Won (the word Won or Open), with a small ghost edit and delete `UiIconButton` at each row's end. The edit is a 660px `UiModal` with the edit card's fields (Game, Win Condition, Note with `sticky_note_2`, Target) and a `UiSwitch` for Won with a line under it, not the inline edit card of frames 06b and 09a. The deletes ask in the Workspace's own dialogs, unchanged: Delete Winnie (frames 14a to 14c, held, #507) and Delete Challenge with its "Delete and complete" variant (#423). This is a set of components, not a token block.
+**What changed.** The admin panel (#584 entry above) gains a page per Winnie at `/admin/winnies/<id>` (`app/components/admin/admin-winnie-repair.vue`), reached from the Winnie's name in the list of Winnies, which becomes a link. It is the same raised card as the panel's lists: a small ghost "All Winnies" button back to the list, the Winnie's name as a Mochiy heading that `UiInlineEdit` renames (the Workspace summary's rename, #412, opened by a small "Rename" button or a click on the name), a small danger "Delete Winnie" button, a muted line with the Owner and the Winnie state as words, and a plain table of the Challenges in the Owner's order: Game, Variant, Note (its line breaks kept), Counter (`2 / 5`, or "No Counter") and Won (the word Won or Open), with a small ghost edit and delete `UiIconButton` at each row's end. The edit is a 660px `UiModal` with the edit card's fields (Game, Variant, Note with `sticky_note_2`, Target) and a `UiSwitch` for Won with a line under it, not the inline edit card of frames 06b and 09a. The deletes ask in the Workspace's own dialogs, unchanged: Delete Winnie (frames 14a to 14c, held, #507) and Delete Challenge with its "Delete and complete" variant (#423). This is a set of components, not a token block.
 
 **Why.** Spec #566 (1.4.0 – Notes, stories 35 to 43 and 49): the maintainer repairs a Winnie without the database console, and the spec rules a new design from Claude Design out: the panel is built from the kit, the confirms with the Delete Winnie dialog as their model. A dialog, not the inline edit card, because the card is the Workspace row's (Face, grip, Dialect) and the panel edits Won with the fields; the Workspace's own delete dialogs because they already name exactly what goes.
 
@@ -912,7 +914,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 ## 2026-12-08 · #622 · Still running?, a question the handoff does not have
 
-**What changed.** The Workspace gains a dialog (`app/components/winnie/still-running-modal.vue`, shown by `app/components/workspace-still-running.vue`), which the hand-off doesn't have. It is the confirm dialog of frames 13 and 14 (`UiModal`): Pinned's disc with the `timer` icon, the title "Still running?" ("Läuft noch?"), the Winnie's name as the muted subtitle, and two lines of body, since when only the Total Timer has run (a time of day, with the day when that was not today) and what Pause does. Its two actions take the place of Cancel and the action: "Keep running" ("Weiterlaufen lassen") as the kit's ghost button, first and with the first focus, and "Pause" ("Pausieren") as its primary button with the `pause` icon, clicked, not held. Esc, the scrim and the close button count as Keep running. It opens by itself once the shown Winnie's Total Timer has run for 30 minutes with no Challenge Timer running, waits while another dialog is open, and closes by itself when the tab learns that the question was answered elsewhere, a Challenge Timer started or the Winnie was paused. This is a component change, not a token block.
+**What changed.** The Workspace gains a dialog (`app/components/winnie/still-running-modal.vue`, shown by `app/components/workspace-still-running.vue`), which the hand-off doesn't have. It is the confirm dialog of frames 13 and 14 (`UiModal`): Pinned's disc with the `timer` icon, the title "Still running?" ("Läuft noch?"), no subtitle (#819), and two lines of body, since when only the Total Timer has run and what Pause does, which names the same moment (a time of day, with the day when that was not today). Its two actions take the place of Cancel and the action: "Keep running" ("Weiterlaufen lassen") as the kit's ghost button, first and with the first focus, and "Pause" ("Pausieren") as its primary button with the `pause` icon, clicked, not held. Esc, the scrim and the close button count as Keep running. It opens by itself once the shown Winnie's Total Timer has run for 30 minutes with no Challenge Timer running, waits while another dialog is open, and closes by itself when the tab learns that the question was answered elsewhere, a Challenge Timer started or the Winnie was paused. This is a component change, not a token block.
 
 **Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
 
@@ -1185,6 +1187,318 @@ This is a component change, not a token block.
 
 **What the handoff needs to take it in.** 21a-phone's linked accounts with the marks on their brand discs, and 21a-phone and 21b-phone without the hint under the choices. Then this entry goes.
 
+## 2026-12-10 · #679 · Game suggestions: no `keyboard_return` on the highlighted option, the arrows bring a closed list back
+
+**What changed.** The add row's and the edit card's game field is the `combobox` of 03-components.md (`app/components/ui/combobox.vue`, boards 24a and 24c, R36). It differs from the hand-off in these points:
+
+- The highlighted option has its fill and its 3px focus ring but no `keyboard_return` icon at its end: the hand-off ships no cut of it, and the app has no unfilled 700 cut of any icon (`MATERIAL_ICON_NAMES`).
+- After Esc closed the list, ↓ or ↑ opens it again on the same options, highlighting the first or the last, while the field still holds the text they answer. The hand-off says nothing of the arrows on a closed list.
+  This is a component change, not a token block.
+
+**Why.** Ticket #679 of spec #213 (2.0.0 – Showtime, stories 1 to 21). An icon is never improvised (CODING_STANDARDS § Design); the arrows follow the WAI-ARIA combobox pattern, which the spec names.
+
+**What the handoff needs to take it in.** The four cuts of `keyboard_return` (or a decision to draw the highlight without it), and the arrows' rule on a closed list in `combobox`'s Keys. Then this entry goes.
+
+## 2026-12-10 · #680 · Variant suggestions: a known game by its key, a field typed empty lists again, one width
+
+**What changed.** The add row's and the edit card's Variant field is the `combobox` of 03-components.md as well (`app/components/ui/combobox.vue` with `openOnFocus`, boards 24b and 24c). It differs from the hand-off in these points:
+
+- A game is known when its key matches a Game's key (spec #213: case, accents, apostrophes, punctuation and spaces ignored), where 03 and 24b say "whole name, case ignored": "pokemon" opens Pokémon's list.
+- A field the Owner types empty shows the Game's top Variants again, as on focus; the hand-off says nothing of it.
+- The add row's list is at least 360px wide on desktop, as the game's and the edit card's are, where 24b draws it exactly as wide as the field. The field is wider than 360px from about 900px of window up, so the two only differ below that.
+  This is a component change, not a token block.
+
+**Why.** Ticket #680 of spec #213 (2.0.0 – Showtime, stories 22 to 28): the spec's key is the Catalog's one rule for the same text and wins over the hand-off; an emptied field with no list would leave the Owner with nothing to pick, and one width rule for every list keeps the component one.
+
+**What the handoff needs to take it in.** In `combobox`: "known" by the key, the list on an emptied field, and the add row's Variant list at `max(100%, 360px)` in 24b. Then this entry goes.
+
+## 2026-12-10 · #682 · Players: `group` for `groups`, a text head on the Player's menu, the seat not yet a drag handle
+
+**What changed.** The Players group of the Winnie settings and the Bench (frames 30a, 30b, 30d, 30f and their -phone frames) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 30f draws `groups`: the hand-off ships no cut of `groups`, and 05-assets.md lists `group` for Players. `group` and `person_remove` are copied into `app/assets/icons/`.
+- The Player's menu is the kit's `UiMenu` with the full name as its text heading, where 30d draws the chip and the name in bold as the head; the phone's sheet is titled by the name, without the chip.
+- A seat is a pointer, not a grab cursor: a click opens its menu, and from #683 on a press that moves drags it (`touch-action: none`).
+- A phone's seat is named by the name it shows, without the `aria-label` 30b-phone gives it: axe asks a control's visible text to be part of its name, and the chip's initials are hidden from it.
+- The name field cancels when the focus leaves it on a desktop too, as 30d says for a phone; a desktop's Escape cancels as drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #682 of spec #481 (2.0.0 – Showtime, stories 1–3, 5–19, 47–51, 65–69). An icon is never improvised (CODING_STANDARDS § Design); the menu's head would need a heading slot `UiMenu` doesn't have; dragging is the next ticket's.
+
+**What the handoff needs to take it in.** The four cuts of `groups` (or 30f with `group`), 30d's head as text only (or a head slot in `menu`), and the field's blur in 30d for both widths. Then this entry goes.
+
+## 2026-12-10 · #683 · Put on… in the menu's place, `arrow_forward` for `input`, the app's radio items, a row chip's rename on a phone
+
+**What changed.** Who plays what on the rows, Put on… and the drag (frames 30a, 30c, 30d, 30e and their -phone frames) differ from the hand-off in these points:
+
+- Put on… shows its list in the menu's own place on a desktop too, where 30d opens a second menu beside the first, and the list starts with a Back item (`arrow_back`; ArrowLeft too) on both widths, where 30d-phone puts a back arrow in the sheet's head. Its head is the text "Put {name} on…".
+- Put on… carries `arrow_forward`, where 30d draws `input`: the hand-off ships no cut of `input`. The Bench item's `weekend` leads the item instead of trailing it; `weekend` is copied into `app/assets/icons/`.
+- The places are the kit's radio menu items (`menuitemradio`, #725): the one the Player stands on has the sunken fill and the trailing check, where 30d draws a leading radio circle on each. A place's Variant is its second line and its description, not part of its name.
+- Rename from a row's chip puts the field in the chip's place on a desktop and on the chips' whole line on a phone; 30d-phone draws only the Bench's field.
+- What a carried chip would land on is what lies under the pointer (the finger on a phone), not under the floating chip 24px above it. The Winnie's summary counts as off the list, so a chip let go there goes back to the Bench; 30e names the summary both as a place that takes nothing and as off the list.
+- A drop that changes nothing, Escape and a pointer taken away fly the chip home with no hop.
+  This is a component change, not a token block.
+
+**Why.** Ticket #683 of spec #481 (2.0.0 – Showtime, stories 20–27, 33–34, 42, 44–46, 57, 70). `UiMenu` has no second popover or head slot, and one menu that swaps its list keeps the keys, the focus and the phone's sheet as they are. An icon is never improvised (CODING_STANDARDS § Design). The radio items are the app's own since #725. Where the finger is, is where the Owner aims.
+
+**What the handoff needs to take it in.** 30d with Put on…'s list in the menu's place and a Back item, `arrow_forward` (or a cut of `input`), the kit's radio items with a leading `weekend` on the Bench, a row chip's rename on a phone, and 30e with the summary off the list. Then this entry goes.
+
+## 2026-12-10 · #684 · `control_point_duplicate` for `call_split`, the app's check items, the "several" line in the list, a check closes the menu
+
+**What changed.** "Several at once" and All (frames 30a–30d, 30f and their -phone frames) differ from the hand-off in these points:
+
+- The second switch in the Players group carries `control_point_duplicate`, where 30f draws `call_split`: the hand-off ships no cut of `call_split`.
+- Put on…'s check boxes (`menuitemcheckbox`) look like the kit's radio items (#725): a ticked place has the sunken fill and the trailing check, where 30d-phone draws a leading `check_box` or `check_box_outline_blank` on each; the hand-off ships no cut of either. The Bench item's `weekend` leads it, as in #683.
+- The line "{name} can be on several Challenges at once." is the first line of Put on…'s list, above Back, where 30d-phone puts it in the sheet's head under the title; on a desktop the list has the same line and the same check boxes, which the desktop frames never draw.
+- Ticking or unticking a place closes the menu, as choosing a radio does: the chip that opened it can leave its row.
+- A carried All chip leaves a dashed pill of its own size as its ghost, where 30a draws the ghost of a round chip only.
+- The live region says "All Players are on {game}.", "All Players are off {game}.", "All Players are off every Challenge." and "{name} is off {game}.", which the hand-off has no words for.
+  This is a component change, not a token block.
+
+**Why.** Ticket #684 of spec #481 (2.0.0 – Showtime, stories 4, 28–32, 35–41, 43). An icon is never improvised (CODING_STANDARDS § Design). `UiMenu` has no slot in its head, and the kit's own items keep one look for a chosen place. The trigger of a closed menu may be gone, so the menu closes like a radio's.
+
+**What the handoff needs to take it in.** A cut of `call_split` (or 30f with `control_point_duplicate`), cuts of `check_box` and `check_box_outline_blank` (or 30d-phone with the kit's items), the "several" line in the list on both widths, All's ghost and the live sentences in 30a and 30e. Then this entry goes.
+
+## 2026-12-10 · #685 · The Shared View's chips without a status pill to stand before, and without a tooltip
+
+**What changed.** The chips and the legend on the Shared View (frames 30g and 30g-phone) differ from the hand-off in these points:
+
+- On a desktop a row's chips stand in a column of their own before the Losses and the Counter, where 30g puts them before the row's status pill: the built row has had no status pill since #499. A row without chips keeps the grid it had.
+- The chips carry no `title`, where 30g's markup gives each one: the frame's own notes say the Viewer's chips have no tooltip, as the Broadcast Dialect has none. Each chip is a picture named by the full name ("All Players" for All).
+- The legend is a region named by its heading "Players", where 30g names the section with an `aria-label` beside the same heading.
+  This is a component change, not a token block.
+
+**Why.** Ticket #685 of spec #481 (2.0.0 – Showtime, stories 52–56). The built Shared View is the reference for what is built (CODING_STANDARDS § Design), and 30g's notes and markup disagree on the tooltip.
+
+**What the handoff needs to take it in.** 30g with the chips before the Losses and the Counter on a row without a status pill, and chips without `title`. Then this entry goes.
+
+## 2026-12-11 · #688 · Overlay settings: no "Live in OBS" chip, the Profile's nav, Gone's default look, the size as one zoom
+
+**What changed.** The Overlay settings page, its preview and the Overlay's paging (frames 29a, 29a-phone, 29c and 29e) differ from the hand-off in these points:
+
+- The preview has no "Live in OBS" chip, where 29a draws one beside the picker: the app cannot know whether OBS shows the Overlay, and a chip that always says so would say what it does not know (Chris's call on #744).
+- The page is the Profile's surface, under the nav of an Owner without a current Winnie (wordmark, settings, avatar), where 29a draws the wordmark, "Back to the Workspace" and the avatar. "Back to the Workspace" stands beside the page's title. Between the phone's width and 1024px, where the hand-off draws nothing, the page is the phone's: one column with the preview on top, sticky.
+- Signed out, `/overlay` sends to the Landing, where the sign-in is, as the Profile does, but with the page in its address (`/?returnTo=/overlay`): the Landing's sign-in then comes back to the page (story 13). The app has no sign-in page of its own, and the Landing says nothing of why the visitor is there.
+- The groups' headings are `h2` under the page's `h1`, where 29a's markup has `h3`.
+- Until their tickets are in (#689 to #695), the groups Placement, Font, Size, Background, Colours and Motion show their heading and line only, and What shows shows only its Won Challenges row.
+- The sliders are the browser's range input, unseen, under the kit's picture: the thumb, the track and the value are drawn as 29a draws them.
+- Reset to default confirms with a click, not a hold: what it undoes comes back with a few presses. A failed write or reset says "Couldn't save your Overlay settings." or "Couldn't reset your Overlay.", which the hand-off has no words for, and puts the control back, as 29a's notes ask.
+- The links: "Overlay settings" under the Overlay's address in the share menu is a small ghost button with `tune`, and the Profile's stands beside its heading, also with `tune`; the hand-off names both places and draws neither.
+- The preview's Overlay is a `<DialectPart>` that speaks Broadcast in the light theme on a page that speaks none, where CODING_STANDARDS allowed a part only inside a Showcase page; the rule now names this one too.
+- Gone keeps the default look: it has no Owner and no snapshot, so no settings reach it.
+- The size is one factor, `--ov-scale`, which the card's frame takes as its CSS `zoom` (its 48px safe margin divided by it, so it stays 48px), where the kit multiplies each length by `--s`. The picture is the same, and no length of the card needs its own `calc()`. Today it is 1 at every size; #690 drives it.
+- How many rows fit the 1080px frame is worked out from the kit's lengths (`app/utils/overlay-look/fit.ts`): at M with Variants on, 8 fit, where `08-open-questions.md` estimates 7; at XL with Variants, 4, as 29c draws it.
+- The card's colours are `--ov-*` names in the token file, today's tokens until #692's palettes set them. Five names go past 02-tokens.md's table because today's Overlay draws those parts in colours of their own: `--ov-row-lip` (an Open row's lip), `--ov-run-lip` (the running row's lip), `--ov-accent` and `--ov-accent-lip` (the glow, the Face's badge and the Total Timer's disc) and `--ov-prog-lip` (the progress pill's lip).
+  This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #688 of spec #477 (2.0.0 – Showtime, stories 1–14, 25, 39–40, 52–55) and Chris's calls on #744. A page with a nav of its own would need a fourth form of the nav; the guard is the Workspace's; the factor keeps the card's proportions with one value to drive.
+
+**What the handoff needs to take it in.** 29a without the chip, with the Profile's nav and Back beside the title, a tablet width, the error words, both links drawn, the size as a zoom, 7 or 8 at M with Variants, and the five extra names in 02-tokens.md's palettes. Then this entry goes.
+
+## 2026-12-11 · #694 · Winniebert on the Overlay: a stand-in icon, drawn in layers, Cheer as long as the stamp, the card's Complete
+
+**What changed.** Winniebert on the Overlay (frames 29a and 29e, Part 9 of `04-motion-and-sound.md`) differs from the hand-off in these points:
+
+- The hand-off's icon `mood` on his switch's disc has no cut among its icon files: the disc takes `celebration`.
+- He is the app's Winniebert built in layers (`UiWinniebert`), as the Workspace draws him, not the hand-off's static drawings (`winniebert-*.svg`) that 29e places: a 61px body inside the kit's 76 × 77px `.ov-bert` box at M, at the drawing's place for the body, with its drop shadow. Ready shows Ready's face, as 29e's note asks.
+- His Cheer lasts as long as the WON! stamp is on, after Part 9, where the Workspace holds it for `--dur-cheer`; the stamp's landing gives him C01's hop. The Won that completes the Winnie shows Party at once, over Cheer.
+- On the Complete entrance he adds no double jump and no burst of his own (C02): the card's C03 is the moment, and he shows Party with his crown.
+- With the Winnie name off he stays at the header's start.
+- Under Calm his body stands still (no breathing, beat, stage change or hop); the accents of his face (zzz, sparkles, sweat) follow the Calm the rows' Faces follow (#693).
+  This is a component change, not a token block.
+
+**Why.** Ticket #694 of spec #477 (2.0.0 – Showtime, stories 26–27). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design); one Winniebert everywhere keeps his Moods, his beat and his accessories the Workspace's.
+
+**What the handoff needs to take it in.** A cut for `mood`, or 29a with the stand-in; 29e with the layered Winniebert; Part 9 with Cheer for the stamp's length and no C02 of his own on the Overlay. Then this entry goes.
+
+## 2026-12-11 · #693 · Motion: Calm on the surface's root, the confetti off as a token block, the Calm stamp's exit, Winniebert's loops
+
+**What changed.** The Overlay's Full or Calm and its confetti (Part 9 of `04-motion-and-sound.md`, frames 29a and 29e) differ from the hand-off in these points:
+
+- Calm is the token file's `[data-motion-preset="calm"]` on the element that holds the Overlay's surface: `<body>` on the Overlay page, the part that holds the preview's Overlay on the settings page. The engine reads Calm from there (`m.calm()`), live, where the reference's `cfg.calm` is a flag of its own; the two can no longer disagree, and a change from a poll stops or restarts the loops at once. This is an engine change.
+- The confetti off is a block of its own in both copies of the token file, `[data-confetti="off"] { --particle-count: 0; }`, after the Calm preset. A burst or a rain given its own count (`n`) makes none where `--particle-count` is 0, where the reference's explicit count goes past it; so Calm, the confetti off and reduced motion leave no particle anywhere, the hour's sparks and the stage change's puff included. This is an engine change and a token block.
+- Under Calm the WON! stamp leaves by fading out from .92, as it came in; B05 draws only Full's exit, which turns it. The Complete entrance fades in: the banner and the keyline fade over `--dur-base`, and the card does not jelly, nor the digits wave, nor the disc morph. The sparkles of the resting Complete are hidden.
+- `breathe` and `snooze` join the loops that Calm turns off, after Part 9 ("Winniebert stands still in his Mood"), where the loops table keeps them under Calm; under Calm `m.winniebertHop` and `m.winniebertJump` play nothing. Winniebert's place on the Overlay is #694's.
+
+**Why.** Ticket #693 of spec #477 (2.0.0 – Showtime, stories 48–51). The reference had two sources of Calm, a config flag that the app set to false and the preset attribute that nothing set, and a burst's own count went past the particle count, so neither Calm nor the confetti off could promise no particles.
+
+**What the handoff needs to take it in.** Calm read from the preset in `winnies-motion.js`, a burst's `n` capped by `--particle-count`, the `[data-confetti="off"]` block in `02-tokens.md` and the token file, B05's Calm exit, C03's Calm variant, and `breathe` and `snooze` off under Calm in the loops table. Then the block and this entry go.
+
+## 2026-12-11 · #692 · The Overlay's background and colours: the plate's opacity, today's Winnies, the glyph's ink
+
+**What changed.** The Overlay's backgrounds, palettes and own accent (frames 29a, 29b and 29d; 02-tokens.md "Overlay palettes" and "Own accent") differ from the hand-off in these points:
+
+- The opacity lets only the plate's colour through (`--ov-plate`, a `color-mix()`); its keyline, lip and the dark card's outer ring stay solid, where the kit fades the whole `::before` with them. The card's edge holds over any footage, which is what Q7's ring is for.
+- The Winnies palette is today's card: its glow, Face badge and Total Timer disc stay Bubblegum (`--p-pink-500`) with the cocoa glyph, its progress lip today's Matcha lip, and on the light card the rows' lip stays `--p-pink-300` and a running Challenge's digits today's running ink. The kit draws them in the column's ring, lip and ink. The other palettes follow the kit; their running digits are in their ink.
+- The glyph on the ring (the running badge, the Total Timer's disc) is white on the light card and cocoa `#1A0F17` on the dark one and on transparent, each at 3:1 or more; the kit draws it white everywhere, which is near 2:1 on the dark column's lighter rings. With an own accent it is whichever of the two reads better on the accent as picked.
+- The timers' colons, a Not started timer and "No Challenges yet" are in the palette's soft ink (`--ov-soft`, `#5E3A4B` in Winnies light), where today's card has `--color-text-muted` (`#7A5566`): the Overlay's text reads at 7:1. The Losses' number is in the Overlay's own `--ov-loss-ink`, as 02-tokens.md asks.
+- The own accent's progress fill follows the hand-off's rule step by step: `#7C3AED` becomes `#6C32CE` (7.03:1 with white), where 02-tokens.md names `#6B32CC`, one step further. `#E0245E` → `#AA1B47` and `#00D1E0` (kept, cocoa) are as named. A dark accent whose better ink is cocoa is lightened with white by the same rule, though the setting's line says "deepen".
+- The Own accent's row has `tune` on its disc, where 29a draws `palette`, which has no cut in the hand-off. The Winnies tile is named "Winnies (today)" with no line under it, where 29a draws "Winnies" and "today".
+- The hex field is the app's inline text input, `#RRGGBB` in capitals, written when let go (Enter or leaving it); anything else says how to write a colour and writes nothing. 29a draws the field without its states.
+- The Player fills on the Overlay are tokens, `--ov-player-1` to `--ov-player-12`, each the app's colour deepened with black until white reads at 7:1 (the same rule as the accent; they equal 02-tokens.md's table). The Players on the Overlay (#695) read them.
+  This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #692 of spec #477 (2.0.0 – Showtime, stories 41–47) and Chris's calls on the design: opacity on the plate only, none for transparent; the accent as picked on the ring and deepened to 7:1 on the progress; the Losses ink and the deepened Player fills as the Overlay's own colours. The spec asks the default Overlay to look like today, and every text on it to read at 7:1 (`app/assets/css/overlay-palettes.test.ts`).
+
+**What the handoff needs to take it in.** The opacity on the plate's colour only, the Winnies column with today's accent, rows' lip and running ink, the glyph's ink by the card, `#6C32CE` for the violet example, a `palette` icon cut, and the hex field's states. Then this entry goes.
+
+## 2026-12-11 · #690 · Overlay settings: placement, width and size
+
+**What changed.** The Overlay's placements, widths and sizes and their controls (frames 29a and 29c) differ from the hand-off in these points:
+
+- The Complete banner, which drops onto the card from above, hangs 24px below a top corner's card and over the top of the sidebar's (24px below its top edge), where the source has no room above the card. The hand-off draws the Complete only in the bottom right corner.
+- The four sparkles of the resting Complete keep their places to the card's edges at every width: the right-hand two sit 2px and −8px from the right edge, the prototype's 620 and 630px from the left of its 660px card.
+- The WON! stamp is at most as wide as the card (it was at most 620px), so a narrow sidebar's stamp stays on the screen. The hand-off draws no stamp on a narrow card.
+- The sidebar has no "1 / 2" beside its page dots, which `03-components.md` lists for the sidebar variant; 29c draws only the dots, at the sidebar's foot.
+- The sizes' choices read S, M, L and XL in both languages, with no longer name for a screen reader; 29a gives none.
+  This is a component change, not a token block.
+
+**Why.** Ticket #690 of spec #477 (2.0.0 – Showtime, stories 30–33, 37–38). The banner and the stamp must stay inside the 1920 × 1080 source wherever the card sits.
+
+**What the handoff needs to take it in.** The Complete banner and the WON! stamp on a top corner's card and in a narrow sidebar, and the sidebar without "1 / 2". Then this entry goes.
+
+## 2026-12-11 · #689 · What shows: stand-in icons, the Pinned marker on open rows only, the skeleton as today
+
+**What changed.** What shows on the Overlay settings page and the Overlay's card and rows (frames 29a and 29e) differ from the hand-off in these points:
+
+- The hand-off's icons `title` (Winnie name), `avg_pace` (Challenge Timers) and `keep` (Pinned marker) have no cuts among its icon files: the switches' discs take `sell`, `schedule` and `push_pin`, and so does the row's Pinned marker (`push_pin` for `keep`). `sentiment_satisfied` (Faces) joins `app/assets/icons/` from the hand-off's cuts.
+- The Pinned marker shows on a Pinned Challenge that is not Won, as the Workspace's tape does; 29e draws no Won Pinned row. A screen reader hears ", Pinned" after the game, as it hears ", Running" and ", Won".
+- A Challenge without a Variant has no line under its game, also with Variants on.
+- With the Winnie name and the progress off, and no chip to show, the header is not drawn, so it leaves no gap; a Given up chip or the offline chip still shows in it, at its right.
+- With more than one page the list is as tall as the fullest page at the rows' least height (66px, or 58px without the Challenge Timers). A Variant's line or a game on two lines makes a row taller than that, so with them a page of fewer rows can be shorter than a full one.
+- The loading skeleton is 18a's whatever the settings: it shows before they are known.
+  This is a component change, not a token block.
+
+**Why.** Ticket #689 of spec #477 (2.0.0 – Showtime, stories 15–23, 28–29) and Chris's call on #744 (Variants and the Pinned marker off by default). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design).
+
+**What the handoff needs to take it in.** Cuts for `title`, `avg_pace` and `keep`, or 29a and 29e with the stand-ins; a Won Pinned row in 29e; a row without a Variant among rows with one; the header with only a chip; and the list's height with Variants. Then this entry goes.
+
+## 2026-12-11 · #695 · Players on the Overlay: `group` for `groups`, the overlap as on the rows, room for the chips
+
+**What changed.** The Players on the Overlay and their switch (frames 29a and 29e) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 29a draws `groups`, which has no cut; as on the Winnie settings' Players switch (#682).
+- With six chips or more on a row, every chip after the first overlaps the one before by 14px, as on the Workspace's and the Shared View's rows (#481, #743, Chris's call on #744); the kit's `.ov-players` overlaps only the sixth and later.
+- All's dot shows the app's twelve Player colours, not the deepened ones: it is no text. A chip and All are each a picture named by the Player's full name or "All Players", in the card's language.
+- With more than one page the list is as tall as the fullest page at the rows' least height (#689's entry): a row with chips is taller than that, so a page of rows with chips can be taller than one without.
+- The fit (`fit.ts`) counts the chips' line on every row while the Winnie has Players on and the switch is on, also on rows that have none, so a page never runs past the 1080px frame.
+  This is a component change, not a token block.
+
+**Why.** Ticket #695 of spec #477 (2.0.0 – Showtime, story 24) and Chris's call on #744 (Players under the game, the overlap as on the rows).
+
+**What the handoff needs to take it in.** A cut of `groups` (or 29a with `group`), 29e's `.ov-players` overlapping every chip from the sixth, and the list's height with chips. Then this entry goes.
+
+## 2026-12-11 · #691 · Overlay fonts: the device's emoji, no Mochiy in the other stacks, the fonts' names untranslated
+
+**What changed.** The Overlay's six fonts and their tiles (frames 29a and 29d) differ from the hand-off in these points:
+
+- Emoji in a name or a game come from the device's emoji font, as everywhere else in the app's pages, where `02-tokens.md` puts Twemoji after M PLUS Rounded 1c. The app's Twemoji file is the Preview Cards' (#471), which no stylesheet names.
+- A chosen font other than Mochiy Pop One falls back to M PLUS Rounded 1c and then the device's fonts (`'Fredoka', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`), where the kit's `--ov-font` puts the whole display stack after it, Mochiy and the ellipsis face (#525) included. So the Overlay downloads only the chosen font, and the "…" of a cut name is the chosen font's own. Mochiy Pop One keeps today's display stack.
+- The tiles name each font by its family, the same in both languages; only its line and the sample "Bär 1:24" come from the message files.
+- The fonts are set on the card's frame as `--font-display` and `--font-weight-display`, which every display part already reads, where the kit sets `--ov-font` and `--ov-fw`.
+- Since #828 (spec #807, stories 13–15) there are twelve fonts, where frame 29d draws six: Inter (700), Poppins (600), Montserrat (700), Rubik (600), Outfit (600) and Space Grotesk (700) join, each with a tile, self-hosted like the six (OFL-1.1, `licences/`). Their digits need no figures of their own: every timer character sits in a fixed slot, and no digit of the six is wider than the slot.
+  This is a component change, not a token block.
+
+**Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.
+
+**What the handoff needs to take it in.** `02-tokens.md`'s Overlay fonts with the device's emoji and the fallback stack above, or Twemoji declared for the app's pages. Then this entry goes.
+
+## 2026-12-11 · #734 · The Game Mode and the Gauntlet's card: stand-in icons, a plain Run chip, no Life motion yet
+
+**What changed.** The Game Mode in Create Winnie and the Winnie settings, and the card of a Gauntlet (frames 25a–25c), differ from the hand-off in these points:
+
+- Three icons the frames draw have no cut in `assets/icons/`: the "Lives are" row's disc shows `group` for `group_work`, the Per Challenge segment `format_list_bulleted` for `view_agenda`, and the switch dialog's Goes list `remove` for `remove_circle`. `local_fire_department` and `history` are the hand-off's cuts.
+- The dialog before a switch to Standard is the app's modal with Give up's Mist disc and its 520px card, where 25b draws the sunken settings disc and a 600px card. Its confirm is the plain control colour with the flag, as drawn.
+- The Lives' number takes the plural: "1 / 1 Life", where 25c reads "/ 1 Lives".
+- Create Winnie's closed Advanced settings keep today's fixed line while every setting is a new Winnie's, and say nothing for a Gauntlet, where 25a's note builds "Gauntlet, 1 Life, losses on, no Discord." (Chris's call on #698).
+- A lost Life does not drain and the last Life does not pulse (04-motion-and-sound.md Part 10): the shields change at once, as under reduced motion. Both need recipes of the motion engine.
+- Not in this ticket and so not drawn yet: In order's row (#739). The card's "This Run" well and the rows' Run numbers came with #735 (its entry below).
+  This is a component change, not a token block.
+
+**Why.** Ticket #734 of spec #698 (2.0.0 – Showtime, stories 1–28, 50–52, 54). Icons are flagged, never improvised (CODING_STANDARDS.md § Design); Runs, the Reset's moment and In order come with their own tickets.
+
+**What the handoff needs to take it in.** Cuts of `group_work`, `view_agenda` and `remove_circle`; the switch dialog in the app's modal; "1 / 1 Life" in 25c; and names for the drain and the pulse in 04-motion's Part 10 that the engine can take. Then this entry goes, once #739 has built its part.
+
+## 2026-12-11 · #735 · The Reset: no moment's motion yet, the note in this tab only, the dialog in the app's modal
+
+**What changed.** The last Life and the Reset (frames 25c, 25d and 25f) differ from the hand-off in these points:
+
+- The Reset moment plays no motion: no "Run 4 over" stamp over the list, no gold ring passing down the rows, no shields filling one after another and no hop of the Run chip. The state changes at once and the note appears, as 04-motion-and-sound.md Part 10 has it under reduced motion. A row whose timer had time in the Run hops its digits as after Reset timer (R34), and its Face plays its own change to Ready.
+- The note says "Run 5 has begun." ("Run 5 läuft."), where 25f's says "Run 5 starts with your next timer.": the next Run begins at the Reset (spec story 38, Chris's call on #698). Its Runs button opens Runs (#736). A load brings it back, unannounced, while the new Run is unplayed, from the ended Run that Runs stores (#736); a note dismissed in one tab comes back after a reload until the Run is played, since nothing stores the dismissal.
+- The last-Life dialog is the app's modal: the Lives left are a line at the top of its body, under the title, where 25f puts them above it; the hold fills in the button's own ink, as every held confirm's (#507), not 25f's Cherry-Cocoa; "Hold for a second to confirm" is the line under the confirm on a phone, and on a desktop the bubble after a press too short, as on Delete and Give up. On a phone the sheet's disc is Delete's Cherry disc with its lip, not the ringed one.
+- The dialog's lists follow this Winnie: Stays adds "Players where they stand" while Players is on (spec story 39, Chris's call), and says "The Total Timer and its time" while the Total Timer is paused. With more than one Won Challenge, Resets counts them ("2 Won Challenges are Open again") where 25f names its one.
+- The card keeps today's large Pause Winnie under the two wells, where 25c draws the medium one.
+- A row's Lives pill on the last Life is one Cherry shield and "Last Life", as 25d draws it; the shields of the card, the dialog and the pills share one global stylesheet (`app/assets/css/shields.css`), the kit's `shield`.
+  This is a component change, not a token block.
+
+**Why.** Ticket #735 of spec #698 (2.0.0 – Showtime, stories 29–49, 53, 61–63). The moment's motion is new and needs recipes of the motion engine under names in 04-motion-and-sound.md (CODING_STANDARDS.md § Motion), as #734's drain and pulse do; the rest are the app's dialogs as they are, and Chris's calls on #698.
+
+**What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes.
+
+## 2026-12-11 · #736 · Runs: the settings' dialog, dates as the app writes them, and no Run chip on the Shared View yet
+
+**What changed.** Runs (frames 25g and 25g-phone) differs from the hand-off in these points:
+
+- The dialog is the Winnie settings' wide dialog (`UiModal` with `size="wide-settings"`), 800px wide where 25g draws 820px; on a phone the app's sheet. Its header, the scrolling body and its Close are as drawn, the header's close button included.
+- When a Run ended reads as the app writes dates in each language: "10 Dec, 21:14" in English (`en-GB`), where 25g has "Dec 10, 21:14"; German as drawn, "10. Dez., 21:14".
+- The current Run of a Per Challenge Gauntlet names the Lives each Challenge has ("3 Lives per Challenge"), and so does the subtitle ("Gauntlet, 3 Lives per Challenge"); 25g draws only Shared. On a phone a Challenge's time reads as its timer does ("Time 31:12", not "0:31:12").
+- The Shared View's "View only" ("Nur zuschauen") is one sentence with the subtitle, and the German toggle reads "Run 4 zeigen" where 25g writes "Run zeigen 4".
+- Runs opens from the card's Run chip, from Runs in the Winnie menu (after Settings, a Gauntlet's only; not drawn, Chris's call on #698) and from the Reset's note. The Shared View's read-only Runs (`SharedRunsModal`) opens from the Run chip of its Gauntlet line (#737).
+- While Runs loads, its body says "Loading Runs…"; a failed load says why, with Try again. Neither is drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #736 of spec #698 (2.0.0 – Showtime, stories 55–60, 78). The app's dialog and dates as they are, Chris's call on the menu item, and what the hand-off does not draw.
+
+**What the handoff needs to take it in.** 25g in the 800px settings dialog, the dates as the app writes them, the Per Challenge lines, Runs in the Winnie menu, and the loading and error states. Then this entry goes.
+**What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes, once Runs (#736) gives the note its button and its record.
+
+## 2026-12-11 · #738 · Discord's Reset switch: the preview shows the post as it is posted
+
+**What changed.** The Reset switch and its preview (frame 25j, `winnie-discord-settings.vue`) differ from the hand-off in these points:
+
+- The preview shows the post's own words as Discord gets them, plain message text in the Owner's language with the Share Link last, as every post of the app is (#624's entry): the loud title "💥 RUN 4 IS OVER! 💥", which Challenge took the last Life and that Run 5 starts over, "Played by …" on its own line while Players is on, then one line with the Run's length, how many were Won in it and the Total Timer ("…, still running." or, paused, "…, kept."). 25j's embed with a cherry bar, three fields and the footer "Kitty vs. the world · Gauntlet, 5 Lives" is not built, and neither is the time "Today at 21:14".
+- The preview's avatar is a plain Pink disc: the app ships no Winniebert cheer picture to put in it.
+- The Challenge in the preview is the one running, else the topmost Open one; a Winnie with no Open Challenge, as in Create Winnie, shows "The preview shows once the Winnie has an Open Challenge." in its place.
+- The Reset switch shows in Create Winnie too once the Game Mode is a Gauntlet, and is kept for Create as the other switches are.
+  This is a component change, not a token block.
+
+**Why.** Ticket #738 of spec #698 (2.0.0 – Showtime, stories 84–89): a preview is only honest if it shows what the channel gets, and the posts are plain text since #624. The design's Run length and Won in the Run are taken, as lines of the post.
+
+**What the handoff needs to take it in.** 25j's preview as a plain-text post with the title, the Played by line and the numbers' line, a Winniebert avatar the app ships, and the empty preview's line. Then this entry goes.
+
+## 2026-12-11 · #737 · The Gauntlet for Viewers: the banner's timing and motion, the Overlay's card, and a Preview Card the hand-off does not draw
+
+**What changed.** The Shared View's Gauntlet (frames 25h, 25h-phone), the Overlay's line and Reset card (25i) and the Preview Card differ from the hand-off in these points:
+
+- The banner and the Overlay's card follow the Reset's moment, which the snapshot carries, on the surface clock: the banner for 20 seconds from it, the card for 8. A Viewer who opens the Shared View within the 20 seconds sees the banner for what is left of them; an Overlay that loads within the 8 seconds shows the card for what is left. Each shows at the poll that brings the Reset, up to a poll late.
+- The line after the banner goes once the next Run is played (a timer start, a Won, a Counter step or a Loss), the Workspace note's rule (Chris's call on #698), where 25h says the first Loss or Won. It reads "just now" in the first minute, minutes up to an hour and hours after (DE "gerade eben", "vor 3 Min.", "vor 2 Std."); 25h draws the minutes only.
+- Screen readers hear "Run 4 is over. Elden Ring took the last Life. Run 5 has begun." in the page's live region, once, at the poll that brings the Reset (Chris's call on #698, as the Workspace's note says it), where 25h has "Run 5 begins." The banner itself is no live region, so it is not said twice.
+- The banner drops in over `--dur-page-x` (460 ms), not `--dur-page`, which is the Overlay's 10-second page; it folds away over `--dur-base` as drawn. The Overlay's card lands as the WON! stamp does, upright, and leaves as it does; its last shields do not fill while it shows: the new Run's Lives are drawn full from the start. The engine's recipes are `resetBannerIn`, `resetBannerOut`, `resetCardIn` and `resetCardOut`.
+- The Shared View's rows keep their 140px timer column, where 25h draws 128px; the totals sit under the Run's numbers as drawn.
+- On the Overlay a Per Challenge row's Lives pill is the Workspace row's (`UiLifePill`), 34px tall beside the 40px pills.
+- The Preview Card of a Gauntlet (not drawn) names it in a chip under the name, "Gauntlet · Run 4", in the Gauntlet chip's Cherry pair with its fire, and the name keeps one line for it; the alt line says "a Gauntlet in Run 4".
+  This is a component change, not a token block.
+
+**Why.** Ticket #737 of spec #698 (2.0.0 – Showtime, stories 75–77, 79–83). A Viewer's surfaces read only snapshots, so the moment is the Reset's own; the rest are Chris's calls on #698 and what the hand-off leaves out.
+
+**What the handoff needs to take it in.** 25h's banner and line timed from the Reset and ending on the Run played, with the hours and the first minute; the screen-reader line "Run 5 has begun."; 04-motion's Part 10 naming the banner's drop at `--dur-page-x` and the card without the shields' fill; the Shared View's rows at 140px; the Overlay's Per Challenge pill; and the Preview Card's Gauntlet chip. Then this entry goes.
+
+## 2026-12-11 · #739 · In order: the locked rows' text, the sticker's arrow, and what the hand-off does not draw
+
+**What changed.** In order (frames 25a, 25b, 25e, 25e-phone) differs from the hand-off in these points:
+
+- A locked row's game takes the muted text colour and its Variant stays as it is, where 25e fades the game to 62 % and the Variant to 80 %: faded, neither meets 4.5:1 on the row's surface (the axe check fails at 3.8:1). The Face sits at 62 % as drawn.
+- The "Up now" sticker's arrow is `arrow_upward` turned round: the app ships no `arrow_downward` and the hand-off's icons have none.
+- A locked row whose Challenge Timer runs (In order switched on mid-Run) keeps its Pause, not the lock: pausing always goes through (story 68). Not drawn.
+- The locked grip keeps its focus, so its tooltip "Order locked until the Reset" shows on focus too; its name is that sentence with the game, as every row control's is.
+- Switching In order on unpins every row at once, with no dialog, and switching it off brings Pin and the grips back at once; neither is drawn. A switch to Standard names "In order" among what goes, as 25b's Goes list does.
+- The refusals a stale Workspace can meet (playing out of order, a Pin, a reorder once the Run is played) are the API error toast with their own sentences; not drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #739 of spec #698 (2.0.0 – Showtime, stories 64–74). The contrast is the a11y check's; the rest is what the spec asks and the hand-off leaves out.
+
+**What the handoff needs to take it in.** 25e's locked rows with the muted game and an unfaded Variant, an `arrow_downward` cut (or the turned arrow), a locked row with a running timer, the locked grip's focus, and the refusal toasts. Then this entry goes.
+
 ## 2026-12-12 · #729 · The Landing's entrance on the Changelog, the Profile, the Shared View and the Workspace
 
 **What changed.** The Landing's entrance (#650, its entry above) comes to four more pages, where the handoff shows them at once. Each page's parts name how they come in (`data-entrance`), wait out of sight from the first paint under the same on-load pose (`main.css`), and come in with `m.landingEnter`, at least 80ms after the part before, once per page load and page (`usePageEntrance`, `takeEntrance` in `utils/motion/entrance.ts`). No page waits for a hero clip's turn. The parts:
@@ -1192,7 +1506,7 @@ This is a component change, not a token block.
 - The Changelog: the hero's title (`drop`), its line (`rise`) and Winniebert (`arrive`); the rail (`left`); each Release (`rise`); the footer (`rise`). They come in as they scroll into view.
 - The Profile: the heading (`drop`) and each part (`rise`), as they scroll into view.
 - The Shared View: the summary, the Complete card, each row, Nothing to watch yet and the freshness line (`rise`), and the list's heading (`drop`), as they scroll into view, in the Broadcast Dialect as they are, with no variant of their own. The header stays, as the Landing's nav does.
-- The Workspace: the summary and the rows in view at the first paint (`rise`), one after another; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
+- The Workspace: the summary, the Reset's note, the add row (#821) and the rows in view at the first paint (`rise`), one after another, in both Looks; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
 
 The Overlay has none. Under Reduce motion every part is there at once. This is an engine and component change, not a token block.
 
@@ -1252,3 +1566,278 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #721 of spec #763 (1.7.1): every recipe has a name in the engine, and Part 14 names none for these parts.
 
 **What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 14, these six names beside the rows they play, or names of its own the code then takes. Then this entry goes.
+
+## 2026-12-13 · #702 · The admin panel's Catalog and its list of Games, which the handoff does not have
+
+**What changed.** The admin panel's nav (#586 entry above) gains a third link, Catalog, with the count of what waits in the Catalog in a small Pink pill after its word, the count also in the link's accessible name ("Catalog, 23 waiting"). Its segmented row moved into `admin-segment-links.vue`, which the Catalog page draws again under the nav to switch between its two lists, Games and Time checks, each with its count (`admin-catalog-tabs.vue`). The list of Games (`admin-games.vue`) is the raised card and plain table of the lists of Winnies and Owners, with Game, Review, Owners and Challenges; above the table a `UiSegmented` filter (Unreviewed, Approved, Rejected, All) and a `UiTextInput` search; at each row's end two small buttons, Approve (`secondary`, icon `check`) and Reject (`ghost`, icon `close`), named with the Game ("Approve, Elden Ring"), the one the Game already has disabled. Under the table the kit's page controls (#824 entry below) with the admin lists' page size, which replaced "Show more" (#832). The list's Game name is an underlined link, as a Winnie's in the list of Winnies, and a column counts each Game's Unreviewed Variants (#703). A Game's page (`admin-game.vue`, #703) is the same raised card: a ghost "All Games" back button, the Game's name as the Mochiy `h1`, its Review as a `UiSegmented` (Unreviewed, Approved, Rejected) under it with a muted line while it is Rejected, then two plain tables under `h2`s: its Variants (Variant, Review, Owners, Challenges, and the list's Approve and Reject, named with the Game and the Variant: "Approve, Elden Ring, Hitless"; "No Variant" in muted italics for none) and its spellings with how many Challenges use each. This is a set of components, not a token block. Later tickets of spec #654 (fixing names, Expected times, Time checks, the merge) extend this entry.
+
+**Fixing a name (#704).** Under the Game's `h1` a small secondary "Fix name" (icon `edit`) and, once an Admin fixed it, a ghost "Clear fixed name" (icon `undo`) after a muted line saying the fix holds. In a Variant's row two small ghost `UiIconButton`s before Approve, the same icons, named with the Game and the Variant ("Fix name, Elden Ring, Hitless"); none for "No Variant". A fixed Variant's name has a muted "(fixed)" after it. "Fix name" opens `admin-fix-name-modal.vue`: the app's modal (icon `edit`) with one inline `UiTextInput`, filled with the name shown now, its counter near 80 characters, a muted hint, and a refusal (a name another Game reads: merge instead) as the field's error.
+
+**Time checks and Expected times (#705).** The Game's page's table of Variants gains two right-aligned columns after Challenges, Counted times and Expected time (`H:MM:SS` as a Challenge Timer, "None" muted without one). The list of Time checks (`admin-time-checks.vue`) is the list of Games' card and plain table without filter or search: per row the Owner's game over their Variant in a muted small second line ("No Variant" in muted italics for none), the Catalog's names the same way, the time, the Counter ("12 / 10", "No Counter" muted), the Variant's Expected time and counted times, and at the row's end a small ghost "Open Winnie" link (icon `arrow_forward`) to the Winnie's page in the panel, then Counts (`secondary`, icon `check`) and Doesn't count (`ghost`, icon `close`), named with the game and Variant ("Counts, Elden Ring, Hitless"); once a check is given its two buttons give way to the result as text with its icon, until the list is read again, and the page controls are under it (#832).
+
+**An Admin's Expected time (#706).** In a Variant's row two more small ghost `UiIconButton`s before the name's, "Set Expected time" (icon `timer`) and, once an Admin set one, "Remove Expected time" (icon `restart_alt`), named with the Game and the Variant. The Expected time's cell keeps its `H:MM:SS` and, under it in muted small text, says "Set by an Admin, median 1:30:00" ("no median" without one). "Set Expected time" opens `admin-expected-time-modal.vue`: the app's modal (icon `timer`) with two `UiTextInput` number wells, Hours and Minutes, filled with the time set now, a muted hint, and a time out of range as the first well's error.
+
+**Countable (ADR 0016, #838).** The Game's page's table of Variants gains a Countable column after Expected time, its head with the ⓘ info popover (`UiInfoPopover`) that says what Countable means; its least width grows from 1000px to 1200px. In each row a `UiSwitch`, named with the Game and the Variant ("Countable, Elden Ring, Hitless"), and, once an Admin chose, a small ghost `UiIconButton` beside it, "Hand Countable back to Winnies" (icon `undo`); under them in muted small text whether an Admin set it ("Set by an Admin") or why the rule says what it says ("A counted time had a Counter", "No counted time had a Counter"). A Countable Variant's Expected time, and the median beside an Admin's, read "0:30:00 per Unit", on the Game's page and in the list of Time checks; the Expected time dialog's hint says the time is for one Unit.
+
+**Merging (#707).** Under the Game's `h1`, after the name's buttons, a small secondary "Merge into…" (icon `arrow_forward`: the kit has no icon for a merge), and in a Variant's row a small ghost `UiIconButton` of the same icon, named "Merge into…, Elden Ring, No hit", on every Variant with a name while the Game has another with one; none for "No Variant". Either opens `admin-merge-modal.vue`: the app's modal with the delete's look (Cherry disc, `danger` action, `destructive` focus) and its confirm held for a second (#507), with one field, the kit's combobox of the add row (`UiCombobox`): for a Game a search of the Catalog's Games (the display face), for a Variant the Game's others, listed as the field takes the focus (the body face); a muted hint, and "pick one first" as the field's error after a hold with none picked. Once one is picked, a paragraph says what the merge does to both; a refusal shows in the Delete Winnie modal's error box and the action reads Try again.
+
+**Genres (spec #655, #711).** A Game's page gains, under its Review, an `h2` "Genres" with the Game's Genres as small sunken pills (`--color-surface-sunken`, `rounded-pill`, 12px heavy text; `admin-genre-list.vue`) in the list's order, a muted line saying who set them ("Set by Winnies.", "Set by an Admin: no sorting changes them.", or that it has none yet), a small secondary "Set Genres" (icon `sell`) and, once an Admin set them, a ghost "Hand back to Winnies" (icon `undo`). The list of Games gains a Genres column after the Unreviewed Variants, the same pills, "None" muted without any; its table's least width grows from 960px to 1140px. "Set Genres" opens `admin-genres-modal.vue`: the app's 660px modal (icon `sell`) with a muted hint and every Genre of the list as a small secondary `UiButton` toggle in a named group, held in its press-down look while on (`aria-pressed`) with `check` before its name; with three on the others are disabled, and saving with none shows the field error under the toggles. The Surprise's Genre toggles (`gtog`, frames 27b and 27f) are not used here: they are the Create Winnie modal's. Sort into Genres (#712) is a card of the panel's own (`admin-genre-sorting.vue`, the list's card at less padding) between the Catalog's switch and the list of Games: an `h2` "Genres", a muted line on what a press does, a muted count of the Approved Games that wait, and a small secondary "Sort into Genres" (icon `sell`), "Sorting…" with the button's spinner while a press is on its way; after a press a muted status line with `check` says how many were sorted, fit no Genre, failed and are left. Without a key for Claude the button stays focusable but off (`aria-disabled`), and a muted line under it, which describes it, says why; with nothing to sort it is off too. The list of Games' Review filter gains "Fits no Genre" as its last option, and the group's name becomes "Show", since that option is no Review; a Game that fits no Genre says "Fits no Genre" muted in its Genres cell in place of "None", and on its page that sentence takes the place of who set its Genres.
+
+**Why.** Spec #654 (Backstage, in 2.0.0, stories 1 to 36, 44 to 59, 67 and 68): Admins review the Catalog's Games and their Variants from the panel. Spec #655 (stories 1 to 11 and 14) adds a Game's Genres and Sort into Genres to it, built from the panel's own parts as well. The spec rules a new design from Claude Design out: the panel is built from its own parts, desktop-first, usable from 1280px, and on a phone it only does not break.
+
+**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Catalog page, its list switch, the nav's count, a Game's page with its Genres, Sort into Genres with its states, the merge dialog with a merge icon, the Genres dialog, and the list of Time checks in `01-screen-index.md`. Then this entry goes.
+
+## 2026-12-13 · #714 · Surprise me in Create Winnie's 520px card
+
+**What changed.** Surprise me is built from frames 27a to 27g (`winnie/create-winnie-surprise.vue`, `winnie/surprise-row.vue`, `ui/hours-stepper.vue`, `ui/toggle-chip.vue`, and `ui/segmented.vue`'s `detail` and `grid`), with these differences. Create Winnie keeps its 520px card (the #727 entry above), where 27a to 27f draw the 800px one: so the four quick picks stand two by two at every width (27b draws them in one row on a desktop), and the card's body scrolls between its header and its actions, which stay put, no taller than the window less 64px above and below (`UiModal`'s `scrolls`). On a phone the sheet keeps 13a-phone's stacked Cancel and Create Winnie, which its own scrolling body already keeps at its foot, where 27b-phone pins them as one row. The footer's lifting shadow while more is below (`modal-foot--lift`) and the list header's shadow once it sticks (`sx-head--stuck`) are not built: the header sticks on the panel's colour without them. The Surprise opens and closes at once, as Advanced settings does in the app, not with the height ease. A rolling row's text takes the muted ink, where the kit dims it to 40 % opacity, which fails the contrast check. The short and nothing-found notices carry no `role="status"`: every change, they included, is said in the panel's own polite region, since the modal leaves the page's region inert. A failed draw or reroll says the app's failure sentence under Surprise me, which no frame draws. The quick picks' accessible name is their word and their hours ("A day 10 h"). The motion is Part 11's, as recipes of their own without moment IDs: `m.surpriseEnter` (the first ten rows, not the first ten in view), `m.surpriseRoll`, `m.surpriseSwap`, `m.surpriseLeave`, `m.surpriseCloseGap` and `m.surpriseNotice`; the gold ring is `m.highlight`'s, and under reduced motion it shows without fading and goes after 3 s. The icons `auto_awesome` and `casino` are the hand-off's cuts. This is a set of components and an engine change, not a token block.
+
+**Why.** The 520px card is the maintainer's decision for 1.7.0; the rest keeps to the app's own parts and to the contrast and screen-reader checks.
+
+**What the handoff needs to take it in.** Frames 27a to 27f at Create Winnie's 520px with the quick picks two by two, 27b-phone with 13a-phone's stacked actions, the rolling row's text in the muted ink, the failure line under Surprise me, and Part 11's moments in `04-motion-and-sound.md` under the six recipes' names. Then this entry goes.
+
+## 2026-12-14 · #717 · Minimal on the Workspace: Reduce motion, the cog's line, the done card on a phone
+
+**What changed.** Three places where the Minimal Look (spec #653) follows the spec over frames 26a–26j; component and engine changes, not a token block.
+
+- Reduce motion on top of Minimal turns all motion off, as it does in Kawaii: the `done` card's rise (`doneRise`), the dialogs' fades and every other recipe create nothing. `04-motion-and-sound.md` Part 15 says "no slides, fades only".
+- The cog menu's line "The Look applies inside the app. This page stays Kawaii." shows on all four Showcase pages: the Landing, the Changelog, the Imprint and the Privacy Policy. Frame 26h draws it on the Landing.
+- On a phone the `done` card's Share the win and Run it again stand one under the other at the card's width; frame 26b-phone draws them side by side. At 390px the German words ("Sieg teilen", "Nochmal spielen") do not fit two to a line.
+- Complete's moment in Minimal, the `done` card fading in and rising 8px, is the engine's recipe `doneRise`: Part 15 gives the moment without a name, where `CODING_STANDARDS.md` § Motion asks for the hand-off's.
+
+**Why.** The spec's stories: Reduce motion stops all motion whatever the Look, and the Look is chosen on every Showcase page, so each says that the page stays Kawaii. The stacked actions keep the page from scrolling sideways in both languages.
+
+**What the handoff needs to take it in.** In `04-motion-and-sound.md` Part 15, say that Reduce motion on top of Minimal is no motion at all; in 26h, draw the `cog-note` on the Changelog, the Imprint and the Privacy Policy too; in 26b-phone, stack `done--phone`'s actions; in Part 15, the name `doneRise` beside Complete's row, or a name of its own the code then takes. Then this entry goes.
+
+## 2026-12-14 · #720 · Minimal on the Overlay and its Look among the Overlay settings
+
+**What changed.** Where the Overlay's Minimal Look (spec #653) differs from frames 26i, 26i-phone and 26j, or has no frame.
+
+- The font stays the Streamer's, Mochiy Pop One by default; the frames draw Lexend (the product owner's answer to the hand-off's open question). With every font but Lexend the timers keep Kawaii's slots (0.7em and 0.36em), as Minimal's are Lexend's.
+- The dark card's outer ring is `--ov-outer` #8C8580, the token table's Overlay column; the `--overlay-shadow` row and `07` say #7A736E.
+- The Look control is the cog's Look switch with its small pictures (`UiLookSwitch`), not the settings' segmented choice; its line under it shows in both Looks, not only with Minimal on.
+- The Calm note stays "Calm: no floating, no flips, no confetti. Things fade instead."; 26i words it for Minimal.
+- Gone in Minimal: its second line is in the Overlay's full ink, not `--ov-soft`, which a Gone card has no palette for; it stays at 7:1.
+- A Won row's green ring lasts as long as Kawaii's WON! stamp would, the paging's own wait; 26j says 2.2 s.
+- The Overlay's paging in Minimal is the engine's recipes `pageRiseOut` (the rows on show fade out together) and `pageRiseIn` (the next page's rows rise 12px and fade in, `--stagger-list` apart), on the Responsive tier, where Kawaii's flip is Ambient: Minimal pauses the ambient loops, and its pages still turn. Part 15 gives the moment without names.
+
+**Why.** The spec: the Overlay's font and its other choices stay the Streamer's (story 45), and Overlay text reads at 7:1. The switch is the app's one Look control, the same in the cog and here. The Calm note is the product owner's (A3). The ring follows the paging so the Complete entrance comes after it, as it does after the stamp.
+
+**What the handoff needs to take it in.** In 26i, the Look switch, its line in both Looks and today's Calm note; in 26j, the Streamer's font, one outer-ring colour and Gone's line in the full ink; in `04` Part 15, the Won ring's length as the stamp's and the names `pageRiseOut` and `pageRiseIn` beside the paging's row, or names of its own the code then takes. Then this entry goes.
+
+## 2026-12-14 · #719 · Minimal on the Profile, the Overlay settings page, the error page and the admin panel
+
+**What changed.** Where the Minimal Look (spec #653) on these pages differs from frames 26d, 26f and 26i, or has no frame; component changes and one rule in the token file's Minimal block, not a deviation block.
+
+- The admin panel has no Minimal frames. It takes Minimal through the tokens and through the kit's Minimal component rules on the shared pieces it is built from (buttons, icon buttons, switches, text inputs, modals, popovers, toasts, the choice group), as the product owner decided on 2026-12-14 when accepting the kit's rules. Its own components have no Minimal look of their own.
+- The 404 keeps the requested path's chip under its line (frame 26f draws none), and the 500's error chip stands only above the heading, not again under the line.
+- On a phone the Profile's filter chips wrap, as they do in Kawaii; 26d-phone has them scroll sideways. The Winnie cards keep their state word and pill and draw no state mark: they had no Face to replace, and 26d draws none either.
+- The Overlay settings' sliders keep their 32px thumb (44px on a phone) with Minimal's 1px edge; the kit's Minimal thumb is 24px.
+- The preview's part carries `data-look="kawaii"`, and the token file gives that attribute Kawaii's shared values again and stops Minimal's nested blocks there, so the Overlay in the preview keeps the Overlay's own Look on a Minimal page.
+
+**Why.** The spec: the admin panel follows "through the tokens alone", and the kit's rules come with its shared pieces. The path chip, the wrapping chips and the thumb are the app's as built: what the page already shows stays, and a 24px thumb is below the phone's touch target. The preview shows the Overlay as it will look on stream.
+
+**What the handoff needs to take it in.** A note in `01-screen-index.md` that the admin panel follows Minimal through the kit; in 26f, the 404's path chip; in 26d-phone, wrapping filter chips; in the kit, Minimal's slider thumb at the app's sizes; in `02-tokens.md` "Minimal", the `data-look="kawaii"` part. Then this entry goes.
+
+## 2026-12-14 · #718 · Minimal on the Shared View: Gone's link, the empty state's icon, the Loading blocks
+
+**What changed.** Three places of the Shared View in Minimal (spec #653) that frames 26e and 26e-phone leave out or draw otherwise.
+
+- Gone keeps its chip with the Share Link that led here, between the line and Make your own Winnie; frame 26e draws the card without it.
+- A Winnie with no Challenges shows "Nothing to watch yet" with `visibility` in the empty state's circle (`UiEmptyIcon`); no 26 frame draws the Shared View's empty state.
+- Loading keeps its skeleton, at Minimal's corners, with no disc for Winniebert and the state mark's 24px slot for each row's first block; no 26 frame draws it.
+
+**Why.** Gone's link is the spec's (#443) and says which link is gone; the empty state and Loading had to drop the Face and Winniebert like every other Minimal part.
+
+**What the handoff needs to take it in.** In 26e and 26e-phone, draw Gone's link chip, the empty state with its icon, and Loading. Then this entry goes.
+
+## 2026-12-14 · #798 · All's disc in the team's colours, and All's Put on… as radios under the one-Challenge rule
+
+**What changed.** All (frames 29e, 30a–30d and 30g) differs from the hand-off in these points:
+
+- All's icon is a filled disc of equal slices, one per Player in their colour, in the team's order, clockwise from the top; one Player fills it whole (`UiAllDisc`). The hand-off's `all-chip` draws a dot of all twelve Player colours. On a row, on the Shared View and on the Overlay it is the pill's dot before the word, 18px or 22px; on the Overlay its slices take the chips' deepened fills. On a Bench seat the disc is the chip itself, 36px (44px on a phone) with the Player ring and the control's lip, where 30b draws a round raised chip with the dot inside it.
+- Without "several at once" All's Put on… lists its places as radios, as a Player's does, where 30c and 30d draw check boxes for All whatever the setting: All stands on one Challenge there. With "several at once" they stay check boxes.
+- The disc can be greyed (no colour, 60% opacity), for All among a Won Challenge's Winners (#799); no frame draws it.
+  This is a component change, not a token block.
+
+**Why.** Spec #791, stories 25–30 and the grilling's decisions 9 and 10: the ring in a ring did not match the Players' filled chips, and without "several at once" All puts every Player on its one Challenge.
+
+**What the handoff needs to take it in.** In `03-components.md` (`all-chip`) and frames 29e, 30a–30d and 30g: All's disc in the team's colours, the seat's disc as its chip, All's radios without "several at once", and the greyed disc. Then this entry goes.
+
+## 2026-12-14 · #800 · The Gauntlet: the Losses line clear of the Loss button, nothing about the order above the list, a plainer last-Life dialog, Runs' Last Life, the Loss toast
+
+**What changed.** Five places of the Gauntlet differ from the hand-off: component and copy changes, not a token block.
+
+- Under a Gauntlet's Loss button on the Workspace, the line with the total Losses ("9 in total") stands 6px under the button, not the kit's 3px (`.gnum`'s gap, frame 25d).
+- Above a Gauntlet's list of Challenges there is no "In order" chip, no "Order locked until the Reset" chip and no line about reordering until the Run is played (25a, 25e and their phones, `03-components.md`'s In order). "Up now" stays on the playable row, and the locked rows are as drawn.
+- The last-Life dialog has no Resets and Stays panels and their texts (25b, 25f and their phones, `03-components.md`'s Last-Life dialog): the Lives line, the title, the sentence and the held End Run N are as drawn.
+- In Runs, a Challenge whose Run ended on it says "Last Life" („Letztes Leben“) with the cherry broken heart, in a chip that fits its cell, where 25g, 25g-phone, 26a and the Design System say "Ended it"; the Losses column's header never breaks.
+- The Loss toast names the unit, "Loss recorded. Cuphead is at 32 Losses." („Niederlage gezählt. Cuphead steht bei 32 Niederlagen.“, one Loss in the singular), without "It happens.", where 11-phone draws "Loss recorded. Cuphead is at 32. It happens.".
+
+**Why.** Spec #791, stories 37 to 40, 44 and 45: at 3px the Losses line touches the button's lip, and the 3px ring of the Loss that would be the Reset covers it; only "Up now" should stay above the list; the dialog should ask its question and nothing more; "Last Life" with the heart names what ended the Run, and the chip and the header must not clip or break; and the number should read as Losses.
+
+**What the handoff needs to take it in.** In the kit, `.gnum`'s gap at 6px where the chip is the Loss button, or a ring that leaves the line clear; 25a and 25e without the order chips and the line; 25b and 25f without the Resets and Stays panels; "Last Life" in 25g, 25g-phone, 26a and the Design System; the toast's text in 11-phone. Then this entry goes.
+
+## 2026-12-14 · #796 · Explanations behind the ⓘ; the picked Game Mode's ring all round; the Gauntlet chip centred
+
+**What changed.** Four places of the settings (spec #791, stories 20, 22 to 24) differ from the hand-off.
+
+- A setting row's note (`winnie/winnie-setting-row.vue`), as "Turn on Track losses to use this." under Discord's "A Loss is recorded" with Track losses off (20a, the #727 entry), is the kit's ⓘ info popover (`UiInfoPopover`, spec #629) beside the row's title, where the hand-off draws a line with `info` under the description. The ⓘ's explanation still describes the switch, and its press is its own, not the row's.
+- On a Showcase page the Look's `cog-note` (26h, `settings-controller.vue`) is the ⓘ beside the Look's word, where 26h draws a sunken note with `info` under the two choices. Its explanation still describes the choice.
+- The picked Game Mode tile (`ui/mode-picker.vue`, 25a and 25b) draws its 3px running ring as its top shadow, all the way round, and its lip under the ring, 3px below it; built from the kit's outline, the lip covered the ring's bottom edge.
+- The Gauntlet chip beside Discord's "A Run is reset" (25j) sits centred on the title's line, the title, the chip and an ⓘ in one row, where it stood 1px off the baseline and pushed the line taller below it.
+
+**Why.** The maintainer's review of 2.0.0 (spec #791): an explanation of a control is the ⓘ beside its label, never a line with an "i" in the page (`CODING_STANDARDS.md` § Design), so the page shows only what the Owner acts on; and the picked tile and the chip read as cut off or uneven.
+
+**What the handoff needs to take it in.** In 20a and 26h, the ⓘ beside the title or the Look's word in place of the note; in 25a and 25b, the picked tile's ring over the lip; in 25j, the chip centred on the title's line. Then this entry goes.
+
+## 2026-12-14 · #794 · The Win Condition is the Variant
+
+**What changed.** Wherever a person reads it, the Challenge's Win Condition is called the Variant (German: die Variante), in the field's label, help and suggestions, the empty Challenge list, the Landing's How it works and Example run, the Shared View, the Overlay settings, the admin panel and the server's words. The frames and `03-components.md` still say Win Condition and Siegbedingung, and their examples ("All stars", "no hits") are rules only: the app's examples mix a mode and a rule ("ARAM", "No deaths"). The Example run's Variants read as modes and rules too. The code keeps `spec` and `winCondition`: an engine change, not a token block.
+
+**Why.** Ticket #794 of spec #791 (2.0.0 review, stories 6 to 9): "Win Condition" read as a rule for winning, where a Challenge's text can name a mode, a format or a category just as well.
+
+**What the handoff needs to take it in.** Rename Win Condition to Variant (Siegbedingung to Variante) in every frame, board and copy file that names it, and use mixed examples in the Challenge fields' copy. Then this entry goes.
+
+## 2026-12-14 · #801 · The compact Gauntlet card where the Workspace is narrower than the frames
+
+**What changed.** The Gauntlet's Workspace card follows frames 33a–33c (`winnie/winnie-summary.vue`, `winnie/winnie-gauntlet-line.vue`, `ui/total-timer.vue`, `ui/time-total.vue`) in three places differently: component changes, not a token block.
+
+- On a desktop the card sits in the Workspace's 1080px column, where 33a draws it 1376px wide. Beside Winniebert and the well with Start / Pause Winnie, the name's column is about 405px, so the Gauntlet line wraps its Lives (Shared, or "3 Lives · Per Challenge") under the two chips, and the card stands about 20px taller than a Standard card. The well, the progress bottom left and the right column are 33a's.
+- On a phone the Gauntlet chip and the Run chip ("Run 4" is about 234px with their 10px gap) do not fit beside Winniebert's 80px in a 390px window (230px left): the Run chip wraps under the Gauntlet chip, still beside Winniebert under the name, and the card is one chip line taller than 33a-phone draws it.
+- In Minimal on a phone the well spans the card, as the app's Standard card has it in Minimal, where 33c-phone (like 26b-phone) draws it content-wide.
+
+**Why.** Spec #791 story 43 wants the Gauntlet card as compact as the Standard card in the app as it is: the Workspace's column and the chips' real widths (the display font at the kit's sizes) leave less room than the frames, and the Minimal well stays as the Standard card's.
+
+**What the handoff needs to take it in.** In 33a and 33b, the card at the Workspace's 1080px column with the Lives on their own line under the chips; in 33a-phone and 33b-phone, the chips measured with the app's font, or a smaller Run chip; in 33c-phone and 26b-phone, the well at the card's width, or a ticket that makes both Minimal cards' wells content-wide. Then this entry goes.
+
+## 2026-12-14 · #793 · The welcome hands over to Create Winnie
+
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without the three numbered steps and with only the lead's first sentence ("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play."), without "Name your first one.". Its Create Winnie creates nothing itself: it opens the Create Winnie dialog (frame 13a) with the field's name, also an empty one, and a cancelled dialog gives its last name back to the field. So the welcome shows no field message, counter refusal or Quota state of its own any more: the dialog shows them. Winniebert above the title is the boopable one (`UiWinniebertButton`, S02), where the frame draws him as a picture. This amends the #399 entry's steps and Quota state. This is a component change, not a token block.
+
+**Why.** Ticket #793 of spec #791 (2.0.0 review, stories 1 to 5): a new Owner should see every choice Create Winnie offers before the first Winnie is made, the steps said what nobody needs, and Winniebert should behave the same on every surface.
+
+**What the handoff needs to take it in.** Frame 02 and 02-phone without the steps and with the one-sentence lead, a note that its Create Winnie opens 13a with the typed name, and Winniebert drawn as the boopable one. Then this entry and the #399 entry's steps go.
+
+## 2026-12-14 · #802 · The Briefing's pill says Expand and Collapse
+
+**What changed.** The Briefing's toggle pill (`ui/briefing.vue`, frames 31a–31f) says "Expand" (German: „Ausklappen“) on a folded Briefing and "Collapse" („Einklappen“) on an open one, where the frames say "Read" and "Fold" („Lesen“, „Einklappen“). The wrapper of the text eases its height with no padding of its own, so the fold ends without a jump; the gap above the text is an inner part's.
+
+**Why.** The maintainer's review of 2.0.0 (spec #791, stories 46 and 47): "Read" does not say what the button does, and "Fold" has no pair that reads as its opposite.
+
+**What the handoff needs to take it in.** In 31a–31f, the pill's two words. Then this entry goes.
+
+## 2026-12-14 · #799 · A Won row shows its Winners, greyed
+
+**What changed.** A Won Challenge's row shows its Winners on the Workspace, the Shared View and the Overlay, where `03-components.md` (`player-chips`) says a Won row never shows chips and no frame draws them:
+
+- The Winners stand where the row's chips stand, in the record's order, by the names they had at the Won: greyed Player chips, or the greyed All pill when All won it (`PlayerWinners`, `overlay-player-chips.vue`). A greyed chip has no Player colour, as the record keeps none and a removed Player has none left: the sunken well's fill with the muted ink, the Player ring, no lip, drained by a grayscale filter (`UiPlayerChip`'s `greyed`). The greyed All pill is drawn the same way, with All's greyed disc (#798) in it (`UiAllChip`'s `greyed`). On the Overlay the fill is the well (`--ov-well`) and the ink the soft one (`--ov-soft`), 7:1 on every palette.
+- The greyed disc's slices are the colours of the Winners in the record who are still on the team, in the record's order, drained: a removed Player's slice goes, though the record keeps their name, and a Player added after the Won is never in it. With none left it is the plain well.
+- They are pictures, not controls: no menu, no drag, no hover, no tooltip, the arrow cursor. One group named "Winners" („Sieger“), each chip named by its name, All by "All Players".
+- On a phone the Workspace's Winners are 30px pictures 8px apart on the chips' line, not 36px chips in 44px targets, as nothing is pressed; the Shared View's are as its chips.
+  This is a component change, not a token block.
+
+**Why.** Spec #791, stories 31–36: who won a Challenge stays to be seen after the Won sends the Players back to the Bench. The muted ink on the well keeps axe's contrast, which a faded chip would not.
+
+**What the handoff needs to take it in.** In `03-components.md` (`player-chip`, `player-chips`, `all-chip`) and frames 29e, 30c and 30g: a Won row's Winners, the greyed chip and the greyed All pill, and the disc's colours after a Player's removal. Then this entry goes.
+
+## 2026-12-14 · #797 · The settings groups fold; Create Winnie is the wide dialog; the Lives are tiles
+
+**What changed.** Three places of the settings (spec #791, stories 17 to 19 and 21) differ from the hand-off.
+
+- Each group of the Winnie settings (`winnie/winnie-settings-group.vue`, 20a and 13a's `settings-group`: Game Mode, Losses, Discord notifications, Players) folds on its own, folded whenever its dialog opens. Its heading is the fold's head (`ui/fold-head.vue`), one button across the group's width: the heading's 22px display title, then, folded, a one-line summary of the group's state on the right in the muted ink ("Standard", "Gauntlet · 3 Lives", "Gauntlet · 3 Lives per Challenge", "On", "Off", "On · 4 Players", "Not set up", "Failing", "2 on", "All off"; `utils/settings-summaries.ts`), and a 40px control disc with the chevron, which turns when it opens. Open, the group's line and status stand left and its settings right, as in 20a. The button is named by the title and, folded, a comma and the summary. The fold opens and shuts at once, without the disclosure's height ease, as Advanced settings did. 20a and 13a draw every group open, with no fold.
+- Create Winnie (`winnie/create-winnie-modal.vue`, 13a, 27a–27f) is the Winnie settings' wide dialog (`UiModal`'s `wide-settings`, the #727 entry): 800px, its header with the settings size's 52px sunken disc where 13a has the Pinned 48px one, and the same folded groups under the name and Surprise me, divided from them by a 2px line. Its Advanced settings disclosure and the closed line under it ("Losses off, no Discord, no Players …") are gone. This amends the #727 entry's Advanced settings and the Surprise entry's 520px card; on a phone it stays 13a-phone's sheet.
+- A Gauntlet's Lives, Shared or Per Challenge (`winnie/winnie-game-mode.vue`, 25a and 25b), are two tiles of the Game Mode picker (`ui/mode-picker.vue`), stacked, each with the plain sunken disc, its icon (`group`, `format_list_bulleted`), its name and its line, under the title "Lives are", where 25a draws the kit's segmented control under the row's text and the picked one's line beside it.
+
+**Why.** The maintainer's review of 2.0.0 (spec #791): the settings had grown into one long page, Create Winnie showed them in a narrow column behind a fold of its own, and the Lives' segmented control looked squeezed.
+
+**What the handoff needs to take it in.** In 20a, 20a-phone, 13a and 13a-phone, the groups folded with the head and its summary, and one group open; 13a in the 800px dialog without Advanced settings; in 25a and 25b, the Lives as the picker's two tiles. Then this entry goes.
+
+## 2026-12-14 · #795 · Surprise me: 6 to 99 hours, three picks, the gift and the Genres folded
+
+**What changed.** In Create Winnie's Surprise (`winnie/create-winnie-surprise.vue`, frames 27a–27g), "Or let Winnies surprise you" draws the gift (`redeem`, its four cuts taken from Material Symbols Rounded as the hand-off's are) where the frames draw `auto_awesome`. The stepper takes 6 to 99 hours and opens at 6, where the frames and `03-components.md` say 1 to 24 and 3; its well takes two digits at most and nothing else, and the number and its unit sit centred in it together, where the frames right-align the number in a two-digit slot (`ui/hours-stepper.vue`). The quick picks are three over one row, Half a day 6 h, A day 12 h and A marathon 24 h (German: „Ein halber Tag“, „Ein Tag“, „Ein Marathon“), where the frames draw four (An evening 3 h, An afternoon 5 h, A day 10 h, A marathon 24 h) in one row on a desktop and two by two on a phone (`seg--grid`); on a phone a pick's word wraps rather than leave its third of a narrow row (`ui/segmented.vue`). The Genres are a fold of their own, closed at first: its header is a disclosure reading "Genres · optional" with what applies after it ("2 chosen", or "A colourful mix" for none), and the help line under the chips is gone. This is a component change, not a token block.
+
+**Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
+
+**What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
+
+## 2026-12-16 · #824 · The Profile's Winnies in pages, and page controls from the kit
+
+**What changed.** The Profile's list of the Owner's Winnies (`profile/profile-winnies.vue`) shows four rows a page, 12 Winnies at three columns, 8 at two and 4 at one, with page controls under it once there is more than one page. The controls are a new kit part, `ui/page-controls.vue`, which the hand-off does not draw: Back (`arrow_back`) and Next (`arrow_forward`) as the small secondary button, the page numbers as the small round button, the current one the primary colour and the rest ghost, a gap ("…") for the pages left out past seven, and "Page 2 of 5" in the muted strong text under them. On a phone the numbers take a line of their own, then Back and Next at the line's two ends, then "Page 2 of 5". This is a component change, not a token block.
+
+**Why.** Ticket #824 of spec #806 (2.0.0's second review, stories 23 to 28): the list grew without end. The spec asks for no new design, so the controls are built from the kit; the admin panel's lists reuse them (#832).
+
+**What the handoff needs to take it in.** A frame of the Profile's list with the page controls under it, on a desktop and a phone, and the page controls in `03-components.md` with their states (first page, last page, past seven pages), and the admin lists' variant (#832). Then this entry goes.
+
+**The admin panel's lists (#832).** The lists of Games, Time checks, Winnies and Owners come in pages of 10, 25 or 50 (spec #808), under each the same controls (`admin/admin-pages.vue`) with two additions the Profile does not use: the list's total on the position line ("Page 2 of 14 · 137 in all"), and under it a page-size choice, the muted strong words "Per page" beside a `UiSegmented` of 10, 25 and 50. They show while there is more than one page, and while a size above 10 is chosen, so it can be chosen back with one page.
+
+## 2026-12-16 · #822 · The Look switch shows Winniebert and a circle
+
+**What changed.** The Look switch (`ui/look-switch.vue`, in the settings menu and in the Overlay settings) draws Winniebert on its Kawaii side and the outlined circle on its Minimal side, where the hand-off's `cog` draws two `look-mini` specimens (polka dots on pink, two lines on warm grey). Winniebert is the static picture with the headband (Locked in, `winniebertPicture`), with a body 20px wide. The circle is the Material Symbols outlined circle (`radio_button_unchecked`, `--icon-sm`). This puts Winniebert in a menu and below 96px, which `03-components.md` `nini` forbids ("Min 96px. One per screen. Never in the Overlay, nav, rows or menus"); the glossary carries the exception (#805). This is a component change, not a token block.
+
+**Why.** Ticket #822 of spec #806 (2.0.0's second review, stories 14 to 16): the Owner recognises the Look at a glance, and the Minimal Look's calm reads in a plain outline. The pictures are decorative and keep no colour of the page's Look or Theme, so the switch's contrast is the words' alone.
+
+**What the handoff needs to take it in.** `cog` in `03-components.md` with a tiny Winniebert for Kawaii and the outlined circle for Minimal in place of `look-mini--kawaii` and `look-mini--minimal`, and `nini`'s rule allowing that one picture in a menu. Then this entry goes.
+
+## 2026-12-16 · #820 · No state chips in Minimal, and a flat freshness bar
+
+**What changed.** The Winnie card shows no state pill in Minimal, on the Workspace (`winnie/winnie-summary.vue`) and on the Shared View's summary (`shared/shared-summary.vue`), where frames 26b, 26b-phone, 26e and 26e-phone draw the state's pill before the progress bar, and on a phone under it; a Given up Winnie keeps its pill, as in Kawaii. A Shared View's Challenge row (`shared/shared-challenge-row.vue`) shows no status chip in any state, Look or width, where 17b-phone (D52) leads a row's chips with Running, Paused or Won and 26e and 26e-phone give every row its chip, Not started included. The Total Timer and the Challenge Timer say the state to a screen reader, as they did in Kawaii. In Minimal the freshness bar (`shared/shared-freshness-line.vue`) is flat: the bar and its disc have 1px edges and no lips, the fresh disc a still dot with no ring round it, and its two lines take the Look's `--font-weight-display` and `--font-weight-strong`; no frame draws it in Minimal. This is a component change, not a token block.
+
+**Why.** Spec #806, stories 8 to 11 (the second review of 2.0.0): the chip said what the timer, the colour and the state mark already said, and the freshness bar was Kawaii's on a Minimal page.
+
+**What the handoff needs to take it in.** Frames 26b, 26b-phone, 26e, 26e-phone and 17b-phone without the state pill and the status chips, and a Minimal freshness bar on 26e and 26e-phone. Then this entry goes.
+
+## 2026-12-16 · #829 · "Own": a palette from the Streamer's colour
+
+**What changed.** The Colours group (`overlay-settings/overlay-settings-colours.vue`, frame 29a) has a seventh palette tile, "Own" („Eigene“), where 29a draws the Own accent switch with its eight swatches and hex field under it. Its swatch is the palette of the Streamer's colour, the first swatch's until one is picked. A press of it (a click, Enter or Space, not the arrows) chooses it and opens the browser's colour picker. While Own is chosen, the eight swatches stand under the tiles as quick picks, and after them the browser's colour input (`ui/colour-swatches.vue`): a 36px round control in the colour in force, inside a 3px ring of the swatches' hues, with "Any colour" („Beliebige Farbe“) beside it. The picker shows its colour on the preview while it moves and writes it where it is let go. The hex field is gone. Another palette keeps the colour for Own.
+
+The palette (`app/utils/overlay-look/own-palette.ts`) replaces 02-tokens.md's "Own accent", which drew the ring as picked and deepened the progress: every colour of the palettes' table changes with the colour, on both cards and in both Looks. Each takes the colour's OKLCH hue and the lightness of its step, the average of Winnies, Lilac, Sky and Peach in that column. The ring keeps the colour's own chroma; the other steps take those palettes' chroma, less for a paler colour, so a grey gives greys. Where sRGB cannot show a step, its chroma gives way. An ink moves away from its surfaces until it reads at 7:1, the progress's on its pill included, and the ring until it stands at 3:1 on the card and under its glyph, which is white on the light card and cocoa on the dark one, as on the other palettes. The card's frame carries the palette as `--ov-own-*`, which a `[data-ov-palette="own"]` block of the token file sets as its `--ov-*` colours, so transparent's white text still wins. It amends the #692 entry (the Own accent's row with `tune`, the accent's progress fill and the hex field). This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #829 of spec #807 (2.0.0's Overlay settings, stories 16 to 20 and 25): the own accent seemed to do nothing on a paused preview, its hex field took a colour only on Enter or when it was left, and a colour of the Streamer's own should give a whole palette, as readable as the other six. A colour picker of our own is out of the spec's scope.
+
+**What the handoff needs to take it in.** In 29a and `03-components.md` Part 9 "Colours", the Own tile and, under the tiles, the swatches and the colour input in place of the switch and the hex field; in `02-tokens.md`, "Own" with its steps and contrast rules in place of "Own accent". Then this entry goes.
+
+## 2026-12-16 · #826 · No Placement: the Overlay is the corner card top left, and the Landing keeps its look
+
+**What changed.** The Overlay settings have no Placement group (frame 29a's six picture tiles) and the Overlay no sidebar (frame 29c's `sidebar-left` and `sidebar-right`): the card always sits top left in its 1920 × 1080 source, 48px from the left and top edges, and grows downward (`overlay-look.css`). The Complete banner hangs 24px under the card, as it did under a top corner's, where frames 18e and 18f draw it over a bottom-right card. The Width moved into the Size group, under the size letters, until #827 builds that group anew. A new Streamer's What shows starts with the Variants, the Pinned marker and Winniebert on and Losses, Faces and Players off. The Landing's example run (`landing/landing-example-overlay.vue`) keeps the card it has always shown: at the bottom right, clear of the stage's LIVE pill, with Faces, Losses and Players on and no Variants, Pinned marker or Winniebert. This is a component change, not a token block; `--overlay-sidebar-w` stays in the token copy until the hand-off drops it.
+
+**Why.** Ticket #826 of spec #807 (the Overlay settings, stories 6, 7 and 26 to 30): a Streamer places and crops the browser source in OBS anyway, and the defaults should show the run and start lean.
+
+**What the handoff needs to take it in.** Frame 29a without the Placement group, frame 29c without the sidebar, frames 18b to 18f with the card top left and the Complete banner under it, frame 29e with the new defaults, and `--overlay-sidebar-w` gone from `02-tokens.md` and the tokens. Then this entry goes.
+
+## 2026-12-16 · #825 · Overlay settings: the full width, the preview taking the rest
+
+**What changed.** The Overlay settings page (frames 29a and 29a-phone) differs from the hand-off in these points:
+
+- The page uses the window's full width, not the Profile's 1080px column (`wide` in the page's meta, read by the Profile's layout); the nav and the footer span it too.
+- From `lg` on, the settings stand in a column of 440px and the preview takes the rest, where 29a draws the settings at 600px and the preview at about 380px. The preview sticks vertically centred in the viewport (24px from the top while it is taller than the viewport), and on a very wide window its width stops where its height would leave the viewport.
+- Below `lg` the preview comes first and sticks at the top, as 29a-phone draws it.
+
+This is a component change, not a token block.
+
+**Why.** Ticket #825 of spec #807 (2.0.0 – Showtime, stories 1–4): at 380px a streamer could not judge the Overlay as it looks on a 1920 × 1080 stream.
+
+**What the handoff needs to take it in.** 29a at the full width, the settings at 440px and the preview filling the rest, centred in the viewport. Then this entry goes.
+
+## 2026-12-16 · #827 · Overlay settings: Width and Size in one group, with sliders
+
+**What changed.** The Size group (`overlay-settings/overlay-settings-size.vue`) holds the Width and then the Size, each under its name: its tiles as the kit's segmented choice over the row (Narrow, Normal and Wide; S, M, L and XL) and under them the kit's slider in a raised panel, as Paging's, with its value beside it ("720 px", "115 %") and its ends under it. The slider's own name is for a screen reader only, since the name above the tiles says it. A tile is marked exactly when its slider stands on it, and none between the tiles. Frame 29a draws the size letters alone and the width as three tiles beside the placement, with no slider. The width is any step of 10 px from 540 to 800 and the size any step of 5 % from 80 to 140, where `02-tokens.md` "Overlay sizes" names only the tiles' values. This is a component change, not a token block.
+
+**Why.** Ticket #827 of spec #807 (the Overlay settings, stories 8 to 12): everything about the Overlay's size in one place, with any width and size between the presets.
+
+**What the handoff needs to take it in.** Frame 29a's Size group with both parts, their tiles and sliders, and `02-tokens.md` "Overlay sizes" with the ranges and steps. Then this entry goes.
+
+## 2026-12-16 · #834 · The admin panel reads by colour, and filter pills as wide as their words
+
+**What changed.** The admin panel's lists (#584 and #586 entries above) are no longer plain, in both Looks, light and dark. In the list of Winnies (`admin/admin-winnies.vue`) the Game Mode is a 30px chip on the Game Mode tokens the mode picker wears: Standard on `--mode-standard-disc` with its ink, a Gauntlet on `--mode-gauntlet-disc` with its ink and the flame (`local_fire_department`) before "Gauntlet · Run 4"; the Winnie state is the app's `state-pill` in its small form, where the #584 entry kept it a word. The Winnie's, the Owner's (also in the list of Owners, `admin/admin-owners.vue`) and the Game's names (`admin/admin-games.vue`) are in the Look's `--color-text-accent` and `--font-display`. The kit's segmented choice (`ui/segmented.vue`) gains `fit`: each choice as wide as its words, not as the widest, and on a narrow row the choices wrap in a well with the segmented links' 25px corners; the Games' filter and the Winnies' Game Mode filter use it, every other segmented choice keeps equal widths. This is a set of components, not a token block.
+
+**Why.** Ticket #834 of spec #808 (stories 7, 11, 33 to 35, 38 and 49): the panel read as bare words, and "Fits no Genre" („Passt in kein Genre“) broke out of its pill. The spec rules a new design out: the colour comes from the Look's own tokens.
+
+**What the handoff needs to take it in.** Nothing has to: the panel is the maintainer's tool. If it is designed, its lists with the mode chip, the state pill and the names in the accent ink, and `03-components.md`'s `seg` with a fit-to-words form. Then this entry goes.
+
+## 2026-12-16 · #840 · Surprise me: a drawn Counter's Target on its row
+
+**What changed.** A Challenge the Surprise draws with a Counter (ADR 0016) says its Target on its row (`winnie/surprise-row.vue`): "Target 3" ("Ziel 3") after its Variant on the Variant's line, in the same muted ink and size at the heavier weight, never cut while the Variant before it is. A row without a Counter is as frames 27c and 27g draw it. Frames 27c to 27g draw no Counter on a drawn row. This is a component change, not a token block.
+
+**Why.** Ticket #840 of spec #808 (stories 26 to 29): the Surprise may stretch a Countable Variant with a Counter, and the Owner sees the Target before creating the Winnie, still never a time.
+
+**What the handoff needs to take it in.** Frame 27c with a row that has a Target after its Variant. Then this entry goes.

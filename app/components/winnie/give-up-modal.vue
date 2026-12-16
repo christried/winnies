@@ -3,7 +3,7 @@
 // confirm held for a second (#507), but on Mist with the flag and in the plain control colour, since nothing is lost. Its
 // line says the Winnie can be picked up again. On a phone it is a sheet with the Mist disc (D36, #674). Presentational: the container (`WorkspaceGiveUpModal`) gives up and closes
 // it at once, as the give up shows at once (spec #517), so the dialog is never busy and shows no error: a refused give up
-// goes back with the toast. The stories render it without the store.
+// goes back with the toast. The component tests render it without the store.
 defineProps<{
   /** The Winnie's name, in the title. */
   name: string;

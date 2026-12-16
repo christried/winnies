@@ -221,6 +221,7 @@ function inputBindings() {
 }
 
 // The input's classes, in the template. No `transition` and no `animation` on any state (R32): the rings appear at once.
+// In Minimal (spec #653, the kit's `field`) the well is a 10px rounded rectangle with a 1px edge that reads at 3:1.
 // The ring is a box-shadow on the well, like the reference; the transparent outline is what forced-colors mode draws.
 // The Cherry ring wins on a focused field in error. Hover shows only on a field that is neither focused nor in error: a
 // hover rule that stacked more variants than the focus one would out-specify it, and a field clicked into would show no
@@ -255,7 +256,7 @@ defineExpose({
 <template>
   <div
     class="min-w-0"
-    :class="{ 'w-[110px]': isNumber && !digits, 'inline-block': isBare }"
+    :class="{ 'w-[110px]': isNumber && !digits, 'inline-block': isBare, 'relative': $slots.below }"
     v-bind="rootBindings()"
   >
     <div v-if="!hideLabel" class="mb-1.5 flex items-baseline justify-between gap-3 px-2">
@@ -287,7 +288,7 @@ defineExpose({
       :style="{ width: bareWidth ?? digitsWidth }"
       :class="{
         'cursor-not-allowed': disabled && attrs['aria-disabled'] === 'true',
-        'w-full rounded-pill bg-surface-sunken text-text shadow-well focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:[outline-color:var(--focus-ring)] focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]': !isBare,
+        'w-full rounded-pill bg-surface-sunken text-text shadow-well focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-offset)_var(--focus-halo)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:[outline-color:var(--focus-ring)] focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] minimal:rounded-[10px] minimal:shadow-[inset_0_0_0_1px_var(--color-control-lip)]': !isBare,
         'h-auto rounded-[6px] bg-transparent p-0 text-center focus-halo-outline': isBare,
         'h-(--input-h) px-(--input-pad-x) text-base leading-none [font-weight:var(--font-weight-strong)]': variant === 'default',
         'h-(--input-h) [appearance:textfield] text-center [font-family:var(--font-display)] text-base leading-none [font-weight:var(--font-weight-display)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none': variant === 'number',
@@ -297,6 +298,9 @@ defineExpose({
       }"
       v-bind="inputBindings()"
     >
+    <!-- What lies under the well, such as a combobox's list (#679): an absolute box without a top or a left sits
+      at its place in the flow, right under the input, and the root it is placed in is as wide as the well. -->
+    <slot name="below" />
 
     <!-- With `digits` the message adds nothing to the root's width: the outer box is none wide by itself and as wide as
       the root once laid out, and the message runs past it up to `--message-w`. -->

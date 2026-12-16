@@ -11,12 +11,48 @@ A named list of Challenges that a Streamer runs as one effort. It has one Total 
 _Avoid_: run, list, session
 
 **Challenge**:
-One game plus an optional Win Condition that has to be won inside a Winnie. It has its own Challenge Timer and an optional Counter.
+One game, in an optional Variant, that has to be won inside a Winnie. It has its own Challenge Timer and an optional Counter.
 _Avoid_: task, entry, item
 
-**Win Condition**:
-Free text that says what winning a Challenge's game means (e.g. "no hits").
-_Avoid_: spec (the code name), rule
+**Game**:
+One game as the Catalog knows it. Every Challenge whose game reads the same points to it, across all Owners; the Challenge keeps the text its Owner typed, and the Game has a name of its own, which an Admin can fix without changing any Challenge. When an Admin merges two Games that are one game (CS2 and Counter-Strike 2), their Challenges point to the one kept, and so does whatever is typed later as either.
+_Avoid_: title, entry
+
+**Catalog**:
+Every Game, and every Variant played in it, that any Owner but a dev Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
+_Avoid_: library, database, suggestions (what the Catalog offers, not the Catalog)
+
+**Surprise**:
+The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Variants of Approved Games that have an Expected time, each Game once, and never shows a time. It may give a Countable Variant a Counter, with a Target of at most as many Units as fit in two hours by its Expected time, and at least one. The Winnie it makes is like any other, with no tie to the Catalog.
+_Avoid_: mix, random Winnie, generated Winnie
+
+**Variant**:
+Which take on a Challenge's game is played: a mode, a format, a category or a rule that makes it hard (e.g. "ARAM", "3v3", "Any%", "No deaths"). A Challenge holds it as text; the Catalog knows each Variant played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
+_Avoid_: Win Condition (its old name: it read as a rule for winning), spec and winCondition (its code names, the Challenge's and the Catalog's), rule, category (see Genre), mode (see Game Mode)
+
+**Countable**:
+A Variant that can be played as many times over as one Challenge ("Wins", "Stars": 1, 3 or 120 of them), so that its Expected time is for one Unit. An Admin marks it; until an Admin has, a Variant is Countable when any of its Challenges whose time counts had a Counter.
+_Avoid_: scalable, stackable, repeatable
+
+**Unit**:
+One step of a Counter, the measure of a Countable Variant's Expected time. A Won Challenge without a Counter is one Unit; one with a Counter is as many as its Counter stood at, Overshoot included.
+_Avoid_: step, count, repetition
+
+**Genre**:
+A kind of game from Winnies' own list, which Admins keep: they add Genres, rename them, describe them and delete them (e.g. Platformer). An Approved Game has one to three: Winnies sorts it into them when an Admin asks, or an Admin sets them, and an Admin's choice is never overwritten, except by deleting a Genre. A Game that loses its last Genre that way is sorted again. A Game that fits none is marked so until the list grows.
+_Avoid_: category, tag, type
+
+**Expected time**:
+How long one Unit of a Variant of a Game usually takes: drawn from the times of its Won Challenges that an Admin let count, each over its Units, or set by an Admin. For a Variant that isn't Countable, a Unit is the whole Challenge. Nobody outside the admin panel ever sees it.
+_Avoid_: estimate, average time, duration
+
+**Review**:
+An Admin's decision on a Game or on a Variant of a Game: **Approved** or **Rejected**; until then it is **Unreviewed**, and an Admin can change it at any time. Rejected is never suggested and its Challenges stay in their Winnies as they are. Approving a Variant approves its Game; rejecting a Game takes its Variants out with it.
+_Avoid_: moderation, approval (one of its outcomes), vetting
+
+**Time check**:
+An Admin's look at the time of one Won Challenge: it **Counts** towards its Variant's Expected time or it **Doesn't count** (a forgotten timer, a test, a joke). A Won Challenge with no time, or whose Game or Variant is Rejected, gets none. A Challenge won again with another time, or moved to another Variant, is checked again; a time that counts stays counted after its Challenge is deleted. An Admin can correct the time and the Units a Time check counts with; the Challenge keeps its own.
+_Avoid_: time review, verification
 
 **Note**:
 A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
@@ -31,7 +67,7 @@ A Challenge state the Owner sets explicitly, or that a Counter sets on reaching 
 _Avoid_: done, finished, completed (reserved for the Winnie)
 
 **Complete**:
-A Winnie with at least one Challenge, all of them Won. All timers stop. Only the first time a Winnie becomes Complete is celebrated; becoming Complete again after an un-win is not.
+A Winnie with at least one Challenge, all of them Won. All timers stop. Only the first time a Winnie becomes Complete is celebrated, in a Gauntlet the first time in each Run; becoming Complete again after an un-win is not.
 _Avoid_: won (reserved for Challenges), finished
 
 **Winnie state**:
@@ -65,11 +101,11 @@ An optional per-Challenge tally with a **Target**; reaching the Target wins the 
 _Avoid_: progress, score
 
 **Loss**:
-A failed try at a Challenge, recorded by the Owner on a Winnie that tracks Losses. Tracking is one of the Winnie settings, for all its Challenges at once. Losses never affect Won or Complete; a Won Challenge's Losses are locked until it is un-won.
-_Avoid_: fail, death, attempt (the Gauntlet Game Mode's word)
+A failed try at a Challenge, recorded by the Owner on a Winnie that tracks Losses. Tracking is one of the Winnie settings, for all its Challenges at once; a Gauntlet always tracks them. Losses never affect Won or Complete, except the Loss that takes a Gauntlet's last Life; a Won Challenge's Losses are locked until it is un-won.
+_Avoid_: fail, death, attempt
 
 **Pinned**:
-A Challenge the Owner keeps at the top of the list, above unpinned open Challenges. Once Won it sorts with the other Won Challenges and stays Pinned, so un-winning brings it back to the top.
+A Challenge the Owner keeps at the top of the list, above unpinned open Challenges. Once Won it sorts with the other Won Challenges and stays Pinned, so un-winning brings it back to the top. A Gauntlet played In order has no Pinned Challenges.
 
 **Open**:
 A Challenge that is not Won.
@@ -80,18 +116,43 @@ One of the three bands a Winnie's Challenges sort into, top to bottom: Pinned (P
 _Avoid_: section, bucket, category
 
 **Game Mode**:
-A ruleset a Winnie is created with, changing how Challenges are won, lost or reset (e.g. Confirmation, Gauntlet, Timeboxed). Planned; today every Winnie is Standard.
+The ruleset a Winnie plays by: **Standard** (win every Challenge, the default) or **Gauntlet**. The Owner picks it when creating the Winnie and can change it later; changing it drops the settings of the Game Mode it leaves and that mode's record, never the Winnie's Wins, timers or Counters. A Copy carries it.
+_Avoid_: mode alone, game type, ruleset as a name
+
+**Gauntlet**:
+The Game Mode of a run with real stakes, where a Loss can cost everything: the Winnie has a number of Lives, and the Loss that takes the last one is a Reset. It is won by winning every Challenge within one Run.
+_Avoid_: hardcore, challenge run
+
+**Run**:
+One go at a Gauntlet, from its creation or a Reset to the next Reset, numbered from 1. Each Run keeps its own time and Losses for every Challenge and how it ended, beside the Challenge's totals across all Runs. A Copy starts at Run 1 with no earlier Runs.
+_Avoid_: attempt, try, round; the Winnie itself is never a Run
+
+**Runs**:
+A Gauntlet's record of its Runs, which the Owner opens from the Winnie and Viewers from the Shared View: for each Run how long it lasted and which Challenge ended it, and for each Challenge its time, its Losses and whether it was Won, ended the Run or stayed Open. Giving up is never a Reset: picking a Gauntlet up again goes on in the same Run.
+_Avoid_: history, log, stats (the Completion statistics are something else)
+
+**Lives**:
+How many Losses a Run can take, 1 to 99, one by default; each Loss costs one Life, and the Loss that takes the last is a Reset. They are **Shared**, one pool for the whole Winnie (the default), or **Per Challenge**, the same number for each Challenge on its own, so that any Challenge losing its last Life resets everything.
+_Avoid_: attempts, tries, hearts
+
+**In order**:
+A Gauntlet's choice that its Challenges be won top to bottom: only the topmost Open Challenge can be played, none is Pinned, and once a Run is played its order is fixed until the Reset.
+_Avoid_: sequential, fixed order, linked
+
+**Reset**:
+The end of a Run: every Won Challenge is Open again, every Counter back to zero and every Challenge Timer paused, the Lives full and the next Run begun. The time and Losses of every Challenge across all Runs stay, and so does the Total Timer, which keeps running. The Owner confirms the Loss that causes it, and it cannot be undone.
+_Avoid_: wipe, restart, game over
 
 **Winnie settings**:
-A Winnie's own choices beyond its name and its Challenges: whether it tracks Losses, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Settings in its menu. A Copy carries them, except the Discord notifications.
+A Winnie's own choices beyond its name and its Challenges: its Game Mode, a Gauntlet's Lives and whether it is played In order, whether it tracks Losses, whether it has Players and whether a Player can be on several Challenges at once, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Settings in its menu. A Copy carries them, except the Discord notifications; a Copy made with Play this myself! starts with Players off and no Players, while Duplicate brings the Players along on the Bench.
 _Avoid_: options, configuration, Preference (a person's, not a Winnie's)
 
 **Discord notification**:
-A message Winnies posts to the Discord channel of a Winnie's webhook. The Owner sets the webhook and has four switches, all off at first: a post each time one of its Challenges is Won, the **Celebration**, a post for each Loss while the Winnie tracks Losses, and a post when the Owner gives the Winnie up. A Copy never carries the webhook or the switches.
+A message Winnies posts to the Discord channel of a Winnie's webhook. The Owner sets the webhook and has five switches, all off at first: a post each time one of its Challenges is Won, the **Celebration**, a post for each Loss while the Winnie tracks Losses, a post when the Owner gives the Winnie up, and in a Gauntlet a loud post for each Reset, which takes the place of the Loss post of the Loss that causes it. A Copy never carries the webhook or the switches.
 _Avoid_: alert, ping, Discord message
 
 **Celebration**:
-The one loud Discord notification a Winnie gets the first time it becomes Complete. It takes the place of the Won post of the Challenge that completes it, so the channel gets one message, not two. Becoming Complete again after an un-win gets none.
+The one loud Discord notification a Winnie gets the first time it becomes Complete, in a Gauntlet the first time in each Run. It takes the place of the Won post of the Challenge that completes it, so the channel gets one message, not two. Becoming Complete again after an un-win gets none.
 _Avoid_: Complete post, completion message
 
 **Quota**:
@@ -119,15 +180,31 @@ An Owner with the role `admin`, who can see and repair every Winnie and Owner in
 _Avoid_: moderator, superuser, staff
 
 **dev Owner**:
-An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. The dev Owner `admin` is an Admin. A dev Owner's data is the only data on staging an agent may change.
+An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev`, on staging and on next; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. The dev Owner `admin` is an Admin. A dev Owner's Challenges never reach the Catalog. A dev Owner's data is the only data on staging an agent may change.
 _Avoid_: test user, fake account, throwaway Owner (the API and e2e tests' own sign-in, which lives in test code)
 
 **Viewer**:
 Anyone watching a Winnie through its Share Link, signed in or not. Read-only.
 _Avoid_: guest, visitor (except on the Landing page)
 
+**Player**:
+A named member of the team that plays a Winnie, on a Winnie that has Players switched on. The Owner adds, renames and removes Players on the Bench and puts them on Challenges to show who plays what; a Challenge shows its Players' initials. A Player is a name, not an account, and Viewers see it.
+_Avoid_: member, participant, user
+
+**Bench**:
+Where a Winnie's Players stand while they are on no Challenge, and where the Owner adds, renames and removes them. Winning a Challenge sends its Players back to the Bench and leaves them on it as its Winners.
+_Avoid_: pool, lobby, roster
+
+**All**:
+A Challenge's mark that the whole team plays it, in place of single Players: it shows "All" instead of initials. Where a Player can be on several Challenges at once, it moves no Player off the Bench or another Challenge. Where a Player cannot, All puts every Player on that Challenge: it takes them off every other Challenge and All off every other Challenge, and putting a single Player on another Challenge takes All off, the other Players going back to the Bench. It can only be put on a Winnie that has Players. Winning the Challenge ends it, as it sends single Players back to the Bench.
+_Avoid_: everyone, team (as a name)
+
+**Winners**:
+The Players who stood on a Challenge the moment it was Won, or its All, each with the name they had then: they stay on it, greyed out and no longer movable, while the Players themselves go back to the Bench. A later rename changes none of them, and removing a Player leaves them. Un-winning the Challenge and a Reset forget them; switching Players off hides them with the rest of the team, and switching it on shows them again. A Copy has none. Viewers see them.
+_Avoid_: winning team, played by, history
+
 **Preference**:
-A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose is English, whatever the browser lists.
+A person's choice of Theme, of Look, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose is English, whatever the browser lists.
 _Avoid_: setting (see Winnie settings), option
 
 ### Surfaces
@@ -150,6 +227,10 @@ The read-only live page a Share Link opens.
 **Overlay**:
 The compact, auto-paging view of a Winnie made to sit in an OBS browser source over gameplay.
 _Avoid_: widget, stream view
+
+**Overlay settings**:
+An Owner's choices of how their Overlay looks on stream: what it shows, its Look, font, width, size, colours, background, paging and motion. They are the Owner's, not a Winnie's: the same for every Winnie they put on stream, whatever the Owner's own Preference.
+_Avoid_: Overlay theme, Winnie settings (a Winnie's own), Preference (how the app looks to a person)
 
 **Gone**:
 What a Share Link's Shared View and Overlay show once its Winnie is deleted, or when no Winnie ever had that link. It is their own state, never the 404 page.
@@ -178,14 +259,22 @@ _Avoid_: release pop-up, news, changelog popup
 The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live, so it shows no running timer. A Shared View's speaks its Owner's chosen language, English if they chose none; the Changelog's speaks the page's language.
 _Avoid_: OG image, thumbnail, embed
 
+**Look**:
+How loud Winnies looks: **Kawaii** (pastel clay, Winniebert, Faces, confetti; the default) or **Minimal** (calm and plain, none of those). In the app it is a Preference and holds on every surface but the Showcase pages (the Landing, the Changelog, the Imprint and the Privacy Policy), which stay Kawaii; a Viewer's own Look holds on the Shared View. On the Overlay its Owner's Overlay settings choose it. It sits across the Dialects, which say where a surface is read.
+_Avoid_: Theme (light or dark), style, skin, Calm (the Overlay's motion), No-Kawaii, Less-Kawaii
+
+**Theme**:
+Whether Winnies is light or dark: **Light**, **Dark** or **System** (whatever the device uses; the default). A Preference beside the Look, and named "Theme" above its choice in both languages, so the two read as separate. The Overlay has none: its Overlay settings' background says light or dark.
+_Avoid_: Look, mode, colour scheme, design
+
 **Dialect**:
 The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none. A page speaks one Dialect; a part of it can speak another, as the three parts of the Example run do on the Landing.
-_Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
+_Avoid_: Theme (the light or dark Preference), skin, mode (Game Mode), variant
 
 ### Character
 
 **Winniebert**:
-The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog; never on the Overlay.
+The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog, and small on the Overlay when its Owner's Overlay settings show him; never in the Minimal Look, except tiny as Kawaii's picture where a Look is chosen.
 _Avoid_: Nini (the design handoff's name for it), mascot as a name
 
 **Boop**:
@@ -193,11 +282,11 @@ A press on Winniebert: he hops, throws confetti and shows Cheer for a moment, th
 _Avoid_: poke, tap, click as a name
 
 **Face**:
-The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
+The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay, never in the Minimal Look.
 _Avoid_: face-disc (the design handoff's name for it), emoji, avatar
 
 **Mood**:
-The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete and Glum when it is Given up, Won and never-started ones included. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, Party, or Glum. A Winnie picked up again is Paused and shows Snooze.
+The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete and Glum when it is Given up, Won and never-started ones included. In a Gauntlet a Face reads its Challenge's time in the current Run, so a Reset makes every Face Ready again. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, Party, or Glum. A Winnie picked up again is Paused and shows Snooze.
 _Avoid_: emotion, state (the Winnie state), expression as a name
 
 **Fatigue**:
@@ -210,46 +299,70 @@ The app's words in German (spec #483, user story 29), the same everywhere: in th
 and in specs and tickets that write German. A German speaker is addressed with "du". The names stay English where the
 table says so; what an Owner typed and the Example run's sample are never translated.
 
-| Term                         | German                             |
-| ---------------------------- | ---------------------------------- |
-| Winnie                       | Winnie (die Winnie)                |
-| Challenge                    | Challenge (die Challenge)          |
-| Overlay                      | Overlay (das Overlay)              |
-| Won                          | Gewonnen                           |
-| Open                         | Offen                              |
-| Pinned                       | Angepinnt                          |
-| Complete                     | Fertig (never „komplett“)          |
-| Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert   |
-| Given up                     | Aufgegeben                         |
-| Glum (the Mood)              | Geknickt                           |
-| Total Timer                  | Gesamt-Timer                       |
-| Challenge Timer              | Challenge-Timer                    |
-| Counter                      | Zähler                             |
-| Target                       | Ziel                               |
-| Overshoot                    | über dem Ziel („12 über dem Ziel“) |
-| Loss                         | Niederlage (die Niederlage)        |
-| Win Condition                | Siegbedingung                      |
-| Note                         | Notiz (die Notiz)                  |
-| Briefing                     | Briefing (das Briefing)            |
-| Last played                  | Zuletzt gespielt                   |
-| Copy                         | Kopie                              |
-| Shared View                  | Zuschauer-Ansicht                  |
-| My Winnies (the Workspace)   | Meine Winnies                      |
-| Workspace (specs and code)   | Workspace (der Workspace)          |
-| Example run                  | Beispiel-Run                       |
-| Changelog                    | Changelog                          |
-| Release                      | Release (das Release)              |
-| What's new                   | Was ist neu                        |
-| Owner                        | Owner                              |
-| Admin                        | Admin (der Admin)                  |
-| Display name                 | Anzeigename                        |
-| Avatar                       | Avatar (der Avatar)                |
-| Profile                      | Profil (das Profil)                |
-| Winniebert, Boop             | Winniebert, anstupsen              |
-| Reduce motion                | Weniger Bewegung                   |
-| Settings (the cog)           | Einstellungen                      |
-| Winnie settings              | Winnie-Einstellungen               |
-| Advanced settings            | Erweiterte Einstellungen           |
+| Term                           | German                                            |
+| ------------------------------ | ------------------------------------------------- |
+| Winnie                         | Winnie (die Winnie)                               |
+| Challenge                      | Challenge (die Challenge)                         |
+| Overlay                        | Overlay (das Overlay)                             |
+| Won                            | Gewonnen                                          |
+| Open                           | Offen                                             |
+| Pinned                         | Angepinnt                                         |
+| Complete                       | Fertig (never „komplett“)                         |
+| Not started, Running, Paused   | Nicht gestartet, Läuft, Pausiert                  |
+| Given up                       | Aufgegeben                                        |
+| Glum (the Mood)                | Geknickt                                          |
+| Total Timer                    | Gesamt-Timer                                      |
+| Challenge Timer                | Challenge-Timer                                   |
+| Counter                        | Zähler                                            |
+| Target                         | Ziel                                              |
+| Overshoot                      | über dem Ziel („12 über dem Ziel“)                |
+| Loss                           | Niederlage (die Niederlage)                       |
+| Game Mode                      | Spielmodus (der Spielmodus)                       |
+| Standard, Gauntlet             | Standard, Gauntlet (der Gauntlet)                 |
+| Run                            | Run (der Run)                                     |
+| Lives, Shared, Per Challenge   | Leben, Geteilt, Pro Challenge                     |
+| Reset                          | Reset (der Reset), zurückgesetzt                  |
+| In order                       | Der Reihe nach                                    |
+| Runs (the record)              | Runs                                              |
+| Variant                        | Variante (die Variante)                           |
+| Game                           | Spiel (das Spiel)                                 |
+| Catalog                        | Katalog (der Katalog)                             |
+| Expected time                  | Erwartungszeit                                    |
+| Countable, Unit                | zählbar, Einheit (die Einheit; „je Einheit“)      |
+| Genre                          | Genre (das Genre)                                 |
+| Surprise                       | Überraschung (die Überraschung), „Überrasch mich“ |
+| Review                         | Prüfung                                           |
+| Unreviewed, Approved, Rejected | Ungeprüft, Freigegeben, Abgelehnt                 |
+| Time check                     | Zeitprüfung                                       |
+| Counts, Doesn't count          | Zählt, Zählt nicht                                |
+| Note                           | Notiz (die Notiz)                                 |
+| Briefing                       | Briefing (das Briefing)                           |
+| Last played                    | Zuletzt gespielt                                  |
+| Copy                           | Kopie                                             |
+| Shared View                    | Zuschauer-Ansicht                                 |
+| My Winnies (the Workspace)     | Meine Winnies                                     |
+| Workspace (specs and code)     | Workspace (der Workspace)                         |
+| Example run                    | Beispiel-Run                                      |
+| Changelog                      | Changelog                                         |
+| Release                        | Release (das Release)                             |
+| What's new                     | Was ist neu                                       |
+| Owner                          | Owner                                             |
+| Admin                          | Admin (der Admin)                                 |
+| Display name                   | Anzeigename                                       |
+| Avatar                         | Avatar (der Avatar)                               |
+| Player                         | Spieler (der Spieler)                             |
+| Bench                          | Bank (die Bank)                                   |
+| All (on a Challenge)           | Alle                                              |
+| Winners                        | Sieger (die Sieger)                               |
+| Profile                        | Profil (das Profil)                               |
+| Winniebert, Boop               | Winniebert, anstupsen                             |
+| Reduce motion                  | Weniger Bewegung                                  |
+| Settings (the cog)             | Einstellungen                                     |
+| Winnie settings                | Winnie-Einstellungen                              |
+| Advanced settings              | Erweiterte Einstellungen                          |
+| Overlay settings               | Overlay-Einstellungen                             |
+| Look: Kawaii, Minimal          | Look (der Look): Kawaii, Minimal                  |
+| Theme: Light, Dark, System     | Theme (das Theme): Hell, Dunkel, System           |
 
 ## Relationships
 
@@ -259,4 +372,6 @@ table says so; what an Owner typed and the Example run's sample are never transl
 - A **Winnie** has at most one **Briefing**; each **Challenge** has at most one **Note**.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
+- A **Winnie** with Players switched on has at most 12 **Players**; a **Player** stands on the **Bench** or on **Challenges** of that Winnie.
+- A **Challenge** points to one **Game**; a **Game** has the **Challenges** of many **Owners**.
 - A **Copy** belongs to whoever made it and counts against their **Quota**; the original **Winnie** never changes.

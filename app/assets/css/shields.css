@@ -1,0 +1,50 @@
+/* The kit's shield (`winnies-kit.css`, Gauntlet block, spec #698): one shape for every Lives drawing of a Gauntlet,
+   `UiLives` on the card and `UiLifePill` on a row (#735). Global, so a row draws its shields without the card. An edge
+   and a fill, each the shield's shape as a mask, the fill with the clay's light band on top, and a lip under it. A lost
+   Life is a sunken well with no lip. Its size is `--sh`, 22px unless a drawing sets it. */
+[data-shield] {
+  --sh-fill: var(--color-accent);
+  --sh-edge: var(--color-accent-lip);
+  --sh-lip: var(--color-accent-lip);
+  --shield-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 23'%3E%3Cpath d='M10 0.6c2.7 1.6 5.6 2.5 8.6 2.8 .8.1 1.4.8 1.4 1.6v5.6c0 5.6-3.7 10.2-9.3 12.2-.5.2-.9.2-1.4 0C3.7 20.8 0 16.2 0 10.6V5c0-.8.6-1.5 1.4-1.6C4.4 3.1 7.3 2.2 10 .6z'/%3E%3C/svg%3E");
+
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--sh, 22px);
+  height: calc(var(--sh, 22px) * 1.14);
+  filter: drop-shadow(0 2px 0 var(--sh-lip));
+}
+
+[data-shield]::before,
+[data-shield]::after {
+  content: "";
+  position: absolute;
+  mask: var(--shield-shape) center / 100% 100% no-repeat;
+}
+
+[data-shield]::before {
+  inset: 0;
+  background: var(--sh-edge);
+}
+
+[data-shield]::after {
+  inset: 12% 13% 15%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 22%, rgb(255 255 255 / 0) 22%), var(--sh-fill);
+}
+
+[data-shield="lost"] {
+  --sh-edge: var(--color-control-lip);
+
+  filter: none;
+}
+
+[data-shield="lost"]::after {
+  background: var(--color-surface-sunken);
+}
+
+[data-shield="last"] {
+  --sh-fill: var(--color-danger);
+  --sh-edge: var(--color-danger-text);
+  --sh-lip: var(--color-danger-text);
+}

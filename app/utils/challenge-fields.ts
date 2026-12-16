@@ -7,8 +7,8 @@ import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH } from "../../shared/constan
 import { targetSchema } from "../../shared/schemas/challenge";
 import { apiErrorData, fieldErrorMessage, serverFieldError } from "./api-error";
 
-// The fields a Challenge is written with, as the add row (#414) and the edit card (#419) both hold them: Game, Win
-// Condition and Target, a message on each, the last refusal and the busy state. Each form keeps what is its own: the
+// The fields a Challenge is written with, as the add row (#414) and the edit card (#419) both hold them: Game, Variant
+// and Target, a message on each, the last refusal and the busy state. Each form keeps what is its own: the
 // add row its empty-game message, its Counter switch and the Challenge Quota; the edit card its message, its Note
 // (#581) and its nothing-changed Save.
 
@@ -25,11 +25,11 @@ export interface ChallengeRefusal {
 }
 
 /**
- * What a Game or Win Condition is refused with past the soft limit, in Create Winnie's sentence with 80 (decided
+ * What a Game or Variant is refused with past the soft limit, in Create Winnie's sentence with 80 (decided
  * 2026-12-02), and a Note past its 200 (#581). The text counts as the server keeps it, trimmed.
  * @param t the Owner's translate function
  * @param value the text in the field
- * @param max the field's limit: 80 for Game and Win Condition
+ * @param max the field's limit: 80 for Game and Variant
  * @returns the message, or null when it fits
  */
 export function challengeTextProblem(t: Translate, value: string, max = MAX_CHALLENGE_TEXT_LENGTH): string | null {
@@ -89,7 +89,7 @@ export interface ChallengeFields {
   clearError: (field: ChallengeField) => void;
   /** Shows the messages and counts the refusal, about the first field that has one. */
   refuse: (found: ChallengeFieldErrors) => void;
-  /** What the fields are refused with before anything is sent: an empty or too long Game, a too long Win Condition or Note, a Target out of range. */
+  /** What the fields are refused with before anything is sent: an empty or too long Game, a too long Variant or Note, a Target out of range. */
   problems: () => ChallengeFieldErrors;
   /**
    * Shows the fields' messages a refused request came back with.

@@ -2,14 +2,14 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // What an Owner sees and a screen reader hears when a field is refused (#312): the message under the input, announced,
-// tied to the input and gone once the input is right. The look and the shake are pinned in the stories.
+// tied to the input and gone once the input is right. The look and the shake are pinned in the component tests.
 
 const NAME = "Kitty vs. the world";
 
 test("the add row refuses an empty Game with a message tied to the input", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, { name: NAME });
   await visit(ownerPage, "/");
-  const game = ownerPage.getByRole("textbox", { name: "Game" });
+  const game = ownerPage.getByRole("combobox", { name: "Game" });
   await expect(game).not.toHaveAttribute("aria-invalid", "true");
 
   // Untouched and spaces alike: the row checks the trimmed game itself (#414).
@@ -32,7 +32,7 @@ test("the add row refuses an empty Game with a message tied to the input", async
 test("the add row refuses a game past 80 characters and says how long it is", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, { name: NAME });
   await visit(ownerPage, "/");
-  const game = ownerPage.getByRole("textbox", { name: "Game" });
+  const game = ownerPage.getByRole("combobox", { name: "Game" });
 
   await game.fill("g".repeat(81));
   await game.press("Enter");

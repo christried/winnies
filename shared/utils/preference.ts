@@ -1,16 +1,18 @@
-import type { Language, ThemePreference } from "../constants";
-import { THEME_PREFERENCE } from "../constants";
+import type { Language, Look, ThemePreference } from "../constants";
+import { DEFAULT_LOOK, THEME_PREFERENCE } from "../constants";
 import { parseLanguageCookie } from "./language";
+import { parseLookCookie } from "./look";
 import { parseMotionCookie } from "./motion";
 
 /**
- * A person's Preference (GLOSSARY): their theme, whether they asked for reduced motion, and their language, null
- * while they never chose one (`resolveLanguage` then gives English).
+ * A person's Preference (GLOSSARY): their theme, whether they asked for reduced motion, their language, null
+ * while they never chose one (`resolveLanguage` then gives English), and their Look.
  */
 export interface Preference {
   theme: ThemePreference;
   reduceMotion: boolean;
   language: Language | null;
+  look: Look;
 }
 
 /**
@@ -21,13 +23,15 @@ export interface AccountPreference {
   theme?: ThemePreference | null;
   reduceMotion?: boolean | null;
   language?: Language | null;
+  look?: Look | null;
 }
 
-/** The three Preference cookies as the browser sent them: anything at all, read by {@link decidePreference}. */
+/** The four Preference cookies as the browser sent them: anything at all, read by {@link decidePreference}. */
 export interface PreferenceCookies {
   theme: unknown;
   reduceMotion: unknown;
   language: unknown;
+  look: unknown;
 }
 
 function parseThemeCookie(raw: unknown): ThemePreference | undefined {
@@ -47,6 +51,7 @@ export function decidePreference(account: AccountPreference | null, cookies: Pre
       theme: account.theme ?? "system",
       reduceMotion: account.reduceMotion ?? false,
       language: account.language ?? null,
+      look: account.look ?? DEFAULT_LOOK,
     };
   }
 
@@ -54,6 +59,7 @@ export function decidePreference(account: AccountPreference | null, cookies: Pre
     theme: parseThemeCookie(cookies.theme) ?? "system",
     reduceMotion: parseMotionCookie(cookies.reduceMotion) ?? false,
     language: parseLanguageCookie(cookies.language) ?? null,
+    look: parseLookCookie(cookies.look) ?? DEFAULT_LOOK,
   };
 }
 

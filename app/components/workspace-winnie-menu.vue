@@ -15,6 +15,7 @@ const deleteWinnie = useTemplateRef("deleteWinnie");
 const duplicateWinnie = useTemplateRef("duplicateWinnie");
 const winnieSettings = useTemplateRef("winnieSettings");
 const giveUp = useTemplateRef("giveUp");
+const openRuns = useOpenRuns();
 
 const state = computed(() => winnieStore.currentWinnie
   ? winnieState(winnieStore.currentWinnie)
@@ -26,11 +27,13 @@ const state = computed(() => winnieStore.currentWinnie
     :state="state"
     :attention="Boolean(winnieStore.currentWinnie?.discord?.pausedAt)"
     :name="winnieStore.currentWinnie?.name"
+    :gauntlet="winnieStore.currentWinnie?.gameMode === 'gauntlet'"
     :briefed="Boolean(winnieStore.currentWinnie?.briefing)"
     @rename="winnieStore.startRename()"
     @briefing="emit('briefing')"
     @duplicate="duplicateWinnie?.open()"
     @settings="winnieSettings?.open()"
+    @runs="openRuns()"
     @give-up="giveUp?.open()"
     @pick-up="winnieStore.pickUp()"
     @delete="deleteWinnie?.open()"

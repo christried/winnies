@@ -1,3 +1,4 @@
+import { playChallenge } from "~~/server/db/queries/in-order";
 import { writeToRun } from "~~/server/db/queries/ownership";
 import { resetChallengeTimer, startChallengeAndWinnieTimers, stopChallengeTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
@@ -19,6 +20,9 @@ export default defineAuthenticatedEventHandler(async (event) => {
       };
     }
 
+    // A start plays the Challenge (In order, #739); a pause always goes through
+    if (action === "start")
+      await playChallenge(tx, winnieId, challengeId);
     const [touched] = action === "start"
       ? await startChallengeAndWinnieTimers(tx, challengeId)
       : await stopChallengeTimer(tx, challengeId);

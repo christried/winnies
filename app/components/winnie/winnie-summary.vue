@@ -3,10 +3,13 @@ import type { ComponentPublicInstance } from "vue";
 import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
+import type { GauntletLine } from "~/utils/lives";
 import type { TimerState } from "~/utils/total-timer";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
+import { elapsedSeconds, formatDuration } from "#shared/utils/timer";
 import { summarySigh } from "~/utils/give-up-moment";
 import { progressLine } from "~/utils/progress-bar";
+import { timerSpokenValue } from "~/utils/total-timer";
 
 // The Winnie's summary (#412; frames 04, 05 and 06a; 03-components.md `winnie-summary`; WinniesWorkspace.dc.html's
 // `data-hero` section): Winniebert with the Winnie's Mood, the name as an inline edit, the progress line, the Total
@@ -25,8 +28,18 @@ import { progressLine } from "~/utils/progress-bar";
 // digits 50px), then Start or Pause Winnie (56px, the rest of the row) and the Winnie's menu (56px). While the name is
 // renamed the Total Timer and the buttons step aside (frame 06a-phone), so the field and its Save stay above the keyboard.
 //
+// A Gauntlet's card (spec #698, frames 33a–33c, #801) is as compact as a Standard card. It carries a line under the
+// name: the Gauntlet chip, the Run and the Lives (`WinnieGauntletLine`); on a phone in Kawaii the chips sit beside
+// Winniebert under the name and the Lives take a line of their own, in Minimal the line wraps under the name. The well
+// holds one big clock, the current Run's time ("This Run", written as a Challenge Timer, #735), with the Total Timer
+// small under it ("Total 14:32:07", the kit's `well--g`). A Standard Winnie's card has neither.
+//
 // The `briefing` slot (#766, frame 31c) holds the Winnie's Briefing as a panel across the card's full width, under the
 // Total Timer and its buttons; on a phone under Start Winnie.
+//
+// In Minimal (spec #653, frames 26b and 26b-phone) Winniebert and his Boop are not rendered: the card is the name, the
+// progress line and the Total Timer with its buttons. No state pill there either (spec #806, #820): the Total Timer says
+// where the Winnie stands, to a screen reader too; Given up keeps its pill, as in Kawaii.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -41,6 +54,10 @@ const props = withDefaults(defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
+  /** A Gauntlet's Run and Lives, for the line under the name (spec #698); none for a Standard Winnie */
+  gauntlet?: GauntletLine;
+  /** A Gauntlet's Run by the Total Timer, the well's big clock (#735, #801); none for a Standard Winnie */
+  run?: TimerStatus;
   /** The rename's message: a refused name or a failed save */
   renameError?: string;
   /** The text the rename opens with when not the name: what a failed save had typed */
@@ -53,6 +70,8 @@ const props = withDefaults(defineProps<{
    */
   togglesOnly?: boolean;
 }>(), {
+  gauntlet: undefined,
+  run: undefined,
   renameError: undefined,
   renameDraft: undefined,
   toggling: false,
@@ -66,6 +85,8 @@ const emit = defineEmits<{
   toggle: [];
   /** Pick up again was pressed, on a Given up Winnie */
   pickUp: [];
+  /** A Gauntlet's Run chip was pressed: Runs opens (#736) */
+  runs: [];
 }>();
 
 /** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
@@ -73,6 +94,9 @@ const renaming = defineModel<boolean>("renaming", { default: false });
 
 const { t } = useI18n();
 const m = useWinniesMotion();
+const look = useLook();
+/** Kawaii draws Winniebert; Minimal nothing in his place. */
+const kawaii = computed(() => look.value === "kawaii");
 /** What the summary plays on Winniebert, in either of his forms (`UiWinniebert`, `UiWinniebertButton`). */
 interface SummaryWinniebert {
   /** The wrapper that hops and jumps. */
@@ -103,6 +127,16 @@ const timerState = computed<TimerState>(() => ({
 } as const)[props.state]);
 const running = computed(() => props.state === "running");
 const givenUp = computed(() => props.state === "given-up");
+/**
+ * A Gauntlet's chips beside Winniebert on a phone (frame 33a-phone): in Kawaii, while the name is not renamed across
+ * the card.
+ */
+const chipsBeside = computed(() => kawaii.value && !(renaming.value && !props.togglesOnly));
+// A Gauntlet's Total Timer, small under the Run's big clock: its time and what a screen reader hears of it.
+const clock = useSurfaceClock();
+const totalSeconds = computed(() => elapsedSeconds(props.total, clock.now.value));
+const totalTime = computed(() => formatDuration(totalSeconds.value));
+const totalSpoken = computed(() => timerSpokenValue(t, totalSeconds.value, timerState.value, "workspace"));
 
 // The moments playing on Winniebert: while there is one, a Boop does nothing.
 const moments = ref(0);
@@ -203,7 +237,11 @@ defineExpose({
     </div>
 
     <!-- On a phone Winniebert is drawn at 80px: the zoom keeps his own 180px drawing and its hit area together. -->
-    <div class="flex flex-none justify-center pt-3.5 max-sm:[zoom:0.4445] max-sm:pt-0">
+    <div
+      v-if="kawaii"
+      class="flex flex-none justify-center pt-3.5 max-sm:[zoom:0.4445] max-sm:pt-0"
+      :class="gauntlet && chipsBeside ? 'max-sm:row-span-2' : undefined"
+    >
       <UiWinniebert
         v-if="togglesOnly"
         ref="winniebert"
@@ -227,7 +265,10 @@ defineExpose({
     <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 max-sm:contents @min-[944px]:self-end">
       <div
         class="flex flex-col gap-1 max-sm:min-w-0"
-        :class="renaming && !togglesOnly ? 'max-sm:col-span-2' : undefined"
+        :class="[
+          (renaming && !togglesOnly) || !kawaii ? 'max-sm:col-span-2' : undefined,
+          gauntlet && chipsBeside ? 'max-sm:self-end' : undefined,
+        ]"
       >
         <h3
           v-if="togglesOnly"
@@ -250,6 +291,14 @@ defineExpose({
           @click="renaming = true"
         />
       </div>
+
+      <WinnieGauntletLine
+        v-if="gauntlet"
+        v-bind="gauntlet"
+        :beside-winniebert="chipsBeside"
+        :class="chipsBeside ? undefined : 'max-sm:col-span-2'"
+        @runs="emit('runs')"
+      />
 
       <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
         <UiStatePill
@@ -279,13 +328,26 @@ defineExpose({
       class="ml-auto flex flex-none flex-col items-end gap-[18px] max-sm:col-span-2 max-sm:ml-0 max-sm:items-stretch max-sm:gap-4 @min-[944px]:self-end"
       :class="renaming && !togglesOnly ? 'max-sm:hidden' : undefined"
     >
+      <!-- A Gauntlet's well (frame 33a, `well--g`): the Run's time is the big clock, the Total Timer small under it. -->
       <UiTotalTimer
         ref="timer"
         variant="workspace"
-        :timer="total"
+        :timer="run ?? total"
         :state="timerState"
+        :label="run ? t('workspace.summary.gauntlet.thisRun') : undefined"
+        :format="run ? 'challenge' : 'total'"
         class="max-sm:justify-center max-sm:[--timer-total-h:84px] max-sm:[--timer-total-pad-x:16px] max-sm:[--timer-total-size:50px]"
-      />
+        :class="run ? 'gap-1.5 max-sm:gap-1' : undefined"
+      >
+        <template v-if="run" #under>
+          <UiTimeTotal
+            size="card"
+            :time="totalTime"
+            :label="t('ui.timer.total')"
+            :spoken="totalSpoken"
+          />
+        </template>
+      </UiTotalTimer>
       <div class="flex gap-3 max-sm:[--btn-h-lg:56px] max-sm:[--icon-btn:56px] @min-[944px]:items-end">
         <UiButton
           v-if="givenUp"

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MATERIAL_ICON_NAMES, materialCut, materialIconBody } from "./material-icons";
 
 // The files again, read by this test's own glob: the invariants below are about what is committed, not about what the
-// module made of it. The path is relative so Nuxt, Vitest and Storybook all expand it alike.
+// module made of it. The path is relative so Nuxt and Vitest expand it alike.
 const FILES = import.meta.glob<string>("../assets/icons/*/*.svg", { query: "?raw", import: "default", eager: true });
 const CUTS: MaterialCut[] = [
   "w500",
@@ -50,9 +50,9 @@ describe("materialIconBody", () => {
 });
 
 describe("the shipped files", () => {
-  it("the glob finds 82 names in four cuts (a wrong path must not pass on nothing)", () => {
-    expect(entries).toHaveLength(328);
-    expect(MATERIAL_ICON_NAMES).toHaveLength(82);
+  it("the glob finds 92 names in four cuts (a wrong path must not pass on nothing)", () => {
+    expect(entries).toHaveLength(368);
+    expect(MATERIAL_ICON_NAMES).toHaveLength(92);
   });
 
   it("the list of names is the names in each cut's folder", () => {

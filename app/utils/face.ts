@@ -97,7 +97,7 @@ const ACCENT_LOOP: Record<string, { loop: LoopName; origin: AccentOrigin }> = {
 const SECOND_DROP_DELAY = -700;
 
 // The files are the bundle: `eager` puts the markup in the JS, so the server's HTML and the client draw the same face
-// with no request. Relative, so Nuxt, Vitest and Storybook all expand it. Nothing else imports the folder.
+// with no request. Relative, so Nuxt and Vitest both expand it. Nothing else imports the folder.
 const FILES = import.meta.glob<string>("../assets/faces/*.svg", { query: "?raw", import: "default", eager: true });
 
 const SVG_BODY = /^<svg[^>]*>([\s\S]*)<\/svg>\s*$/;

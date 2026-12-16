@@ -12,12 +12,21 @@ provideWinniesMotion({ root, interval: clock.interval });
 const { toasts, dismiss } = useToast();
 const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
+// Kawaii's particles only: Minimal has none (spec #653), so the layer is not there to start a burst.
+const lookInForce = useLook();
 const { brand } = useAppConfig();
 const { t } = useI18n();
 const route = useRoute();
 // Which of the panel's pages is shown, for its nav (#586).
 const page = computed(() => adminPageOf(route.path));
+// What waits in the Catalog, for the nav's count (spec #654, #702); none while unread or refused.
+const { data: catalogCounts } = useAdminCatalogCounts();
+const navCounts = computed(() => catalogCounts.value
+  ? {
+      catalog: waitingInCatalog(catalogCounts.value),
+    }
+  : {});
 
 useHead({
   title: () => t("admin.tabTitle", { brand: brand.name }),
@@ -37,20 +46,26 @@ useSeoMeta({ robots: "noindex, nofollow" });
           :reduce-motion
           :device-reduces-motion
           :language
+          :look
           :user
           @theme="setTheme"
           @motion="setReduceMotion"
           @language="setLanguage"
+          @look="setLook"
           @sign-out="signOutToLanding()"
         />
       </header>
-      <AdminNav :current="page" class="px-1 pt-2" />
+      <AdminNav
+        :current="page"
+        :counts="navCounts"
+        class="px-1 pt-2"
+      />
       <main>
         <slot />
       </main>
       <AppFooter :version="appVersion" />
     </div>
-    <ParticleLayer />
+    <ParticleLayer v-if="lookInForce === 'kawaii'" />
     <LiveRegion />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>

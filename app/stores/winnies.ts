@@ -1,17 +1,24 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
-import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { AssignmentView, PlayerView } from "~~/server/db/queries/players";
+import type { SelectChallenge, SelectWinnie, WinnerView } from "~~/server/db/schema";
 import type { LossStep } from "#shared/utils/losses";
 import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { ElsewhereChange } from "~/utils/elsewhere-change";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
+import type { PlaceChange } from "~/utils/players";
+import type { ResetTold } from "~/utils/reset";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
+import { CHALLENGE_RUN_AT_START, GAUNTLET_DEFAULTS, playsInOrder, RUN_AT_START, runIsPlayed, switchedGameMode } from "#shared/utils/gauntlet";
+import { initials } from "#shared/utils/initials";
+import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
-import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
+import { predictAssign, predictRemovePlayer, predictWinners } from "~/utils/players";
+import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictPlayed, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
 
@@ -19,6 +26,15 @@ import { writeFence } from "~/utils/write-fence";
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
 /** A Challenge as it arrives as JSON, so its timestamps are ISO strings. */
 export type ChallengeRow = Simplify<Serialize<SelectChallenge>>;
+
+/** A Player of the Winnie's team (spec #481) as it arrives as JSON: name, colour index (0–11) and initials. */
+export type PlayerRow = Simplify<Serialize<PlayerView>>;
+
+/** A Player on a Challenge (#683), as it arrives as JSON. */
+export type AssignmentRow = Simplify<Serialize<AssignmentView>>;
+
+/** One of a Won Challenge's Winners (spec #791, #799), as it arrives as JSON. */
+export type WinnerRow = Simplify<Serialize<WinnerView>>;
 
 /** What a write that can complete a Winnie says about its first completed at, as it arrives as JSON. */
 export type CompletionAnswer = Simplify<Serialize<CompletionResult>>;
@@ -33,6 +49,49 @@ export interface WinnieWithChallenges extends WinnieRow {
    * when posting is paused; null without a webhook. Absent on a Winnie that came without it, such as a new Copy.
    */
   discord?: DiscordSummaryRow | null;
+  /** Its team in the order the Players were added (spec #481), also while Players is off, which only hides it. */
+  players: PlayerRow[];
+  /** Who plays what (#683), in the order the Players were put on; a Player on none is on the Bench. */
+  assignments: AssignmentRow[];
+  /**
+   * Each Won Challenge's Winners (spec #791, #799), as the read sent them or a Won recorded them. The read sends none
+   * while Players is off, so switching it on loads the Winnie again.
+   */
+  winners: WinnerRow[];
+  /** A Gauntlet's last Reset (#736), for its note after a reload; null before one and in Standard. */
+  lastReset?: ResetTold | null;
+}
+
+/** A Winnie's fields only a Gauntlet's read carries (spec #698). */
+type GauntletField = "lives" | "livesPerChallenge" | "inOrder" | "runNumber" | "runStartSeconds" | "runPlayed" | "celebratedRun";
+/** A Challenge's fields only a Gauntlet's read carries: its Run's. */
+type ChallengeRunField = "runLosses" | "runStartSeconds";
+
+/**
+ * A Winnie as the Owner's read sends it (`/api/winnies/:id`, the `winnie` of a write's answer, a Copy): a Gauntlet's
+ * carries its Lives, Per Challenge, In order, its Run and each Challenge's Run; a Standard Winnie's carries of the Game
+ * Mode only the mode itself (spec #698). `ownerWinnie` makes it the Winnie the Workspace shows.
+ */
+export type WinnieRead = Omit<WinnieWithChallenges, GauntletField | "challenges"> & Partial<Pick<WinnieWithChallenges, GauntletField>> & {
+  challenges: (Omit<ChallengeRow, ChallengeRunField> & Partial<Pick<ChallengeRow, ChallengeRunField>>)[];
+};
+
+/**
+ * The Winnie the Workspace shows, from the Owner's read: a Standard Winnie with the Gauntlet's settings and Run at their
+ * start, as the server holds them, so every Winnie reads alike and a switch to Gauntlet starts from there.
+ * @param read the Winnie as the Owner's read sent it
+ * @returns the Winnie to show
+ */
+export function ownerWinnie(read: WinnieRead): WinnieWithChallenges {
+  return {
+    ...GAUNTLET_DEFAULTS,
+    ...RUN_AT_START,
+    ...read,
+    challenges: read.challenges.map(challenge => ({
+      ...CHALLENGE_RUN_AT_START,
+      ...challenge,
+    })),
+  };
 }
 
 /**
@@ -48,6 +107,27 @@ interface WinnieWrite<Answer> extends Omit<OptimisticWrite<WinnieWithChallenges,
    */
   moment?: () => Promise<unknown>;
 }
+
+/**
+ * What the Loss that is a Gauntlet's Reset answers (#735), as it arrives as JSON: the Challenge, the Run it ended, and
+ * the Winnie as the Reset left it with the server's clock, as the timer routes answer.
+ */
+export type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieRead; serverNow: string };
+
+/**
+ * A Reset this device made or a poll brought (#735): the note under the card tells it until it is dismissed or the
+ * next Run is played. A new one has a new `key`, so its moment plays again.
+ */
+export interface LastReset extends ResetTold {
+  key: number;
+  /** The Gauntlet it ended a Run of: a note shows only on it */
+  winnieId: string;
+  /** Brought back by a load (#736), not made or seen now: the live region does not say it again */
+  restored?: boolean;
+}
+
+/** How the id of a Player still being added starts: the server has not named them yet. */
+export const PENDING_PLAYER = "pending:";
 
 export const useWinnieStore = defineStore("winnies", () => {
   const winnies = ref<WinnieRow[]>([]);
@@ -137,7 +217,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       const pick = [wanted, currentWinnieId.value].find(id => id && loaded.some(w => w.id === id)) ?? loaded[0]?.id;
 
       if (pick)
-        show(await request<WinnieWithChallenges>(`/api/winnies/${pick}`));
+        show(await request<WinnieRead>(`/api/winnies/${pick}`));
       else
         currentWinnie.value = null;
 
@@ -159,15 +239,22 @@ export const useWinnieStore = defineStore("winnies", () => {
    */
   function addWinnie(created: WinnieRow) {
     winnies.value.unshift(created);
-    currentWinnie.value = { ...created, challenges: [] };
+    currentWinnie.value = {
+      ...created,
+      challenges: [],
+      players: [],
+      assignments: [],
+      winners: [],
+    };
     currentWinnieId.value = created.id;
   }
 
   /**
    * Adds the copy Duplicate Winnie made (#413) and makes it the active one, with its Challenges as the server sent them.
-   * @param copy The answer of POST /api/winnies/:id/duplicate.
+   * @param made The answer of POST /api/winnies/:id/duplicate.
    */
-  function addDuplicate(copy: WinnieWithChallenges) {
+  function addDuplicate(made: WinnieRead) {
+    const copy = ownerWinnie(made);
     const { challenges: _challenges, ...row } = copy;
     winnies.value.unshift(row);
     currentWinnie.value = copy;
@@ -182,7 +269,7 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param options.moment What plays before the content may change (R26's exit): the swap waits for it and the server.
    */
   async function selectWinnie(id: string, { silent = false, moment }: { silent?: boolean; moment?: () => Promise<unknown> } = { }) {
-    const loading = request<WinnieWithChallenges>(`/api/winnies/${id}`);
+    const loading = request<WinnieRead>(`/api/winnies/${id}`);
     // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
     loading.catch(() => {});
     if (!silent)
@@ -293,7 +380,9 @@ export const useWinnieStore = defineStore("winnies", () => {
   /**
    * Saves a change of the shown Winnie's settings on its own (#618, the Winnie settings dialog): it shows at once, in
    * the Winnie and the list, and goes back if the server refuses it or cannot be reached, with the API error toast or
-   * `failed` in its place.
+   * `failed` in its place. A switch of the Game Mode (spec #698) shows what the server will write at once: Run 1 on the
+   * Winnie and every Challenge, and to Standard the Gauntlet's settings back to their defaults (`switchedGameMode`).
+   * Switching In order on unpins every Challenge (#739).
    * @param changes the settings that changed, such as `{ trackLosses: true }`
    * @param failed says the failure in place of the toast: the dialog's scrim would cover it
    * @returns whether the server took it, for the dialog's saved feedback
@@ -304,16 +393,157 @@ export const useWinnieStore = defineStore("winnies", () => {
       return Promise.resolve(false);
     return optimistic({
       apply: (shown) => {
+        const switched = changes.gameMode && switchedGameMode(shown, changes.gameMode);
+        if (switched) {
+          Object.assign(shown, switched);
+          for (const challenge of shown.challenges)
+            Object.assign(challenge, CHALLENGE_RUN_AT_START);
+        }
         Object.assign(shown, changes);
+        // In order (#739): nothing is Pinned, as the server unpins in the same write
+        if (changes.inOrder && playsInOrder(shown)) {
+          for (const challenge of shown.challenges)
+            challenge.pinned = false;
+        }
       },
       // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
       request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
         method: "PATCH",
         body: changes,
       }),
-      commit: replaceWinnie,
+      commit: (answer) => {
+        replaceWinnie(answer);
+        // Players on again: the read carries the Winners once more, which it left out while Players was off (#799)
+        if (changes.playersOn)
+          void refreshCurrentWinnie().catch(() => {});
+      },
       failed,
     });
+  }
+
+  // PLAYERS (spec #481): the Bench's add, rename and remove. Each shows at once and goes back if the server refuses it;
+  // the server answers the whole team, which replaces the prediction.
+
+  /**
+   * Adds a Player to the shown Winnie's team, with the first free colour, at the end of the Bench.
+   * @param name the name, as typed: the server trims it
+   * @returns whether the server took it
+   */
+  function addPlayer(name: string) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    const trimmed = name.trim();
+    return optimistic({
+      apply: (shown) => {
+        shown.players = [
+          ...shown.players,
+          {
+          // Until the answer names the Player: no menu acts on a Player still being added
+            id: `${PENDING_PLAYER}${trimmed}`,
+            name: trimmed,
+            colour: firstFreeColour(shown.players.map(p => p.colour)),
+            initials: initials(trimmed),
+            createdAt: new Date().toISOString(),
+          },
+        ];
+      },
+      request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players`, {
+        method: "POST",
+        body: { name: trimmed },
+      }),
+      commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Renames a Player of the shown Winnie; their colour and place stay.
+   * @param playerId who, by id
+   * @param name the new name, as typed: the server trims it
+   * @returns whether the server took it
+   */
+  function renamePlayer(playerId: string, name: string) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    const trimmed = name.trim();
+    return optimistic({
+      apply: (shown) => {
+        shown.players = shown.players.map(p => p.id === playerId
+          ? {
+              ...p,
+              name: trimmed,
+              initials: initials(trimmed),
+            }
+          : p);
+      },
+      request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players/${playerId}`, {
+        method: "PATCH",
+        body: { name: trimmed },
+      }),
+      commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Removes a Player from the shown Winnie at once, without asking (spec #481).
+   * @param playerId who, by id
+   * @returns whether the server took it
+   */
+  function removePlayer(playerId: string) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: (shown) => {
+        shown.players = shown.players.filter(p => p.id !== playerId);
+        predictRemovePlayer(shown, playerId);
+      },
+      request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players/${playerId}`, { method: "DELETE" }),
+      commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Puts a Player or All on a Challenge, takes them off one, or puts them back on the Bench (#683, #684), by the rules
+   * the server applies (`predictAssign`). It shows at once and goes back if the server refuses it; the server answers
+   * who plays what, which replaces the prediction.
+   * @param who a Player's id, or `"all"`
+   * @param change where to, and how (an add, a move from a Challenge, or a remove)
+   * @returns whether the server took it
+   */
+  function assignPlayer(who: string, change: PlaceChange) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: shown => predictAssign(shown, who, change),
+      request: () => $fetch<{ assignments: AssignmentRow[]; all: string[] }>(`/api/winnies/${id}/assign`, {
+        method: "POST",
+        body: { player: who, ...change },
+      }),
+      commit: ({ assignments, all }) => {
+        const shown = currentWinnie.value;
+        if (shown?.id !== id)
+          return;
+        shown.assignments = assignments;
+        for (const challenge of shown.challenges) {
+          const marked = all.includes(challenge.id);
+          if (challenge.allPlayers !== marked)
+            challenge.allPlayers = marked;
+        }
+      },
+    });
+  }
+
+  /**
+   * Takes the team the server answered a Players write with.
+   * @param winnieId the Winnie the write was to: a Winnie no longer shown is left alone
+   * @param team its Players, in their order
+   */
+  function setTeam(winnieId: string, team: PlayerRow[]) {
+    if (currentWinnie.value?.id === winnieId)
+      currentWinnie.value.players = team;
   }
 
   /**
@@ -397,7 +627,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       const begun = writesBegun;
       if (!id)
         return;
-      const loaded = await request<WinnieWithChallenges>(`/api/winnies/${id}`);
+      const loaded = await request<WinnieRead>(`/api/winnies/${id}`);
       // The Owner has switched Winnie meanwhile: the switch loaded what is shown.
       if (currentWinnieId.value !== id)
         return;
@@ -484,10 +714,11 @@ export const useWinnieStore = defineStore("winnies", () => {
    * Takes the server Winnie after changes on several rows.
    * @param updated The Winnie with its challenges, as the timer routes return it.
    */
-  function resyncWinnie(updated: WinnieWithChallenges) {
-    const { challenges, ...row } = updated;
+  function resyncWinnie(updated: WinnieRead) {
+    const shown = ownerWinnie(updated);
+    const { challenges: _challenges, ...row } = shown;
 
-    show(updated);
+    show(shown);
     replaceWinnie(row);
   }
 
@@ -496,7 +727,7 @@ export const useWinnieStore = defineStore("winnies", () => {
   /** What the timer routes and Keep running answer. */
   interface TimerAnswer {
     changed: boolean;
-    winnie: WinnieWithChallenges | undefined;
+    winnie: WinnieRead | undefined;
     serverNow: string;
   }
 
@@ -648,6 +879,57 @@ export const useWinnieStore = defineStore("winnies", () => {
     changedElsewhere.value = null;
   }, { flush: "sync" });
 
+  /**
+   * The last Reset of the open Gauntlet (#735), made here or on another device, for its note under the card; null once
+   * dismissed, and on a switch of Winnie.
+   */
+  const lastReset = ref<LastReset | null>(null);
+  let resetsTold = 0;
+  watch(() => currentWinnie.value?.id, (id) => {
+    if (lastReset.value && lastReset.value.winnieId !== id)
+      lastReset.value = null;
+  }, { flush: "sync" });
+
+  /**
+   * Keeps a Reset for its note.
+   * @param winnieId the Gauntlet
+   * @param endedRun the Run it ended
+   * @param game the game of the Challenge whose Loss took the last Life, null when unknown
+   * @returns what is kept
+   */
+  function tellReset(winnieId: string, endedRun: number, game: string | null): LastReset {
+    resetsTold += 1;
+    lastReset.value = {
+      key: resetsTold,
+      winnieId,
+      endedRun,
+      game,
+    };
+    return lastReset.value;
+  }
+
+  // A load of a Gauntlet whose last Reset's note is still due brings it back (#736): the Run it began is not played yet.
+  // A note this device keeps already, or dismissed since the load, stays as it is; a reload brings a dismissed one back.
+  watch(() => [currentWinnie.value?.id, currentWinnie.value?.lastReset?.endedRun] as const, ([id]) => {
+    const winnie = currentWinnie.value;
+    const last = winnie?.lastReset;
+    if (!id || !winnie || !last || lastReset.value || runIsPlayed(winnie))
+      return;
+    resetsTold += 1;
+    lastReset.value = {
+      key: resetsTold,
+      winnieId: id,
+      endedRun: last.endedRun,
+      game: last.game,
+      restored: true,
+    };
+  }, { flush: "sync", immediate: true });
+
+  /** The note under the card was dismissed, or the next Run was played. */
+  function dismissReset() {
+    lastReset.value = null;
+  }
+
   /** The Challenge whose menu is open on this device: deleted on another device, the menu goes with its row. */
   const menuChallengeId = ref<string | null>(null);
 
@@ -692,7 +974,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     // Both at once, within the poll's one timeout. No retry of ofetch's own: when a failed poll is asked again is the
     // poll rules' call.
     const listing = request<WinnieRow[]>("/api/winnies", { signal, retry: 0 });
-    const loading = request<WinnieWithChallenges>(`/api/winnies/${openId}`, { signal, retry: 0 });
+    const loading = request<WinnieRead>(`/api/winnies/${openId}`, { signal, retry: 0 });
     // Awaited below unless the list lacks the Winnie: a failure of a Winnie that is gone is no failed poll.
     loading.catch(() => {});
     const listed = await listing;
@@ -726,7 +1008,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const pick = [currentWinnieId.value].find(id => id && listed.some(w => w.id === id)) ?? listed[0]?.id;
     if (!pick || welcomeHoldsName)
       return;
-    const open = await request<WinnieWithChallenges>(`/api/winnies/${pick}`, { signal, retry: 0 });
+    const open = await request<WinnieRead>(`/api/winnies/${pick}`, { signal, retry: 0 });
     signal?.throwIfAborted();
     // This device has made a Winnie meanwhile, or a name has been typed: the welcome's own doing comes first.
     if (!fence.fresh(ticket) || currentWinnie.value || welcomeHoldsName)
@@ -743,9 +1025,10 @@ export const useWinnieStore = defineStore("winnies", () => {
    * dialogs hold their own text, and the answer leaves which of them is open alone. Every change another device made
    * passes here, with what this device showed before it: what differs is `changedElsewhere` (#671).
    * @param listed the Owner's Winnies
-   * @param open the open Winnie with its Challenges
+   * @param answer the open Winnie with its Challenges, as the Owner's read sent it
    */
-  function takeAnswer(listed: WinnieRow[], open: WinnieWithChallenges) {
+  function takeAnswer(listed: WinnieRow[], answer: WinnieRead) {
+    const open = ownerWinnie(answer);
     const shown = currentWinnie.value;
     const change = shown?.id === open.id
       ? changeElsewhere(shown, open)
@@ -756,8 +1039,15 @@ export const useWinnieStore = defineStore("winnies", () => {
       changesElsewhere += 1;
       changedElsewhere.value = { ...change, key: changesElsewhere };
     }
+    // A Reset on another device leaves its note here too (#735)
+    if (change?.reset) {
+      const { endedRun, challengeId } = change.reset;
+      const lost = open.challenges.find(c => c.id === challengeId);
+      tellReset(open.id, endedRun, lost?.game ?? null);
+    }
     show(open);
-    // The first Complete made elsewhere is celebrated here as one made on this device: first completed at is set once.
+    // The first Complete made elsewhere is celebrated here as one made on this device: first completed at is set once, a
+    // Gauntlet's Run is celebrated once.
     if (change?.firstCompletion)
       firstCompletions.value += 1;
     if (change?.givenUp)
@@ -842,9 +1132,18 @@ export const useWinnieStore = defineStore("winnies", () => {
     const { firstCompletedAt, firstCompletedNow, ...row } = updatedChallenge;
     const challengeList = currentWinnie.value?.challenges;
     const index = challengeList?.findIndex(challenge => challenge.id === row.id) ?? -1;
+    // A Won the answer brings, as a Target the edit card saved, plays a Gauntlet's Run, as on the server (#739)
+    const wonNow = row.status === "won" && index !== -1 && challengeList?.[index]?.status !== "won";
 
+    // A Won, by whichever write, took the Challenge's Players off on the server and recorded them as its Winners (#683,
+    // #799); an un-win, by the Counter or a Target too, forgot them. Read from the row as it was: the answer's has All
+    // ended already.
+    if (currentWinnie.value)
+      predictWinners(currentWinnie.value, row.id, row.status === "won");
     if (challengeList && index !== -1)
       challengeList[index] = row;
+    if (currentWinnie.value && wonNow)
+      predictPlayed(currentWinnie.value);
 
     if (firstCompletedAt !== undefined && firstCompletedNow !== undefined)
       applyCompletion({ firstCompletedAt, firstCompletedNow });
@@ -892,8 +1191,8 @@ export const useWinnieStore = defineStore("winnies", () => {
    * took them, and a Won must not go back and forth.
    * @param loaded the Winnie with its Challenges, as a load or a timer route returned it
    */
-  function show(loaded: WinnieWithChallenges) {
-    currentWinnie.value = loaded;
+  function show(loaded: WinnieRead) {
+    currentWinnie.value = ownerWinnie(loaded);
     writes.relay();
   }
 
@@ -1027,7 +1326,13 @@ export const useWinnieStore = defineStore("winnies", () => {
     try {
       moment?.();
       await optimistic({
-        apply: winnie => predictWin(winnie, challengeId, won, useServerClock().now()),
+        apply: (winnie) => {
+          // A Won sends its Players back to the Bench, kept on it as its Winners (#683, #799); an un-win moves nobody and
+          // forgets them
+          predictWin(winnie, challengeId, won, useServerClock().now());
+          if (won)
+            predictPlayed(winnie);
+        },
         // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
         request: () => $fetch<ChallengeRow & Partial<CompletionAnswer>>(`/api/challenges/${challengeId}`, {
           method: "PATCH",
@@ -1108,6 +1413,34 @@ export const useWinnieStore = defineStore("winnies", () => {
   const lossWrites = new Map<string, Promise<unknown>>();
 
   /**
+   * Sends a Challenge's Loss write once its Loss write before it was answered.
+   * @param challengeId the Challenge
+   * @param send the request
+   * @returns the request's answer
+   */
+  function queueLossWrite<Answer>(challengeId: string, send: () => Promise<Answer>): Promise<Answer> {
+    const sent = (lossWrites.get(challengeId) ?? Promise.resolve()).then(send);
+    const answered = sent.catch(() => {});
+    lossWrites.set(challengeId, answered);
+    void answered.then(() => {
+      if (lossWrites.get(challengeId) === answered)
+        lossWrites.delete(challengeId);
+    });
+    return sent;
+  }
+
+  /**
+   * After a Loss the server refused for the Reset (#735), the Workspace's Run was not the server's: it loads the Winnie
+   * again, so the Lives and the dialog follow the server.
+   * @param error the refusal
+   */
+  function reloadIfRunStale(error: unknown) {
+    const code = apiErrorCode(error);
+    if (code === "reset-not-confirmed" || code === "reset-not-due")
+      void refreshCurrentWinnie().catch(() => {});
+  }
+
+  /**
    * A Loss's write either way, predicted by the Loss rule (`predictLoss`). It shows at once, and goes to the server once
    * the Challenge's Loss write before it was answered, so an Undo never reaches the server before the Loss it takes back.
    * @param challengeId The Challenge.
@@ -1119,23 +1452,58 @@ export const useWinnieStore = defineStore("winnies", () => {
     if (!shownChallenge(challengeId))
       return false;
     return optimistic({
-      apply: winnie => predictLoss(winnie, challengeId, step),
-      request: () => {
-        const sent = (lossWrites.get(challengeId) ?? Promise.resolve()).then(() => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
-          method: step > 0
-            ? "POST"
-            : "DELETE",
-        }));
-        const answered = sent.catch(() => {});
-        lossWrites.set(challengeId, answered);
-        void answered.then(() => {
-          if (lossWrites.get(challengeId) === answered)
-            lossWrites.delete(challengeId);
-        });
-        return sent;
+      apply: (winnie) => {
+        predictLoss(winnie, challengeId, step);
+        // A Loss plays the Run (#739); its Undo does not
+        if (step > 0)
+          predictPlayed(winnie);
       },
+      request: () => queueLossWrite(challengeId, () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
+        method: step > 0
+          ? "POST"
+          : "DELETE",
+      })),
       commit: replaceChallenge,
-      failed,
+      failed: (error) => {
+        (failed ?? toastApiError)(error);
+        reloadIfRunStale(error);
+      },
+    });
+  }
+
+  /**
+   * The Reset (#735): the Loss that takes a Gauntlet's last Life, confirmed in the last-Life dialog. It shows at once as
+   * the server will make it (`predictReset`): the Loss counted, every Challenge Open with its Counter at zero and its
+   * timer paused, the next Run begun; and it is kept for the note under the card. The server's Winnie replaces the
+   * prediction. A refusal (the Run changed meanwhile) puts it back, the note goes, the toast says why and the Winnie is
+   * loaded again.
+   * @param challengeId the Challenge whose Loss takes the last Life
+   * @returns whether the server reset the Run
+   */
+  async function confirmReset(challengeId: string): Promise<boolean> {
+    const winnie = currentWinnie.value;
+    const challenge = shownChallenge(challengeId);
+    if (!winnie || !challenge)
+      return false;
+    const run = winnie.runNumber;
+    const told = tellReset(winnie.id, run, challenge.game);
+    return optimistic({
+      apply: (shown) => {
+        // Every Challenge is Open again, and who won them is forgotten (#799)
+        predictReset(shown, challengeId, run, useServerClock().now());
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => queueLossWrite(challengeId, () => $fetch<ResetAnswer>(`/api/challenges/${challengeId}/loss`, {
+        method: "POST",
+        body: { confirmReset: true },
+      })),
+      commit: answer => takeTimerAnswer({ changed: true, winnie: answer.winnie, serverNow: answer.serverNow }),
+      failed: (error) => {
+        if (lastReset.value === told)
+          lastReset.value = null;
+        toastApiError(error);
+        reloadIfRunStale(error);
+      },
     });
   }
 
@@ -1207,6 +1575,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge: { ...challenge },
       totalRunningSince: winnie.totalRunningSince,
       totalAloneSince: winnie.totalAloneSince,
+      runPlayed: winnie.runPlayed,
     };
 
     const starting = challenge.runningSince === null;
@@ -1217,6 +1586,8 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge.status = "active";
 
       winnie.totalRunningSince ??= optimisticNow;
+      // A start plays a Gauntlet's Run (#739)
+      predictPlayed(winnie);
     }
     else {
       challenge.accumulatedSeconds = elapsedSeconds(challenge, clock.now());
@@ -1243,6 +1614,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       Object.assign(challenge, fallbackSnapshot.challenge);
       winnie.totalRunningSince = fallbackSnapshot.totalRunningSince;
       winnie.totalAloneSince = fallbackSnapshot.totalAloneSince;
+      winnie.runPlayed = fallbackSnapshot.runPlayed;
       toastApiError(error);
     }
     finally {
@@ -1271,6 +1643,10 @@ export const useWinnieStore = defineStore("winnies", () => {
     saveWinnieSettings,
     saveBriefing,
     setDiscord,
+    addPlayer,
+    renamePlayer,
+    removePlayer,
+    assignPlayer,
     stopRename,
     rename,
     refreshCurrentWinnie,
@@ -1279,6 +1655,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     welcomeTyped,
     menuToggled,
     changedElsewhere,
+    lastReset,
+    dismissReset,
 
     // WINNIE Timer Exports
     timerInFlight,
@@ -1312,6 +1690,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     removeCounter,
     recordLoss,
     undoLoss,
+    confirmReset,
 
     // CHALLENGE Timer Exports
     timerRequestsInFlight,

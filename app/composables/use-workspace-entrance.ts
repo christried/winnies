@@ -1,10 +1,11 @@
 import { useWinnieStore } from "~/stores/winnies";
+import { WORKSPACE_ENTRANCE } from "~/utils/motion/entrance";
 
 /**
- * The Workspace's entrance (#729): the summary and the rows in view at first paint come in one after another, and every
- * other row stands at rest (`firstScreen`). Once per page load (`usePageEntrance`). A Winnie switch and rows that the
- * live Workspace's poll (#669) brings show at once: the parts were picked at the start, so a row that comes later is
- * none of them.
+ * The Workspace's entrance (#729, #821): the summary, the Reset's note, the add row and the rows in view at first paint
+ * come in one after another, in both Looks, and every other row stands at rest (`firstScreen`). Once per page load
+ * (`usePageEntrance`). A Winnie switch and rows that the live Workspace's poll (#669) brings show at once: the parts
+ * were picked at the start, so a row that comes later is none of them.
  *
  * The entrance is over before any row travel can start. A travel follows the Owner's press or key (a Won, a pin, a
  * drag, an add, a delete) or the poll's change from another device, and each of them, as a Winnie switch, ends every
@@ -13,10 +14,7 @@ import { useWinnieStore } from "~/stores/winnies";
  * @param root the Workspace's root element
  */
 export function useWorkspaceEntrance(root: () => HTMLElement | null | undefined): void {
-  const stop = usePageEntrance("workspace", root, () => ({
-    heroInView: false,
-    firstScreen: true,
-  }));
+  const stop = usePageEntrance("workspace", root, () => ({ ...WORKSPACE_ENTRANCE }));
   const { currentWinnie, changedElsewhere } = storeToRefs(useWinnieStore());
   const unwatch = watch([
     () => currentWinnie.value?.id,

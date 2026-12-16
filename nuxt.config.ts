@@ -1,5 +1,3 @@
-import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { addServerHandler, createResolver, defineNuxtModule } from "nuxt/kit";
 import { ICONS } from "./app/utils/icons";
@@ -12,10 +10,7 @@ import { describeMessageGaps, messageGaps } from "./shared/utils/message-gaps";
 import { LANDING_CARD_PATHS, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
 import { SECTION_ARRIVAL_SCRIPT } from "./shared/utils/section-arrival";
 import { MATCH_SYSTEM_SCRIPT, SCRIPTS_RUN_SCRIPT } from "./shared/utils/theme";
-import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
-
-// Storybook's default output: already in .gitignore and in eslint's ignores
-const STORYBOOK_DIR = "storybook-static";
+import { carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding } from "./stage";
 
 // Fixed when the build starts. appConfig, not runtimeConfig: no run-time variable can change it (ADR-0005).
 const brand = stageBranding(isStagingBuild());
@@ -60,54 +55,6 @@ export default defineNuxtConfig({
           method: "get",
           handler: createResolver(import.meta.url).resolve("./server/dev/sign-in"),
         });
-      },
-    }),
-    // Storybook is built and served at /storybook only in the builds stage.ts names: every non-production
-    // Vercel build (#298). It runs inside this build so vercel.json's build command and package.json stay as
-    // they are. tests/build/storybook.test.ts checks no production build carries it.
-    defineNuxtModule({
-      meta: { name: "storybook-on-stage" },
-      setup(_options, nuxt) {
-        // `nuxt prepare` is Vercel's postinstall, with the same VERCEL_ENV as the build: without the guard
-        // Storybook would be built at install time. Not "storybook-static exists": CI builds that for production too.
-        if (nuxt.options.dev || nuxt.options._prepare || !buildsStorybook()) {
-          return;
-        }
-        // One command string with a shell, so pnpm.cmd resolves on Windows; it is a constant. A failed Storybook
-        // build fails this build: staging without Storybook must not look like a green deploy.
-        const built = spawnSync(`pnpm exec storybook build --output-dir ${STORYBOOK_DIR}`, {
-          cwd: nuxt.options.rootDir,
-          stdio: "inherit",
-          shell: true,
-        });
-        if (built.error || built.status !== 0) {
-          throw new Error(`storybook build failed (${built.error?.message ?? `exit code ${built.status}`})`);
-        }
-        // fallthrough, so Nitro's Vercel preset adds no year-long immutable cache rule for the whole of
-        // /storybook: index.html, iframe.html and index.json are not content-hashed. maxAge 0 for the same reason.
-        nuxt.options.nitro.publicAssets ||= [];
-        nuxt.options.nitro.publicAssets.push({
-          dir: resolve(nuxt.options.rootDir, STORYBOOK_DIR),
-          baseURL: STORYBOOK_ROUTE,
-          maxAge: 0,
-          fallthrough: true,
-        });
-        // Storybook's assets are relative, so the bare path only works when it ends on STORYBOOK_ROUTE/. A Nitro
-        // routeRules redirect would match both forms and loop on the node preset (Nitro's router ignores a
-        // trailing slash), so the rule goes into Vercel's routes, anchored to the bare path.
-        // Typed as the cache-header route of Nitro's VercelBuildConfigV3, which has no redirect member.
-        const redirect = {
-          src: `^${STORYBOOK_ROUTE}$`,
-          status: 308,
-          headers: { Location: `${STORYBOOK_ROUTE}/` },
-        } as unknown as { src: string; headers: { "cache-control": string }; continue: boolean };
-        nuxt.options.nitro.vercel = {
-          ...nuxt.options.nitro.vercel,
-          config: {
-            version: 3,
-            routes: [redirect],
-          },
-        };
       },
     }),
   ],
@@ -193,10 +140,12 @@ export default defineNuxtConfig({
   // The cards' absolute addresses. Built from the variable the app already has: no variable of its own.
   site: { url: env.NUXT_PUBLIC_APP_URL },
   nitro: {
-    // The Discord module posts to Discord's own hosts only (#623): no shipped build has a stand-in for Discord. The test
-    // build alone replaces this with its stand-in's origin (`tests/support/test-build.ts`).
+    // The Discord module posts to Discord's own hosts only (#623), and the Claude client asks Anthropic's API only (#712):
+    // no shipped build has a stand-in for either. The test build alone replaces these with its stand-ins' origins
+    // (`tests/support/test-build.ts`).
     replace: {
       "import.meta.discordStandIn": "undefined",
+      "import.meta.claudeStandIn": "undefined",
     },
     // The Landing's card in each language (#641), and only the cards: "/" is the Landing or the Workspace by session, so
     // the page is not prerendered. The files are served as they are, with nuxt-og-image's year-long immutable cache.

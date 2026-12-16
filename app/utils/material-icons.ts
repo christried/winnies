@@ -21,10 +21,12 @@ export const MATERIAL_ICON_NAMES = [
   "arrow_upward",
   "assignment",
   "assignment_add",
+  "auto_awesome",
   "bolt",
   "bug_report",
   "calendar_today",
   "campaign",
+  "casino",
   "cast",
   "celebration",
   "check",
@@ -51,11 +53,14 @@ export const MATERIAL_ICON_NAMES = [
   "flag",
   "format_list_bulleted",
   "format_list_numbered",
+  "group",
   "heart_broken",
+  "history",
   "info",
   "light_mode",
   "link",
   "link_off",
+  "local_fire_department",
   "lock",
   "logout",
   "menu_book",
@@ -66,11 +71,14 @@ export const MATERIAL_ICON_NAMES = [
   "pan_tool",
   "pause",
   "person",
+  "person_remove",
   "play_arrow",
   "play_circle",
+  "playlist_add",
   "progress_activity",
   "push_pin",
   "radio_button_unchecked",
+  "redeem",
   "refresh",
   "remove",
   "restart_alt",
@@ -78,6 +86,7 @@ export const MATERIAL_ICON_NAMES = [
   "sell",
   "send",
   "sensors",
+  "sentiment_satisfied",
   "settings",
   "share",
   "shield",
@@ -96,6 +105,7 @@ export const MATERIAL_ICON_NAMES = [
   "videocam",
   "view_carousel",
   "visibility",
+  "weekend",
 ] as const;
 /** The handoff's name of a shipped icon. */
 export type MaterialIconName = (typeof MATERIAL_ICON_NAMES)[number];
@@ -119,7 +129,7 @@ export function materialCut(weight: MaterialWeight, fill: boolean): MaterialCut 
 }
 
 // The files are the bundle: `eager` puts the markup in the JS, so the server-rendered HTML and the client draw the same
-// icon with no request. Relative, so Nuxt, Vitest and Storybook all expand it. Nothing else imports the folder.
+// icon with no request. Relative, so Nuxt and Vitest both expand it. Nothing else imports the folder.
 const FILES = import.meta.glob<string>("../assets/icons/*/*.svg", { query: "?raw", import: "default", eager: true });
 
 const SVG_BODY = /^<svg[^>]*>([\s\S]*)<\/svg>\s*$/;

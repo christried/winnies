@@ -23,6 +23,7 @@ import { HERO_ENTRANCE } from "./entrance";
 import { browserEnv } from "./env";
 import { CALM_OFF, LOOPS, loopTier } from "./loops";
 import { defaultTokens, readTokens } from "./tokens";
+import { CALM_SELECTOR } from "./types";
 
 export { browserEnv } from "./env";
 
@@ -88,7 +89,9 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   const isReduced = () => o.cfg().reduced || env.mediaReduced() || env.htmlMotion() === "reduce";
   const g = () => tk().C.gain;
   const dia = () => o.cfg().dialect;
-  const calm = () => !!o.cfg().calm;
+  // Calm is the preset at or above the surface's root, the attribute its tokens take Calm's knobs from (#693): one
+  // source of truth, read live, so a recipe and the token refresh that follows a change agree.
+  const calm = () => !!o.root()?.closest(CALM_SELECTOR);
   // A surface whose reduced motion takes the calm variants (`reducedIsCalm`): such a variant plays past the gate, with
   // the handoff's own durations, since the reduce block of the token file has zeroed them all.
   const calmReduced = () => !!o.cfg().reducedIsCalm && isReduced();
@@ -116,6 +119,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
 
   m.T = tk;
+  m.calm = calm;
   m.refresh = (el) => {
     const from = el ?? o.root();
     if (!from)
@@ -186,13 +190,16 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     gain: g(),
     calm: calm(),
   });
+  // A loop the Calm preset turns off (B06; Winniebert's stand still on the Overlay, #693).
+  const calmOff = (name: LoopName) => calm() && CALM_OFF.has(name);
   // The keyframes and timing a loop is baked from; `playbackRate` is not in them, a refresh sets it on a running loop.
-  m.loopKey = name => JSON.stringify(recipe(name));
+  // A loop Calm turns off is built from nothing, so `v-loop` drops a running one when the preset comes.
+  m.loopKey = name => calmOff(name)
+    ? "calm-off"
+    : JSON.stringify(recipe(name));
   // Replaces the reference's per-element syncLoops body: v-loop decides when to start, restart and pause.
   m.loop = (el: HTMLElement, name: LoopName, opt: LoopOptions = {}) => {
-    if (!m.on(loopTier(name)))
-      return null;
-    if (calm() && CALM_OFF.has(name) && el.closest("[data-motion-preset=\"calm\"]"))
+    if (!m.on(loopTier(name)) || calmOff(name))
       return null;
     const [kf, timing] = recipe(name);
     const a = el.animate(kf, { iterations: Infinity, ...timing, delay: opt.delay ?? 0 });
@@ -263,10 +270,26 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     L.appendChild(p);
     return p;
   }
+  /**
+   * How many particles a burst or a rain makes: the recipe's own count, or the surface's `--particle-count` (twice it for
+   * a rain) where the recipe gives none, times `k`. None at all where the particle count is 0: the Calm preset, the
+   * Overlay's confetti off (#693) and reduced motion set it there, and no recipe's own count gets past it.
+   *
+   * @param n the recipe's own count, if it gives one
+   * @param k the factor
+   * @param per how many a recipe without a count makes for each of the particle count
+   * @returns the count, rounded; 0 or less makes nothing
+   */
+  const particleCount = (n: number | undefined, k = 1, per = 1) => {
+    const count = tk().C.particles;
+    return count > 0
+      ? Math.round((n ?? count * per) * k)
+      : 0;
+  };
   m.burst = (tier, el, opt = {}) => {
     if (!m.on(tier))
       return;
-    const n = Math.round((opt.n ?? tk().C.particles) * (opt.k ?? 1));
+    const n = particleCount(opt.n, opt.k);
     if (n <= 0)
       return;
     const at = origin(el, opt.ox, opt.oy);
@@ -299,7 +322,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       return;
     const W = L.offsetWidth;
     const H = L.offsetHeight;
-    const n = Math.round((opt.n ?? tk().C.particles * 2) * (opt.k ?? 1));
+    const n = particleCount(opt.n, opt.k, 2);
     for (let i = 0; i < n; i++) {
       const sz = (opt.size || 26) * (0.6 + Math.random() * 0.8);
       const x = Math.random() * W;
@@ -399,6 +422,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
             ], { duration: dur, easing: tk().E["in-out"] });
       }
       if (big) {
+        // Calm's hour is the wave only (T04): its particle count is 0, so the sparks make none.
         m.burst("resp", well, {
           n: ov
             ? 14
@@ -409,9 +433,6 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
           colors: [C2, C1, P_WHITE],
           size: 16,
           spread: 160,
-          k: calm()
-            ? 0
-            : 1,
         });
         m.cue("chime.hour", "T04", dur * 0.3);
       }
@@ -509,17 +530,16 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "scale(.9,1.12)", offset: 0.5 },
       { transform: "scale(1)" },
     ], { duration: tk().D.jelly, easing: tk().E.out });
-    if (!calm()) {
-      m.burst("resp", el, {
-        n: 6,
-        shapes: ["circle"],
-        colors: [P_WHITE, P_PINK_150],
-        size: 12,
-        spread: 70,
-        up: false,
-        gravity: 0,
-      });
-    }
+    // No puff under Calm (T08): its particle count is 0.
+    m.burst("resp", el, {
+      n: 6,
+      shapes: ["circle"],
+      colors: [P_WHITE, P_PINK_150],
+      size: 12,
+      spread: 70,
+      up: false,
+      gravity: 0,
+    });
     m.cue("face.stage", "T08");
   };
 
@@ -569,6 +589,19 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "scale(.9) translateY(-4px)", opacity: 0 },
     ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
   };
+  // R36: the Catalog's suggestions (`UiCombobox`) open with R04's panel entrance and close with R05's leave, without
+  // the items' stagger and without a sound
+  m.suggestionsIn = (el) => {
+    m.play("resp", el, [
+      { transform: "scale(.6) translateY(-8px)", opacity: 0 },
+      { transform: "none", opacity: 1, offset: 0.4 },
+      { transform: "none", opacity: 1 },
+    ], { duration: tk().D.toast, easing: tk().E.bouncy });
+  };
+  m.suggestionsOut = el => m.done(m.play("resp", el, [
+    { transform: "none", opacity: 1 },
+    { transform: "scale(.9) translateY(-4px)", opacity: 0 },
+  ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
   m.modalIn = (scrim, card) => {
     m.play("resp", scrim, [
       { opacity: 0 },
@@ -781,6 +814,30 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "scale(.97,1.03)", offset: 0.45 },
     { transform: "none" },
   ], { duration: tk().D.jelly * 0.6, easing: tk().E.snappy });
+  // A Player's chip (#683, 04-motion-and-sound.md Part 8): lifted as a row is (`pick`), to the dragged pose the
+  // floating chip holds by its own style (scale 1.18, tilt -8deg); flown from where it was to its new place (FLIP, both
+  // ways); and one squash-and-hop of the row's height (`--hop-row`, -7px) as it lands on a row. No sound.
+  m.chipPick = el => m.play("resp", el, [
+    { transform: "none" },
+    { transform: "scale(1.18) rotate(-8deg)" },
+  ], { duration: tk().D.fast, easing: tk().E.snappy });
+  m.chipFly = (el, dx, dy, delay = 0) => Math.hypot(dx, dy) < 1
+    ? null
+    : m.play("resp", el, [
+        { transform: `translate(${dx}px,${dy}px)` },
+        { transform: "none" },
+      ], {
+        duration: tk().D.travel,
+        easing: tk().E.snappy,
+        delay,
+        fill: "backwards",
+      });
+  m.chipHop = (el, delay = 0) => m.play("resp", el, [
+    { transform: "none" },
+    { transform: `translateY(${-7 * g()}px) scale(.94,1.06)`, offset: 0.4 },
+    { transform: "scale(1.06,.94)", offset: 0.75 },
+    { transform: "none" },
+  ], { duration: tk().D.flick, easing: tk().E.spring, delay });
   // The drag-over move (R20, #421): a dragged row's neighbours and the dashed slot go to where they make room. The
   // prototype's stylesheet transition (`transform var(--dur-base) var(--spring-snappy)`) as a recipe, so it is gated
   // like every other move. Nothing is held: the caller's own `transform` is the resting place.
@@ -829,11 +886,17 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "scale(1.15) rotate(10deg)", opacity: 1, offset: 0.6 },
     { transform: "none", opacity: 1 },
   ], { duration: tk().D.flick, easing: tk().E.bouncy });
-  m.ringIn = el => m.play("resp", el, [
-    { transform: "scale(.94)", opacity: 0 },
-    { transform: "scale(1.02)", opacity: 1, offset: 0.6 },
-    { transform: "none", opacity: 1 },
-  ], { duration: tk().D.land, easing: tk().E.out });
+  // Under Calm the Complete entrance fades in (Part 9, #693): the keyline too. Under reduced motion it stands.
+  m.ringIn = el => calm()
+    ? m.play("resp", el, [
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: tk().D.base })
+    : m.play("resp", el, [
+        { transform: "scale(.94)", opacity: 0 },
+        { transform: "scale(1.02)", opacity: 1, offset: 0.6 },
+        { transform: "none", opacity: 1 },
+      ], { duration: tk().D.land, easing: tk().E.out });
   m.wave = (digits, k = 1) => [...digits].forEach((el, i) => m.play("resp", el, [
     { transform: "none" },
     { transform: `translateY(${-10 * g() * k}px)`, offset: 0.4 },
@@ -912,6 +975,39 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: `rotate(${from}deg)` },
     { transform: "none" },
   ], { duration: tk().D.base, easing: tk().E.standard });
+  // Part 11 · Surprise me in Create Winnie (#714): the drawn list rises in, the first ten 40 ms apart and the rest at
+  // once; a rerolling row's die turns for as long as the answer takes; the answer pops in place; a removed row slides
+  // out and the rows below close the gap; a notice fades in. Under reduced motion none of them plays.
+  m.surpriseEnter = rows => rows.slice(0, 10).forEach((row, i) => m.play("resp", row, [
+    { opacity: 0, transform: "translateY(10px) scale(.98)" },
+    { opacity: 1, transform: "none" },
+  ], {
+    duration: tk().D.base,
+    easing: tk().E.out,
+    delay: i * 40,
+    fill: "backwards",
+  }));
+  m.surpriseRoll = el => m.play("resp", el, [
+    { transform: "rotate(0deg)" },
+    { transform: "rotate(200deg)", offset: 0.6 },
+    { transform: "rotate(360deg)" },
+  ], { duration: tk().D.tick, easing: tk().E["in-out"], iterations: Infinity });
+  m.surpriseSwap = el => m.play("resp", el, [
+    { transform: "scale(.97)" },
+    { transform: "none" },
+  ], { duration: tk().D.base, easing: tk().E.spring });
+  m.surpriseLeave = el => m.done(m.play("resp", el, [
+    { opacity: 1, transform: "none" },
+    { opacity: 0, transform: "translateX(16px) scale(.98)" },
+  ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
+  m.surpriseCloseGap = (el, dy) => m.play("resp", el, [
+    { transform: `translateY(${dy}px)` },
+    { transform: "none" },
+  ], { duration: tk().D.base, easing: tk().E.out });
+  m.surpriseNotice = el => m.play("resp", el, [
+    { opacity: 0 },
+    { opacity: 1 },
+  ], { duration: tk().D.fast, easing: tk().E.out });
   m.holdFill = (el, ms) => {
     if (!el)
       return null;
@@ -1021,6 +1117,24 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "none" },
     { transform: "translateY(-140%)" },
   ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  // Part 10 · The Gauntlet, the Shared View (#737): the Reset banner drops in under the card, and after its 20 s folds
+  // away, its height and its fade. Under reduced motion it appears and goes without moving.
+  m.resetBannerIn = el => m.play("resp", el, [
+    { transform: "translateY(-28px) scale(.96)", opacity: 0 },
+    { transform: "none", opacity: 1 },
+  ], { duration: tk().D["page-x"], easing: tk().E.out });
+  m.resetBannerOut = (el) => {
+    const height = el?.offsetHeight ?? 0;
+    return m.done(m.play("resp", el, [
+      { height: `${height}px`, opacity: 1 },
+      {
+        height: "0px",
+        paddingTop: "0px",
+        paddingBottom: "0px",
+        opacity: 0,
+      },
+    ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  };
   // The one place the port leaves the reference (line 278): under reduced motion no animation is created, so the
   // muted look is landed as inline styles with the reference's own values. Every call clears both first, so un-muting
   // works whichever way the look was landed.
@@ -1074,6 +1188,27 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       fill: "backwards",
     });
   });
+  // The Overlay's paging in Minimal (spec #653, #720; Part 15): the rows on show fade out together, and the next page's
+  // rise 12px and fade in over --dur-land, 20 ms apart (Minimal's --stagger-list), eased out. Under Calm, and under
+  // reduced motion on the Overlay, both are the calm fade. Responsive, not Ambient as the Kawaii flip: Minimal pauses the
+  // ambient loops, and its pages still move.
+  m.pageRiseOut = rows => Promise.all([...rows].map(el => m.done(fade("resp", el, 1, 0, { fill: "forwards" }))));
+  m.pageRiseIn = rows => [...rows].forEach((el, i) => {
+    el.getAnimations().forEach(a => a.cancel());
+    if (fades()) {
+      fade("resp", el, 0, 1);
+      return;
+    }
+    m.play("resp", el, [
+      { transform: "translateY(12px)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ], {
+      duration: tk().D.land,
+      delay: i * tk().C.staggerList,
+      easing: tk().E.out,
+      fill: "backwards",
+    });
+  });
   // B04's active dot filling over what is left of its page (#448; the prototype's `dotFill`, OverlayFrame.dc.html):
   // the fill layer is scaled from `from` to full, linearly. `ms` 0 holds the dot at `from`, which its own style shows.
   // Calm keeps it, so on the Overlay it fills under reduced motion too, though the reduce block pauses ambient motion.
@@ -1095,12 +1230,25 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         { transform: "translateY(-4%) rotate(-1deg)", offset: 0.7 },
         { transform: "none" },
       ], { duration: tk().D.land * 1.3, easing: tk().E.bouncy });
+  /**
+   * The opacity an element rests at by its own style: the Calm stamp's .92 (frame 29e, #693), 1 where none is set.
+   * @param el the element
+   * @returns its computed opacity
+   */
+  const restingOpacity = (el: MaybeEl) => {
+    const value = el
+      ? Number.parseFloat(env.computedStyle(el).getPropertyValue("opacity"))
+      : Number.NaN;
+    return Number.isNaN(value)
+      ? 1
+      : value;
+  };
   m.stampIn = (el) => {
     m.cue("overlay.won", "B05", tk().D.stamp * 0.55);
-    // The calm variant fades the stamp in (`fade`), which the Overlay plays under reduced motion too (#449). Calm's own
-    // fill is the reference's.
+    // The calm variant fades the stamp in (`fade`), to where it rests: upright at .92 under Calm (29e). The Overlay plays
+    // it under reduced motion too (#449). Calm's own fill is the reference's.
     if (fades()) {
-      return fade("cel", el, 0, 1, calmReduced()
+      return fade("cel", el, 0, restingOpacity(el), calmReduced()
         ? {}
         : { fill: "backwards" });
     }
@@ -1111,10 +1259,45 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "translate(-50%,-50%) rotate(-8deg)" },
     ], { duration: tk().D.stamp, easing: tk().E.out });
   };
-  m.stampOut = el => m.done(m.play("cel", el, [
-    { transform: "translate(-50%,-50%) rotate(-8deg)", opacity: 1 },
-    { transform: "translate(-50%,-50%) scale(1.2) rotate(-8deg)", opacity: 0 },
-  ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  // Under Calm the stamp stands upright (29e), so it leaves as it came, by fading from where it rests, where B05's exit
+  // would turn it (#693). Under reduced motion it is simply gone, as before.
+  m.stampOut = el => m.done(m.play("cel", el, calm()
+    ? [
+        {
+          opacity: restingOpacity(el),
+        },
+        { opacity: 0 },
+      ]
+    : [
+        { transform: "translate(-50%,-50%) rotate(-8deg)", opacity: 1 },
+        { transform: "translate(-50%,-50%) scale(1.2) rotate(-8deg)", opacity: 0 },
+      ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  // Part 10 · The Gauntlet, the Overlay (#737): the Reset card enters as the WON! stamp does, upright, and leaves as it;
+  // under Calm it fades in and out. It is not one of the Overlay's calm variants under reduced motion
+  // (CODING_STANDARDS.md § Motion): there it shows and goes at once, as it rests.
+  m.resetCardIn = (el) => {
+    if (calm()) {
+      return m.play("cel", el, [
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: tk().D.base, fill: "backwards" });
+    }
+    return m.play("cel", el, [
+      { transform: "translate(-50%,-50%) scale(2.4)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(.9)", opacity: 1, offset: 0.55 },
+      { transform: "translate(-50%,-50%) scale(1.05)", offset: 0.75 },
+      { transform: "translate(-50%,-50%)" },
+    ], { duration: tk().D.stamp, easing: tk().E.out });
+  };
+  m.resetCardOut = el => m.done(m.play("cel", el, calm()
+    ? [
+        { opacity: 1 },
+        { opacity: 0 },
+      ]
+    : [
+        { transform: "translate(-50%,-50%)", opacity: 1 },
+        { transform: "translate(-50%,-50%) scale(1.2)", opacity: 0 },
+      ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
   m.cardHop = (el) => {
     if (!calm()) {
       m.play("cel", el, [
@@ -1266,9 +1449,6 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       size: 24,
       spread: 240,
       cone: 2,
-      k: ov && calm()
-        ? 0
-        : 1,
     });
     m.cue("won.yay", "C01", tk().D.jelly * 0.18);
   };
@@ -1285,25 +1465,36 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     });
     m.cue("won.yay", "C01", tk().D.jelly * 0.18);
   };
-  // Winniebert's celebratory jump and hop: the handoff's `niniJump` and `niniHop`, renamed (#409).
-  m.winniebertJump = (el, n = 2) => m.play("cel", el, [
-    { transform: "translateY(0) scale(1,1)" },
-    { transform: "translateY(0) scale(1.2,.8)", offset: 0.15 },
-    { transform: `translateY(${-90 * g()}px) scale(.9,1.15) rotate(-10deg)`, offset: 0.45 },
-    { transform: "translateY(0) scale(1.15,.85)", offset: 0.75 },
-    { transform: "none" },
-  ], { duration: 1100, easing: tk().E["in-out"], iterations: n });
-  m.winniebertHop = el => m.play("cel", el, [
-    { transform: "none" },
-    { transform: `translateY(${-24 * g()}px) scale(.95,1.06)`, offset: 0.4 },
-    { transform: "scale(1.06,.94)", offset: 0.75 },
-    { transform: "none" },
-  ], { duration: tk().D.jelly, easing: tk().E.out });
+  // Winniebert's celebratory jump and hop: the handoff's `niniJump` and `niniHop`, renamed (#409). Neither under Calm:
+  // on a Calm Overlay he stands still in his Mood, no Cheer bounce (`04-motion-and-sound.md` Part 9, #694).
+  m.winniebertJump = (el, n = 2) => calm()
+    ? null
+    : m.play("cel", el, [
+        { transform: "translateY(0) scale(1,1)" },
+        { transform: "translateY(0) scale(1.2,.8)", offset: 0.15 },
+        { transform: `translateY(${-90 * g()}px) scale(.9,1.15) rotate(-10deg)`, offset: 0.45 },
+        { transform: "translateY(0) scale(1.15,.85)", offset: 0.75 },
+        { transform: "none" },
+      ], { duration: 1100, easing: tk().E["in-out"], iterations: n });
+  m.winniebertHop = el => calm()
+    ? null
+    : m.play("cel", el, [
+        { transform: "none" },
+        { transform: `translateY(${-24 * g()}px) scale(.95,1.06)`, offset: 0.4 },
+        { transform: "scale(1.06,.94)", offset: 0.75 },
+        { transform: "none" },
+      ], { duration: tk().D.jelly, easing: tk().E.out });
   m.unfurl = el => m.play("cel", el, [
     { transform: "scaleY(0)", opacity: 0 },
     { transform: "scaleY(1)", opacity: 1, offset: 0.35 },
     { transform: "scaleY(1)", opacity: 1 },
   ], { duration: tk().D.land * 1.2, easing: tk().E.bouncy });
+  // Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): no unfurl, the `done` card fades in and rises 8px over
+  // --dur-land (Minimal's 240 ms), eased out.
+  m.doneRise = el => m.play("cel", el, [
+    { transform: "translateY(8px)", opacity: 0 },
+    { transform: "none", opacity: 1 },
+  ], { duration: tk().D.land, easing: tk().E.out });
   m.flash = el => m.play("cel", el, [
     { filter: "brightness(1.35)" },
     { filter: "brightness(1)" },

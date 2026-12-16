@@ -4,7 +4,7 @@ import { briefingParts } from "~/utils/briefing-links";
 // A Winnie's Briefing (#766, spec #763; frames 31c–31e, `03-components.md` Part 13, the kit's `.brief`): the Sky badge
 // with `assignment`, the title "Briefing" and the toggle pill, then the text with its line breaks and its web addresses
 // as links (`briefingParts`), each opening a new tab with `noopener noreferrer` and `open_in_new` after it. The whole
-// head is one button with `aria-expanded`: its name is the title, and the pill ("Fold" open, "Read" folded) is only its
+// head is one button with `aria-expanded`: its name is the title, and the pill ("Collapse" open, "Expand" folded) is only its
 // look. Folded, the head alone shows, one line. Nothing else of the text is formatted.
 //
 // `card` is the Shared View's `briefing-card`, on the Broadcast keyline under the Winnie's head; `panel` is the
@@ -15,7 +15,8 @@ import { briefingParts } from "~/utils/briefing-links";
 // Its motion (04-motion-and-sound.md Part 13), the engine's and none of it under reduced motion: on a change of `open`
 // the text's wrapper eases its height open or shut (`m.disclose`), the chevron turns 180° (`m.chevronTurn`) and the
 // pill's word swaps at the midpoint. Folding, the text stays until it has eased shut. The gap above the text and the
-// open card's taller bottom are the wrapper's own padding, so they ease with it.
+// open card's taller bottom are padding of a part inside the wrapper (the wrapper has none, so its height can reach 0),
+// so they ease with it.
 const props = withDefaults(defineProps<{
   /** The Briefing's text, as the Owner wrote it */
   text: string;
@@ -113,7 +114,7 @@ watch(() => props.open, async (open) => {
         </span>
         <span class="min-w-0 flex-1 font-display text-[22px]/[1.25] max-sm:text-[20px]">{{ $t("briefing.title") }}</span>
         <span aria-hidden="true" class="inline-flex h-10 flex-none items-center gap-0.5 rounded-pill bg-control pr-2.5 pl-4 font-display text-[15px]/none whitespace-nowrap shadow-[0_4px_0_-1px_var(--color-control-lip)] [--icon-sm:20px]">
-          {{ word ? $t("briefing.fold") : $t("briefing.read") }}
+          {{ word ? $t("briefing.collapse") : $t("briefing.expand") }}
           <span
             ref="chevron"
             data-briefing-chevron
@@ -127,35 +128,38 @@ watch(() => props.open, async (open) => {
       <slot name="edit" />
     </div>
 
-    <!-- The gap above the text (10px) and the open card's taller bottom (6px more) are the wrapper's, so they ease with it. -->
+    <!-- The wrapper has no padding of its own: a height of 0 on a border-box with padding stops at the padding, and the
+         last frames of a fold would jump when `display: none` took it away. The gap above the text (10px) and the open
+         card's taller bottom (6px more) are the inner part's, so the wrapper's height ease carries them. -->
     <div
       v-show="shown"
       ref="body"
       data-briefing-body
-      class="pt-2.5 pb-1.5"
     >
-      <p
-        :id="bodyId"
-        data-briefing-text
-        class="m-0 max-w-[72ch] pr-2 pl-14 font-body text-base/[1.6] font-semibold [text-wrap:pretty] [overflow-wrap:anywhere] whitespace-pre-wrap max-sm:px-1 max-sm:text-[15.5px]"
-      >
-        <!-- A plain part on one line: the text keeps its own blanks and line breaks (`pre-wrap`), the template adds none. -->
-        <template v-for="(part, index) in briefingParts(text)" :key="index">
-          <a
-            v-if="part.kind === 'link'"
-            :href="part.href"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="rounded-sm font-extrabold text-link underline decoration-2 underline-offset-3 focus-halo-outline [--icon-sm:16px] hover:text-link-hover"
-          >{{ part.text }}<UiIcon
-            name="open_in_new"
-            size="sm"
-            :weight="600"
-            class="ml-0.5 align-[-3px]"
-          /><span class="sr-only">{{ ` ${$t("briefing.newTab")}` }}</span></a>
-          <span v-else>{{ part.text }}</span>
-        </template>
-      </p>
+      <div class="pt-2.5 pb-1.5">
+        <p
+          :id="bodyId"
+          data-briefing-text
+          class="m-0 max-w-[72ch] pr-2 pl-14 font-body text-base/[1.6] font-semibold [text-wrap:pretty] [overflow-wrap:anywhere] whitespace-pre-wrap max-sm:px-1 max-sm:text-[15.5px]"
+        >
+          <!-- A plain part on one line: the text keeps its own blanks and line breaks (`pre-wrap`), the template adds none. -->
+          <template v-for="(part, index) in briefingParts(text)" :key="index">
+            <a
+              v-if="part.kind === 'link'"
+              :href="part.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rounded-sm font-extrabold text-link underline decoration-2 underline-offset-3 focus-halo-outline [--icon-sm:16px] hover:text-link-hover"
+            >{{ part.text }}<UiIcon
+              name="open_in_new"
+              size="sm"
+              :weight="600"
+              class="ml-0.5 align-[-3px]"
+            /><span class="sr-only">{{ ` ${$t("briefing.newTab")}` }}</span></a>
+            <span v-else>{{ part.text }}</span>
+          </template>
+        </p>
+      </div>
     </div>
   </section>
 </template>

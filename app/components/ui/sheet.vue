@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
+import { dialogClosed, dialogOpened, isTopDialog } from "~/utils/dialog-stack";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { keyboardInset } from "~/utils/keyboard-inset";
 import { DISC_TONES, discTone } from "~/utils/modal-disc";
@@ -133,11 +134,17 @@ function focusInitial() {
   target?.focus({ preventScroll: true });
 }
 
+/** This sheet on the page's stack of open dialogs, which gives the top one the keys. */
+const stackId = Symbol("sheet");
+
 /**
  * Esc and Tab while the sheet is open, on the window for the reasons `UiModal` gives.
  * @param event the key press
  */
 function onKeydown(event: KeyboardEvent) {
+  // A dialog opened over this one takes the keys (`dialog-stack.ts`).
+  if (!isTopDialog(stackId))
+    return;
   if (event.defaultPrevented)
     return;
   if (event.key === "Escape") {
@@ -179,6 +186,7 @@ async function open() {
   }
   shown.value = true;
   window.addEventListener("keydown", onKeydown);
+  dialogOpened(stackId);
   watchKeyboard();
   await nextTick();
   focusInitial();
@@ -189,6 +197,7 @@ function finish() {
   if (shown.value)
     return;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   unwatchKeyboard();
   const el = dialog.value;
   if (el && props.modeless && isUp(el))
@@ -204,11 +213,13 @@ function onNativeClose() {
     return;
   shown.value = false;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   unwatchKeyboard();
 }
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   unwatchKeyboard();
 });
 
@@ -324,7 +335,7 @@ defineExpose({
           data-card
           data-sheet
           :aria-busy="pending || undefined"
-          class="relative flex max-h-[min(800px,calc(100%-24px))] w-full flex-col rounded-t-[30px] bg-surface pb-[max(16px,env(safe-area-inset-bottom))] shadow-raised-lg"
+          class="relative flex max-h-[min(800px,calc(100%-24px))] w-full flex-col rounded-t-[30px] bg-surface pb-[max(16px,env(safe-area-inset-bottom))] shadow-raised-lg minimal:rounded-t-[20px] minimal:[box-shadow:0_0_0_1px_var(--color-border),0_-12px_36px_-10px_var(--color-drop-strong)]"
         >
           <!-- The grabber: 40 × 5 on a strip tall enough for a thumb. The swipe is its own, so the strip pans nothing. -->
           <div
@@ -346,7 +357,7 @@ defineExpose({
                 v-if="icon"
                 data-modal-disc
                 aria-hidden="true"
-                class="flex size-11 flex-none items-center justify-center rounded-full"
+                class="flex size-11 flex-none items-center justify-center rounded-full minimal:bg-surface-sunken minimal:text-text-muted minimal:shadow-well"
                 :class="disc.classes"
               >
                 <UiIcon

@@ -100,6 +100,16 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.menuOut(e),
   ],
   [
+    "suggestionsIn",
+    "resp",
+    (h, e) => h.m.suggestionsIn(e),
+  ],
+  [
+    "suggestionsOut",
+    "resp",
+    (h, e) => h.m.suggestionsOut(e),
+  ],
+  [
     "modalIn",
     "resp",
     (h, e) => h.m.modalIn(e, h.el()),
@@ -210,6 +220,21 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     "drop",
     "resp",
     (h, e) => h.m.drop(e),
+  ],
+  [
+    "chipPick",
+    "resp",
+    (h, e) => h.m.chipPick(e),
+  ],
+  [
+    "chipFly",
+    "resp",
+    (h, e) => h.m.chipFly(e, 40, -20),
+  ],
+  [
+    "chipHop",
+    "resp",
+    (h, e) => h.m.chipHop(e),
   ],
   [
     "revert",
@@ -339,6 +364,22 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     ]),
   ],
   [
+    "pageRiseOut",
+    "resp",
+    (h, e) => h.m.pageRiseOut([
+      e,
+      h.el(),
+    ]),
+  ],
+  [
+    "pageRiseIn",
+    "resp",
+    (h, e) => h.m.pageRiseIn([
+      e,
+      h.el(),
+    ]),
+  ],
+  [
     "cardEnter",
     "resp",
     (h, e) => h.m.cardEnter(e),
@@ -451,6 +492,14 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
     (h, e) => h.m.menuOut(e),
   ],
   [
+    "suggestionsIn",
+    (h, e) => h.m.suggestionsIn(e),
+  ],
+  [
+    "suggestionsOut",
+    (h, e) => h.m.suggestionsOut(e),
+  ],
+  [
     "modalIn",
     (h, e) => h.m.modalIn(e, e),
   ],
@@ -521,6 +570,18 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
   [
     "drop",
     (h, e) => h.m.drop(e),
+  ],
+  [
+    "chipPick",
+    (h, e) => h.m.chipPick(e),
+  ],
+  [
+    "chipFly",
+    (h, e) => h.m.chipFly(e, 40, -20),
+  ],
+  [
+    "chipHop",
+    (h, e) => h.m.chipHop(e),
   ],
   [
     "revert",
@@ -837,6 +898,10 @@ describe("what a gated recipe still does", () => {
     [
       "pageFlipOut",
       (h: MotionHarness, e: FakeElement) => h.m.pageFlipOut([e]),
+    ],
+    [
+      "pageRiseOut",
+      (h: MotionHarness, e: FakeElement) => h.m.pageRiseOut([e]),
     ],
   ])("%s still resolves, so a caller can remove its element", async (_name, call) => {
     const h = motionHarness({

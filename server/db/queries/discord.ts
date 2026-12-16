@@ -1,23 +1,26 @@
+import type { PlayedBy } from "../../../shared/utils/discord-posts";
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
 import type { DISCORD_SUMMARY_COLUMNS, DiscordSummary } from "../schema";
 import type { DiscordDelivery } from "../schema/discord";
 import type { Tx } from "./quota";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { db } from "..";
 import { DISCORD_PAUSE_AFTER } from "../../../shared/constants";
 import env from "../../utils/env";
 import { openWebhook, sealWebhook, webhookKey } from "../../utils/webhook-cipher";
-import { challenge, winnie, winnieDiscord } from "../schema";
+import { assignment, challenge, player, winner, winnie, winnieDiscord } from "../schema";
+import { TEAM_ORDER } from "./players";
 
-// The Discord notifications of a Winnie (#623, spec #603): its webhook, kept only sealed, and its four switches. Every
+// The Discord notifications of a Winnie (#623, spec #603): its webhook, kept only sealed, and its five switches. Every
 // write answers with the summary the Owner may read (`DISCORD_SUMMARY_COLUMNS`), never with the webhook.
 
-/** The four switches: what posts (#624; the Loss of spec #629; the give up of spec #165). */
+/** The five switches: what posts (#624; the Loss of spec #629; the give up of spec #165; the Reset of spec #698). */
 export interface DiscordSwitches {
   notifyWon: boolean;
   notifyComplete: boolean;
   notifyLoss: boolean;
   notifyGiveUp: boolean;
+  notifyReset: boolean;
 }
 
 const key = webhookKey(env.DISCORD_WEBHOOK_KEY);
@@ -28,6 +31,7 @@ const SUMMARY = {
   notifyComplete: winnieDiscord.notifyComplete,
   notifyLoss: winnieDiscord.notifyLoss,
   notifyGiveUp: winnieDiscord.notifyGiveUp,
+  notifyReset: winnieDiscord.notifyReset,
   pausedAt: winnieDiscord.pausedAt,
   lastAnswer: winnieDiscord.lastAnswer,
 } satisfies Record<keyof typeof DISCORD_SUMMARY_COLUMNS, unknown>;
@@ -129,7 +133,8 @@ export interface OpenedDiscordWebhook {
   notifyComplete: boolean;
   notifyLoss: boolean;
   notifyGiveUp: boolean;
-  /** Whether posting is paused (#624): the test message still posts, the posts of a Won, a Complete, a Loss or a give up do not. */
+  notifyReset: boolean;
+  /** Whether posting is paused (#624): the test message still posts, the posts of a Won, a Complete, a Loss, a give up or a Reset do not. */
   paused: boolean;
   /** The Winnie's name, which the test message says (#633). */
   winnieName: string;
@@ -147,6 +152,7 @@ export async function openDiscordWebhook(winnieId: string): Promise<OpenedDiscor
     notifyComplete: winnieDiscord.notifyComplete,
     notifyLoss: winnieDiscord.notifyLoss,
     notifyGiveUp: winnieDiscord.notifyGiveUp,
+    notifyReset: winnieDiscord.notifyReset,
     pausedAt: winnieDiscord.pausedAt,
     winnieName: winnie.name,
   })
@@ -220,6 +226,8 @@ export async function recordDiscordDelivery(winnieId: string, sealed: string, de
 /** What a post reads of its Winnie (#624): its name, its Share Link's code, its Total Timer and its Challenges' tally. */
 export interface DiscordPostWinnie {
   name: string;
+  /** Whether it has Players on: off, no post says who played (spec #481). */
+  playersOn: boolean;
   shareCode: string;
   totalAccumulatedSeconds: number;
   totalRunningSince: Date | null;
@@ -237,6 +245,7 @@ export interface DiscordPostWinnie {
 export async function findDiscordPostWinnie(winnieId: string): Promise<DiscordPostWinnie | undefined> {
   const [found] = await db.select({
     name: winnie.name,
+    playersOn: winnie.playersOn,
     shareCode: winnie.shareCode,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,
@@ -262,7 +271,7 @@ export async function findDiscordPostWinnie(winnieId: string): Promise<DiscordPo
  * Reads what a post names of its Challenge, as it stands after the write.
  * @param challengeId the Challenge a write won, or lost
  * @param won whether it must be Won, as for a Won's post; a Loss's post reads it either way
- * @returns its game, Win Condition and Challenge Timer, or undefined when it is gone or, for a Won, no longer Won
+ * @returns its game, Variant and Challenge Timer, or undefined when it is gone or, for a Won, no longer Won
  */
 export async function findDiscordPostChallenge(challengeId: string, won = true) {
   const [found] = await db.select({
@@ -276,4 +285,52 @@ export async function findDiscordPostChallenge(challengeId: string, won = true) 
       ? and(eq(challenge.id, challengeId), eq(challenge.status, "won"))
       : eq(challenge.id, challengeId));
   return found;
+}
+
+/**
+ * Who won a Challenge, for its Won's post (spec #481, #686): its record of winners, which the Won wrote before it took
+ * them off the Challenge, so it is read after the Won has committed.
+ * @param challengeId the Won Challenge
+ * @returns "all" when it had All, else the names as they were at the Won, in the chips' order
+ */
+export async function findDiscordPostWinners(challengeId: string): Promise<PlayedBy> {
+  const rows = await db.select({ name: winner.name, viaAll: winner.viaAll })
+    .from(winner)
+    .where(eq(winner.challengeId, challengeId))
+    .orderBy(asc(winner.position));
+  return rows.some(row => row.viaAll)
+    ? "all"
+    : rows.map(row => row.name);
+}
+
+/**
+ * Who plays a Challenge now, for its Loss's post (spec #481, #686): a Loss takes nobody off it.
+ * @param challengeId the Challenge that was lost
+ * @returns "all" when it has All, else its Players' names in the chips' order
+ */
+export async function findDiscordPostPlayers(challengeId: string): Promise<PlayedBy> {
+  const [played] = await db.select({ allPlayers: challenge.allPlayers })
+    .from(challenge)
+    .where(eq(challenge.id, challengeId));
+  if (played?.allPlayers)
+    return "all";
+  const rows = await db.select({ name: player.name })
+    .from(assignment)
+    .innerJoin(player, eq(assignment.playerId, player.id))
+    .where(eq(assignment.challengeId, challengeId))
+    .orderBy(asc(assignment.assignedAt), asc(assignment.playerId));
+  return rows.map(row => row.name);
+}
+
+/**
+ * Every Player a Winnie has, for the Celebration (spec #481, #686).
+ * @param winnieId the Winnie that is Complete
+ * @returns the names in the team's order
+ */
+export async function findDiscordPostTeam(winnieId: string): Promise<PlayedBy> {
+  const rows = await db.select({ name: player.name })
+    .from(player)
+    .where(eq(player.winnieId, winnieId))
+    .orderBy(...TEAM_ORDER);
+  return rows.map(row => row.name);
 }

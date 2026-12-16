@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { textTags } from "#shared/utils/text-tags";
 import { useWinnieStore } from "~/stores/winnies";
+import { ALL } from "~/utils/players";
 
 // Same route, two surfaces (spec #456): a signed-in Owner's Workspace in the default layout, which speaks no Dialect, and
 // a visitor's Landing in the Showcase layout. The server knows the user, so the served HTML is already the right one and
@@ -28,7 +29,8 @@ const user = useCurrentUser();
 // return to the tab, which replaces its refresh on return. A visitor's Landing asks nothing.
 if (user.value)
   useWorkspacePoll();
-// The Workspace's entrance (#729): its summary and the rows in view come in once per page load. The Landing has its own.
+// The Workspace's entrance (#729, #821): its summary, the Reset's note, the add row and the rows in view come in once per
+// page load. The Landing has its own.
 const workspace = useTemplateRef<HTMLElement>("workspace");
 if (user.value)
   useWorkspaceEntrance(() => workspace.value);
@@ -54,7 +56,22 @@ const route = useRoute();
 const retrying = ref(false);
 // What's new waits for a page load on which Still running? does not ask (#631).
 const stillRunningAsks = useStillRunningAsks();
+
+// Players' chips drag between the Bench and the rows (#683): the page holds the drag, the Bench and the rows press into
+// it, and every change of who plays what flies the chips that moved.
+const team = useTeam();
+providePlayerDrag(team.put, [
+  () => winnieStore.currentWinnie?.assignments,
+  () => team.placesOf(ALL).join(" "),
+]);
 const header = useTemplateRef("header");
+// The welcome opens the header's Create Winnie with its name, and takes the name back on a cancel (#793).
+provideOpenCreateWinnie(name => header.value
+  ? header.value.openCreateWinnie(name)
+  : Promise.resolve({ created: false, name }));
+// Runs (#736): one dialog, opened from the Run chip, the Winnie menu and the Reset's note
+const runs = useTemplateRef("runs");
+provideOpenRuns(() => runs.value?.open());
 
 /** Try again: fetches the Owner's Winnies again. */
 async function retry() {
@@ -100,12 +117,21 @@ async function retry() {
       <div v-show="!loading" class="contents">
         <WorkspaceWinnieSummary ref="summary" data-entrance="rise" />
 
+        <!-- A Gauntlet's Reset leaves its note under the card (#735). -->
+        <WorkspaceResetNote />
+
         <WorkspaceCompleteArea ref="completeArea" />
 
+        <!-- The team, between the Winnie and its add row, while Players is on (spec #481). -->
+        <WorkspaceBench />
+
         <ChallengeList @create="header?.openCreateWinnie()" />
+
+        <PlayerDragLayer />
       </div>
       <!-- Outside the hidden part: a dialog under `display: none` would not show. -->
       <WorkspaceStillRunning />
+      <WorkspaceRunsModal ref="runs" />
     </template>
 
     <!-- Whatever the body shows: an Owner with no Winnies is greeted with it too (#631). -->

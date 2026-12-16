@@ -6,6 +6,10 @@
 // usable on a phone.
 useDialect(null);
 
+// A page whose meta says `wide` (the Overlay settings, #825) takes the window's full width, not the Profile's column.
+const route = useRoute();
+const wide = computed(() => route.meta.wide === true);
+
 const root = useTemplateRef<HTMLElement>("root");
 const clock = provideSurfaceClock();
 provideWinniesMotion({ root, interval: clock.interval });
@@ -13,7 +17,9 @@ provideWinniesMotion({ root, interval: clock.interval });
 const { toasts, dismiss } = useToast();
 const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
+// Kawaii's particles only: Minimal has none (spec #653), so the layer is not there to start a burst.
+const lookInForce = useLook();
 const { brand } = useAppConfig();
 const { t } = useI18n();
 
@@ -24,7 +30,7 @@ useHead({
 
 <template>
   <div ref="root" class="min-h-dvh">
-    <div class="mx-auto flex max-w-270 flex-col gap-2 p-4">
+    <div class="mx-auto flex flex-col gap-2 p-4" :class="wide ? 'max-w-none' : 'max-w-270'">
       <header>
         <AppNav
           form="no-winnies"
@@ -33,10 +39,12 @@ useHead({
           :reduce-motion
           :device-reduces-motion
           :language
+          :look
           :user
           @theme="setTheme"
           @motion="setReduceMotion"
           @language="setLanguage"
+          @look="setLook"
           @sign-out="signOutToLanding()"
         />
       </header>
@@ -45,7 +53,7 @@ useHead({
       </main>
       <AppFooter :version="appVersion" />
     </div>
-    <ParticleLayer />
+    <ParticleLayer v-if="lookInForce === 'kawaii'" />
     <LiveRegion />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>

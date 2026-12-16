@@ -3,6 +3,7 @@
    Layers: 1 primitives → 2 semantic (shared / light / dark) → 3 component → 4 dialects, presets, reduced motion
    Rule: components read ONLY layer 2 or 3. A new skin = swap layers 1 + 2 (see "Skins" in 02-tokens.md).
    Theme:   <html data-theme="light|dark">  (System = JS resolves prefers-color-scheme and writes it)
+   Look:    <html data-look="minimal"> for Minimal (block "MINIMAL" after layer 3); Kawaii carries none
    Dialect: <body data-dialect="workspace|broadcast|showcase">  (workspace = default)
    Motion:  <html data-motion="reduce"> (in-app) or the OS media query · Overlay preset: data-motion-preset="calm"
    Tailwind v4: import this file UNLAYERED, then tailwind-theme.css. Names already follow Tailwind's namespaces.
@@ -52,15 +53,10 @@
   --p-wm-n1: #FFD84D; --p-wm-n1-lip: #B88A00; --p-wm-n2: #4FD18B; --p-wm-n2-lip: #1F8A52;
   --p-wm-i2: #5CB8FF; --p-wm-i2-lip: #1F6FB8; --p-wm-e: #A985FF; --p-wm-e-lip: #6A44C9;
   --p-wm-s: #FF6FAE; --p-wm-s-lip: #B0175A;
-  /* players (fill / ink) */
-  --p-player-1: #FF7A1A; --p-player-1-ink: #4A2B3A;
-  --p-player-2: #0A7F86; --p-player-2-ink: #FFFFFF;
-  --p-player-3: #3B5BFF; --p-player-3-ink: #FFFFFF;
-  --p-player-4: #8A3FFC; --p-player-4-ink: #FFFFFF;
-  --p-player-5: #9C5A22; --p-player-5-ink: #FFFFFF;
-  --p-player-6: #5C7A12; --p-player-6-ink: #FFFFFF;
-  --p-player-7: #4E5D7A; --p-player-7-ink: #FFFFFF;
-  --p-player-8: #C2298A; --p-player-8-ink: #FFFFFF;
+  /* players (#481): twelve fills, the same in light and dark, all under one white ink; the first five differ most */
+  --p-player-1: #4568EA; --p-player-2: #BD5401; --p-player-3: #026C2F; --p-player-4: #8037BD;
+  --p-player-5: #B81924; --p-player-6: #09817C; --p-player-7: #926E07; --p-player-8: #904079;
+  --p-player-9: #09749C; --p-player-10: #646706; --p-player-11: #7E4312; --p-player-12: #4B516F;
   --p-white: #FFFFFF; --p-black: #000000;
   /* v1.2 additions */
   --p-lilac-200: #E4D9FF;                                        /* pinned tape stripe */
@@ -90,7 +86,7 @@
 }
 
 /* ---------- 2 · SEMANTIC · shared by both modes -------------------------- */
-:root {
+:root, [data-look="kawaii"] {
   /* spacing */
   --space-0-5: 2px; --space-1: 4px; --space-1-5: 6px; --space-2: 8px; --space-2-5: 10px; --space-3: 12px;
   --space-3-5: 14px; --space-4: 16px; --space-4-5: 18px; --space-5: 20px; --space-5-5: 22px; --space-6: 24px;
@@ -188,10 +184,10 @@
   --fatigue-lip-3: var(--p-fatigue-lip-3); --fatigue-lip-4: var(--p-fatigue-lip-4); --fatigue-lip-5: var(--p-fatigue-lip-5);
   --fatigue-threshold-1: 1200s; --fatigue-threshold-2: 3600s; --fatigue-threshold-3: 7200s;
   --fatigue-threshold-4: 10800s; --fatigue-threshold-5: 14400s;
-  --player-1: var(--p-player-1); --player-1-ink: var(--p-player-1-ink); --player-2: var(--p-player-2); --player-2-ink: var(--p-player-2-ink);
-  --player-3: var(--p-player-3); --player-3-ink: var(--p-player-3-ink); --player-4: var(--p-player-4); --player-4-ink: var(--p-player-4-ink);
-  --player-5: var(--p-player-5); --player-5-ink: var(--p-player-5-ink); --player-6: var(--p-player-6); --player-6-ink: var(--p-player-6-ink);
-  --player-7: var(--p-player-7); --player-7-ink: var(--p-player-7-ink); --player-8: var(--p-player-8); --player-8-ink: var(--p-player-8-ink);
+  --player-1: var(--p-player-1); --player-2: var(--p-player-2); --player-3: var(--p-player-3); --player-4: var(--p-player-4);
+  --player-5: var(--p-player-5); --player-6: var(--p-player-6); --player-7: var(--p-player-7); --player-8: var(--p-player-8);
+  --player-9: var(--p-player-9); --player-10: var(--p-player-10); --player-11: var(--p-player-11); --player-12: var(--p-player-12);
+  --player-ink: var(--p-white);
   /* v1.2 */
   --color-tape: var(--p-lilac-300); --color-tape-stripe: var(--p-lilac-200);
   /* winnies:deviation #500 start · see docs/design-deviations.md */
@@ -225,6 +221,7 @@
   --color-control-hover: var(--p-pink-50);
   --color-border: var(--p-pink-300);
   --color-focus: var(--p-lilac-700);
+  --color-player-ring: var(--p-white);         /* a Player chip's 2px edge (#481) */
   /* Halo (#697): the keyboard focus ring and the fixed halo that fills its gap. --color-focus stays for the other rings. */
   --focus-ring: var(--p-cocoa-900); --focus-halo: var(--p-white);
   --color-danger: var(--p-cherry-500);
@@ -286,6 +283,7 @@
   --color-control-hover: #574050;
   --color-border: var(--p-night-600);
   --color-focus: var(--p-lilac-300);
+  --color-player-ring: var(--p-night-muted);   /* 5.3–8.0:1 on night surfaces */
   --focus-ring: var(--p-night-ink); --focus-halo: var(--p-night-1000);
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-night);
@@ -346,6 +344,23 @@
   --overlay-stamp-size: 72px; --overlay-banner-size: 60px;
   --overlay-card: var(--color-surface);
   --overlay-shadow: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 30px 50px rgba(74, 43, 58, .5);
+  /* The Overlay's colours (#688, spec #477; 02-tokens.md "Overlay palettes"): the corner card, its rows, pills and dots
+     read these names, never the app's. Today's look until a palette (#692) sets them on the card. Names past the
+     hand-off's table keep today's distinct colours apart: the rows' lip, the running row's lip, the accent of the
+     glow, badge and Total Timer disc, and the progress pill's lip. */
+  --ov-card: var(--color-surface); --ov-row: var(--color-surface-raised); --ov-well: var(--color-surface-sunken);
+  --ov-lip: var(--p-pink-400); --ov-row-lip: var(--color-lip); --ov-border: var(--color-border);
+  --ov-ink: var(--color-text); --ov-soft: var(--color-text-muted); --ov-keyline: var(--color-keyline);
+  --ov-ring: var(--color-running-ring); --ov-run: var(--color-running-surface); --ov-run-lip: var(--color-running-lip);
+  --ov-accent: var(--color-accent); --ov-accent-lip: var(--color-accent-lip);
+  --ov-prog: var(--color-won); --ov-prog-lip: var(--color-won-lip); --ov-prog-ink: var(--color-on-accent);
+  --ov-dot: var(--color-control-lip); --ov-loss-ink: var(--color-danger-text);
+  --ov-run-ink: var(--color-running-text); --ov-accent-ink: var(--color-on-accent);
+  /* The Player colours under white initials on the Overlay (#692; 02-tokens.md "Player fills on the Overlay"): each
+     deepened with black until the white reaches 7:1. The app's chips elsewhere keep --player-N. */
+  --ov-player-1: #3550B4; --ov-player-2: #924101; --ov-player-3: #02672D; --ov-player-4: #7A34B4;
+  --ov-player-5: #AF1822; --ov-player-6: #07635F; --ov-player-7: #705505; --ov-player-8: #893D73;
+  --ov-player-9: #076081; --ov-player-10: #595C05; --ov-player-11: #7E4312; --ov-player-12: #4B516F;
   /* winnies:deviation #498 start · see docs/design-deviations.md */
   /* The Shared View's header and summary: the Broadcast shadow with a smaller drop, which ends inside the 24px gap below. */
   --shadow-raised-shared: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 14px 16px -8px rgba(74, 43, 58, .5);
@@ -365,6 +380,221 @@
   /* winnies:deviation #498 start · see docs/design-deviations.md */
   --shadow-raised-shared: 0 0 0 4px var(--color-keyline), 0 12px 0 0 var(--color-lip), 0 14px 16px -8px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08);
   /* winnies:deviation #498 end */
+}
+
+/* The Overlay's palettes (#692, spec #477; 02-tokens.md "Overlay palettes"). The card's frame carries the Owner's
+   palette as `data-ov-palette` and its Background as `data-theme` (light card light; dark card and transparent dark),
+   so the Owner's Preference never picks a column. The names past the hand-off's table follow its kit: the rows' lip is
+   the palette's lip, the running row's lip, glow, badge and Total Timer disc are its ring, the timers of a running
+   Challenge read in its ink, the glyph on the ring is white on a light card and cocoa on a dark one, each at 3:1 or more.
+   Every text reads at 7:1 or more (app/assets/css/overlay-palettes.test.ts): the Losses' number in the Overlay's own
+   ink, as the app's danger text is below 7:1. Winnies is today's card: its accent, accent lip, progress lip, running
+   timer ink and, in light, its rows' lip stay today's tokens. Own's colours are derived from the Streamer's colour
+   (#829, app/utils/overlay-look/own-palette.ts), which the frame carries as `--ov-own-*` for its own theme. */
+[data-ov-palette] {
+  --ov-row-lip: var(--ov-lip); --ov-run-lip: var(--ov-ring); --ov-run-ink: var(--ov-ink);
+  --ov-accent: var(--ov-ring); --ov-accent-lip: color-mix(in srgb, var(--ov-ring) 60%, #000);
+  --ov-prog-lip: color-mix(in srgb, var(--ov-prog) 62%, #000);
+}
+[data-ov-palette][data-theme="light"] { --ov-accent-ink: #FFFFFF; --ov-loss-ink: #80103F; }
+[data-ov-palette][data-theme="dark"] { --ov-accent-ink: #1A0F17; --ov-loss-ink: #FFB3CF; }
+[data-ov-palette="winnies"] {
+  --ov-accent: var(--p-pink-500); --ov-accent-lip: var(--p-pink-600); --ov-prog-lip: var(--p-matcha-500);
+}
+[data-ov-palette="winnies"][data-theme="light"] {
+  --ov-card: #FFF8FB; --ov-row: #FFFFFF; --ov-well: #FFE3EC; --ov-lip: #FF9FC8; --ov-border: #F5B8CF;
+  --ov-ink: #4A2B3A; --ov-soft: #5E3A4B; --ov-ring: #D9478A; --ov-run: #FFD2E5; --ov-prog: #9BE3B4;
+  --ov-prog-ink: #4A2B3A; --ov-dot: #B86A8E; --ov-keyline: #4A2B3A;
+}
+[data-ov-palette="winnies"][data-theme="dark"] {
+  --ov-card: #352230; --ov-row: #4A3644; --ov-well: #2A1823; --ov-lip: #140A11; --ov-border: #4A3644;
+  --ov-ink: #FFEEF5; --ov-soft: #F2D3E1; --ov-ring: #FF6FAE; --ov-run: #4A2238; --ov-prog: #9BE3B4;
+  --ov-prog-ink: #4A2B3A; --ov-dot: #A07890; --ov-keyline: #000000; --ov-outer: #A07890;
+}
+[data-ov-palette="lilac"][data-theme="light"] {
+  --ov-card: #FAF7FF; --ov-row: #FFFFFF; --ov-well: #EEE6FF; --ov-lip: #CDB8FF; --ov-border: #DCCCFF;
+  --ov-ink: #2E2247; --ov-soft: #45366A; --ov-ring: #8B6BE0; --ov-run: #E4D9FF; --ov-prog: #CDB8FF;
+  --ov-prog-ink: #2E2247; --ov-dot: #A68BE8; --ov-keyline: #2E2247;
+}
+[data-ov-palette="lilac"][data-theme="dark"] {
+  --ov-card: #2A2340; --ov-row: #3A3157; --ov-well: #1E1930; --ov-lip: #0E0B18; --ov-border: #3A3157;
+  --ov-ink: #F3EEFF; --ov-soft: #DCD2F5; --ov-ring: #A68BE8; --ov-run: #3A2C66; --ov-prog: #CDB8FF;
+  --ov-prog-ink: #2E2247; --ov-dot: #8E7CC0; --ov-keyline: #000000; --ov-outer: #8E7CC0;
+}
+[data-ov-palette="sky"][data-theme="light"] {
+  --ov-card: #F5FAFF; --ov-row: #FFFFFF; --ov-well: #E3F4FF; --ov-lip: #A8DEFF; --ov-border: #C2E6FF;
+  --ov-ink: #14324A; --ov-soft: #2A4B66; --ov-ring: #2F86C6; --ov-run: #CDEBFF; --ov-prog: #A8DEFF;
+  --ov-prog-ink: #14324A; --ov-dot: #74B8E0; --ov-keyline: #14324A;
+}
+[data-ov-palette="sky"][data-theme="dark"] {
+  --ov-card: #1C2B3A; --ov-row: #28394B; --ov-well: #142130; --ov-lip: #070D14; --ov-border: #28394B;
+  --ov-ink: #EAF5FF; --ov-soft: #CFE3F5; --ov-ring: #74B8E0; --ov-run: #1F3F5C; --ov-prog: #A8DEFF;
+  --ov-prog-ink: #14324A; --ov-dot: #6E9CC0; --ov-keyline: #000000; --ov-outer: #6E9CC0;
+}
+[data-ov-palette="peach"][data-theme="light"] {
+  --ov-card: #FFF8F2; --ov-row: #FFFFFF; --ov-well: #FFE8D6; --ov-lip: #FFC9A0; --ov-border: #FFD9BC;
+  --ov-ink: #4A2A16; --ov-soft: #653A20; --ov-ring: #C2601A; --ov-run: #FFDCC2; --ov-prog: #FFC9A0;
+  --ov-prog-ink: #4A2A16; --ov-dot: #E09A66; --ov-keyline: #4A2A16;
+}
+[data-ov-palette="peach"][data-theme="dark"] {
+  --ov-card: #36251B; --ov-row: #4A3426; --ov-well: #2A1C14; --ov-lip: #120A06; --ov-border: #4A3426;
+  --ov-ink: #FFF1E6; --ov-soft: #F3D8C4; --ov-ring: #FF9F5A; --ov-run: #55301C; --ov-prog: #FFC9A0;
+  --ov-prog-ink: #4A2A16; --ov-dot: #C08A66; --ov-keyline: #000000; --ov-outer: #C08A66;
+}
+[data-ov-palette="cocoa"][data-theme="light"] {
+  --ov-card: #F7F1EC; --ov-row: #FFFDFB; --ov-well: #EADFD6; --ov-lip: #C9B3A3; --ov-border: #DCCBBE;
+  --ov-ink: #3A2418; --ov-soft: #55392A; --ov-ring: #9A6A4A; --ov-run: #E8D5C6; --ov-prog: #D8C2B0;
+  --ov-prog-ink: #3A2418; --ov-dot: #B39684; --ov-keyline: #3A2418;
+}
+[data-ov-palette="cocoa"][data-theme="dark"] {
+  --ov-card: #2B211C; --ov-row: #3B2E27; --ov-well: #1F1814; --ov-lip: #0A0705; --ov-border: #3B2E27;
+  --ov-ink: #F6ECE4; --ov-soft: #E3D2C5; --ov-ring: #C99A74; --ov-run: #4A3326; --ov-prog: #D8C2B0;
+  --ov-prog-ink: #3A2418; --ov-dot: #A88A74; --ov-keyline: #000000; --ov-outer: #A88A74;
+}
+[data-ov-palette="graphite"][data-theme="light"] {
+  --ov-card: #F7F7F8; --ov-row: #FFFFFF; --ov-well: #E9E9EC; --ov-lip: #B9B9C2; --ov-border: #D4D4DA;
+  --ov-ink: #1E1E24; --ov-soft: #3A3A44; --ov-ring: #5A5A6A; --ov-run: #E2E2E8; --ov-prog: #C8C8D2;
+  --ov-prog-ink: #1E1E24; --ov-dot: #9A9AA8; --ov-keyline: #1E1E24;
+}
+[data-ov-palette="graphite"][data-theme="dark"] {
+  --ov-card: #24242A; --ov-row: #33333B; --ov-well: #1A1A1F; --ov-lip: #050507; --ov-border: #33333B;
+  --ov-ink: #F4F4F6; --ov-soft: #DCDCE2; --ov-ring: #B4B4C2; --ov-run: #3E3E4A; --ov-prog: #C8C8D2;
+  --ov-prog-ink: #1E1E24; --ov-dot: #8A8A98; --ov-keyline: #000000; --ov-outer: #8A8A98;
+}
+[data-ov-palette="own"][data-theme] {
+  --ov-card: var(--ov-own-card); --ov-row: var(--ov-own-row); --ov-well: var(--ov-own-well); --ov-lip: var(--ov-own-lip);
+  --ov-border: var(--ov-own-border); --ov-ink: var(--ov-own-ink); --ov-soft: var(--ov-own-soft);
+  --ov-ring: var(--ov-own-ring); --ov-run: var(--ov-own-run); --ov-prog: var(--ov-own-prog);
+  --ov-prog-ink: var(--ov-own-prog-ink); --ov-dot: var(--ov-own-dot); --ov-keyline: var(--ov-own-keyline);
+  --ov-outer: var(--ov-own-outer); --ov-accent-ink: var(--ov-own-accent-ink);
+}
+[data-ov-palette="winnies"][data-theme="light"] {
+  --ov-row-lip: var(--p-pink-300); --ov-run-ink: var(--p-pink-900); --ov-accent-ink: var(--p-cocoa-900);
+}
+[data-ov-palette="winnies"][data-theme="dark"] { --ov-run-ink: var(--p-night-run-text); --ov-accent-ink: var(--p-cocoa-900); }
+
+/* The Overlay's Winnies palette in Minimal (spec #653, #720; 02-tokens.md "The Overlay's Winnies palette in Minimal"):
+   Minimal's own neutral card and rose ring, every text at 7:1 (app/assets/css/overlay-palettes.test.ts). The other five
+   palettes and Own keep their colours in Minimal. The Overlay's Look is `data-look` on <html> on the Overlay,
+   and on the part that holds the settings page's preview; a part kept Kawaii inside a Minimal page stops it.
+   `.pal-winnies` is the hand-off frames' name for the palette (frames 26), which read this file's copy. */
+[data-look="minimal"] :is([data-ov-palette="winnies"], .pal-winnies)[data-theme="light"]:not(:where([data-look="kawaii"] *)) {
+  --ov-card: #FFFFFF; --ov-row: #FFFFFF; --ov-well: #F0EEEB; --ov-lip: #E3E0DC; --ov-row-lip: #E3E0DC; --ov-border: #DAD6D2;
+  --ov-ink: #1F1C1B; --ov-soft: #4A4542; --ov-ring: #B34A74; --ov-run: #FBEFF3; --ov-run-ink: #6E1E40; --ov-prog: #A8D5B5;
+  --ov-prog-ink: #1F1C1B; --ov-dot: #A9A39F; --ov-keyline: #1F1C1B; --ov-accent: #B34A74; --ov-accent-ink: #FFFFFF;
+}
+[data-look="minimal"] :is([data-ov-palette="winnies"], .pal-winnies)[data-theme="dark"]:not(:where([data-look="kawaii"] *)) {
+  --ov-card: #1E1D1C; --ov-row: #282726; --ov-well: #121110; --ov-lip: #000000; --ov-row-lip: #000000; --ov-border: #3A3735;
+  --ov-ink: #F4F2F0; --ov-soft: #D6D1CD; --ov-ring: #E8A3BC; --ov-run: #36222B; --ov-run-ink: #F8CFDD; --ov-prog: #A8D5B5;
+  --ov-prog-ink: #1F1C1B; --ov-dot: #8C8580; --ov-keyline: #000000; --ov-outer: #8C8580; --ov-accent: #E8A3BC; --ov-accent-ink: #1F1C1B;
+}
+
+/* ---------- MINIMAL · the second Look (spec #653, #717; 02-tokens.md "Minimal", frames 26a–26j) ----------
+   Kawaii has no attribute and keeps every value above. Minimal is `data-look="minimal"` on <html>, beside
+   `data-theme`: the same semantic names with other values, one block for both themes and one per theme, over layers
+   1 and 2 (and the composites of layer 3 that its blocks name). The Dialects in layer 4 sit on top, and the reduced
+   motion blocks come after it, so Reduce motion still turns all motion off on top of Minimal.
+   Light is written for <html> without `data-theme="dark"` as well: the server renders the theme System with no
+   attribute, and :root is light then. A nested `data-theme` (the Overlay's card, a part with its own theme) takes the
+   block of its own theme.
+   A part that keeps Kawaii inside a Minimal page (the Overlay settings' preview, #719) carries `data-look="kawaii"`:
+   the nested rules below stop there, and layer 2's shared block (`:root, [data-look="kawaii"]`) gives it Kawaii's values
+   again, so its own theme's and Dialect's blocks apply over Kawaii's as they do on a Kawaii page. */
+[data-look="minimal"] {
+  /* type: Lexend, one plain face for text and digits (self-hosted, 400–700) */
+  --p-font-minimal: 'Lexend', 'Winnies Ellipsis', 'M PLUS Rounded 1c', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--p-font-minimal); --font-body: var(--p-font-minimal); --timer-font: var(--p-font-minimal);
+  --font-weight-body: 400; --font-weight-strong: 500; --font-weight-heavy: 600; --font-weight-display: 600;
+  --leading-tight: 1.15; --leading-label: 1.3; --leading-body: 1.5;
+  /* timers keep fixed slots, at Lexend's width (02-tokens.md "Minimal", the kit's `.timer`) */
+  --timer-digit-w: .62em; --timer-colon-w: .3em;
+  /* radius: smaller, never sharp; pills and circles stay */
+  --radius-xs: 6px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-xl: 14px;
+  --radius-2xl: 16px; --radius-3xl: 18px; --radius-4xl: 20px; --radius-mochi: 50%;
+  /* no lips: an edge is a 1 px line */
+  --lip-xs: 0px; --lip-sm: 0px; --lip-md: 0px; --lip-lg: 0px; --lip-xl: 0px;
+  --border-state: 2px; --border-keyline: 2px;
+  /* textures: none; the progress fill is flat */
+  --texture-grain: none; --texture-fingerprint: none; --texture-fingerprint-mask: none;
+  --texture-gloss: none; --texture-shimmer: none;
+  --texture-stripes-won: linear-gradient(var(--color-won-lip), var(--color-won-lip));
+  /* accents: calmer, the same in light and dark, all under one dark ink (>= 8.3:1) */
+  --color-on-accent: #1F1C1B;
+  --color-accent: #E8A3BC;   --color-accent-lip: #B34A74;
+  --color-won: #A8D5B5;      --color-won-lip: #4F8A61;
+  --color-pinned: #C9BFEA;   --color-pinned-lip: #7466B8;
+  --color-complete: #EBD9A0; --color-complete-lip: #9A8035;
+  --color-ready: #B0D0E6;    --color-ready-lip: #4F7FA2;
+  --color-snooze: #EBD9A0;   --color-snooze-lip: #9A8035;
+  --color-glum: #D9D4D0;     --color-glum-lip: #8C8580;
+  --color-highlight-gold: #D9A93C;
+  --color-tape: #C9BFEA; --color-tape-stripe: #C9BFEA; --color-tape-ink: #1F1C1B;
+  /* motion: the Overlay's Calm values, shorter, no overshoot (04-motion-and-sound.md "Minimal") */
+  --motion-gain: .6; --tick-hop: -2px; --tick-squash: 0; --amb-rate: .5; --particle-count: 0;
+  --ambient-motion: paused;
+  --squash: none; --stretch: none; --hop-total: -3px; --hop-row: -2px; --hop-wordmark: 0px; --lift-hover: 0px; --tilt-hover: 0deg;
+  --ease-spring: cubic-bezier(.2, 0, 0, 1); --ease-hover: cubic-bezier(.2, 0, 0, 1);
+  --spring-snappy: cubic-bezier(.2, 0, 0, 1); --spring-bouncy: cubic-bezier(.2, 0, 0, 1); --spring-soft: cubic-bezier(.2, 0, 0, 1);
+  --dur-hover: 120ms; --dur-toast: 200ms; --dur-flick: 200ms; --dur-modal: 200ms; --dur-page-x: 240ms; --dur-tick: 200ms;
+  --dur-travel: 280ms; --dur-theme: 200ms; --dur-land: 240ms; --dur-jelly: 200ms; --dur-minute: 240ms; --dur-hour: 400ms;
+  --dur-droop: 240ms; --dur-stamp: 240ms; --dur-celebrate: 400ms;
+  --stagger-list: 20ms; --stagger-digit: 0ms; --stagger-menu: 0ms;
+}
+[data-look="minimal"]:not([data-theme="dark"]), [data-look="minimal"] [data-theme="light"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)) {
+  --color-page: #F6F5F3; --color-page-pattern: #F6F5F3;
+  --color-surface: #FFFFFF; --color-surface-raised: #FFFFFF; --color-surface-sunken: #F0EEEB;
+  --color-lip: #E3E0DC; --color-border: #E3E0DC;
+  --color-text: #1F1C1B; --color-text-muted: #615B57; --color-text-accent: #9C2F5A;
+  --color-link: #9C2F5A; --color-link-hover: #1F1C1B;
+  --color-control: #FFFFFF; --color-control-lip: #8C8580; --color-control-hover: #F6F5F3;
+  --color-focus: #5B4BB0; --focus-ring: #1F1C1B; --focus-halo: #FFFFFF; --color-player-ring: #FFFFFF;
+  --color-danger: #C0294F; --color-danger-surface: #FCEDF0; --color-danger-text: #9A1C3E;
+  --color-running-surface: #FBEFF3; --color-running-ring: #B34A74; --color-running-lip: #B34A74; --color-running-text: #7A2246;
+  --color-won-surface: #EDF5EF; --color-won-surface-lip: #9CC7A8; --color-won-text: #22553A;
+  --color-pinned-text: #5B4BB0; --color-complete-surface: #FAF4E3;
+  --color-gone-surface: #F2F1EF; --color-gone-border: #8C8580; --color-gone-text: #5F5955;
+  --color-offline-surface: #F2F1EF; --color-offline-text: #5F5955; --color-skeleton: #ECEAE7;
+  --color-scrim: rgba(31, 28, 27, .4); --color-drop: rgba(31, 28, 27, .08); --color-drop-strong: rgba(31, 28, 27, .16);
+  --color-highlight: transparent; --color-shade: transparent; --color-well-shade: transparent; --color-rim: transparent;
+  --color-keyline: #1F1C1B;
+  --shadow-raised: 0 0 0 1px var(--color-border), 0 1px 2px var(--color-drop);
+  --shadow-raised-lg: 0 0 0 1px var(--color-border), 0 2px 6px var(--color-drop);
+  --shadow-raised-hover: 0 0 0 1px var(--color-control-lip), 0 2px 6px var(--color-drop);
+  --shadow-well: inset 0 0 0 1px var(--color-border);
+  --shadow-popover: 0 0 0 1px var(--color-border), 0 16px 36px -10px var(--color-drop-strong);
+  --shadow-sticker: 0 1px 2px var(--color-drop);
+  --backdrop-dots: var(--color-page);
+  --overlay-shadow: 0 0 0 2px var(--color-keyline), 0 16px 32px rgba(31, 28, 27, .3);
+  --shadow-raised-shared: 0 0 0 1px var(--color-border), 0 2px 6px var(--color-drop);
+  --tooltip-bg: #1F1C1B; --tooltip-text: #FFFFFF;
+}
+[data-look="minimal"][data-theme="dark"], [data-look="minimal"] [data-theme="dark"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)) {
+  --color-page: #161514; --color-page-pattern: #161514;
+  --color-surface: #1E1D1C; --color-surface-raised: #282726; --color-surface-sunken: #121110;
+  --color-lip: #000000; --color-border: #34312F;
+  --color-text: #EEEBE8; --color-text-muted: #ABA5A0; --color-text-accent: #EFA6C0;
+  --color-link: #EFA6C0; --color-link-hover: #EEEBE8;
+  --color-control: #282726; --color-control-lip: #7A736E; --color-control-hover: #302F2D;
+  --color-focus: #B9AEF0; --focus-ring: #EEEBE8; --focus-halo: #000000; --color-player-ring: #ABA5A0;
+  --color-danger: #E0597C; --color-danger-surface: #3A1B24; --color-danger-text: #F4A3B8;
+  --color-running-surface: #36222B; --color-running-ring: #E8A3BC; --color-running-lip: #E8A3BC; --color-running-text: #F4BCD0;
+  --color-won-surface: #1C2B21; --color-won-surface-lip: #3F6A4D; --color-won-text: #ADDCBB;
+  --color-pinned-text: #C9BFEA; --color-complete-surface: #2D281A;
+  --color-gone-surface: #242321; --color-gone-border: #8C8580; --color-gone-text: #B3ADA8;
+  --color-offline-surface: #242321; --color-offline-text: #B3ADA8; --color-skeleton: #2B2A28;
+  --color-scrim: rgba(0, 0, 0, .6); --color-drop: rgba(0, 0, 0, .35); --color-drop-strong: rgba(0, 0, 0, .55);
+  --color-highlight: transparent; --color-shade: transparent; --color-well-shade: transparent; --color-rim: transparent;
+  --color-keyline: #000000;
+  --shadow-raised: 0 0 0 1px var(--color-border);
+  --shadow-raised-lg: 0 0 0 1px var(--color-border), 0 2px 8px var(--color-drop);
+  --shadow-raised-hover: 0 0 0 1px var(--color-control-lip);
+  --shadow-well: inset 0 0 0 1px var(--color-border);
+  --shadow-popover: 0 0 0 1px var(--color-border), 0 16px 36px -10px var(--color-drop-strong);
+  --shadow-sticker: 0 1px 2px var(--color-drop);
+  --backdrop-dots: var(--color-page);
+  --overlay-shadow: 0 0 0 2px var(--color-keyline), 0 0 0 5px #7A736E, 0 16px 32px rgba(0, 0, 0, .5);
+  --shadow-raised-shared: 0 0 0 1px var(--color-border), 0 2px 8px var(--color-drop);
+  --tooltip-bg: #EEEBE8; --tooltip-text: #1F1C1B;
 }
 
 /* ---------- 4 · DIALECTS ------------------------------------------------ */
@@ -407,10 +637,25 @@
                    var(--color-page);
 }
 
+/* Broadcast in Minimal (spec #653): Broadcast's overrides on Minimal's values, but for what Minimal drops or calms,
+   which Broadcast would bring back on <body>: its lip, its particles, its louder hop, and its rows' 30px corners and
+   missing ring (the Shared View's rows are Minimal's, 16px with a 2px running ring, frame 26e). Before the
+   reduced-motion blocks, which still win. */
+[data-look="minimal"] [data-dialect="broadcast"]:not(:where([data-look="kawaii"], [data-look="kawaii"] *)), [data-look="minimal"][data-dialect="broadcast"] {
+  --lip-lg: 0px; --particle-count: 0; --motion-gain: .6; --tick-hop: -2px;
+  --row-radius: var(--radius-2xl); --row-ring: var(--border-state);
+}
+
 /* Overlay preset chosen by the Owner: quieter, still alive on the tick */
 [data-motion-preset="calm"] {
   --motion-gain: .6; --tick-hop: -4px; --tick-squash: 0; --amb-rate: .5; --particle-count: 0;
 }
+/* winnies:deviation #693 start · see docs/design-deviations.md */
+/* The Owner's confetti off: Full motion, no burst or rain (Part 9, "Both Calm and confetti off mean --particle-count: 0") */
+[data-confetti="off"] {
+  --particle-count: 0;
+}
+/* winnies:deviation #693 end */
 
 /* Reduced motion: OS setting OR in-app preference (<html data-motion="reduce">). Everything stops; states stay. */
 @media (prefers-reduced-motion: reduce) {

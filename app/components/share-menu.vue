@@ -15,6 +15,7 @@ const props = defineProps<{
 // that names the key to press. "Copied!" is said in the Workspace's live region (`useLiveRegion`); the toast is an alert and announces itself. The words a
 // screen reader hears are no source's: they are the visible ones, "Copied!" and the toast's text.
 // On a phone (#497) the nav draws it `compact`: its trigger is an icon button with "Share" as its name and tooltip.
+// Under the Overlay's address, "Overlay settings" leads to the Owner's page for how it looks (#688, spec #477 story 2).
 const { t } = useI18n();
 
 /** One of the two addresses. */
@@ -180,8 +181,12 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
           <div class="flex items-center gap-2">
             <span
               :data-share-address="link.key"
-              class="block h-(--btn-h-sm) min-w-0 flex-1 truncate rounded-pill bg-surface-sunken px-4 text-sm leading-(--btn-h-sm) font-bold shadow-well select-all"
-            >{{ link.url }}</span>
+              class="block h-(--btn-h-sm) min-w-0 flex-1 rounded-pill bg-surface-sunken px-4 text-sm leading-(--btn-h-sm) font-bold shadow-well select-all"
+            ><UiClippedText
+              :text="link.url"
+              :tab-stop="false"
+              copyable
+            /></span>
             <UiButton
               size="sm"
               :variant="copied === link.key ? 'won' : 'secondary'"
@@ -200,6 +205,17 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
               rel="noopener"
             />
           </div>
+          <UiButton
+            v-if="link.key === 'overlay'"
+            href="/overlay"
+            size="sm"
+            variant="ghost"
+            icon="tune"
+            data-share-overlay-settings
+            class="self-start"
+          >
+            {{ t("workspace.share.overlaySettings") }}
+          </UiButton>
         </section>
       </div>
     </template>

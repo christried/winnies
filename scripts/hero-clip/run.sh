@@ -31,7 +31,7 @@ mkdir -p "$WORK" "$TMP"
 find "$WORK" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
 tar -C "$SRC" \
   --exclude=./node_modules --exclude=./.git --exclude=./.nuxt --exclude=./.output --exclude=./.cache \
-  --exclude=./storybook-static --exclude=./test-results --exclude=./playwright-report --exclude='./.env*' \
+  --exclude=./test-results --exclude=./playwright-report --exclude='./.env*' \
   -cf - . | tar -C "$WORK" -xf -
 cd "$WORK"
 

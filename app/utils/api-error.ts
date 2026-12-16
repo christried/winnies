@@ -1,6 +1,6 @@
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { MessageKey, Translate } from "./translate";
-import { MAX_TARGET, MIN_TARGET } from "../../shared/constants";
+import { MAX_LIVES, MAX_TARGET, MIN_LIVES, MIN_TARGET } from "../../shared/constants";
 import { fieldErrorCode, isApiErrorCode } from "../../shared/utils/api-error";
 import { isNetworkFailure } from "./connection";
 
@@ -18,19 +18,41 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "not-your-challenge": "errors.notYourChallenge",
   "winnie-not-found": "errors.winnieNotFound",
   "challenge-not-found": "errors.challengeNotFound",
+  "player-not-found": "errors.playerNotFound",
   "account-not-found": "errors.accountNotFound",
+  "game-not-found": "errors.gameNotFound",
+  "win-condition-not-found": "errors.winConditionNotFound",
+  "genre-not-found": "errors.genreNotFound",
+  "genre-name-taken": "errors.genreNameTaken",
+  "last-genre": "errors.lastGenre",
+  "game-name-taken": "errors.gameNameTaken",
+  "win-condition-name-taken": "errors.winConditionNameTaken",
+  "no-win-condition-name": "errors.noWinConditionName",
+  "merge-into-itself": "errors.mergeIntoItself",
+  "merge-across-games": "errors.mergeAcrossGames",
+  "no-win-condition-merge": "errors.noWinConditionMerge",
+  "time-check-changed": "errors.timeCheckChanged",
   // Only an address asks for a picture, never a form
   "avatar-not-found": null,
+  "not-a-gauntlet": "errors.notAGauntlet",
   "own-account": "errors.ownAccount",
   "admin-account": "errors.adminAccount",
   "losses-not-tracked": "errors.lossesNotTracked",
   "losses-locked": "errors.lossesLocked",
   "losses-at-most": "errors.lossesAtMost",
   "no-loss-to-undo": "errors.noLossToUndo",
+  "reset-not-confirmed": "errors.resetNotConfirmed",
+  "reset-not-due": "errors.resetNotDue",
+  "out-of-order": "errors.outOfOrder",
+  "pinned-in-order": "errors.pinnedInOrder",
+  "order-locked": "errors.orderLocked",
   "not-alone-since": "errors.notAloneSince",
   "cannot-give-up": "errors.cannotGiveUp",
   "not-given-up": "errors.notGivenUp",
   "winnie-given-up": "errors.winnieGivenUp",
+  "team-full": "errors.teamFull",
+  "no-players": "errors.noPlayers",
+  "challenge-won": "errors.challengeWon",
   "no-discord-webhook": "errors.noDiscordWebhook",
   "no-challenges": "errors.noChallenges",
   "no-avatar-upload": "errors.noAvatarUpload",
@@ -49,6 +71,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "challenge-not-updated": "errors.challengeNotUpdated",
   "challenge-not-duplicated": "errors.challengeNotDuplicated",
   "server-time-unreadable": null,
+  "no-claude-key": "errors.noClaudeKey",
 };
 
 /** Each field code's sentence. The codes no form can run into say that the field is invalid. */
@@ -72,6 +95,19 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "webhook-invite": "errors.fields.webhookInvite",
   "webhook-not-discord": "errors.fields.webhookNotDiscord",
   "webhook-invalid": "errors.fields.webhookInvalid",
+  "lives-out-of-range": "errors.fields.livesOutOfRange",
+  // Shared's wording; the Lives field words Per Challenge's floor itself (`livesFieldMessage`)
+  "lives-below-floor": "errors.fields.livesBelowFloor",
+  "expected-time-out-of-range": "errors.fields.expectedTimeOutOfRange",
+  "genres-out-of-range": "errors.fields.genresOutOfRange",
+  "description-required": "errors.fields.descriptionRequired",
+  "description-too-long": "errors.fields.descriptionTooLong",
+};
+
+/** The values a field's sentence names of its own: the bounds it accepts. */
+const FIELD_BOUNDS: Partial<Record<FieldErrorCode, { min: number; max: number }>> = {
+  "target-out-of-range": { min: MIN_TARGET, max: MAX_TARGET },
+  "lives-out-of-range": { min: MIN_LIVES, max: MAX_LIVES },
 };
 
 /** What an answer carries in `data` beside its code: the code's values, or a validation error's fields. */
@@ -133,10 +169,15 @@ export function apiErrorMessage(error: unknown, t: Translate, fallback?: string)
  *
  * @param code the code: a zod message of a shared schema, or an entry of an answer's `fieldErrors`
  * @param t the reader's translate function
+ * @param values what only the caller knows, such as the floor of a Gauntlet's Lives (`{ min, lost }`)
  * @returns the message under the field
  */
-export function fieldErrorMessage(code: unknown, t: Translate): string {
-  return t(FIELD_MESSAGES[fieldErrorCode(code)], { min: MIN_TARGET, max: MAX_TARGET });
+export function fieldErrorMessage(code: unknown, t: Translate, values?: Record<string, unknown>): string {
+  const known = fieldErrorCode(code);
+  return t(FIELD_MESSAGES[known], {
+    ...FIELD_BOUNDS[known],
+    ...values,
+  });
 }
 
 /**

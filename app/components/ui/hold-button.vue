@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   /** The visible words, e.g. "Delete Winnie". The accessible name adds ", hold to confirm". */
   label: string;
   /** The colour, as `UiButton`'s. */
-  variant?: "primary" | "secondary" | "won" | "pinned" | "danger";
+  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "heavy";
   /** Height, as `UiButton`'s. */
   size?: "sm" | "md" | "lg";
   /** A leading icon. While `busy` the spinner takes its place. */

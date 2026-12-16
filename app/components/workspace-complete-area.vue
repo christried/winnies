@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type WinnieCompleteArea from "~/components/winnie/winnie-complete-area.vue";
-import type { WinnieWithChallenges } from "~/stores/winnies";
+import type { WinnieRead } from "~/stores/winnies";
 import { shareLinks } from "#shared/utils/share-links";
 import { copyRefusedMessage } from "~/utils/clipboard-copy";
 import {
@@ -59,7 +59,7 @@ async function share() {
  * closed or used: OBS still shows the Complete Winnie, and its action copies the copy's Overlay address.
  * @param copied the copy
  */
-function ranAgain(copied: WinnieWithChallenges) {
+function ranAgain(copied: WinnieRead) {
   const overlay = shareLinks(origin, copied).overlay;
   useToast().success(t(RUN_IT_AGAIN_MESSAGE), {
     label: t(COPY_OVERLAY_LABEL),

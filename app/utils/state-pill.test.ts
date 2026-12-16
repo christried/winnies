@@ -70,3 +70,15 @@ describe("state pill table", () => {
     expect(statePill).not.toHaveProperty("winniePill");
   });
 });
+
+// One table of a state's colours (spec #653's review): the pills, and the Shared View rows' status chips, which add Won.
+describe("state tones", () => {
+  it("colour every pill and every status chip; a state's, in Minimal with a 1px line", () => {
+    expect(statePill.STATE_TONES.offline).toBe("bg-offline-surface text-offline-text");
+    for (const tone of [
+      ...STATE_PILL_VARIANTS.filter(v => v !== "offline"),
+      "won",
+    ] as const)
+      expect(statePill.STATE_TONES[tone], tone).toMatch(/minimal:shadow-\[inset_0_0_0_1px_var\(--color-[\w-]+\)\]/);
+  });
+});

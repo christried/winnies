@@ -58,6 +58,15 @@ export function takeEntrance(had: EntrancesHad, page: EntrancePage): boolean {
   return true;
 }
 
+/**
+ * How the Workspace's entrance starts (#729, `useWorkspaceEntrance`): no hero to wait for, and only the parts in view at
+ * the first paint come in.
+ */
+export const WORKSPACE_ENTRANCE: Readonly<Pick<EntranceStart, "heroInView" | "firstScreen">> = {
+  heroInView: false,
+  firstScreen: true,
+};
+
 /** The browser, as the entrance needs it, so tests supply their own. */
 export interface EntranceEnv {
   /** The time now, in ms. */

@@ -12,6 +12,8 @@ export const TOOLTIPS_OFF: InjectionKey<Readonly<Ref<boolean>>> = Symbol("toolti
 
 /** R10: the pause of a resting mouse before the bubble shows. */
 export const TOOLTIP_DELAY_MS = 450;
+/** How long a finger stays on a trigger before its bubble shows (#823): the platforms' long press. */
+export const LONG_PRESS_MS = 500;
 /** The space between the bubble and its trigger (the prototype's `top - 10`). */
 export const TOOLTIP_GAP = 10;
 
@@ -85,4 +87,10 @@ export interface TooltipTrigger {
   "onBlur": () => void;
   /** Only with `pressToggles`: the click that toggles the bubble. */
   "onClick"?: (event: MouseEvent) => void;
+  /** Only with `longPress`: the finger lifted or scrolled before the bubble showed. */
+  "onPointerup"?: () => void;
+  /** Only with `longPress`. */
+  "onPointercancel"?: () => void;
+  /** Only with `longPress`: a held finger's own menu stays shut. */
+  "onContextmenu"?: (event: MouseEvent) => void;
 }

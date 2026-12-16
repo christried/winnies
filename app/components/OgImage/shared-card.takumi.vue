@@ -10,7 +10,9 @@ import { winniebertPicture } from "~/utils/winniebert-picture";
 // value in its well, the pips, the bar and "N / M won"; and the line under the card that points to Winnies. Complete
 // adds the tilted stamp and the gold keyline. Rendered on request from the share payload (`usePreviewCard`), in the
 // Owner's language; what it draws comes from `sharedCardLook`, so this file only draws. Never live: the timer's well
-// has no running ink and no running icon, and no pip runs (docs/design-deviations.md).
+// has no running ink and no running icon, and no pip runs (docs/design-deviations.md). A Gauntlet's card (spec #698,
+// #737) names the Gauntlet and its Run in a chip under the name, in the Gauntlet chip's cherry pair (`--mode-gauntlet-*`,
+// `--p-cherry-100` and `--p-cherry-700`).
 // Takumi renders it from the server's HTML: inline styles with the tokens' values written out, as on the Landing's
 // card, and Winniebert as one SVG picture (`winniebertPicture`). Card `--color-surface` (`--p-pink-50`), its lip
 // `--color-lip` (`--p-pink-300`) at Showcase's `--lip-xl`, wells `--color-surface-sunken` (`--p-pink-100`) with
@@ -37,6 +39,7 @@ const winniebert = computed(() => winniebertPicture(look.value.figure, 190));
 const check = materialIconBody("check", "w700-fill");
 const timer = materialIconBody("timer", "w500-fill");
 const trophy = materialIconBody("emoji_events", "w500-fill");
+const fire = materialIconBody("local_fire_department", "w500-fill");
 
 const FONTS = "Mochiy Pop One, Noto Sans JP, Twemoji";
 </script>
@@ -101,18 +104,50 @@ const FONTS = "Mochiy Pop One, Noto Sans JP, Twemoji";
             : '0 16px 0 -2px #F5B8CF, 0 26px 40px -16px rgba(220, 80, 140, 0.4), inset 0 -8px 14px rgba(220, 80, 140, 0.12), inset 0 8px 12px rgba(255, 255, 255, 0.95)',
         }"
       >
-        <span
-          data-testid="name"
-          :style="{
-            display: 'block',
-            maxWidth: '760px',
-            fontSize: `${look.nameSize}px`,
-            lineHeight: 1.28,
-            overflowWrap: 'anywhere',
-            overflow: 'hidden',
-            lineClamp: 2,
-          }"
-        >{{ look.name }}</span>
+        <div :style="{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '14px' }">
+          <span
+            data-testid="name"
+            :style="{
+              display: 'block',
+              maxWidth: '760px',
+              fontSize: `${look.nameSize}px`,
+              lineHeight: 1.28,
+              overflowWrap: 'anywhere',
+              overflow: 'hidden',
+              // A Gauntlet's chip takes the second line's room
+              lineClamp: look.gauntlet ? 1 : 2,
+            }"
+          >{{ look.name }}</span>
+          <!-- A Gauntlet's chip (#737, not drawn: docs/design-deviations.md): the Gauntlet pair, the fire and its Run. -->
+          <div
+            v-if="look.gauntlet"
+            data-testid="gauntlet"
+            :style="{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              height: '52px',
+              padding: '0px 22px 0px 14px',
+              borderRadius: '26px',
+              backgroundColor: '#FFE0E6',
+              color: '#A3123F',
+              boxShadow: '0 4px 0 -1px rgba(163, 18, 63, 0.55)',
+              fontSize: '26px',
+              lineHeight: 1,
+            }"
+          >
+            <!-- eslint-disable-next-line vue/no-v-html -- our own committed SVG file, never user input -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 -960 960 960"
+              width="30"
+              height="30"
+              fill="#A3123F"
+              v-html="fire"
+            />
+            <span>{{ look.gauntlet }}</span>
+          </div>
+        </div>
 
         <div :style="{ display: 'flex', alignItems: 'flex-end', gap: '28px' }">
           <div

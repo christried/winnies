@@ -1,8 +1,8 @@
-// The clock of the app's timers that a story moves by hand. Explicit imports only, so a node test runs it.
+// The clock of the app's timers that a component test moves by hand. Explicit imports only, so a node test runs it.
 
 /**
  * The time a countdown or a wait reads and the timers it sets: a toast's (#453), a hold's (#507) and Winniebert's
- * cheer. The app's is the browser's; a story hands in one it moves by hand, so a countdown can be checked at an exact
+ * cheer. The app's is the browser's; a component test hands in one it moves by hand, so a countdown can be checked at an exact
  * moment without waiting for it.
  */
 export interface TimerClock {

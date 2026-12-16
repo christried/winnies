@@ -9,7 +9,16 @@
     "aboutField": "Info zu {name}",
     "tabTitleComplete": "✿ Fertig · {name}",
     "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
-    "givenUp": "Aufgegeben"
+    "givenUp": "Aufgegeben",
+    "winners": "Sieger",
+    "pages": {
+      "back": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page}",
+      "position": "Seite {page} von {count}",
+      "positionTotal": "Seite {page} von {count} · {total} insgesamt",
+      "size": "Pro Seite"
+    }
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -37,6 +46,7 @@
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
     "profile": "Profil",
+    "overlaySettings": "Overlay-Einstellungen",
     "signOut": "Abmelden",
     "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
@@ -45,10 +55,16 @@
   "settings": {
     "name": "Einstellungen",
     "theme": {
-      "label": "Design",
+      "label": "Theme",
       "light": "Hell",
       "dark": "Dunkel",
       "system": "System"
+    },
+    "look": {
+      "label": "Look",
+      "kawaii": "Kawaii",
+      "minimal": "Minimal",
+      "showcaseNote": "Der Look gilt in der App. Diese Seite bleibt Kawaii."
     },
     "reduceMotion": {
       "label": "Weniger Bewegung",
@@ -60,7 +76,8 @@
     "saveFailed": {
       "theme": "Das Design ließ sich nicht speichern.",
       "reduceMotion": "„Weniger Bewegung“ ließ sich nicht speichern.",
-      "language": "Die Sprache ließ sich nicht speichern."
+      "language": "Die Sprache ließ sich nicht speichern.",
+      "look": "Der Look ließ sich nicht speichern."
     }
   },
   "footer": {
@@ -134,8 +151,25 @@
     "notYourWinnie": "Das ist nicht deine Winnie.",
     "notYourChallenge": "Das ist nicht deine Challenge.",
     "winnieNotFound": "Diese Winnie gibt es nicht mehr.",
+    "notAGauntlet": "Diese Winnie spielt jetzt Standard und hat deshalb keine Runs.",
     "challengeNotFound": "Challenge nicht gefunden.",
+    "playerNotFound": "Diesen Spieler gibt es in dieser Winnie nicht mehr.",
+    "teamFull": "Eine Winnie kann {limit} Spieler haben.",
+    "noPlayers": "Diese Winnie hat noch keine Spieler: Füge sie zuerst auf der Bank hinzu.",
+    "challengeWon": "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
+    "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
+    "winConditionNotFound": "Diese Variante gibt es im Katalog nicht mehr.",
+    "genreNotFound": "Dieses Genre steht nicht mehr auf der Liste.",
+    "genreNameTaken": "Ein anderes Genre hat diesen Namen schon.",
+    "lastGenre": "Die Liste behält mindestens ein Genre, also lässt sich ihr letztes nicht löschen.",
+    "gameNameTaken": "Dieser Name führt schon zum Spiel {name}. Führe die beiden stattdessen zusammen.",
+    "winConditionNameTaken": "Dieser Name führt schon zur Variante {name} dieses Spiels. Führe die beiden stattdessen zusammen.",
+    "noWinConditionName": "„Keine Variante“ hat keinen Namen, den du korrigieren könntest.",
+    "mergeIntoItself": "Ein Spiel oder eine Variante lässt sich nicht mit sich selbst zusammenführen.",
+    "mergeAcrossGames": "Eine Variante lässt sich nur mit einer anderen Variante ihres eigenen Spiels zusammenführen.",
+    "noWinConditionMerge": "„Keine Variante“ lässt sich mit keiner anderen Variante zusammenführen.",
+    "timeCheckChanged": "Diese Challenge hat sich geändert, während du sie angesehen hast, also wurde nichts geprüft. Die Liste ist jetzt aktuell.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
@@ -151,6 +185,11 @@
     "lossesLocked": "Gewonnen. Niederlagen sind festgeschrieben.",
     "lossesAtMost": "Eine Challenge kann {limit} Niederlagen halten.",
     "noLossToUndo": "Es gibt keine Niederlage mehr zum Zurücknehmen.",
+    "resetNotConfirmed": "Diese Niederlage kostet das letzte Leben und beendet den Run. Dafür braucht es erst dein OK.",
+    "resetNotDue": "Diese Niederlage beendet den Run nicht mehr, deshalb wurde nichts gezählt. Versuch es nochmal.",
+    "outOfOrder": "Dieser Gauntlet wird der Reihe nach gespielt: Nur die oberste offene Challenge ist spielbar.",
+    "pinnedInOrder": "In einem Gauntlet, der der Reihe nach gespielt wird, ist nichts angepinnt.",
+    "orderLocked": "Die Reihenfolge ist fest bis zum Reset.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
     "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
@@ -161,6 +200,7 @@
     "challengeNotCreated": "Die Challenge konnte nicht erstellt werden.",
     "challengeNotUpdated": "Die Challenge konnte nicht geändert werden.",
     "challengeNotDuplicated": "Die Challenge konnte nicht dupliziert werden.",
+    "noClaudeKey": "Das Sortieren in Genres ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY).",
     "retry": {
       "minutes": "Versuch es in {minutes} Min. nochmal.",
       "hours": "Versuch es in {hours} Std. nochmal.",
@@ -172,14 +212,21 @@
       "nameTooLong": "Der Name ist zu lang.",
       "gameRequired": "Das Spiel fehlt.",
       "gameTooLong": "Das Spiel ist zu lang.",
-      "specTooLong": "Die Siegbedingung ist zu lang.",
+      "specTooLong": "Die Variante ist zu lang.",
       "noteTooLong": "Die Notiz ist zu lang.",
       "briefingTooLong": "Das Briefing ist zu lang.",
       "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}.",
       "webhookRequired": "Füg zuerst eine Webhook-URL ein.",
       "webhookInvite": "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
       "webhookNotDiscord": "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
-      "webhookInvalid": "Diese Webhook-URL ist ungültig."
+      "webhookInvalid": "Diese Webhook-URL ist ungültig.",
+      "livesOutOfRange": "Von {min} bis {max}.",
+      "livesBelowFloor": "Mindestens {min}: Dieser Run hat {lost} verloren.",
+      "livesBelowFloorPerChallenge": "Mindestens {min}: {challenge} hat in diesem Run {lost} verloren.",
+      "expectedTimeOutOfRange": "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
+      "genresOutOfRange": "Wähl ein bis drei Genres.",
+      "descriptionRequired": "Die Beschreibung fehlt.",
+      "descriptionTooLong": "Die Beschreibung ist zu lang."
     }
   },
   "workspace": {
@@ -191,7 +238,13 @@
       "start": "Winnie starten",
       "pause": "Winnie pausieren",
       "pickUp": "Weitermachen",
-      "givenUpLine": "Alles bleibt stehen, bis du weitermachst."
+      "givenUpLine": "Alles bleibt stehen, bis du weitermachst.",
+      "gauntlet": {
+        "chip": "Gauntlet",
+        "run": "Run {run}",
+        "perChallenge": "{lives} Leben · Pro Challenge | {lives} Leben · Pro Challenge",
+        "thisRun": "Dieser Run"
+      }
     },
     "complete": {
       "line": "{n} Challenge gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal. | {n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.",
@@ -218,6 +271,7 @@
       "editBriefing": "Briefing bearbeiten",
       "duplicate": "Duplizieren",
       "settings": "Einstellungen",
+      "runs": "Runs",
       "giveUp": "Aufgeben",
       "pickUp": "Weitermachen",
       "attention": "Discord-Benachrichtigungen sind pausiert.",
@@ -231,15 +285,18 @@
       "viewDescription": "Eine Nur-lesen-Seite, die jeder mit dem Link öffnen kann.",
       "overlayTitle": "Overlay",
       "overlayDescription": "Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu.",
+      "overlaySettings": "Overlay-Einstellungen",
       "copy": "Kopieren",
       "copied": "Kopiert!",
       "openInNewTab": "In neuem Tab öffnen"
     },
     "fields": {
       "game": "Spiel",
-      "winCondition": "Siegbedingung",
-      "winConditionOptional": "Siegbedingung (optional)",
-      "winConditionExample": "z. B. Ohne Tode",
+      "gameSuggestions": "Spielvorschläge",
+      "winCondition": "Variante",
+      "winConditionOptional": "Variante (optional)",
+      "winConditionExample": "z. B. ARAM oder Ohne Tode",
+      "winConditionSuggestions": "Vorschläge für die Variante",
       "target": "Ziel",
       "counter": "Zähler",
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
@@ -259,7 +316,7 @@
     "heading": "Challenges",
     "empty": {
       "title": "Erstell deine erste Challenge",
-      "lead": "Tipp oben ein Spiel ein. Füg eine Siegbedingung hinzu, wenn du magst, etwa „Alle Sterne“ oder „Ohne Tode“. Jede Challenge bekommt ihren eigenen Timer.",
+      "lead": "Tipp oben ein Spiel ein. Füg eine Variante hinzu, wenn du magst, etwa „ARAM“ oder „Ohne Tode“. Jede Challenge bekommt ihren eigenen Timer.",
       "add": "Erste Challenge hinzufügen"
     },
     "row": {
@@ -270,7 +327,12 @@
       "sortable": "sortierbar",
       "pickedUp": "Aufgehoben",
       "pickedUpKeys": "↑ ↓ verschieben · Leertaste ablegen · Esc abbrechen",
-      "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab."
+      "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+      "lossesTotal": "{count} insgesamt",
+      "timeTotal": "Gesamt {time}",
+      "totals": "Gesamt {time} · {count} Niederlage | Gesamt {time} · {count} Niederlagen",
+      "upNow": "Jetzt dran",
+      "orderLocked": "Reihenfolge fest bis zum Reset"
     },
     "challengeMenu": {
       "trigger": "Weitere Optionen für {game}",
@@ -301,14 +363,8 @@
     },
     "welcome": {
       "title": "Willkommen, {name}!",
-      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst. Benenn deine erste.",
-      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world",
-      "creating": "Wird erstellt…",
-      "steps": {
-        "name": "Benenn deine Winnie",
-        "add": "Füg deine Challenges hinzu",
-        "share": "Teil deine Winnie"
-      }
+      "lead": "Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst.",
+      "placeholder": "Benenn deine Winnie, z. B. Kitty vs. the world"
     },
     "skeleton": {
       "label": "Deine Winnie lädt",
@@ -320,8 +376,64 @@
       "busy": "Wird erstellt…",
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
-      "advanced": "Erweiterte Einstellungen",
-      "advancedSummary": "Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern."
+      "surprise": {
+        "defaultName": "Überraschung · {hours} Std.",
+        "toggle": "Oder lass dich von Winnies überraschen",
+        "toggleHelp": "Sag, wie viel Zeit du hast, und Winnies sucht dir Challenges aus dem Katalog aus.",
+        "hours": "Wie viel Zeit hast du?",
+        "hoursName": "Stunden",
+        "unit": "{hours} Std.",
+        "unitShort": "Std.",
+        "fewer": "Weniger Stunden",
+        "more": "Mehr Stunden",
+        "pick": {
+          "halfDay": "Ein halber Tag",
+          "day": "Ein Tag",
+          "marathon": "Ein Marathon"
+        },
+        "genres": "Genres",
+        "optional": "optional",
+        "genresChosen": "{n} gewählt",
+        "genresMix": "Eine bunte Mischung",
+        "go": "Überrasch mich",
+        "head": "für etwa {hours} Std.",
+        "rerollAll": "Alles neu würfeln",
+        "challenge": "{game}, {winCondition}",
+        "target": "Ziel {target}",
+        "reroll": "Neu würfeln, {challenge}",
+        "remove": "Entfernen, {challenge}",
+        "short": "Mehr hat der Katalog dafür noch nicht.",
+        "emptyTitle": "Dazu passt im Katalog noch nichts",
+        "emptyHelp": "Versuch es mit mehr Stunden oder anderen Genres.",
+        "announce": {
+          "drawn": "Gezogen für etwa {hours} Std.",
+          "replaced": "Jetzt {challenge}.",
+          "removed": "{challenge} entfernt.",
+          "nothingToSwap": "Sonst passt nichts, {challenge} bleibt."
+        }
+      }
+    },
+    "bench": {
+      "title": "Bank",
+      "count": "{n} / {max} Spieler",
+      "empty": "Füg hinzu, wer diese Winnie mit dir spielt, und zieh sie dann auf die Challenges, die sie spielen.",
+      "add": "Spieler",
+      "addLabel": "Spieler hinzufügen",
+      "rename": "Umbenennen",
+      "remove": "Entfernen",
+      "renameHint": "Enter speichert · Esc bricht ab",
+      "nameCount": "{n} / {max}",
+      "nameLabel": "Name des Spielers",
+      "putOn": "Setzen auf…",
+      "putOnTitle": "{name} setzen auf…",
+      "benchPlace": "Bank",
+      "back": "Zurück",
+      "everyonePlaying": "Alle sind auf einer Challenge.",
+      "backToBench": "Zurück auf die Bank",
+      "all": "Alle",
+      "allName": "Alle Spieler",
+      "offEveryChallenge": "Von allen Challenges runter",
+      "severalNote": "{name} kann auf mehreren Challenges gleichzeitig sein."
     },
     "winnieSettings": {
       "title": "Winnie-Einstellungen",
@@ -330,13 +442,61 @@
       "saved": "Gespeichert.",
       "on": "An",
       "off": "Aus",
+      "summary": {
+        "gauntlet": "Gauntlet · {lives} Leben | Gauntlet · {lives} Leben",
+        "gauntletPerChallenge": "Gauntlet · {lives} Leben pro Challenge | Gauntlet · {lives} Leben pro Challenge",
+        "players": "An · {count} Spieler | An · {count} Spieler",
+        "discord": "Alle aus | {count} an | {count} an"
+      },
+      "gameMode": {
+        "title": "Spielmodus",
+        "description": "Nach welchen Regeln diese Winnie spielt.",
+        "standard": {
+          "name": "Standard",
+          "rule": "Gewinne jede Challenge, in beliebiger Reihenfolge, egal wie lange es dauert."
+        },
+        "gauntlet": {
+          "name": "Gauntlet",
+          "rule": "Leben, die du verlieren kannst. Die Niederlage, die das letzte kostet, setzt den Run zurück."
+        },
+        "lives": {
+          "title": "Leben",
+          "description": "Wie viele Niederlagen ein Run verkraftet, 1 bis 99.",
+          "fewer": "Weniger Leben",
+          "more": "Mehr Leben"
+        },
+        "livesAre": {
+          "title": "Leben sind",
+          "shared": "Geteilt",
+          "perChallenge": "Pro Challenge",
+          "sharedLine": "Ein Vorrat für die ganze Winnie.",
+          "perChallengeLine": "Jede Challenge bekommt so viele für sich; verliert eine ihr letztes, wird alles zurückgesetzt."
+        },
+        "inOrder": {
+          "title": "Der Reihe nach",
+          "description": "Nur die oberste offene Challenge ist spielbar. Nichts ist angepinnt, und die Reihenfolge ist fest, sobald ein Run gespielt wird. Standardmäßig aus."
+        }
+      },
       "losses": {
         "title": "Niederlagen",
         "description": "Wie oft ein Versuch nicht geklappt hat."
       },
       "trackLosses": {
         "title": "Niederlagen zählen",
-        "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
+        "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus.",
+        "gauntlet": "Ein Gauntlet zählt Niederlagen immer: Jede kostet ein Leben."
+      },
+      "players": {
+        "title": "Spieler",
+        "description": "Wer diese Winnie mit dir spielt.",
+        "public": "Zuschauer sehen die Namen der Spieler in der Zuschauer-Ansicht."
+      },
+      "playersOn": {
+        "title": "Spieler",
+        "description": "Fügt über deinen Challenges eine Bank hinzu: Stell dort dein Team zusammen und setz es auf die Challenges, die es spielt. Standardmäßig aus."
+      },
+      "severalAtOnce": {
+        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein"
       },
       "discord": {
         "title": "Discord-Benachrichtigungen",
@@ -390,7 +550,8 @@
           },
           "complete": {
             "title": "Besondere Nachricht, wenn die Winnie fertig ist",
-            "description": "Einmal, wenn jede Challenge gewonnen ist."
+            "description": "Einmal, wenn jede Challenge gewonnen ist.",
+            "gauntlet": "Einmal pro Run, wenn darin jede Challenge gewonnen ist."
           },
           "loss": {
             "title": "Eine Niederlage gezählt wird",
@@ -400,8 +561,30 @@
           "giveUp": {
             "title": "Wenn du aufgibst",
             "description": "Einmal, wenn du diese Winnie aufgibst."
+          },
+          "reset": {
+            "title": "Ein Run zurückgesetzt wird",
+            "description": "Eine laute Nachricht, wenn eine Niederlage das letzte Leben kostet, statt der Nachricht zu dieser Niederlage. Nur im Gauntlet.",
+            "preview": "Vorschau der Reset-Nachricht",
+            "previewName": "Winnies",
+            "previewApp": "APP",
+            "previewEmpty": "Die Vorschau erscheint, sobald die Winnie eine offene Challenge hat."
           }
         }
+      },
+      "switchToStandard": {
+        "title": "{name} auf Standard umstellen?",
+        "body": "Sie spielt ohne Einsatz weiter. Was zum Gauntlet gehört, fällt weg; alles Gespielte bleibt.",
+        "goes": "Fällt weg",
+        "stays": "Bleibt",
+        "lives": "{lives} Leben | {lives} Leben",
+        "livesPerChallenge": "{lives} Leben, Pro Challenge | {lives} Leben, Pro Challenge",
+        "inOrder": "Der Reihe nach",
+        "runs": "Runs: {count} beendeter Run und seine Aufzeichnung | Runs: {count} beendete Runs und ihre Aufzeichnung",
+        "staysPlay": "Siege, Challenge-Timer und der Gesamt-Timer",
+        "staysCounters": "Zähler und alle bisherigen Niederlagen",
+        "staysSettings": "Niederlagen zählen, Spieler und Discord wie gehabt",
+        "action": "Auf Standard umstellen"
       }
     },
     "deleteWinnie": {
@@ -436,7 +619,8 @@
       "title": "Läuft noch?",
       "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
       "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
-      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "hint": "Pausieren stoppt die Winnie ab {time} Uhr, die Zeit seitdem zählt dann nicht.",
+      "hintDay": "Pausieren stoppt die Winnie ab dem {date}, {time} Uhr, die Zeit seitdem zählt dann nicht.",
       "pause": "Pausieren",
       "keepRunning": "Weiterlaufen lassen"
     },
@@ -463,7 +647,15 @@
       "won": "{game} gewonnen. {won} / {total} gewonnen.",
       "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
       "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}.",
-      "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}."
+      "gauntletLossRecorded": "Niederlage für {game} gezählt. Noch {left} von {lives} Leben. | Niederlage für {game} gezählt. Noch {left} von {lives} Leben.",
+      "gauntletLossUndone": "Niederlage bei {game} zurückgenommen. Noch {left} von {lives} Leben. | Niederlage bei {game} zurückgenommen. Noch {left} von {lives} Leben.",
+      "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}.",
+      "playerOn": "{name} ist auf {game}.",
+      "playerBenched": "{name} ist zurück auf der Bank.",
+      "playerOff": "{name} ist von {game} runter.",
+      "allOn": "Alle Spieler sind auf {game}.",
+      "allOff": "Alle Spieler sind von {game} runter.",
+      "allOffEverywhere": "Alle Spieler sind von allen Challenges runter."
     },
     "offline": {
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
@@ -474,8 +666,23 @@
       "winnieDeleted": "Diese Winnie wurde auf einem anderen Gerät gelöscht."
     },
     "losses": {
-      "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
+      "recorded": "Niederlage gezählt. {game} steht bei {count} Niederlage. | Niederlage gezählt. {game} steht bei {count} Niederlagen.",
+      "gauntletRecorded": "Niederlage bei {game}. Noch {left} von {lives} Leben. | Niederlage bei {game}. Noch {left} von {lives} Leben.",
       "undo": "Rückgängig"
+    },
+    "reset": {
+      "dialog": {
+        "title": "Das letzte Leben verlieren?",
+        "body": "Das beendet Run {run} und setzt alles zurück.",
+        "undoable": "Das lässt sich nicht rückgängig machen.",
+        "action": "Run {run} beenden"
+      },
+      "note": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
+      "noteNoGame": "Run {run} ist vorbei. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
+      "endsRun": "Diese Niederlage beendet Run {run}.",
+      "noteTitle": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet.",
+      "noteTitleNoGame": "Run {run} ist vorbei.",
+      "noteBody": "Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft."
     },
     "briefingModal": {
       "addTitle": "Briefing hinzufügen",
@@ -489,6 +696,39 @@
       "busy": "Wird gespeichert…"
     }
   },
+  "runs": {
+    "title": "Runs",
+    "subtitle": "{name} · Gauntlet, 1 Leben | {name} · Gauntlet, {lives} Leben",
+    "subtitlePerChallenge": "{name} · Gauntlet, 1 Leben pro Challenge | {name} · Gauntlet, {lives} Leben pro Challenge",
+    "subtitleViewOnly": "{name} · Gauntlet, 1 Leben · Nur zuschauen | {name} · Gauntlet, {lives} Leben · Nur zuschauen",
+    "subtitlePerChallengeViewOnly": "{name} · Gauntlet, 1 Leben pro Challenge · Nur zuschauen | {name} · Gauntlet, {lives} Leben pro Challenge · Nur zuschauen",
+    "run": "Run {run}",
+    "now": "Jetzt",
+    "livesLeft": "{left} / {lives} Leben übrig | {left} / {lives} Leben übrig",
+    "perChallenge": "1 Leben pro Challenge | {lives} Leben pro Challenge",
+    "endedBy": "Beendet von {game} · {when}",
+    "won": "{won} / {total} gewonnen",
+    "length": "Zeit von Run {run}",
+    "show": "Run {run} zeigen",
+    "hide": "Run {run} ausblenden",
+    "table": "Die Challenges in Run {run}",
+    "columns": {
+      "challenge": "Challenge",
+      "time": "Zeit",
+      "losses": "Niederlagen",
+      "outcome": "Ausgang"
+    },
+    "outcome": {
+      "won": "Gewonnen",
+      "lastLife": "Letztes Leben",
+      "open": "Offen"
+    },
+    "part": "Zeit {time} · 1 Niederlage | Zeit {time} · {losses} Niederlagen",
+    "empty": "Noch kein Run ist zu Ende. Kostet eine Niederlage das letzte Leben, landet der Run hier, mit der Zeit und den Niederlagen jeder Challenge.",
+    "loading": "Runs werden geladen…",
+    "open": "Runs",
+    "chip": "Run {run}. Runs öffnen"
+  },
   "ui": {
     "playToggle": {
       "start": "Starten",
@@ -496,7 +736,8 @@
       "won": "Gewonnen",
       "startTip": "Timer starten",
       "pauseTip": "Timer pausieren",
-      "wonTip": "Gewonnen. Mach den Sieg rückgängig, dann läuft er wieder"
+      "wonTip": "Gewonnen. Mach den Sieg rückgängig, dann läuft er wieder",
+      "locked": "Gesperrt: erst {first} gewinnen"
     },
     "winToggle": {
       "markWon": "Als gewonnen markieren",
@@ -509,6 +750,9 @@
     },
     "textInput": {
       "overLimit": "über dem Limit"
+    },
+    "combobox": {
+      "count": "{count} Vorschlag | {count} Vorschläge"
     },
     "timer": {
       "total": "Gesamt-Timer",
@@ -557,13 +801,21 @@
       "recordFor": "{count} Niederlage. Niederlage für {subject} zählen. | {count} Niederlagen. Niederlage für {subject} zählen.",
       "lockedFor": "{count} Niederlage, {subject} | {count} Niederlagen, {subject}",
       "locked": "Gewonnen. Niederlagen sind festgeschrieben.",
-      "word": "Niederlage | Niederlagen"
+      "word": "Niederlage | Niederlagen",
+      "recordForRun": "{count} Niederlage in diesem Run, {total} insgesamt. Niederlage für {subject} zählen. | {count} Niederlagen in diesem Run, {total} insgesamt. Niederlage für {subject} zählen.",
+      "lockedForRun": "{count} Niederlage in diesem Run, {total} insgesamt, {subject} | {count} Niederlagen in diesem Run, {total} insgesamt, {subject}"
+    },
+    "lives": {
+      "label": "{left} von {lives} Leben übrig | {left} von {lives} Leben übrig",
+      "count": "{left} / {lives} Leben | {left} / {lives} Leben",
+      "lastLife": "Letztes Leben",
+      "short": "{left} / {lives}"
     }
   },
   "briefing": {
     "title": "Briefing",
-    "read": "Lesen",
-    "fold": "Einklappen",
+    "expand": "Ausklappen",
+    "collapse": "Einklappen",
     "edit": "Briefing bearbeiten",
     "newTab": "(öffnet in neuem Tab)"
   },
@@ -575,6 +827,7 @@
     "challengeTimer": "Challenge-Timer, {game}",
     "wonCount": "{won} / {total} gewonnen",
     "row": {
+      "pinned": ", angepinnt",
       "running": ", läuft",
       "won": ", gewonnen"
     },
@@ -586,11 +839,157 @@
     "stamp": {
       "title": "GEWONNEN!",
       "game": "GEWONNEN · {game}"
+    },
+    "reset": {
+      "title": "Run {run} ist vorbei!",
+      "game": "{game} hat das letzte Leben gekostet",
+      "run": "Run {run} · {left} / {lives} Leben | Run {run} · {left} / {lives} Leben",
+      "runPerChallenge": "Run {run} · {lives} Leben · Pro Challenge | Run {run} · {lives} Leben · Pro Challenge"
+    }
+  },
+  "overlaySettings": {
+    "tabTitle": "Overlay-Einstellungen · {brand}",
+    "title": "Overlay-Einstellungen",
+    "lead": "Ein Look für jede Winnie, die du streamst. Änderungen speichern sich von selbst.",
+    "back": "Zurück zum Workspace",
+    "saveFailed": "Deine Overlay-Einstellungen konnten nicht gespeichert werden.",
+    "preview": {
+      "picker": "Vorschau: {winnie}",
+      "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen.",
+      "description": "Dein Overlay in der Vorschau: Look {look}. Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
+    },
+    "look": {
+      "title": "Look",
+      "lead": "Wie das Overlay im Stream aussieht, egal welchen Look du selbst in der App nutzt.",
+      "keptNote": "Minimal zeigt keine Gesichter, keinen Winniebert und kein Konfetti. Deine Auswahl dafür bleibt für Kawaii gespeichert."
+    },
+    "shows": {
+      "title": "Was zu sehen ist",
+      "lead": "Jeder Teil an oder aus. Notizen sind nie im Overlay.",
+      "name": "Winnie-Name",
+      "total": "Gesamt-Timer",
+      "progress": "Fortschritt",
+      "progressNote": "Wie viele gewonnen sind, „3 / 8 gewonnen“.",
+      "timers": "Challenge-Timer",
+      "timersNote": "Aus: Die Zeilen werden schmaler.",
+      "conditions": "Varianten",
+      "counters": "Zähler",
+      "losses": "Niederlagen",
+      "lossesNote": "Nur bei Winnies, die Niederlagen zählen.",
+      "faces": "Gesichter",
+      "pinned": "Angepinnt-Markierung",
+      "players": "Spieler",
+      "playersNote": "Ihre Chips oder Alle. Nur bei Winnies mit Spielern.",
+      "winniebert": "Winniebert",
+      "winniebertNote": "Klein, oben im Overlay. Zeigt die Stimmung, jubelt nach einem Sieg, feiert, wenn die Winnie fertig ist.",
+      "won": "Gewonnene Challenges",
+      "wonEnd": "Am Ende",
+      "wonHidden": "Ausgeblendet"
+    },
+    "width": {
+      "label": "Breite",
+      "value": "{px} px",
+      "spoken": "{px} Pixel",
+      "narrow": "Schmal",
+      "normal": "Normal",
+      "wide": "Breit"
+    },
+    "font": {
+      "title": "Schrift",
+      "lead": "Für Namen, Spiele und Timer. Jede Schrift kann ä, ö, ü und ß.",
+      "sample": "Bär 1:24",
+      "note": {
+        "mochiy": "verspielt · bisher",
+        "fredoka": "rund, unbeschwert",
+        "baloo": "kräftig und freundlich",
+        "nunito": "gerundet, ruhig",
+        "lexend": "klar, fürs Lesen gemacht",
+        "atkinson": "am nüchternsten, am besten lesbar",
+        "inter": "neutral, klar",
+        "poppins": "geometrisch, freundlich",
+        "montserrat": "urban, breit",
+        "rubik": "weiche Ecken, kräftig",
+        "outfit": "sauber, modern",
+        "spacegrotesk": "technisch, eigenwillig"
+      }
+    },
+    "size": {
+      "title": "Größe",
+      "lead": "Wie breit die Karte ist und wie groß alles darauf. Normal und M kennst du schon.",
+      "value": "{percent} %",
+      "spoken": "{percent} Prozent",
+      "s": "Klein",
+      "m": "Mittel",
+      "l": "Groß",
+      "xl": "Sehr groß"
+    },
+    "paging": {
+      "title": "Seiten",
+      "lead": "Wenn mehr Challenges da sind, als auf eine Seite passen.",
+      "perPage": "Challenges pro Seite",
+      "seconds": "Sekunden pro Seite",
+      "secondsValue": "{seconds} s",
+      "secondsSpoken": "{seconds} Sekunden"
+    },
+    "background": {
+      "title": "Hintergrund",
+      "lead": "Text bleibt auf jedem Hintergrund lesbar.",
+      "light": "Helle Karte",
+      "dark": "Dunkle Karte",
+      "darkNote": "mit Rand für dunkle Spiele",
+      "transparent": "Transparent",
+      "transparentNote": "Text mit Kontur",
+      "opacity": "Deckkraft",
+      "opacityNote": "Nur die Karte lässt das Spiel durch. Zeilen und Timer bleiben deckend.",
+      "opacityValue": "{percent} %",
+      "opacitySpoken": "{percent} Prozent"
+    },
+    "colours": {
+      "title": "Farben",
+      "lead": "Eine Palette für die Karte oder eine aus deiner eigenen Farbe.",
+      "palette": {
+        "winnies": "Winnies (bisher)",
+        "lilac": "Flieder",
+        "sky": "Himmel",
+        "peach": "Pfirsich",
+        "cocoa": "Kakao",
+        "graphite": "Graphit",
+        "own": "Eigene"
+      },
+      "palettes": "Palette",
+      "swatches": "Deine Farbe",
+      "picker": "Beliebige Farbe",
+      "swatch": {
+        "pink": "Pink",
+        "purple": "Lila",
+        "blue": "Blau",
+        "turquoise": "Türkis",
+        "green": "Grün",
+        "yellow": "Gelb",
+        "orange": "Orange",
+        "raspberry": "Himbeere"
+      }
+    },
+    "motion": {
+      "title": "Bewegung",
+      "lead": "Wie lebhaft das Overlay ist.",
+      "full": "Voll",
+      "calm": "Ruhig",
+      "confetti": "Konfetti",
+      "confettiNote": "Wenn eine Challenge gewonnen oder die Winnie fertig ist.",
+      "calmNote": "Ruhig: kein Schweben, kein Umblättern, kein Konfetti. Stattdessen wird überblendet."
+    },
+    "reset": {
+      "button": "Auf Standard zurücksetzen",
+      "title": "Overlay zurücksetzen?",
+      "body": "Alle Einstellungen gehen zurück zum Standard-Look. Dein Overlay in OBS ändert sich in wenigen Sekunden.",
+      "confirm": "Zurücksetzen",
+      "failed": "Dein Overlay konnte nicht zurückgesetzt werden."
     }
   },
   "shared": {
     "header": {
-      "viewOnly": "Nur zuschauen"
+      "viewOnly": "Zuschauer"
     },
     "copyLink": {
       "copy": "Link kopieren",
@@ -600,18 +999,16 @@
       "label": "Winnie-Übersicht",
       "progress": "Fortschritt"
     },
+    "players": {
+      "heading": "Spieler"
+    },
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge-Timer",
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen",
-      "status": {
-        "running": "Läuft",
-        "paused": "Pausiert",
-        "won": "Gewonnen"
-      }
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",
@@ -652,6 +1049,7 @@
       "new": "Neu",
       "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen",
       "givenUp": "Aufgegeben",
+      "run": "Run {run}",
       "briefing": "Briefing geändert"
     },
     "live": {
@@ -692,7 +1090,7 @@
       "keeps": {
         "heading": "Kommt mit",
         "challenges": "{count} Challenge | {count} Challenges",
-        "challengesSub": "Spiele und Siegbedingungen",
+        "challengesSub": "Spiele und Varianten",
         "order": "Ihre Reihenfolge",
         "orderSub": "Genau wie hier",
         "pins": "{count} Pin | {count} Pins",
@@ -728,6 +1126,14 @@
         "offline": "winnies war nicht erreichbar, also wurde nichts kopiert. Prüf deine Verbindung und versuch’s nochmal.",
         "request": "Bei uns ist etwas schiefgegangen, also wurde nichts kopiert. Versuch’s bitte nochmal."
       }
+    },
+    "reset": {
+      "title": "Run {run} ist vorbei!",
+      "sub": "{game} hat das letzte Leben gekostet. In Run {next} geht alles von vorn los.",
+      "announced": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Run {next} läuft.",
+      "lineNow": "Run {run} endete gerade eben · {game} hat das letzte Leben gekostet",
+      "lineMinutes": "Run {run} endete vor {minutes} Min. · {game} hat das letzte Leben gekostet | Run {run} endete vor {minutes} Min. · {game} hat das letzte Leben gekostet",
+      "lineHours": "Run {run} endete vor {hours} Std. · {game} hat das letzte Leben gekostet | Run {run} endete vor {hours} Std. · {game} hat das letzte Leben gekostet"
     }
   },
   "landing": {
@@ -745,13 +1151,13 @@
       "lead": "Eine Winnie ist der Run. Eine Challenge ist ein Spiel darin und der Rest sind Timer.",
       "challenge": {
         "title": "Eine Challenge",
-        "body": "Ein Spiel und was als Sieg zählt. Gib ihr eine Siegbedingung wie „keine Treffer“ und einen Zähler wie 1 / 2 Siege. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
+        "body": "Ein Spiel, wenn du magst in einer Variante. Gib ihr eine Variante wie „ARAM“ oder „keine Treffer“ und einen Zähler wie 1 / 2 Siege. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
         "partsLabel": "Teile einer Challenge",
         "parts": {
           "game": "Spiel",
           "gameWhat": "Pflicht. Jedes Spiel, jede Länge.",
-          "winCondition": "Siegbedingung",
-          "winConditionWhat": "Optional. Was „geschafft“ heißt.",
+          "winCondition": "Variante",
+          "winConditionWhat": "Optional. Ein Modus oder eine Regel, etwa „ARAM“.",
           "counter": "Zähler",
           "counterWhat": "Optional. Stand / Ziel, zum Eintippen.",
           "timer": "Challenge-Timer",
@@ -800,13 +1206,22 @@
     "tabTitle": "Admin · {brand}",
     "winnies": {
       "heading": "Winnies",
-      "summary": "Jede Winnie aller Owner, die neueste zuerst.",
+      "summary": "Jede Winnie aller Owner.",
       "empty": "Noch keine Winnies.",
+      "noMatch": "Keine Winnie passt.",
+      "search": "Winnies und Owner suchen",
+      "modeFilter": {
+        "label": "Spielmodus",
+        "all": "Alle",
+        "standard": "Standard",
+        "gauntlet": "Gauntlet"
+      },
       "columns": {
         "name": "Winnie",
         "owner": "Owner",
         "created": "Erstellt",
         "challenges": "Challenges",
+        "gameMode": "Spielmodus",
         "state": "Status"
       },
       "state": {
@@ -815,17 +1230,26 @@
         "paused": "Pausiert",
         "complete": "Fertig",
         "givenUp": "Aufgegeben"
-      }
+      },
+      "gameMode": {
+        "standard": "Standard",
+        "gauntlet": "Gauntlet · Run {run}"
+      },
+      "pages": "Seiten der Winnies"
     },
     "nav": {
       "label": "Admin-Bereich",
       "winnies": "Winnies",
-      "owners": "Owner"
+      "owners": "Owner",
+      "catalog": "Katalog",
+      "waiting": "{label}, {count} offen"
     },
     "owners": {
       "heading": "Owner",
       "summary": "Alle Owner, die neuesten zuerst. Namen, E-Mails und Konten ändern sie selbst.",
       "empty": "Noch keine Owner.",
+      "noMatch": "Kein Owner passt.",
+      "search": "Namen und E-Mails suchen",
       "you": "du",
       "columns": {
         "name": "Owner",
@@ -836,7 +1260,222 @@
         "actions": "Aktionen"
       },
       "adminLabel": "Admin, {name}",
-      "delete": "{name} löschen"
+      "delete": "{name} löschen",
+      "pages": "Seiten der Owner"
+    },
+    "catalog": {
+      "lists": "Listen des Katalogs",
+      "games": "Spiele",
+      "timeChecks": "Zeitprüfungen",
+      "genreTab": "Genres",
+      "perUnit": "{time} je Einheit",
+      "review": {
+        "unreviewed": "Ungeprüft",
+        "approved": "Freigegeben",
+        "rejected": "Abgelehnt",
+        "all": "Alle"
+      },
+      "gameList": {
+        "heading": "Spiele",
+        "summary": "Alle Spiele, die Owner eingegeben haben, die meistgespielten zuerst. Ein abgelehntes Spiel wird nicht mehr vorgeschlagen; seine Challenges bleiben, wie ihre Owner sie geschrieben haben.",
+        "filter": "Anzeigen",
+        "search": "Spiele suchen",
+        "empty": "Hier gibt es keine Spiele.",
+        "columns": {
+          "name": "Spiel",
+          "review": "Prüfung",
+          "owners": "Owner",
+          "challenges": "Challenges",
+          "unreviewedWinConditions": "Ungeprüfte Varianten",
+          "genres": "Genres",
+          "actions": "Aktionen"
+        },
+        "approve": "Freigeben",
+        "approveLabel": "Freigeben, {name}",
+        "reject": "Ablehnen",
+        "rejectLabel": "Ablehnen, {name}",
+        "noGenres": "Keine",
+        "fitsNoGenre": "Passt in kein Genre",
+        "fixNameLabel": "Namen korrigieren, {name}",
+        "nameLabel": "Name von {name}",
+        "saveName": "Namen speichern, {name}",
+        "cancelName": "Abbrechen, {name}",
+        "setGenresLabel": "Genres setzen, {name}",
+        "pages": "Seiten der Spiele"
+      },
+      "game": {
+        "back": "Alle Spiele",
+        "review": "Prüfung",
+        "rejectedNote": "Abgelehnt: Weder dieses Spiel noch eine seiner Varianten wird vorgeschlagen. Seine Varianten behalten ihre Prüfung, falls es wieder freigegeben wird.",
+        "spellings": "Schreibweisen",
+        "spellingsSummary": "Wie seine Challenges es schreiben, die häufigste zuerst.",
+        "noSpellings": "Keine Challenge zeigt mehr auf dieses Spiel.",
+        "spellingColumns": {
+          "spelling": "Schreibweise",
+          "challenges": "Challenges"
+        },
+        "winConditions": "Varianten",
+        "winConditionsSummary": "Die meistgespielten zuerst. Eine Variante freizugeben, gibt auch ihr Spiel frei; eine abgelehnte wird nicht mehr vorgeschlagen.",
+        "noWinConditions": "Keine Varianten.",
+        "winConditionColumns": {
+          "name": "Variante",
+          "review": "Prüfung",
+          "owners": "Owner",
+          "challenges": "Challenges",
+          "countedTimes": "Gezählte Zeiten",
+          "expectedTime": "Erwartungszeit",
+          "countable": "Zählbar",
+          "actions": "Aktionen"
+        },
+        "noWinCondition": "Keine Variante",
+        "noExpectedTime": "Keine",
+        "approveLabel": "Freigeben, {game}, {winCondition}",
+        "rejectLabel": "Ablehnen, {game}, {winCondition}",
+        "fixName": "Namen korrigieren",
+        "clearName": "Korrektur entfernen",
+        "nameFixedNote": "Von einem Admin korrigiert: Dieser Name bleibt, egal wie die meisten Challenges schreiben. Entfernst du die Korrektur, gilt wieder ihre Schreibweise.",
+        "fixedMark": "korrigiert",
+        "fixWinConditionLabel": "Namen korrigieren, {game}, {winCondition}",
+        "clearWinConditionLabel": "Korrektur entfernen, {game}, {winCondition}",
+        "adminTime": "Von einem Admin gesetzt, Median {median}",
+        "adminTimeNoMedian": "Von einem Admin gesetzt, kein Median",
+        "setExpectedTimeLabel": "Erwartungszeit setzen, {game}, {winCondition}",
+        "removeExpectedTimeLabel": "Erwartungszeit entfernen, {game}, {winCondition}",
+        "aboutCountableText": "Eine zählbare Variante wird in einer Challenge beliebig oft gespielt, etwa Siege: Ihre Erwartungszeit gilt für eine Einheit, einen Schritt ihres Zählers. Ohne Wahl eines Admins ist sie zählbar, wenn eine gezählte Zeit einen Zähler hatte.",
+        "countableLabel": "Zählbar, {game}, {winCondition}",
+        "countableByAdmin": "Von einem Admin gesetzt",
+        "countableByCounter": "Eine gezählte Zeit hatte einen Zähler",
+        "countableByNoCounter": "Keine gezählte Zeit hatte einen Zähler",
+        "handBackCountableLabel": "Zählbar an Winnies zurückgeben, {game}, {winCondition}",
+        "merge": "Zusammenführen mit…",
+        "mergeWinConditionLabel": "Zusammenführen mit…, {game}, {winCondition}",
+        "genres": "Genres",
+        "noGenres": "Noch keine Genres. Winnies sortiert das Spiel ein, wenn ein Admin darum bittet.",
+        "genresByWinnies": "Von Winnies gesetzt.",
+        "genresByAdmin": "Von einem Admin gesetzt: Kein Sortieren ändert sie.",
+        "fitsNoGenre": "Passt in kein Genre: Winnies hat keins auf der Liste dafür gefunden und sortiert es neu ein, sobald sich die Liste ändert.",
+        "setGenres": "Genres setzen",
+        "handBack": "An Winnies zurückgeben"
+      },
+      "fixName": {
+        "title": "Namen von {name} korrigieren",
+        "label": "Name",
+        "hint": "Wer ihn später so schreibt, landet auch hier. Keine Challenge ändert ihren Text.",
+        "action": "Namen speichern",
+        "busy": "Speichert…"
+      },
+      "expectedTime": {
+        "title": "Erwartungszeit von {name} setzen",
+        "hours": "Stunden",
+        "minutes": "Minuten",
+        "hint": "Ganze Minuten, von 1 Minute bis 999 Stunden. Sie ist die Erwartungszeit, egal was später gezählt wird; der Median der gezählten Zeiten steht daneben.",
+        "hintPerUnit": "Ganze Minuten, von 1 Minute bis 999 Stunden, für eine Einheit: einen Schritt ihres Zählers. Sie ist die Erwartungszeit, egal was später gezählt wird; der Median der gezählten Zeiten je Einheit steht daneben.",
+        "action": "Zeit speichern",
+        "busy": "Speichert…"
+      },
+      "merge": {
+        "gameTitle": "{name} mit einem anderen Spiel zusammenführen",
+        "winConditionTitle": "{name} mit einer anderen Variante zusammenführen",
+        "gameLabel": "Spiel, das bleibt",
+        "winConditionLabel": "Variante, die bleibt",
+        "gameList": "Spiele zum Zusammenführen",
+        "winConditionList": "Varianten zum Zusammenführen",
+        "gameHint": "Such das Spiel, das dasselbe ist, und wähl es aus der Liste.",
+        "winConditionHint": "Wähl die Variante dieses Spiels, die dieselbe ist.",
+        "gameMissing": "Wähl zuerst das Spiel, das bleibt, aus der Liste.",
+        "winConditionMissing": "Wähl zuerst die Variante, die bleibt, aus der Liste.",
+        "gameBody": "{name} verschwindet. Seine Challenges, Varianten, Zeitprüfungen und gezählten Zeiten wandern zu {into}, seine Varianten gehen in denen auf, die gleich lauten, und wer später {name} schreibt, landet auch dort. {into} behält seinen Namen, ab jetzt als korrigiert, seine Prüfung und seine Erwartungszeiten. Keine Challenge ändert ihren Text. Das lässt sich nicht rückgängig machen.",
+        "winConditionBody": "{name} verschwindet. Ihre Challenges, Zeitprüfungen und gezählten Zeiten wandern zu {into}, und wer später {name} schreibt, landet auch dort. {into} behält ihren Namen, ab jetzt als korrigiert, ihre Prüfung und ihre Erwartungszeit. Keine Challenge ändert ihren Text. Das lässt sich nicht rückgängig machen.",
+        "action": "Zusammenführen",
+        "busy": "Wird zusammengeführt…",
+        "merged": "{name} mit {into} zusammengeführt."
+      },
+      "timeCheckList": {
+        "heading": "Zeitprüfungen",
+        "summary": "Jede gewonnene Challenge mit einer Zeit wartet hier, bis ein Admin sagt, ob ihre Zeit für die Erwartungszeit ihrer Variante zählt, die der meistgespielten Spiele zuerst. Korrigiere in ihrer Zeile die Zeit und die Einheiten, mit denen sie zählt, und setze die Erwartungszeit der Variante: Zählt speichert alles, und die Challenge behält ihre eigenen.",
+        "empty": "Nichts wartet auf eine Zeitprüfung.",
+        "columns": {
+          "challenge": "Challenge",
+          "catalog": "Im Katalog",
+          "time": "Zeit",
+          "counter": "Zähler",
+          "units": "Einheiten",
+          "perUnit": "Je Einheit",
+          "expectedTime": "Erwartungszeit",
+          "countedTimes": "Gezählte Zeiten",
+          "actions": "Aktionen"
+        },
+        "noWinCondition": "Keine Variante",
+        "counter": "{count} / {target}",
+        "noCounter": "Kein Zähler",
+        "noExpectedTime": "Keine",
+        "noTimePerUnit": "–",
+        "hoursLabel": "Stunden der Zeit, {game}, {winCondition}",
+        "minutesLabel": "Minuten der Zeit, {game}, {winCondition}",
+        "unitsLabel": "Einheiten, {game}, {winCondition}",
+        "expectedHoursLabel": "Stunden der Erwartungszeit, {game}, {winCondition}",
+        "expectedMinutesLabel": "Minuten der Erwartungszeit, {game}, {winCondition}",
+        "timeOutOfRange": "Nimm eine Zeit von mindestens 1 Minute.",
+        "unitsOutOfRange": "Nimm eine ganze Zahl von 1 bis {max}.",
+        "openWinnie": "Winnie öffnen",
+        "openWinnieLabel": "Winnie öffnen, {game}, {winCondition}",
+        "counts": "Zählt",
+        "countsLabel": "Zählt, {game}, {winCondition}",
+        "doesntCount": "Zählt nicht",
+        "doesntCountLabel": "Zählt nicht, {game}, {winCondition}",
+        "pages": "Seiten der Zeitprüfungen"
+      },
+      "genres": {
+        "title": "Genres von {name}",
+        "group": "Genres",
+        "hint": "Wähl ein bis drei aus Winnies’ Liste. Ab dann sind es die eines Admins, und kein Sortieren ändert sie.",
+        "action": "Genres speichern",
+        "busy": "Speichert…"
+      },
+      "genreSorting": {
+        "heading": "Genres",
+        "summary": "Claude sortiert pro Klick bis zu {max} freigegebene Spiele in Genres der Liste von Winnies ein.",
+        "gamesToSort": "Kein freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebenes Spiel wartet aufs Sortieren. | {count} freigegebene Spiele warten aufs Sortieren.",
+        "sort": "In Genres sortieren",
+        "sorting": "Sortiere…",
+        "result": "Fertig: {sorted} sortiert, {fitNoGenre} passt in kein Genre, {failed} fehlgeschlagen, {left} übrig. | Fertig: {sorted} sortiert, {fitNoGenre} passen in kein Genre, {failed} fehlgeschlagen, {left} übrig.",
+        "off": "Das Sortieren ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY)."
+      },
+      "genreList": {
+        "heading": "Genres",
+        "summary": "Winnies’ Liste der Genres: Winnies sortiert freigegebene Spiele nach der Beschreibung jedes Genres ein, und die Überraschung zieht aus ihnen. Jede Änderung fragt die Spiele, die in kein Genre passen, nochmal.",
+        "empty": "Die Liste hat noch keine Genres.",
+        "columns": {
+          "nameEn": "Englisch",
+          "nameDe": "Deutsch",
+          "description": "Beschreibung",
+          "games": "Spiele",
+          "actions": "Aktionen"
+        },
+        "add": "Genre hinzufügen",
+        "edit": "{name} bearbeiten",
+        "delete": "{name} löschen"
+      },
+      "editGenre": {
+        "addTitle": "Ein Genre hinzufügen",
+        "editTitle": "{name} bearbeiten",
+        "nameEn": "Englischer Name",
+        "nameDe": "Deutscher Name",
+        "keyHint": "Sein Schlüssel kommt aus diesem Namen und bleibt, wenn das Genre umbenannt wird.",
+        "description": "Beschreibung",
+        "descriptionInfo": "Eine Zeile auf Englisch, was das Genre umfasst. Winnies sortiert Spiele danach in Genres ein; nur Claude liest sie.",
+        "add": "Genre hinzufügen",
+        "save": "Genre speichern",
+        "busy": "Speichert…"
+      },
+      "deleteGenre": {
+        "title": "{name} löschen?",
+        "action": "Genre löschen",
+        "busy": "Wird gelöscht…",
+        "body": "Kein Spiel hat es. Das lässt sich nicht rückgängig machen. | {count} Spiel verliert es und wird von Winnies neu einsortiert, wenn es kein anderes Genre hat. Das lässt sich nicht rückgängig machen. | {count} Spiele verlieren es, und jedes ohne anderes Genre wird von Winnies neu einsortiert. Das lässt sich nicht rückgängig machen.",
+        "error": "Das Genre ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+        "deleted": "{name} gelöscht."
+      }
     },
     "deleteOwner": {
       "title": "{name} löschen?",
@@ -850,6 +1489,7 @@
       "back": "Alle Winnies",
       "owner": "Owner: {name}",
       "state": "Status: {state}",
+      "gameMode": "Spielmodus: {mode}",
       "rename": "Umbenennen",
       "nameLabel": "Name der Winnie",
       "renamed": "Umbenannt in {name}.",
@@ -858,7 +1498,7 @@
       "empty": "Keine Challenges.",
       "columns": {
         "game": "Spiel",
-        "spec": "Siegbedingung",
+        "spec": "Variante",
         "note": "Notiz",
         "counter": "Zähler",
         "won": "Gewonnen",
@@ -885,6 +1525,7 @@
   "profile": {
     "tabTitle": "Profil · {brand}",
     "heading": "Profil",
+    "overlaySettings": "Overlay-Einstellungen",
     "winnies": {
       "heading": "Deine Winnies",
       "won": "{won} / {total} gewonnen",
@@ -905,6 +1546,7 @@
         "body": "Erstell eine, dann steht sie hier."
       },
       "count": "{shown} von {total} sichtbar",
+      "pages": "Seiten deiner Winnies",
       "filter": {
         "label": "Winnies nach Zustand zeigen",
         "all": "Alle"
@@ -1017,19 +1659,39 @@
       "won": "{won} / {total} Challenges gewonnen",
       "complete": "Die eine Challenge gewonnen. | Alle {total} Challenges gewonnen.",
       "none": "Noch keine Challenges"
-    }
+    },
+    "gauntlet": "Gauntlet · Run {run}",
+    "altGauntlet": "{name} auf Winnies, ein Gauntlet in Run {run}: {won} von {total} Challenges gewonnen.",
+    "altGauntletEmpty": "{name} auf Winnies, ein Gauntlet in Run {run}: Noch keine Challenges."
   },
   "discord": {
     "testMessage": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie ({winnie})",
     "testMessageUnnamed": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie",
     "won": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. Bisher {won} / {total} Challenges gewonnen.",
     "wonUntimed": "{game} gewonnen in {winnie}! Bisher {won} / {total} Challenges gewonnen.",
+    "wonPlayed": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. {played} Bisher {won} / {total} Challenges gewonnen.",
+    "wonUntimedPlayed": "{game} gewonnen in {winnie}! {played} Bisher {won} / {total} Challenges gewonnen.",
     "celebration": {
       "title": "🎉🏆🎉 {winnie} IST FERTIG! 🎉🏆🎉",
       "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
-      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
+      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
+      "lastPlayed": "{game} war die einzige – und ist gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨",
+      "allPlayed": "Die eine Challenge ist gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨"
     },
     "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!",
+    "lossPlayed": "💀 {game} in {winnie}: Niederlage Nr. {n}. {played} Weiter geht’s!",
+    "reset": {
+      "title": "💥 RUN {run} IST VORBEI! 💥",
+      "lastLife": "{game} hat in {winnie} das letzte Leben gekostet. In Run {next} geht alles von vorn los.",
+      "numbers": "Run {run} dauerte {length} · Gewonnen in Run {run}: {won} / {total} · Gesamt-Timer {time}, läuft weiter.",
+      "numbersPaused": "Run {run} dauerte {length} · Gewonnen in Run {run}: {won} / {total} · Gesamt-Timer {time}, bleibt erhalten."
+    },
+    "played": {
+      "by": "Gespielt von {players}.",
+      "all": "Gespielt von allen.",
+      "more": "{names}, {next}",
+      "list": "{names} und {last}"
+    },
     "giveUp": "🏳️ {winnie} wurde aufgegeben. {won} / {total} Challenges gewonnen, nach {time} war Schluss. Skill Issue? 🫠"
   }
 }

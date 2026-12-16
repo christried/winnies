@@ -8,6 +8,10 @@ import { changedTimerSlots, formatTimerText, TIMER_GLOSS_BAND_WIDTH, timerSlots,
 // (a Challenge Timer's row). Every running second only the slots whose digit changed hop, and the engine's `m.tick`
 // does all of the moving (T01-T06): this component calls it and animates nothing itself. Its props carry behaviour and
 // it never fetches. The look is the handoff's `total-timer` and its prototypes' `data-well`.
+//
+// A Workspace timer can carry a line under its digits in its own well (the `under` slot): a Gauntlet's card (frame 33a,
+// #801, the kit's `well--g`) shows the Run's time as the big clock and the Total Timer small under it. The well is then a
+// column, and the timer's role and name sit on the digits, so the line under them can be a timer of its own.
 const props = withDefaults(defineProps<{
   /** Where it sits: the Winnie's Total Timer (66px), the Overlay's (68px) or a Challenge Timer in a row (22px) */
   variant?: TimerVariant;
@@ -19,7 +23,22 @@ const props = withDefaults(defineProps<{
   label?: string;
   /** A row inside the Overlay: it ticks as T06 instead of T02 */
   inOverlay?: boolean;
-}>(), { variant: "workspace", label: undefined, inOverlay: false });
+  /**
+   * How the time is written: `total` as the variant's own, `challenge` as a Challenge Timer's (`00:00` until started,
+   * then always H:MM:SS), as a Gauntlet's Run in the Workspace's well (frame 33a)
+   */
+  format?: "total" | "challenge";
+}>(), {
+  variant: "workspace",
+  label: undefined,
+  inOverlay: false,
+  format: "total",
+});
+
+defineSlots<{
+  /** A line under the digits, in the same well (a Workspace timer only) */
+  under?: () => unknown;
+}>();
 
 // A directive cannot inject, so the component asks for it here.
 const vLoop = useLoopDirective();
@@ -28,14 +47,24 @@ const m = useWinniesMotion();
 const root = useTemplateRef<HTMLElement>("root");
 
 const seconds = computed(() => elapsedSeconds(props.timer, clock.now.value));
-const text = computed(() => formatTimerText(seconds.value, props.variant, props.state === "notStarted"));
-const slots = computed(() => timerSlots(text.value));
+const text = computed(() => formatTimerText(seconds.value, props.format === "challenge"
+  ? "row"
+  : props.variant, props.state === "notStarted"));
+const charSlots = computed(() => timerSlots(text.value));
 // The same string for the whole minute: it never reads the seconds.
 const { t } = useI18n();
 const spoken = computed(() => timerSpokenValue(t, seconds.value, props.state, props.variant));
 const name = computed(() => props.label ?? t(props.variant === "row"
   ? "ui.timer.challenge"
   : "ui.timer.total"));
+const slots = useSlots();
+/**
+ * Whether a line sits under the digits; then the role and the name are the digits', not the well's. Read in the render,
+ * as slots are not reactive.
+ * @returns true for a Workspace timer given the `under` slot
+ */
+const under = () => props.variant === "workspace" && Boolean(slots.under);
+const named = computed(() => ({ "role": "timer", "aria-label": name.value }));
 
 // The text the DOM shows. It follows `text` after Vue has patched, so a beat handler that runs in the same tick that
 // moved the clock still compares against what is on screen; a mount starts from the first text, so it never ticks.
@@ -46,7 +75,7 @@ watch(text, (next) => {
 
 /**
  * A clock beat: hops the digits that changed, once Vue has drawn them. A change that came with no beat (a prop, a
- * story's replay) moves the digits with no hop, and so does a hidden tab: the clock keeps running there, silently.
+ * component test's replay) moves the digits with no hop, and so does a hidden tab: the clock keeps running there, silently.
  */
 async function onBeat() {
   const changed = changedTimerSlots(drawn, text.value);
@@ -95,7 +124,8 @@ const discGlyph = computed(() => ({
 const discTone = computed(() => ({
   notStarted: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
   paused: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
-  running: "bg-accent text-on-accent shadow-[0_4px_0_-1px_var(--color-accent-lip)]",
+  // The disc is the Overlay's only: its accent is the Overlay's (#688), which a palette sets (#692).
+  running: "bg-(--ov-accent) text-(--ov-accent-ink) shadow-[0_4px_0_-1px_var(--ov-accent-lip)]",
   complete: "bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]",
   // Given up's Mist with its ring, 3px at the Overlay's size (frame 23e), and no lip: it stands still (spec #165,
   // `phone-part5.md`)
@@ -104,7 +134,7 @@ const discTone = computed(() => ({
 
 const frame = computed(() => ({
   workspace: "relative inline-flex h-(--timer-total-h) items-center rounded-pill bg-surface-sunken px-(--timer-total-pad-x) text-(length:--timer-total-size) shadow-well [--timer-gloss:rgb(255_255_255/.7)] dark:[--timer-gloss:rgb(255_255_255/.1)]",
-  overlay: "relative box-border flex h-(--timer-overlay-h) items-center gap-3.5 rounded-pill bg-surface-sunken pr-7.5 pl-5 text-(length:--timer-overlay-size) shadow-well [--timer-gloss:rgb(255_255_255/.75)] dark:[--timer-gloss:rgb(255_255_255/.1)]",
+  overlay: "relative box-border flex h-(--timer-overlay-h) items-center gap-3.5 rounded-pill bg-(--ov-well) pr-7.5 pl-5 text-(length:--timer-overlay-size) shadow-well [--timer-gloss:rgb(255_255_255/.75)] dark:[--timer-gloss:rgb(255_255_255/.1)]",
   row: "relative inline-flex items-center text-(length:--timer-row-size)",
 })[props.variant]);
 
@@ -130,12 +160,11 @@ function slotWidth(sep: boolean) {
 <template>
   <div
     ref="root"
-    role="timer"
-    :aria-label="name"
+    v-bind="under() ? {} : named"
     :data-variant="variant"
     :data-state="state"
     class="[font-family:var(--font-display)] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap [font-variant-numeric:var(--timer-numeric)]"
-    :class="[frame, ink]"
+    :class="[frame, ink, under() && 'flex-col justify-center']"
   >
     <!-- A05, while a Total Timer runs. The band's own transform is the loop's first keyframe, so with no loop (reduced
          motion, the server's render) it rests outside the clip and no gloss shows. -->
@@ -166,22 +195,45 @@ function slotWidth(sep: boolean) {
         style="font-size: 34px"
       />
     </span>
-    <span
-      data-digits
-      aria-hidden="true"
-      class="relative"
-      :class="variant === 'overlay'
-        ? 'flex flex-1 justify-end'
-        : 'inline-flex'"
-    >
+    <!-- With a line under them (a Workspace timer), the digits and what a screen reader hears are a box of their own,
+         named, and the line follows them in the well. -->
+    <template v-if="under()">
+      <span v-bind="named" class="relative inline-flex">
+        <span
+          data-digits
+          aria-hidden="true"
+          class="relative inline-flex"
+        >
+          <span
+            v-for="slot in charSlots"
+            :key="slot.pos"
+            :data-pos="slot.pos"
+            class="inline-block shrink-0 origin-[50%_100%] text-center"
+            :class="[slotWidth(slot.sep), slot.sep && 'text-text-muted']"
+          >{{ slot.char }}</span>
+        </span>
+        <span class="sr-only">{{ spoken }}</span>
+      </span>
+      <slot name="under" />
+    </template>
+    <template v-else>
       <span
-        v-for="slot in slots"
-        :key="slot.pos"
-        :data-pos="slot.pos"
-        class="inline-block shrink-0 origin-[50%_100%] text-center"
-        :class="[slotWidth(slot.sep), slot.sep && 'text-text-muted']"
-      >{{ slot.char }}</span>
-    </span>
-    <span class="sr-only">{{ spoken }}</span>
+        data-digits
+        aria-hidden="true"
+        class="relative"
+        :class="variant === 'overlay'
+          ? 'flex flex-1 justify-end'
+          : 'inline-flex'"
+      >
+        <span
+          v-for="slot in charSlots"
+          :key="slot.pos"
+          :data-pos="slot.pos"
+          class="inline-block shrink-0 origin-[50%_100%] text-center"
+          :class="[slotWidth(slot.sep), slot.sep && 'text-text-muted']"
+        >{{ slot.char }}</span>
+      </span>
+      <span class="sr-only">{{ spoken }}</span>
+    </template>
   </div>
 </template>

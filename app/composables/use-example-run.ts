@@ -9,7 +9,7 @@ import { useSurfaceClock } from "./use-surface-clock";
 // clock while Autoplay is on, takes a visitor's toggles, and resets to the sample with S06. Nothing is fetched and
 // nothing is stored: a reload starts the sample again. `createExampleRun` is the player on a clock it is given, so the
 // node tests drive it; `useExampleRun` starts it on the surface's clock when the component mounts.
-// Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a story can import this file.
+// Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a component test can import this file.
 
 /** How long after Autoplay is switched back on the script's next step plays (the prototype's `onAuto`, 900 ms). */
 const RESUME_MS = 1_000;

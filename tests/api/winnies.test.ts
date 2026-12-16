@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isShareCode } from "../../shared/utils/share-links";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createWinnie, expectError, expectValidationError, postWinnie, winnieWith } from "./helpers";
+import { createWinnie, expectError, expectValidationError, postWinnie, unwin, win, winnieWith } from "./helpers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -180,7 +180,7 @@ describe("the Owner's Winnie list", () => {
       { game: "Two" },
     ]);
     await win(owner, first.id);
-    await win(owner, first.id, "todo");
+    await unwin(owner, first.id);
 
     expect((await listedCounts(owner))[winnie.id]).toEqual({ wonCount: 0, challengeCount: 2 });
   });
@@ -202,13 +202,3 @@ describe("the Owner's Winnie list", () => {
     });
   });
 });
-
-// Wins a Challenge, or un-wins it with any other status.
-async function win(owner: SignedInOwner, challengeId: string, status = "won"): Promise<void> {
-  const response = await api(`/api/challenges/${challengeId}`, {
-    as: owner,
-    method: "PATCH",
-    json: { status },
-  });
-  expect(response.status).toBe(200);
-}

@@ -4,16 +4,19 @@ import type { ChallengeRow } from "~/stores/winnies";
 // The Challenge's overflow menu (#418, frame 08e): the handoff's `row.menu` on R2's `UiMenu`, in the prototype's order
 // (WinniesWorkspace.dc.html `rowVM`; the Note's item from WorkspaceP6 `rowVM`, #581): Edit, Add counter or Remove
 // counter, Add note or Edit note, Pin or Unpin, Reset timer, Duplicate, a rule,
-// Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the stories need no store.
+// Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the component tests need no store.
 // `UiMenu` gives the focus back to the trigger when it closes, by a choice, by Esc or by Tab. It keeps the side it opened
 // on until it closes (#501): the pointer that moves into it must not see it jump to the row's other side. On a Given up
-// Winnie (spec #165, frame 23c) it still opens, with every item off: the Challenge stands still.
-const props = defineProps<{
+// Winnie (spec #165, frame 23c) it still opens, with every item off: the Challenge stands still. In order (#739) offers
+// no Pin: nothing is Pinned there.
+const props = withDefaults(defineProps<{
   /** The Challenge the menu acts on: its game names the trigger, its Target, its Note and its pin pick the words of the pairs */
   challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note"> & Partial<Pick<ChallengeRow, "spec">>;
   /** Every item is off: its Winnie is Given up. */
   disabled?: boolean;
-}>();
+  /** Pin or Unpin is offered; not In order (#739). */
+  pinOffered?: boolean;
+}>(), { disabled: false, pinOffered: true });
 
 const emit = defineEmits<{
   /** Edit the Challenge */
@@ -41,7 +44,7 @@ const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
 <template>
-  <!-- On a phone the sheet is named after the game, with the Win Condition under it (frame 08e-phone). -->
+  <!-- On a phone the sheet is named after the game, with the Variant under it (frame 08e-phone). -->
   <UiMenu
     hold-side
     :sheet-title="challenge.game"
@@ -89,6 +92,7 @@ const hasCounter = computed(() => props.challenge.target > 0);
       {{ challenge.note ? t("workspace.challengeMenu.editNote") : t("workspace.challengeMenu.addNote") }}
     </UiMenuItem>
     <UiMenuItem
+      v-if="pinOffered"
       icon="push_pin"
       :disabled
       @click="emit('pin', !challenge.pinned)"

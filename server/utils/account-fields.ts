@@ -1,5 +1,5 @@
 import type { BetterAuthOptions } from "better-auth";
-import { AVATAR_CHOICES, LANGUAGES, ROLES, THEME_PREFERENCE } from "../../shared/constants";
+import { AVATAR_CHOICES, DEFAULT_LOOK, LANGUAGES, LOOKS, ROLES, THEME_PREFERENCE } from "../../shared/constants";
 
 /** The fields Better Auth adds to its own user, as its options take them. */
 type AdditionalFields = NonNullable<NonNullable<BetterAuthOptions["user"]>["additionalFields"]>;
@@ -30,6 +30,13 @@ export function accountFields(currentVersion: string) {
     language: {
       type: [...LANGUAGES],
       required: false,
+      input: false,
+    },
+    // The Look (#715): Kawaii until the Owner chooses Minimal.
+    look: {
+      type: [...LOOKS],
+      required: false,
+      defaultValue: DEFAULT_LOOK,
       input: false,
     },
     // The client can't write it (#584): Better Auth refuses the field on sign-up and on update-user.

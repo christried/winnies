@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
-import { resolveTheme, stepIndex, THEME_OPTIONS, themeShown } from "~/utils/theme-switch";
+import { PILL_RADIO } from "~/utils/clay";
+import { stepIndex } from "~/utils/radiogroup";
+import { resolveTheme, THEME_OPTIONS, themeShown } from "~/utils/theme-switch";
 
 // The three-way theme radiogroup (#324): Light, Dark and System (#568). A choice plays the theme reveal (#506) from the
 // chosen radio, and the caller swaps `data-theme` inside it: this component never sets the theme, and it holds no
@@ -91,8 +93,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :tabindex="modelValue === option.value ? 0 : -1"
       class="focus-halo relative inline-flex h-[42px] cursor-pointer appearance-none items-center gap-1.5 rounded-pill border-0 pr-3.5 pl-2.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
       :class="modelValue === option.value
-        ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)] [--focus-lip:calc(var(--lip-sm)-1px)]'
-        : 'bg-transparent text-text-muted'"
+        ? PILL_RADIO.on
+        : PILL_RADIO.off"
       @click="choose(option.value, $event.currentTarget as HTMLElement)"
       @keydown="onKeydown($event, index)"
     >

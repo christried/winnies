@@ -4,8 +4,8 @@ import { entranceInView } from "./support/entrance";
 
 // Long content in the built app (#427, frame 12): a game of 80 characters is cut on its row and shows itself whole in a
 // tooltip, with "Click to edit" under it on hover (#665) and alone on the keyboard's focus, where Enter edits nothing; a
-// game that fits shows "Click to edit" alone on hover. The Winnie's name of 30 characters wraps in the summary. The rows' columns and the look are pinned in the stories (`stories/run/challenge-row.stories.ts`,
-// `stories/run/long-content.stories.ts`).
+// game that fits shows "Click to edit" alone on hover. The Winnie's name of 30 characters wraps in the summary. The rows' columns and the look are pinned in the component tests (`tests/components/run/challenge-row.test.ts`,
+// `tests/components/run/long-content.test.ts`).
 
 const LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)";
 const LONG_NAME = "The Neverending Soulslike Saga";

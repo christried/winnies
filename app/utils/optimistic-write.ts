@@ -1,6 +1,7 @@
 // The mechanics of an optimistic write (spec #517): the page shows a change the moment it is made, and goes back to what
 // it showed when the server refuses it or cannot be reached. The Winnies store binds this to the Workspace's Winnie and
-// its toast; a story binds it to its own data. Explicit imports only, so a node test and a story run it.
+// its toast; a component test binds it to its own data. Explicit imports only, so a node test and a component test run
+// it.
 //
 // Writes that are in flight together stay apart. Each keeps what it touched, and the writes lie on the Winnie in the
 // order they were made. When one is answered, all of them are taken off again, the answered one is settled (its change

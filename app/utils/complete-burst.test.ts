@@ -21,6 +21,12 @@ function rig({ cel = true } = {}) {
         ? unfurl
         : null;
     }),
+    doneRise: vi.fn(() => {
+      calls.push("start rise");
+      return cel
+        ? unfurl
+        : null;
+    }),
     rain: vi.fn(() => calls.push("rain")),
     wait: vi.fn(async () => {
       calls.push("wait");
@@ -103,5 +109,25 @@ describe("playCompleteBurst", () => {
       "wait",
       "drop unfurl",
     ]);
+  });
+
+  it("in Minimal holds the done card while the row travels, then has it rise, with no rain and no celebration (spec #653)", async () => {
+    const r = rig();
+    await playCompleteBurst(r.m, {
+      area,
+      celebrate: r.celebrate,
+      shown: () => true,
+      minimal: true,
+    });
+    expect(r.calls).toEqual([
+      "start rise",
+      "hold unfurl",
+      "wait",
+      "unfurl",
+    ]);
+    expect(r.m.doneRise).toHaveBeenCalledWith(area);
+    expect(r.m.unfurl).not.toHaveBeenCalled();
+    expect(r.m.rain).not.toHaveBeenCalled();
+    expect(r.celebrate).not.toHaveBeenCalled();
   });
 });

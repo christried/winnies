@@ -73,13 +73,14 @@ export function defaultTokens(): Tokens {
       rate: 1,
       particles: 24,
       ambientPaused: false,
+      staggerList: 40,
     },
   };
 }
 
 /**
- * Reads every `--dur-*`, `--ease-*` and `--spring-*` token, the five knobs and `--ambient-motion` from an element's
- * computed style. A token that is missing keeps its default. The springs are `linear()` curves: where the browser
+ * Reads every `--dur-*`, `--ease-*` and `--spring-*` token, the five knobs, `--ambient-motion` and `--stagger-list`
+ * from an element's computed style. A token that is missing keeps its default. The springs are `linear()` curves: where the browser
  * does not parse `linear()`, or the token is empty, each falls back to the `--ease-spring` value just read.
  *
  * @param el the element whose cascade is read; at or inside `<body>`, so dialect knobs are seen
@@ -89,14 +90,17 @@ export function defaultTokens(): Tokens {
 export function readTokens(el: Element, env: Pick<MotionEnv, "computedStyle" | "supportsLinear"> = browserEnv()): Tokens {
   const cs = env.computedStyle(el);
   const t = defaultTokens();
-  for (const k of DURATION_NAMES) {
-    const v = cs.getPropertyValue(`--dur-${k}`).trim();
-    if (v) {
-      t.D[k] = Number.parseFloat(v) * (v.endsWith("ms")
+  // A time token in ms, whether written in ms or s.
+  const ms = (name: string, d: number) => {
+    const v = cs.getPropertyValue(name).trim();
+    return v
+      ? Number.parseFloat(v) * (v.endsWith("ms")
         ? 1
-        : 1000);
-    }
-  }
+        : 1000)
+      : d;
+  };
+  for (const k of DURATION_NAMES)
+    t.D[k] = ms(`--dur-${k}`, t.D[k]);
   for (const k of PLAIN_EASES) {
     const v = cs.getPropertyValue(`--ease-${k}`).trim();
     if (v)
@@ -122,6 +126,7 @@ export function readTokens(el: Element, env: Pick<MotionEnv, "computedStyle" | "
     rate: n("--amb-rate", 1),
     particles: Math.round(n("--particle-count", 24)),
     ambientPaused: cs.getPropertyValue("--ambient-motion").trim() === "paused",
+    staggerList: ms("--stagger-list", 40),
   };
   return t;
 }

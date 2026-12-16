@@ -8,7 +8,7 @@ import { MAX_BRIEFING_LENGTH } from "#shared/constants";
 // (Chris's call on the hand-off's open point). Under the field the hint, and on Edit a second one that emptying it
 // removes the Briefing. Cancel and Save (`check`). Return makes a new line. On a phone it is a sheet that rides on the
 // keyboard (`UiSheet`). Presentational: the text is a model, Save goes out as `save`, and the container
-// (`WorkspaceBriefingModal`) gives the error and the busy state; the stories render it without the store.
+// (`WorkspaceBriefingModal`) gives the error and the busy state; the component tests render it without the store.
 defineProps<{
   /** The Winnie has a Briefing: the dialog edits it */
   editing: boolean;

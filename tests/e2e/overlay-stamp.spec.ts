@@ -5,7 +5,7 @@ import { expect, test, visit } from "./fixtures";
 // The Overlay's WON! stamp (#449, #174, B05): a Challenge the Owner marks Won reaches the Overlay with the next poll,
 // which plays its stamp with "WON · {game}" over the card while the row holds its slot, and lets the row go down to the
 // Won Group once the stamp has left. The queue, the flip to another page, the pause and the first snapshot are unit
-// tests of `app/utils/overlay-paging.ts`; the stamp's look and motion are the stories'.
+// tests of `app/utils/overlay-paging.ts`; the stamp's look and motion are the component tests'.
 
 /** The poll's 5 s, and room for the request and the render. */
 const POLL_WAIT_MS = 5_000 + 5_000;

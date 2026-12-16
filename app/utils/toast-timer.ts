@@ -18,7 +18,7 @@ export interface ToastTimer {
   stop: () => void;
 }
 
-/** What a story provides to give the toasts below it a clock of its own; `UiToast` falls back to `realTimerClock`. */
+/** What a component test provides to give the toasts below it a clock of its own; `UiToast` falls back to `realTimerClock`. */
 export const toastClockKey: InjectionKey<TimerClock> = Symbol("toast-clock");
 
 /**

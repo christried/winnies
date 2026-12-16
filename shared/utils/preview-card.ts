@@ -1,5 +1,5 @@
 import type { Translate } from "../../app/utils/translate";
-import type { ChallengeStatus, Language } from "../constants";
+import type { ChallengeStatus, GameMode, Language } from "../constants";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../constants";
 import { sortChallenges } from "./sort-challenge";
 import { elapsedSeconds, formatDuration } from "./timer";
@@ -60,6 +60,10 @@ export interface SharedCardPayload {
     name: string;
     totalAccumulatedSeconds: number;
     totalRunningSince: string | null;
+    /** Standard or Gauntlet (spec #698); a payload without it reads as Standard. */
+    gameMode?: GameMode;
+    /** A Gauntlet's current Run; a Standard Winnie's payload carries none. */
+    runNumber?: number;
     challenges: readonly SharedCardChallenge[];
   };
   /** The Owner's chosen language, English if they chose none (ADR 0008). */
@@ -84,6 +88,8 @@ export interface SharedCard {
   challenges: string[];
   /** The Total Timer's seconds when the card was made. */
   totalSeconds: number;
+  /** A Gauntlet's current Run (spec #698, #737), which the card names with the Gauntlet; none for a Standard Winnie. */
+  run?: number;
 }
 
 /** A pip of the card: a Challenge won, or one still open. */
@@ -120,13 +126,16 @@ export interface SharedCardLook {
   figure: SharedCardFigure;
   /** The line under the card that points to Winnies. */
   footer: string;
+  /** A Gauntlet's chip under the name, "Gauntlet · Run 4" (#737); null for a Standard Winnie. */
+  gauntlet: string | null;
 }
 
 /**
  * What a Shared View's card shows of a snapshot: one pure function over the share payload.
  *
  * @param payload what the share API answered
- * @returns its name, counts, first three games, the Total Timer's seconds at the payload's moment and the language
+ * @returns its name, counts, first three games, the Total Timer's seconds at the payload's moment and the language; a
+ *   Gauntlet's Run too (#737)
  */
 export function sharedCard(payload: SharedCardPayload): SharedCard {
   const { winnie } = payload;
@@ -140,6 +149,7 @@ export function sharedCard(payload: SharedCardPayload): SharedCard {
       accumulatedSeconds: winnie.totalAccumulatedSeconds,
       runningSince: winnie.totalRunningSince,
     }, new Date(payload.serverNow).getTime()),
+    ...(winnie.gameMode === "gauntlet" && winnie.runNumber !== undefined && { run: winnie.runNumber }),
   };
 }
 
@@ -190,6 +200,9 @@ export function sharedCardLook(card: SharedCard, t: Translate): SharedCardLook {
       ? "party"
       : "locked-in",
     footer: t("previewCard.footer"),
+    gauntlet: card.run === undefined
+      ? null
+      : t("previewCard.gauntlet", { run: card.run }),
   };
 }
 
@@ -198,9 +211,19 @@ export function sharedCardLook(card: SharedCard, t: Translate): SharedCardLook {
  *
  * @param card what the card shows
  * @param t the translate function in the card's language
- * @returns "{name} on Winnies: {won} of {total} Challenges won.", or that there are none yet
+ * @returns "{name} on Winnies: {won} of {total} Challenges won.", or that there are none yet; a Gauntlet's names its Run
  */
 export function sharedCardAlt(card: SharedCard, t: Translate): string {
+  if (card.run !== undefined) {
+    return card.total === 0
+      ? t("previewCard.altGauntletEmpty", { name: card.name, run: card.run })
+      : t("previewCard.altGauntlet", {
+          name: card.name,
+          run: card.run,
+          won: card.won,
+          total: card.total,
+        });
+  }
   return card.total === 0
     ? t("previewCard.altEmpty", { name: card.name })
     : t("previewCard.alt", { name: card.name, won: card.won, total: card.total });

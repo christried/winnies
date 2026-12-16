@@ -18,12 +18,18 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   /** The game of the row it sits on, which ends its accessible name: "Start, Elden Ring" (#416). */
   subject?: string;
+  /**
+   * In order (#739, frame 25e): the game of the Challenge Up now, when this one is locked behind it. Not running, the
+   * toggle is the sunken lock (the kit's `ibtn--lock`), named "Locked: win {first} first" and focusable for its tooltip.
+   */
+  lockedBy?: string;
 }>(), {
   running: false,
   won: false,
   busy: false,
   disabled: false,
   subject: undefined,
+  lockedBy: undefined,
 });
 
 const emit = defineEmits<{
@@ -34,7 +40,7 @@ const emit = defineEmits<{
 // No `pressed`: the name changes with the state ("Start", "Pause"), so `aria-pressed` would announce it twice. The words
 // are the component's own copy (`row.labels` in 06-copy.md), never a prop.
 const { t } = useI18n();
-const view = computed(() => playToggleView(t, props.running, props.won));
+const view = computed(() => playToggleView(t, props.running, props.won, props.lockedBy));
 const label = computed(() => controlName(t, view.value.label, props.subject));
 
 const vLoop = useLoopDirective();
@@ -72,6 +78,8 @@ function onClick() {
     :disabled="disabled || view.locked"
     :focusable-when-disabled="view.locked && !disabled"
     :tooltip="view.tooltip"
+    :class="view.outOfOrder && 'bg-surface-sunken! text-text-muted! shadow-well!'"
+    :data-locked="view.outOfOrder || undefined"
     @click="onClick"
   >
     <span

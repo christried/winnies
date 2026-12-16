@@ -5,7 +5,7 @@ import { hold } from "./support/hold";
 import { answered } from "./support/rows";
 
 // Delete Challenge in the built app (#423): a row's Delete always asks first, and the focus keeps its place after a
-// delete. Its confirm is held for a second (spec #165, D45). The modal's busy and error states and the choice of its body are pinned in its stories and the unit tests of
+// delete. Its confirm is held for a second (spec #165, D45). The modal's busy and error states and the choice of its body are pinned in its component tests and the unit tests of
 // `app/utils/delete-challenge.ts`.
 
 /**
@@ -69,7 +69,7 @@ test("Delete asks first, Cancel keeps the Challenge, and after a delete the focu
   await expect(dialog).toContainText("Its timer and Counter go with it. This cannot be undone.");
   await hold(dialog.getByRole("button", { name: "Delete Challenge" }));
   await expect(names).toHaveCount(0);
-  await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeFocused();
+  await expect(ownerPage.getByRole("combobox", { name: "Game" })).toBeFocused();
 });
 
 test("deleting the last Open Challenge while a Won one remains asks to Delete and complete, and completes the Winnie", async ({ ownerPage }) => {

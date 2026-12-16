@@ -4,12 +4,13 @@ import type { MessageKey } from "./translate";
 // single Winnie, #585) belongs to the list it is opened from.
 
 /** A page the admin panel's nav leads to. */
-export type AdminPage = "winnies" | "owners";
+export type AdminPage = "winnies" | "owners" | "catalog";
 
-/** The nav's links, in their order: the list of Winnies, then the list of Owners. */
+/** The nav's links, in their order: the list of Winnies, the list of Owners, then the Catalog (spec #654, #702). */
 export const ADMIN_PAGES: readonly { page: AdminPage; to: string; label: MessageKey }[] = [
   { page: "winnies", to: "/admin", label: "admin.nav.winnies" },
   { page: "owners", to: "/admin/owners", label: "admin.nav.owners" },
+  { page: "catalog", to: "/admin/catalog", label: "admin.nav.catalog" },
 ];
 
 /**
@@ -20,6 +21,9 @@ export const ADMIN_PAGES: readonly { page: AdminPage; to: string; label: Message
 export function adminPageOf(path: string): AdminPage | null {
   if (/^\/admin\/owners\/?$/.test(path))
     return "owners";
+  // Both of the Catalog's lists, and a Game opened from one
+  if (/^\/admin\/catalog(?:\/.*)?$/.test(path))
+    return "catalog";
   if (/^\/admin(?:\/winnies\/[^/]+)?\/?$/.test(path))
     return "winnies";
   return null;

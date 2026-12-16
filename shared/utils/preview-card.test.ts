@@ -143,6 +143,7 @@ describe("the Shared View's Preview Card", () => {
       complete: null,
       figure: "locked-in",
       footer: "Check Winnies for the full run!",
+      gauntlet: null,
     });
   });
 
@@ -191,6 +192,7 @@ describe("the Shared View's Preview Card", () => {
       complete: null,
       figure: "locked-in",
       footer: "Check Winnies for the full run!",
+      gauntlet: null,
     });
   });
 
@@ -285,5 +287,32 @@ describe("the Shared View's Preview Card's alt line", () => {
   it("speaks the Owner's German", () => {
     expect(altOf({ won: 3, total: 8, language: "de" })).toBe("Kitty vs. the world auf Winnies: 3 von 8 Challenges gewonnen.");
     expect(altOf({ won: 0, total: 0, language: "de" })).toBe("Kitty vs. the world auf Winnies: Noch keine Challenges.");
+  });
+});
+
+describe("a Gauntlet's Preview Card (spec #698, #737)", () => {
+  const gauntlet = (language: Language = "en"): SharedCardPayload => {
+    const base = payload("Kitty vs. the world", ["won", "todo"], { language });
+    return {
+      ...base,
+      winnie: { ...base.winnie, gameMode: "gauntlet", runNumber: 4 },
+    };
+  };
+
+  it("names the Gauntlet and its Run on the card and in its alt line, in the Owner's language", () => {
+    const card = sharedCard(gauntlet());
+    expect(card.run).toBe(4);
+    expect(sharedCardLook(card, translatorFor("en")).gauntlet).toBe("Gauntlet · Run 4");
+    expect(sharedCardAlt(card, translatorFor("en"))).toBe("Kitty vs. the world on Winnies, a Gauntlet in Run 4: 1 of 2 Challenges won.");
+
+    const german = sharedCard(gauntlet("de"));
+    expect(sharedCardLook(german, translatorFor("de")).gauntlet).toBe("Gauntlet · Run 4");
+    expect(sharedCardAlt(german, translatorFor("de"))).toBe("Kitty vs. the world auf Winnies, ein Gauntlet in Run 4: 1 von 2 Challenges gewonnen.");
+  });
+
+  it("names neither for a Standard Winnie, whose card is as before", () => {
+    const card = sharedCard(payload("Kitty vs. the world", ["won", "todo"]));
+    expect(card.run).toBeUndefined();
+    expect(sharedCardLook(card, translatorFor("en")).gauntlet).toBeNull();
   });
 });

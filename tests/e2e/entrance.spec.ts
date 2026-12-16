@@ -9,7 +9,7 @@ import { navigateInBrowser } from "./support/navigate";
 // The entrance of the Changelog, the Profile, the Shared View and the Workspace (#729, spec #763 stories 27 to 33): the
 // Landing's (#650), once per page load and page. Every part ends at rest, and under reduced motion it is there at once.
 // The Workspace brings in only its summary and the rows in view at first paint, and nothing on a Winnie switch or a
-// later visit. How it looks and moves is the stories' and Chris's on staging; the once-per-page-load rule is a unit test
+// later visit. How it looks and moves is the component tests' and Chris's on staging; the once-per-page-load rule is a unit test
 // (`app/utils/motion/entrance.test.ts`).
 
 /** The first keyframe of each way a part comes in (`m.landingEnter`), which tells an entrance from any other motion. */
@@ -158,7 +158,7 @@ test("the Workspace brings in its summary and the rows in view, once per page lo
   await navigateInBrowser(ownerPage, "/");
   await expect(ownerPage.locator(`[data-row="${other.challengeIds[0]}"]`)).toBeVisible();
   await expect.poll(() => notAtRest(ownerPage)).toEqual([]);
-  expect((await entrances(ownerPage)).filter(e => e === "summary" || e === other.challengeIds[0] || winnie.challengeIds.includes(e))).toEqual(first);
+  expect((await entrances(ownerPage)).filter(e => e === "summary" || e === "form" || e === other.challengeIds[0] || winnie.challengeIds.includes(e))).toEqual(first);
 });
 
 test("under reduced motion every part of every page is there at once", async ({ browser, owner, clientAddress, baseURL }) => {

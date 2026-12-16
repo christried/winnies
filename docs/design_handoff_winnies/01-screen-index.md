@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 25–27, 29 and 30 are held by 2.x designs that live on `next` (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 29 Overlay settings #687, 30 Players #681); 28 is the focus ring (#696, Part 12 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below). Next free series: **33**.
+26 is the Minimal Look (#716, Part 15 below); 25 is the Gauntlet (#733, Part 10 below); 27 is Surprise me (#710, Part 11 below); 28 is the focus ring (#696, Part 12 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below); 33 is the compact Gauntlet card (#791, #801, Part 16 below). Next free series: **34**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -138,6 +138,86 @@ New section:
 | 13a | Workspace · Create Winnie, wider · 1440 | Advanced settings closed (with its one-line summary), open, open and scrolled to the end; English and German. |
 | 20a-phone | Workspace · Winnie settings · 390 (replaces Part 1's) | Not set up, webhook saved, Track losses off; top, scrolled, end; German. |
 | 13a-phone | Workspace · Create Winnie, Advanced settings open · 390 (replaces Part 1's) | Top, scrolled, end; German. |
+
+### Part 8 · Players (2.0 Showtime, #481)
+
+Players, the named members of a team, on the Challenges they play: the colours, the Bench, chips on rows, a Player's menu, dragging, the Winnie settings group, and the Shared View's chips and legend. Tickets #682 (switch and Bench), #683 (put on Challenges), #684 (several at once, All), #685 (Shared View). The Overlay is not part of it (#687). Light and dark.
+
+| # | Frame | Notes |
+|---|---|---|
+| 30a | Players · The 12 colours and the chip's states | The palette with initials and contrast, on a row, a running row and a well; desktop chip rest, hover with tooltip, focus, pressed, dragging, ghost, slot; Bench seat, All, + Player; phone chip (44 px target), seat, All. |
+| 30b | Workspace · The Bench · 1440 | Players on with nobody yet (+ Player and its sentence); 5 Players with All first; 12 Players, + Player gone, two sharing BO. |
+| 30b-phone | Workspace · The Bench · 390 | The same three cases; seats are a 44 px chip with the name under it. |
+| 30c | Workspace · Rows with Players · 1440 | One chip, five chips (hover with tooltip), All, six overlapping, a Won row with none; the Bench with everyone on a Challenge. |
+| 30c-phone | Workspace · Rows with Players · 390 | The same rows; chips on a line of their own, 36 px, 44 px targets. Tall frame. |
+| 30d | Workspace · A Player's menu, Put on…, Rename · 1440 | The menu on a Bench seat; Put on… open beside it (one-Challenge rule, radios); the rename field in the seat's place. |
+| 30d-phone | Workspace · A Player's menu, Put on…, Rename · 390 | The menu as a sheet (opened on a row chip); Put on… with “several at once” on (check boxes); the rename field on the Bench with the keyboard open. |
+| 30e | Workspace · Dragging a Player · 1440 | From the Bench onto an Open row (row outlined, slot shown, ghost left behind); off the list back to the Bench (Bench ringed, “Back to the Bench”). |
+| 30e-phone | Workspace · Dragging a Player · 390 | The same two drags with a finger. |
+| 30f | Workspace · Winnie settings, the Players group · 1440 | Players off; Players on with “A Player can be on several Challenges at once”; the sentence that Viewers see the names. Replaces 20a's placeholder. |
+| 30f-phone | Workspace · Winnie settings, the Players group · 390 | The same in the settings sheet. |
+| 30g | Shared View · Chips and the legend · 1440 | Read-only chips before each row's status pill, All, a Won row with none; the legend card under the summary. |
+| 30g-phone | Shared View · Chips and the legend · 390 | The legend in two columns; each row's chips on their own line. Tall frame. |
+
+### Part 9 · Overlay settings (2.0 Showtime, #477)
+
+A page of its own where the Streamer sets, once, how their Overlay looks for every Winnie, with a live 1920 × 1080 preview; and the Overlay's new looks. Tickets #688 (page, preview, paging), #689 (what shows), #690 (placement, width, size), #691 (fonts), #692 (background, colours), #693 (motion), #694 (Winniebert), #695 (Players). The page in light and dark; the Overlay with its light and dark card (it ignores the Owner's theme).
+
+| # | Frame | Notes |
+|---|---|---|
+| 29a | Overlay settings · the page · 1440 | Eight groups on the left (What shows, Placement, Font, Size, Paging, Background, Colours, Motion) and Reset to default; the sticky preview on the right with the Winnie picker and “Live in OBS”; the reset confirmation. |
+| 29a-phone | Overlay settings · the page · 390 | The preview above the settings, sticky while they scroll; the top of the page and scrolled to Colours. |
+| 29b | Overlay · backgrounds · 1920 × 1080 | Light card, dark card with its outer ring, transparent with outlined text, and light and dark at 60 %, over very bright (snow) and very dark (cave) gameplay, whole and close up. |
+| 29c | Overlay · placements, widths, sizes · 1920 × 1080 | The four corners and the sidebar left and right; narrow, normal and wide in a corner and in the sidebar (two-line rows); S, M, L, XL in light and dark (XL fits 4 a page). |
+| 29d | Overlay · fonts, palettes, own accent | The six fonts with a long German game and Winnie name; the six palettes' swatches; Sky and Graphite on the card; an own accent (violet, cyan) on both cards and how it keeps 7:1. |
+| 29e | Overlay · motion and what shows | A Won under Full, Full without confetti, Calm (light, dark); Won at the end and hidden; Challenge Timers off (rows tighten) and everything off but the names; Players' chips and All (corner and sidebar); Winniebert in the header in Ready, Cheer and Party. |
+
+### Part 10 · The Gauntlet (2.0 Showtime, #698)
+
+A Game Mode with Lives where the last Loss resets the Run: the picker in Create Winnie and the Winnie settings, the card and rows of a Gauntlet, In order, the last-Life dialog and the Reset, Runs, the Shared View's banner, the Overlay's line and Reset card, and Discord's Reset switch. Tickets #734 (Game Mode, Lives), #735 (the Reset), #736 (Runs), #737 (Viewers), #738 (Discord), #739 (In order). A Standard Winnie shows none of it. Kit: the Gauntlet block at the end of `kit/winnies-kit.css`; specimens on `00 Design System`.
+
+| # | Frame | Notes |
+|---|---|---|
+| 25a | Create Winnie · the Game Mode · 1440 | Advanced settings with the Game Mode group first: Standard picked (default); Gauntlet picked with Lives (stepper), Lives are Shared / Per Challenge, In order; Track losses locked on; German. |
+| 25a-phone | Create Winnie · the Game Mode · 390 | The same in the sheet, the modes stacked, the Gauntlet's controls full width under their text. |
+| 25b | Winnie settings · the Game Mode section · 1440 | The section mid-Run; Lives below the floor (Shared “At least 3: this Run has lost 2.”, Per Challenge, German); the dialog before switching to Standard (what goes, what stays). |
+| 25b-phone | Winnie settings · the Game Mode section · 390 | The section, the floor error and the switch dialog as a sheet. |
+| 25c | Workspace · the card of a Gauntlet · 1440 | Chip, Run chip (opens Runs), Lives as shields with the number, “This Run” beside the Total Timer; 5 of 5, 1 of 5 (last Life), 1 Life, 37 of 50, Per Challenge, German, a Standard card; a Loss draining a shield with the Undo toast. |
+| 25c-phone | Workspace · the card of a Gauntlet · 390 | The same states in the phone card; this Run's time as a line under the Total Timer. |
+| 25d | Workspace · rows of a Gauntlet · 1440 | This Run's Losses and time large, totals small; Ready by this Run's time; Per Challenge Lives pills (3 each, 8 each); the danger ring on the Loss that would be the Reset; German. |
+| 25d-phone | Workspace · rows of a Gauntlet · 390 | A line of their own for the totals and the Lives pill. |
+| 25e | Workspace · In order · 1440 | “Up now” on the topmost Open row, locked rows (lock in place of Start), the chip beside Challenges; after the Run is played the grips lock and the chip says “Order locked until the Reset”; tooltip. |
+| 25e-phone | Workspace · In order · 390 | The same two states. Tall frames. |
+| 25f | Workspace · the last Life and the Reset · 1440 | The alert dialog (Cocoa confirm, held a second), held halfway, German; the Reset moment (stamp, rows turning Ready, shields filling); the note under the card after it. |
+| 25f-phone | Workspace · the last Life and the Reset · 390 | The dialog as a sheet; the moment; the note. |
+| 25g | Runs · 1440 | Dialog: none yet, three (Run 3 open with its table), thirty (scrolling); the Shared View's read-only Runs (light, dark German). |
+| 25g-phone | Runs · 390 | The full sheet: none yet, three, thirty, Shared View. |
+| 25h | Shared View · a Gauntlet and its Reset banner · 1440 | The banner for about 20 s with the summary's highlight chip “Run 5”; then the line in the summary; a Gauntlet mid-Run for reference. |
+| 25h-phone | Shared View · a Gauntlet · 390 | Banner, line, mid-Run. Tall frames. |
+| 25i | Overlay · the Gauntlet line and the Reset card · 1920 × 1080 | The line (chip, Run, Lives) in the corner (light; dark at the last Life) and close up; in the sidebar (Per Challenge; 37 of 50); the centred Reset card on light and dark cards. |
+| 25j | Winnie settings · Discord, the Reset switch · 1440 | The fifth switch “A Run is reset” (Gauntlet only), off and on; the preview of the Reset post; German. |
+| 25j-phone | Winnie settings · Discord · 390 | The switch and the preview in the sheet. |
+
+### Part 11 · Surprise me in Create Winnie (2.2 Unplugged, #710)
+
+Under the name in Create Winnie, “Or let Winnies surprise you” opens the Surprise: the hours (stepper and four quick picks), optional Genres, Surprise me, then the drawn list with reroll and remove per row and Reroll all. One modal, no second dialog; no time, count or person anywhere. Kit: `modal`, `disclose`, `sx`, `stepper`, `seg--picks` / `seg--grid`, `gtog`, `sx-head`, `sx-row`, `sx-note`, `sx-empty`. Light and dark.
+
+| # | Frame | Notes |
+|---|---|---|
+| 27a | Create Winnie · Surprise closed · 1440 | 13a with the new disclosure between the quota line and Advanced settings, and its one-line help. |
+| 27a-phone | Create Winnie · Surprise closed · 390 | The 13a-phone sheet with the same disclosure; Create Winnie and Cancel at the end of the content. |
+| 27b | Create Winnie · open, nothing drawn · 1440 | No Genres with A day picked (10 h); three Genres with 7 h typed into the focused field (no quick pick on). |
+| 27b-phone | Create Winnie · open, nothing drawn · 390 | The same two; the sheet rises to 40 px from the top, quick picks in a 2 × 2 grid, Genre toggles 44 px, footer pinned. |
+| 27c | Create Winnie · a Surprise of six · 1440 | Six rows: an 80-character game (two lines, then ellipsis), one without Win Condition, row 3 rerolling, row 5 just replaced (gold ring); the name's placeholder becomes “Surprise · 10 h”. |
+| 27c-phone | Create Winnie · a Surprise of six · 390 | The same at 390, scrolled to the list. |
+| 27d | Create Winnie · a marathon of fifty · 1440 | Scrolled into the list with the list header stuck under the modal header; scrolled to the end; footer pinned with its shadow. |
+| 27d-phone | Create Winnie · a marathon of fifty · 390 | The same two at 390. |
+| 27e | Create Winnie · when the Catalog has too little · 1440 | Short: three found for 24 h and three Genres, with “That's all the Catalog has for this so far.”; nothing found for 2 h of Rhythm. |
+| 27e-phone | Create Winnie · when the Catalog has too little · 390 | The same two at 390. |
+| 27f | Winnie erstellen · German · 1440 | Ein Tag, three Genres, four drawn, one just replaced; „für etwa 10 Std.“, „Alles neu würfeln“, „Überraschung · 10 Std.“. |
+| 27f-phone | Winnie erstellen · German · 390 | The same at 390; „Ein Nachmittag“ sets the quick picks' width. |
+| 27g | Surprise · the new controls' states | Disclosure, stepper, quick pick (off, on), Genre toggle (off, on), Surprise me, Reroll all, a row's reroll and remove: rest, hover, focus, pressed, disabled; 1440 and the 44 px phone sizes. |
+
 ### Part 12 · Focus ring (1.7.1, #696)
 
 A keyboard focus ring that fits the clay controls: five candidates next to today's violet outline. Chris picks one on the PR; ticket #697 builds only that one. Kit: `.is-focus` on the control, `data-focus="hug|tint|halo|lift|keyline"` on the frame.
@@ -176,3 +256,41 @@ Giving up gets its own beat, as Complete gets its celebration, and a Given up Wi
 | 32b | Give up · The moment on the Workspace · 1440 and 390, light / dark | Five key poses from the hold's end to rest (hold ends, breath in, the sigh, the tear, at rest) at both widths, the timeline, then 23c's Given up Workspace at rest with Glum. |
 | 32c | Give up · The moment on the Shared View · 390 and 1440, light / dark | The same five poses under the summary's highlight with the chip “Given up”, the timeline, then 23d at rest with Glum; picked up again shows Snooze. |
 | 32d | Give up · Glum on the Overlay · 1920 × 1080, light / dark | 23e's Given up card with Glum Faces, at rest; no moment. |
+
+### Part 15 · The Minimal Look (2.0 Showtime, #653, #715–#720)
+
+A second Look beside Kawaii (the default, unchanged): calm and plain. Same pieces, same functions, same semantic token names; Minimal is a token block per theme (`data-look="minimal"` on `<html>`) and the kit's "Minimal" block. No Winniebert, no Faces, no clay cursors, no confetti, no WON! stamp, no wobbling Complete banner, no polka dots, no grain, no lips, no tilted wordmark. One font, Lexend, for text and digits. Proposed tokens in a `<style id="minimal-tokens">` block on each 26 page (02-tokens.md, "Minimal"). Light and dark side by side on every page.
+
+| # | Frame | Notes |
+|---|---|---|
+| 26a | 00 Design System in Minimal | Tokens, Lexend, the material rule (no lips, 1 px lines), state marks instead of Faces, every kit piece in Minimal; "Minimal at a glance" against Kawaii. |
+| 26b | Workspace · 1440 | Not started, Running, Paused, Complete (the entrance and at rest: a done card, no stamp, banner or confetti), Still running?, no Winnies, no Challenges. |
+| 26b-phone | Workspace · 390 | The same states at 390. |
+| 26c | Rows · 1440 | Open, Running, Pinned, Won, Counter, Losses, Players, Note; a row being dragged and its slot; the add row (typing, then an empty Game); the edit card. |
+| 26c-phone | Rows · 390 | The same rows at 390, 44 px targets. |
+| 26d | Profile · 1440 | Your Winnies with sort and filter and an account section; nothing matches the filter. |
+| 26d-phone | Profile · 390 | The same at 390. |
+| 26e | Shared View · 1440 | Not started, Running, Paused, Complete, Still running?, and Gone. |
+| 26e-phone | Shared View · 390 | The same at 390. |
+| 26f | 404 and 500 · 1440 | Both error pages, no Winniebert. |
+| 26f-phone | 404 and 500 · 390 | The same at 390. |
+| 26g | Dialogs and menus · 1440 | Create Winnie with Advanced settings open, Winnie settings, a confirmation, What's new, a menu and two toasts. |
+| 26g-phone | Dialogs and menus · 390 | The same as sheets at 390. |
+| 26h | The cog menu's Look · 1440 | Look under Theme (Kawaii / Minimal), in Kawaii and in Minimal; on the Landing with the note "The Look applies inside the app. This page stays Kawaii." |
+| 26h-phone | The cog menu's Look · 390 | The same as a sheet at 390. |
+| 26i | Overlay settings with Look · 1440 | 29a's page in Minimal with a Look as the page's first group (Kawaii, the default, or Minimal); Faces, Winniebert and Confetti switches hidden while the Overlay's Look is Minimal, with a line saying the choices are kept for Kawaii. |
+| 26i-phone | Overlay settings with Look · 390 | The same at 390. |
+| 26j | Overlay in Minimal · 1920 × 1080 | Light card, dark card with its outer ring, transparent with outlined text, 60 %; over bright (snow) and very dark (cave) gameplay; Full and Calm; Won, Complete, Gone. |
+
+### Part 16 · The compact Gauntlet card (2.0 Showtime, #791 story 43, #801)
+
+The Gauntlet's Workspace card redrawn as compact as a Standard card: the progress bottom left, this Run's time as the big clock and the Total Timer small under it in one well (`well--g`). Replaces 25c / 25c-phone for the card; the rows (25d), Runs, the Reset moment, the Shared View and the Overlay are unchanged. A Standard card doesn't change.
+
+| # | Frame | Notes |
+|---|---|---|
+| 33a | Workspace · the compact Gauntlet card · Shared Lives · 1440 | Run 1 not started (5 / 5, 00:00), Run 4 running with 3 of 5 Lives, the last Life. The Standard card's three columns and height; the Gauntlet line (chip, Run chip, Lives) under the name; this Run at 66 px with “Total …” under it. |
+| 33a-phone | The same · 390 | The Gauntlet chip and the Run chip (44 px target) beside Winniebert under the name; the Lives on their own line; the 84 px well with this Run at 50 px and “Total …” under it; no “This Run” line. |
+| 33b | Workspace · the compact Gauntlet card · Per Challenge · 1440 | Run 1 not started and Run 4 running; the Lives become “3 Lives · Per Challenge” with one shield. |
+| 33b-phone | The same · 390 | The same two states. |
+| 33c | Minimal · the compact Gauntlet card · 1440 | Not started, running 3 of 5, the last Life, Per Challenge; no Winniebert, the state pill leads the progress line. |
+| 33c-phone | The same · 390 | The Gauntlet line wraps under the name; the state pill on its own line, as 26b-phone. |

@@ -8,7 +8,7 @@ import { seedSpeedrunWinnie } from "./support/winnies";
 
 // The Overlay's corner card (#447, #184): where it sits on a 1920 × 1080 browser source, its light look whatever the
 // Preference, its entrance on load (B07) from the on-load pose (#169), and the empty Winnie. The look of each frame is
-// the stories' (`stories/overlay/`); this spec drives the real page.
+// the component tests' (`tests/components/overlay/`); this spec drives the real page.
 
 const SOURCE = { width: 1920, height: 1080 };
 /** The handoff's `--overlay-card-w` and `--overlay-safe`. */
@@ -48,7 +48,7 @@ function entrances(page: Page) {
 
 test.use({ viewport: SOURCE });
 
-test("the card sits light in the bottom-right corner of a transparent page, whatever the Preference's theme", async ({ ownerPage }) => {
+test("the card sits light in the top-left corner of a transparent page, whatever the Preference's theme", async ({ ownerPage }) => {
   await ownerPage.setViewportSize(SOURCE);
   const winnie = await seedSpeedrunWinnie(ownerPage, "Corner test Winnie");
   await saveToAccount(ownerPage, { theme: "dark" });
@@ -60,8 +60,9 @@ test("the card sits light in the bottom-right corner of a transparent page, what
   const box = await cardBox(ownerPage).boundingBox();
   expect(box).not.toBeNull();
   expect(box!.width).toBe(CARD_WIDTH);
-  expect(box!.x + box!.width).toBe(SOURCE.width - SAFE);
-  expect(box!.y + box!.height).toBe(SOURCE.height - SAFE);
+  // Always the corner card top left (spec #807, #826).
+  expect(box!.x).toBe(SAFE);
+  expect(box!.y).toBe(SAFE);
   await expect(movingCard(ownerPage)).toBeInViewport({ ratio: 1 });
 });
 

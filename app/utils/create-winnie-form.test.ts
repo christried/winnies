@@ -1,12 +1,13 @@
 import type { CreateWinnieFormDeps } from "./create-winnie-form";
-import type { DiscordDraft } from "./discord-settings";
-import type { WinnieSettings } from "./winnie-settings";
+import type { SurpriseForm } from "./surprise-form";
 import { describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
 import { translatorFor } from "../../tests/support/translator";
 import { createWinnieForm } from "./create-winnie-form";
+import { surpriseForm } from "./surprise-form";
 
-// The Create Winnie form behind the modal (#398) and the welcome (#399): what an Owner sees after a submit. The request
+// The Create Winnie form behind the modal (#398), which the welcome opens with its name (#793): what an Owner sees after a submit. The request
 // is the test's own; the server's answers are the shapes `/api/winnies` sends (`shared/types/quota.ts`, `throwValidationError`).
 
 const NOW = Date.parse("2026-12-02T10:00:00.000Z");
@@ -27,14 +28,16 @@ function fetchError(status: number, body: unknown) {
 }
 
 function form(
-  create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<Row>,
+  create: CreateWinnieFormDeps<Row>["create"],
   language: "en" | "de" = "en",
   testWebhook?: CreateWinnieFormDeps<Row>["testWebhook"],
+  surprise?: SurpriseForm,
 ) {
   const onCreated = vi.fn();
   const f = createWinnieForm<Row>({
     create,
     testWebhook,
+    surprise,
     onCreated,
     now: () => NOW,
     failureMessage: thrown => (thrown as { data?: { message?: string } }).data?.message ?? "Something went wrong.",
@@ -42,6 +45,14 @@ function form(
   });
   return { f, onCreated };
 }
+
+/** What a new Winnie's settings hold of the Game Mode until the Owner picks another (spec #698). */
+const STANDARD = {
+  gameMode: "standard",
+  lives: 1,
+  livesPerChallenge: false,
+  inOrder: false,
+} as const;
 
 describe("createWinnieForm", () => {
   it("sends the trimmed name and hands on what the server created", async () => {
@@ -51,24 +62,72 @@ describe("createWinnieForm", () => {
     f.name.value = "  Kitty vs. the world ";
     expect(await f.submit()).toBe(true);
 
-    expect(create).toHaveBeenCalledWith("Kitty vs. the world", { trackLosses: false }, null);
+    expect(create).toHaveBeenCalledWith("Kitty vs. the world", {
+      trackLosses: false,
+      playersOn: false,
+      severalAtOnce: false,
+      ...STANDARD,
+    }, null, null);
     expect(onCreated).toHaveBeenCalledWith({ id: "w1", name: "Kitty vs. the world" });
     expect(f.pending.value).toBe(false);
   });
 
-  it("sends the Winnie settings set under Advanced settings with the name", async () => {
+  it("sends the Winnie settings set in Create Winnie with the name", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const { f } = form(create);
 
     f.name.value = "Kitty";
     f.changeSettings({ trackLosses: true });
-    expect(f.settings.value).toEqual({ trackLosses: true });
+    f.changeSettings({ playersOn: true });
+    f.changeSettings({ severalAtOnce: true });
+    expect(f.settings.value).toEqual({
+      trackLosses: true,
+      playersOn: true,
+      severalAtOnce: true,
+      ...STANDARD,
+    });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: true }, null);
+    expect(create).toHaveBeenCalledWith("Kitty", {
+      trackLosses: true,
+      playersOn: true,
+      severalAtOnce: true,
+      ...STANDARD,
+    }, null, null);
   });
 
-  it("sends the Discord notifications kept under Advanced settings with the name, and none once the form is reset (#623)", async () => {
+  it("sends the Game Mode, a Gauntlet's Lives and In order picked in Create Winnie with the name", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+
+    f.name.value = "Kitty";
+    f.changeSettings({ gameMode: "gauntlet" });
+    f.changeSettings({ lives: 3, livesPerChallenge: true });
+    f.changeSettings({ inOrder: true });
+    await f.submit();
+
+    expect(create).toHaveBeenCalledWith("Kitty", expect.objectContaining({
+      gameMode: "gauntlet",
+      lives: 3,
+      livesPerChallenge: true,
+      inOrder: true,
+    }), null, null);
+  });
+
+  it("creates nothing while a setting holds what it cannot take, the Lives field's number out of bounds", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+
+    f.name.value = "Kitty";
+    f.settingsHeld.value = true;
+    expect(await f.submit()).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+
+    f.settingsHeld.value = false;
+    expect(await f.submit()).toBe(true);
+  });
+
+  it("sends the Discord notifications kept in Create Winnie with the name, and none once the form is reset (#623)", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const { f } = form(create);
     const webhook = "https://discord.com/api/webhooks/118912345678901234/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-Xk3Q";
@@ -79,18 +138,29 @@ describe("createWinnieForm", () => {
     await f.discord.changeSwitches({ notifyGiveUp: true });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: false }, {
+    expect(create).toHaveBeenCalledWith("Kitty", {
+      trackLosses: false,
+      playersOn: false,
+      severalAtOnce: false,
+      ...STANDARD,
+    }, {
       webhook,
       notifyWon: false,
       notifyComplete: true,
       notifyLoss: false,
       notifyGiveUp: true,
-    });
+      notifyReset: false,
+    }, null);
     f.reset();
     expect(f.discord.summary.value).toBeNull();
     f.name.value = "Again";
     await f.submit();
-    expect(create).toHaveBeenLastCalledWith("Again", { trackLosses: false }, null);
+    expect(create).toHaveBeenLastCalledWith("Again", {
+      trackLosses: false,
+      playersOn: false,
+      severalAtOnce: false,
+      ...STANDARD,
+    }, null, null);
   });
 
   it("sends the test message with the name typed so far, and none while the name is empty or too long (#633)", async () => {
@@ -250,7 +320,85 @@ describe("createWinnieForm", () => {
       undefined,
       undefined,
       null,
-      { trackLosses: false },
+      {
+        trackLosses: false,
+        playersOn: false,
+        severalAtOnce: false,
+        ...STANDARD,
+      },
     ]);
+  });
+
+  it("starts over with the name it is handed, as the welcome opens it (#793), and sends that name as typed", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+    f.name.value = "";
+    await f.submit();
+
+    f.reset("Kitty vs. the world");
+
+    expect([f.name.value, f.error.value]).toEqual(["Kitty vs. the world", undefined]);
+    expect(await f.submit()).toBe(true);
+    expect(create.mock.calls[0]?.[0]).toBe("Kitty vs. the world");
+
+    // An empty name from the welcome opens it empty, and is refused only when the Owner creates.
+    f.reset("");
+    expect([f.name.value, f.error.value]).toEqual(["", undefined]);
+  });
+
+  it("creates from a Surprise's list, named or not, and resets the Surprise with the form (#714)", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const surprise = surpriseForm({
+      list: ref([]),
+      draw: async () => ({
+        entries: [
+          {
+            id: "a1",
+            game: "Elden Ring",
+            winCondition: "No hits",
+            genres: [],
+            target: 2,
+          },
+        ],
+        short: false,
+      }),
+      reroll: async () => ({ entry: null }),
+      failureMessage: () => "Something went wrong.",
+      t: translatorFor("en"),
+    });
+    const { f } = form(create, "en", undefined, surprise);
+    expect(f.surprise).toBe(surprise);
+    surprise.setHours(10);
+    await surprise.draw();
+
+    // No name typed: the server names it after the hours.
+    expect(await f.submit()).toBe(true);
+    expect(create).toHaveBeenLastCalledWith("", expect.anything(), null, {
+      hours: 10,
+      winConditionIds: ["a1"],
+      targets: [2],
+    });
+
+    // A name typed goes with it.
+    f.name.value = " Kitty ";
+    await f.submit();
+    expect(create).toHaveBeenLastCalledWith("Kitty", expect.anything(), null, {
+      hours: 10,
+      winConditionIds: ["a1"],
+      targets: [2],
+    });
+
+    // A name past the limit is still refused.
+    f.name.value = "x".repeat(31);
+    expect(await f.submit()).toBe(false);
+
+    // With every Challenge removed, a name is needed again.
+    surprise.remove("a1");
+    f.name.value = "";
+    expect(await f.submit()).toBe(false);
+    expect(f.error.value).toBe("Give your Winnie a name.");
+
+    f.reset();
+    expect(surprise.drawn.value).toBeNull();
   });
 });

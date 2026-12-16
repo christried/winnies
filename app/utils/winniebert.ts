@@ -13,7 +13,7 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 export type WinniebertFace = WinniebertMood | "cheer";
 
 /**
- * What a story provides to hold a booped Winniebert's Cheer face on a clock of its own (`UiWinniebertButton`), so the
+ * What a component test provides to hold a booped Winniebert's Cheer face on a clock of its own (`UiWinniebertButton`), so the
  * moment it ends can be checked without waiting for it. The app provides none: the button falls back to the browser's.
  */
 export const cheerClockKey: InjectionKey<Pick<TimerClock, "setTimeout" | "clearTimeout">> = Symbol("cheer-clock");

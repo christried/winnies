@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
+import { catalogKey } from "#shared/utils/catalog-key";
+import { orderLocked } from "#shared/utils/gauntlet";
 import { winnieState } from "#shared/utils/winnie-state";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
@@ -19,6 +21,7 @@ const { challenges, currentWinnie, totalCount, isComplete, takenBack, changedEls
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
 const { t } = useI18n();
+const look = useLook();
 
 // THE ROWS AND THEIR ORDER (#421)
 
@@ -77,6 +80,26 @@ provideShowDuplicate(async (copy, originalId) => {
 
 // THE ADD ROW (#414)
 
+// The Catalog's suggestions (spec #213) for the game and Variant fields of the add row and of the edit cards below
+provideCatalog({
+  games: (text, signal) => $fetch<string[]>("/api/catalog/games", {
+    query: { text },
+    signal,
+  }),
+  // No game, no Game: nothing to ask
+  winConditions: async (game, text, signal) => catalogKey(game)
+    ? $fetch<string[]>("/api/catalog/win-conditions", {
+        query: {
+          game,
+          ...(text
+            ? { text }
+            : {}),
+        },
+        signal,
+      })
+    : [],
+});
+
 /**
  * Puts the created Challenge in the list: the new row enters and the others make room (R13).
  * @param created the row the server created
@@ -107,6 +130,9 @@ const full = computed(() => totalCount.value >= MAX_CHALLENGES_PER_WINNIE);
 // A Given up Winnie takes no new Challenge either (spec #165): the row is locked and says why.
 const givenUp = computed(() => currentWinnie.value !== null && winnieState(currentWinnie.value) === "given-up");
 
+// In order (#739): once the Run is played the order is locked until the Reset.
+const locked = computed(() => currentWinnie.value !== null && orderLocked(currentWinnie.value));
+
 // Another Winnie gets an empty row: half-typed text belongs to the Winnie it was typed for.
 watch(() => currentWinnie.value?.id, () => form.reset());
 
@@ -117,6 +143,12 @@ const addRow = useTemplateRef("addRow");
 // One modal for the whole list: a row's menu asks through `useDeleteChallenge`.
 const deleteModal = useTemplateRef("deleteModal");
 provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
+
+// THE LAST LIFE (#735)
+
+// One dialog for the whole list: a row's Loss counter asks through `useAskReset` for the Loss that would be the Reset.
+const lastLifeModal = useTemplateRef("lastLifeModal");
+provideAskReset(challengeId => lastLifeModal.value?.open(challengeId));
 
 /**
  * Deletes the confirmed Challenge without waiting for the server (#524). The store sends the delete at the confirm, for
@@ -164,10 +196,12 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
 </script>
 
 <template>
-  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. -->
+  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. A Player's
+       chip carried over it lands nowhere (`data-no-drop`, #683). -->
   <template v-if="currentWinnie && !isComplete">
     <ChallengeAddRow
       ref="addRow"
+      data-no-drop
       :form
       :full
       :given-up
@@ -181,8 +215,14 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     v-if="currentWinnie && totalCount === 0"
     @add="addRow?.focus()"
   >
+    <!-- In Minimal (frame 26b) no Face: the empty state's icon. -->
     <template #face>
-      <UiFace mood="ready" :size="72" />
+      <UiFace
+        v-if="look === 'kawaii'"
+        mood="ready"
+        :size="72"
+      />
+      <UiEmptyIcon v-else icon="playlist_add" />
     </template>
   </ChallengeEmpty>
 
@@ -194,6 +234,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     v-slot="{ challenge, dragging, grab, press, pickedUp, gripDescription }"
     :challenges="shown"
     :save="saveOrder"
+    :locked="locked"
     @order="winnieStore.applyChallengeOrder"
     @pick="winnieStore.stopEdit()"
     @fail="toast.error(t(REORDER_FAILED))"
@@ -211,4 +252,5 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
   </ChallengeRows>
 
   <WorkspaceDeleteChallengeModal ref="deleteModal" @confirmed="deleteConfirmed" />
+  <WorkspaceLastLifeModal ref="lastLifeModal" />
 </template>

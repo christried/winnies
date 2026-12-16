@@ -137,14 +137,14 @@ export const EXAMPLE_SCRIPT: readonly ExampleStep[] = [
 const MADE = "2026-10-03T18:00:00.000Z";
 
 /**
- * The sample's Challenges, taken from real runs (spec #565, #576): id, game, Win Condition, seconds, and what differs
+ * The sample's Challenges, taken from real runs (spec #565, #576): id, game, Variant, seconds, and what differs
  * from an open one. What a Winnie holds is never translated, so the sample is the same in every language.
  */
 const SAMPLE: readonly (Pick<ExampleChallenge, "id" | "game" | "spec" | "accumulatedSeconds"> & Partial<ExampleChallenge>)[] = [
   {
     id: "overwatch",
     game: "Overwatch",
-    spec: "Quick Play Role Queue, two wins back to back",
+    spec: "Quick Play Role Queue",
     accumulatedSeconds: 6139,
     pinned: true,
   },
@@ -159,7 +159,7 @@ const SAMPLE: readonly (Pick<ExampleChallenge, "id" | "game" | "spec" | "accumul
   {
     id: "trackmania-nations-forever",
     game: "Trackmania Nations Forever",
-    spec: "Beat 5 Fullspeed maps",
+    spec: "Fullspeed maps",
     accumulatedSeconds: 11112,
     count: 2,
     target: 5,
@@ -167,34 +167,34 @@ const SAMPLE: readonly (Pick<ExampleChallenge, "id" | "game" | "spec" | "accumul
   {
     id: "dead-by-daylight",
     game: "Dead by Daylight",
-    spec: "Escape with 3+ survivors",
+    spec: "Survivor, no hooks",
     accumulatedSeconds: 15696,
   },
   {
     id: "pratfall",
     game: "Pratfall",
-    spec: "Beat Level 1 and 2",
+    spec: "Levels 1 and 2",
     accumulatedSeconds: 0,
     status: "todo",
   },
   {
     id: "counter-strike-2",
     game: "Counter-Strike 2",
-    spec: "Win a Competitive match",
+    spec: "Competitive",
     accumulatedSeconds: 6667,
     status: "won",
   },
   {
     id: "brotato",
     game: "Brotato",
-    spec: "Win a run on Danger Nightmare (co-op mod)",
+    spec: "Danger Nightmare, co-op mod",
     accumulatedSeconds: 9445,
     status: "won",
   },
   {
     id: "teamfight-tactics",
     game: "Teamfight Tactics",
-    spec: "Top 4 three times, then win a Normal game",
+    spec: "Normal, top 4 each time",
     accumulatedSeconds: 18533,
     status: "won",
   },
@@ -227,12 +227,20 @@ export function exampleRunSample(at: number): ExampleRunState {
       firstCompletedAt: null,
       challenges: SAMPLE.map((challenge, position) => ({
         winnieId: "example",
+        // Each sample Challenge is a game of its own, with a Variant of its own
+        gameId: challenge.id,
+        winConditionId: challenge.id,
         status: "active",
         pinned: false,
+        // Nobody plays the example (spec #481)
+        allPlayers: false,
         position,
         target: 0,
         count: 0,
         losses: 0,
+        // The example run is Standard (spec #698): nothing in a Run of its own
+        runLosses: 0,
+        runStartSeconds: 0,
         // The example run shows no notes (spec #566)
         note: null,
         resumeOnStart: false,
