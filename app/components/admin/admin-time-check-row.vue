@@ -136,7 +136,7 @@ const COLON = "pt-2.5 text-text-muted";
     </td>
     <!-- The Challenge's time, and under it the hours and minutes it counts with -->
     <td class="text-right whitespace-nowrap tabular-nums" :class="[CELL]">
-      <span class="block">{{ formatChallengeDuration(timeCheck.seconds, true) }}</span>
+      <span data-admin-loaded class="block">{{ formatChallengeDuration(timeCheck.seconds, true) }}</span>
       <span
         v-if="given === 'counts' && seconds !== timeCheck.seconds"
         data-admin-counted
