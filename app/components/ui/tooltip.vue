@@ -174,6 +174,8 @@ function hide() {
   document.removeEventListener("keydown", onKeydown, true);
   document.removeEventListener("pointerdown", onOutsidePress, true);
   document.removeEventListener("pointerdown", onPressAfterHold, true);
+  // A long press's click that never came (the browser took the finger to scroll) must not take the next tap's.
+  window.removeEventListener("click", swallowClick, { capture: true });
   window.removeEventListener("scroll", hide, true);
   window.removeEventListener("resize", hide);
   if (isOpen())
@@ -276,10 +278,10 @@ function onContextmenu(event: MouseEvent) {
 }
 
 /**
- * After a long press, the next press anywhere closes the bubble; a click that never came is not waited for any more.
+ * After a long press, the next press anywhere closes the bubble; a click that never came is not waited for any more
+ * (`hide`).
  */
 function onPressAfterHold() {
-  window.removeEventListener("click", swallowClick, { capture: true });
   hide();
 }
 
@@ -354,10 +356,7 @@ watch(() => props.enabled && !off?.value, (on) => {
     hide();
 });
 
-onBeforeUnmount(() => {
-  hide();
-  window.removeEventListener("click", swallowClick, { capture: true });
-});
+onBeforeUnmount(hide);
 
 // For a caller that shows the bubble itself, not on hover or focus: the hold button's "Hold to confirm" after a press too
 // short (#507). Nothing else calls them, so every other tooltip behaves as before.

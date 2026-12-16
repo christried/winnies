@@ -48,6 +48,10 @@ async function copyLink(event: MouseEvent) {
       v-if="refused"
       data-release-link
       class="order-last block h-[50px] min-w-0 basis-full rounded-pill bg-surface-sunken px-[22px] text-base leading-[50px] font-bold shadow-[var(--shadow-well),0_0_0_3px_var(--color-focus)] select-all"
-    ><UiClippedText ref="field" :text="link" /></span>
+    ><UiClippedText
+      ref="field"
+      :text="link"
+      copyable
+    /></span>
   </div>
 </template>

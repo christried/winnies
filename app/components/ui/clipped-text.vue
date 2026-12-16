@@ -10,7 +10,8 @@ import UiTooltip from "~/components/ui/tooltip.vue";
 // (#427, #326 decision 9).
 //
 // On its own the cut line is a Tab stop, so that a keyboard user can bring the bubble up. Inside a control (a button, a
-// link, a menu item, an option) it is not: the control has the focus, and its focus shows the bubble. The text is in the
+// link, a menu item, an option) it is not: the control has the focus, and its focus shows the bubble. Nor inside a block
+// hidden from a screen reader (`aria-hidden`). The text is in the
 // DOM whole, so a screen reader reads it all and the bubble repeats it: it does not describe the line.
 //
 // A line that says what a click on it does (`hint`: the game on a Workspace row opens the edit card, #665) has the tooltip
@@ -35,12 +36,18 @@ const props = withDefaults(defineProps<{
    * dialog's addresses, which their Copy and Open buttons take, in the dialog's own order of focus.
    */
   tabStop?: boolean;
+  /**
+   * A text the reader copies by hand, where the clipboard refused (the Copy link's field, the Share dialog's addresses):
+   * a held finger gets the browser's own menu (select, copy), not the bubble, which would cover it.
+   */
+  copyable?: boolean;
 }>(), {
   text: undefined,
   hint: undefined,
   lines: 1,
   inBroadcast: false,
   tabStop: true,
+  copyable: false,
 });
 
 defineSlots<{
@@ -59,6 +66,11 @@ const cut = ref(false);
 const whole = ref(props.text ?? "");
 /** The control the line sits in, if any. */
 const host = shallowRef<HTMLElement | null>(null);
+/**
+ * Whether the line sits in a block hidden from a screen reader (the landing page's drawn examples): a Tab stop there would
+ * be one the screen reader does not have. An `inert` block needs nothing, as nothing in it takes the focus.
+ */
+const ariaHidden = ref(false);
 /** Whether the line has a tooltip: when it is cut, or says what its click does. */
 const hasTooltip = computed(() => cut.value || !!props.hint);
 
@@ -101,6 +113,7 @@ function bound(trigger: TooltipTrigger) {
 let observer: ResizeObserver | undefined;
 onMounted(() => {
   host.value = line.value?.parentElement?.closest<HTMLElement>(CONTROL) ?? null;
+  ariaHidden.value = !!line.value?.closest("[aria-hidden=\"true\"]");
   host.value?.addEventListener("focus", onHostFocus);
   host.value?.addEventListener("blur", onHostBlur);
   measure();
@@ -134,13 +147,13 @@ watch(() => props.text, async () => {
     :describes="false"
     :enabled="hasTooltip"
     :in-broadcast="inBroadcast"
-    :long-press="cut"
+    :long-press="cut && !copyable"
   >
     <template #default="{ trigger }">
       <span
         ref="line"
         v-bind="{ ...(hasTooltip ? bound(trigger) : {}), ...$attrs }"
-        :tabindex="cut && tabStop && !host ? 0 : undefined"
+        :tabindex="cut && tabStop && !host && !ariaHidden ? 0 : undefined"
         :data-edit="hint ? '' : undefined"
         :data-cut="cut ? '' : undefined"
         class="min-w-0"

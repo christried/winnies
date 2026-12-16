@@ -44,6 +44,7 @@ async function copyLink(event: MouseEvent) {
       ref="field"
       :text="url"
       in-broadcast
+      copyable
     /></span>
     <UiButton
       :variant="isCopied ? 'won' : 'primary'"
