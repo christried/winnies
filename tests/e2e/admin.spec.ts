@@ -281,15 +281,17 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   const search = ownerPage.getByRole("searchbox", { name: "Search Games" });
   await search.fill(word);
   const rows = ownerPage.getByRole("row").filter({ hasText: word });
-  await expect(rows.getByRole("rowheader")).toHaveText([gone, kept]);
+  // A Game's name is its row header's link: Fix name sits beside it (#837)
+  const names = rows.getByRole("rowheader").getByRole("link");
+  await expect(names).toHaveText([gone, kept]);
   await search.fill(`counter ${word}`);
-  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await expect(names).toHaveText([kept]);
   // The search lives in the address (#832): a reload keeps it.
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\?search=counter/);
   const searched = new URL(ownerPage.url());
   await visit(ownerPage, `${searched.pathname}${searched.search}`);
   await expect(search).toHaveValue(`counter ${word}`);
-  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await expect(names).toHaveText([kept]);
 
   // The Game's page (#703): approving its Variant approves the Game.
   await rows.getByRole("link", { name: kept }).click();
@@ -345,9 +347,9 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   // Counter-Strike 2 is Approved now, CS2 still waits.
   await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(word);
   await ownerPage.getByRole("radio", { name: "Approved" }).click();
-  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await expect(names).toHaveText([kept]);
   await ownerPage.getByRole("radio", { name: "Unreviewed" }).click();
-  await expect(rows.getByRole("rowheader")).toHaveText([gone]);
+  await expect(names).toHaveText([gone]);
   await rows.getByRole("link", { name: gone }).click();
   await expect(ownerPage.getByRole("heading", { level: 1, name: gone })).toBeVisible();
   await ownerPage.getByRole("button", { name: "Merge into…", exact: true }).click();

@@ -1295,6 +1295,11 @@
         "rejectLabel": "Ablehnen, {name}",
         "noGenres": "Keine",
         "fitsNoGenre": "Passt in kein Genre",
+        "fixNameLabel": "Namen korrigieren, {name}",
+        "nameLabel": "Name von {name}",
+        "saveName": "Namen speichern, {name}",
+        "cancelName": "Abbrechen, {name}",
+        "setGenresLabel": "Genres setzen, {name}",
         "pages": "Seiten der Spiele"
       },
       "game": {
