@@ -1,8 +1,9 @@
 import type { GenreBody } from "../../../shared/schemas/genre";
+import type { AdminGenres } from "../../../shared/utils/admin-catalog";
 import type { AdminGenre, Genre } from "../../../shared/utils/genres";
 import { and, asc, eq, inArray, isNotNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db } from "..";
-import { genreListFingerprint } from "../../../shared/utils/genres";
+import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
 import { challenge, game, gameGenre, genre } from "../schema";
 import { notDevOwnersAlone } from "./catalog";
 
@@ -10,7 +11,7 @@ import { notDevOwnersAlone } from "./catalog";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // The list of Genres (ADR 0014, #835) and a Game's Genres (spec #655, #711) in a query, for the admin panel, the
-// Surprise and sorting into Genres.
+// Surprise and sorting into Genres, and an Admin's Genres of a Game, written against the list.
 
 /** A Genre with the line Winnies sorts by, which only the server reads. */
 export interface GenreWithDescription extends Genre {
@@ -27,10 +28,11 @@ export const genreKeys = sql<string[]>`array(
 
 /**
  * Today's list of Genres, in its order.
+ * @param reader the database, or the open transaction that reads it
  * @returns each Genre's key, names and the line Winnies sorts by
  */
-export async function readGenres(): Promise<GenreWithDescription[]> {
-  const rows = await db.select({
+export async function readGenres(reader: Pick<Tx, "select"> = db): Promise<GenreWithDescription[]> {
+  const rows = await reader.select({
     key: genre.key,
     en: genre.nameEn,
     de: genre.nameDe,
@@ -52,6 +54,61 @@ export async function readGenres(): Promise<GenreWithDescription[]> {
 export async function readGenreKeys(): Promise<string[]> {
   const rows = await db.select({ key: genre.key }).from(genre).orderBy(asc(genre.position));
   return rows.map(row => row.key);
+}
+
+/**
+ * Holds today's list as it is until the transaction ends, for a write of Games' Genres against it (#835): no Genre of it
+ * is deleted, renamed or described meanwhile, as each of those locks the rows it changes, a delete all of them. Every row
+ * is held, in key order as a delete locks them, so the two never deadlock; the Games' rows come after.
+ * @param tx the open transaction of the write
+ * @returns the list, in its order
+ */
+export async function holdGenreList(tx: Tx): Promise<GenreWithDescription[]> {
+  await tx.select({ key: genre.key }).from(genre).orderBy(asc(genre.key)).for("share");
+  return readGenres(tx);
+}
+
+/**
+ * Sets a Game's Genres as an Admin's (spec #655, #711), in place of any it had, or hands the Game back to Winnies with
+ * null: no Genres, nobody set them, and the next sorting (#712) takes it. Either way it is no longer marked "fits no
+ * Genre". They are written against the list as it is (`holdGenreList`): a key it does not have, also one deleted while
+ * the request ran, refuses them all. The Game's row is written next, which holds it against a sorting writing at the
+ * same time. Nothing here checks who asks: the route that calls it is a `defineAdminEventHandler`.
+ * @param gameId the Game whose Genres they are
+ * @param genres one to three keys of the list, each once, or null
+ * @returns the Game's Genres in the list's order and who set them now, `unlisted` when the list no longer has one of
+ * them, or undefined when there is no such Game
+ */
+export async function setGameGenres(gameId: string, genres: readonly string[] | null): Promise<AdminGenres | "unlisted" | undefined> {
+  return db.transaction(async (tx) => {
+    const list = genres === null
+      ? []
+      : (await holdGenreList(tx)).map(one => one.key);
+    if (genres !== null && !genres.every(key => list.includes(key)))
+      return "unlisted";
+    const ordered = genres && inGenreOrder(list, genres);
+
+    const [updated] = await tx.update(game)
+      .set({
+        genresSetBy: ordered === null
+          ? "none"
+          : "admin",
+        fitsNoGenreFingerprint: null,
+      })
+      .where(eq(game.id, gameId))
+      .returning({ id: game.id, genresSetBy: game.genresSetBy });
+    if (!updated)
+      return undefined;
+
+    await tx.delete(gameGenre).where(eq(gameGenre.gameId, gameId));
+    if (ordered !== null)
+      await tx.insert(gameGenre).values(ordered.map(genre => ({ gameId, genre })));
+    return {
+      id: updated.id,
+      genres: ordered ?? [],
+      genresSetBy: updated.genresSetBy,
+    };
+  });
 }
 
 /**
@@ -198,8 +255,9 @@ export async function editGenre(key: string, body: GenreBody): Promise<AdminGenr
 /**
  * Deletes a Genre (ADR 0014): every Game loses it, an Admin's choice included, and a Game left with none is handed back
  * to Winnies, who sorts it again (spec #808 story 44). The list keeps at least one Genre: Winnies sorts against it, and
- * a list of none has nothing to sort into. The list's rows are locked first, so two deletes never take its last two at
- * once, then the Games' rows, in id order as sorting and a merge lock them, so the three never deadlock.
+ * a list of none has nothing to sort into. The list's rows are locked first, in key order, so two deletes never take its
+ * last two at once and a write of Games' Genres waits (`holdGenreList`); then the Games' rows, in id order as sorting and
+ * a merge lock them, so none of them deadlock.
  * @param key the key of the Genre to delete
  * @returns how many Games lost it, `not-found` when the list has no such Genre, or `last-genre` when it is the list's
  * only one
@@ -208,7 +266,7 @@ export async function deleteGenre(key: string): Promise<{ key: string; gameCount
   return db.transaction(async (tx) => {
     const keys = (await tx.select({ key: genre.key })
       .from(genre)
-      .orderBy(genre.key)
+      .orderBy(asc(genre.key))
       .for("no key update")).map(row => row.key);
     if (!keys.includes(key))
       return "not-found";

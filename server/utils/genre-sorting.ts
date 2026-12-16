@@ -12,7 +12,9 @@ import { askForGenres, claudeClient } from "./claude";
 // Winnies may sort, asks Claude for their Genres in requests of `PER_REQUEST`, `AT_ONCE` at a time, and writes each
 // request's answer as it comes. A request that fails or is refused, and a Game the answer has no keys of the list for,
 // leave those Games as they were, for the next press. The list is today's of the database (ADR 0014), read once a
-// press. Takes the key as given, so the routes read the environment and a test can sort without one.
+// press; each answer is written against the list as it is then (`writeGenreSorting`), which an Admin may have changed
+// meanwhile. A write that fails leaves its request's Games as they were too. Takes the key as given, so the routes read
+// the environment and a test can sort without one.
 
 const PER_REQUEST = 25;
 const AT_ONCE = 4;
@@ -86,8 +88,21 @@ async function sortRequest(client: Anthropic, games: readonly { id: string; name
   const answers = answer === null
     ? []
     : readAnswer(games.map(game => game.id), answer, list.keys);
-  const written = await writeGenreSorting(answers, list.fingerprint);
-  return { ...written, failed: games.length - answers.length };
+  let written: Awaited<ReturnType<typeof writeGenreSorting>>;
+  try {
+    written = await writeGenreSorting(answers, list.genres);
+  }
+  catch (error) {
+    // Its transaction wrote nothing, and the press goes on with the other requests. The code alone, as above
+    const code = (error as { cause?: { code?: unknown } }).cause?.code ?? (error as { code?: unknown }).code ?? "no code";
+    console.error(`Sorting into Genres: writing the answer for ${games.length} Games failed (${String(code)})`);
+    written = { sorted: 0, fitNoGenre: 0, left: answers.length };
+  }
+  return {
+    sorted: written.sorted,
+    fitNoGenre: written.fitNoGenre,
+    failed: games.length - answers.length + written.left,
+  };
 }
 
 /**

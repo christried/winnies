@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminCountable, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminCountable, AdminExpectedTime, AdminGame, AdminGameDetail, AdminMerged, AdminNameFix, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
 import type { Tx } from "./completion";
@@ -9,7 +9,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
 import { adminPageWindow } from "../../../shared/utils/admin-pages";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
+import { challenge, countedTime, game, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
 import { gameName, matching, nameCatalog, notDevOwnersAlone, realPlay, TRIMMED, winConditionName } from "./catalog";
 import { genreKeys, todaysGenreFingerprint } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
@@ -238,39 +238,6 @@ export async function setGameReview(gameId: string, review: Review): Promise<{ i
     .where(eq(game.id, gameId))
     .returning({ id: game.id, review: game.review });
   return updated;
-}
-
-/**
- * Sets a Game's Genres as an Admin's (spec #655, #711), in place of any it had, or hands the Game back to Winnies with
- * null: no Genres, nobody set them, and the next sorting (#712) takes it. Either way it is no longer marked "fits no
- * Genre". The Game's row is written first, which holds it against a sorting writing at the same time.
- * @param gameId the Game whose Genres they are
- * @param genres one to three keys of the list, each once and in its order, or null
- * @returns the Game's Genres and who set them now, or undefined when there is no such Game
- */
-export async function setGameGenres(gameId: string, genres: string[] | null): Promise<AdminGenres | undefined> {
-  return db.transaction(async (tx) => {
-    const [updated] = await tx.update(game)
-      .set({
-        genresSetBy: genres === null
-          ? "none"
-          : "admin",
-        fitsNoGenreFingerprint: null,
-      })
-      .where(eq(game.id, gameId))
-      .returning({ id: game.id, genresSetBy: game.genresSetBy });
-    if (!updated)
-      return undefined;
-
-    await tx.delete(gameGenre).where(eq(gameGenre.gameId, gameId));
-    if (genres !== null)
-      await tx.insert(gameGenre).values(genres.map(genre => ({ gameId, genre })));
-    return {
-      id: updated.id,
-      genres: genres ?? [],
-      genresSetBy: updated.genresSetBy,
-    };
-  });
 }
 
 /**

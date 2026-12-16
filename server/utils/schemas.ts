@@ -182,8 +182,8 @@ export const countableBodySchema = z.object({
   countable: z.boolean().nullable(),
 });
 
-// A Genre's key as a request names it. Whether the list has it is the route's to check (`genreListNaming`): the list is
-// in the database (ADR 0014, #835).
+// A Genre's key as a request names it. Whether the list has it is the route's to check (`genreListNaming`, or an Admin's
+// Genres of a Game in their write, `setGameGenres`): the list is in the database (ADR 0014, #835).
 const genreKeySchema = z.string();
 
 // An Admin's Genres of a Game (spec #655, #711): one to three keys of the list, each once; null hands the Game back to

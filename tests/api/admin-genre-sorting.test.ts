@@ -2,10 +2,11 @@ import type { GenreSortingResult, GenreSortingState } from "../../shared/utils/g
 import type { AdminGenre } from "../../shared/utils/genres";
 import type { ClaudeRequest, SortingAnswer } from "../support/claude-stand-in";
 import type { SignedInOwner } from "../support/owner";
+import { setTimeout as sleep } from "node:timers/promises";
 import { eq, notInArray } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { game, genre } from "../../server/db/schema";
-import { claudeRequests, withSortingAnswers } from "../support/claude-stand-in";
+import { claudeRequests, releaseHeldAnswers, withSortingAnswers } from "../support/claude-stand-in";
 import { createTestDb } from "../support/db";
 import { MIGRATED_GENRES } from "../support/genres";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
@@ -70,6 +71,21 @@ async function sentSince(since: number): Promise<string[]> {
   return [
     ...new Set((await requestsSince(since)).flatMap(request => request.games.map(asked => asked.id))),
   ];
+}
+
+/**
+ * Waits until the stand-in was asked about every one of these Games after the first `since` requests: a press sent them.
+ * @param since how many requests it had got before
+ * @param ids the Games
+ */
+async function untilAsked(since: number, ids: readonly string[]): Promise<void> {
+  for (let tries = 0; tries < 100; tries++) {
+    const sent = await sentSince(since);
+    if (ids.every(id => sent.includes(id)))
+      return;
+    await sleep(100);
+  }
+  throw new Error("The press never asked Claude about the Games");
 }
 
 /**
@@ -603,6 +619,71 @@ describe("the list of Genres an Admin keeps", () => {
     });
 
     await expectError(await askDeleteGenre(admin, added.key), 404, "genre-not-found");
+  });
+
+  it("writes a press against the list as it is when Claude answers: a Genre deleted meanwhile is no Game's, and no Game is marked fitting none", async () => {
+    const admin = await signInAsAdmin();
+    const added = await addGenre(admin);
+    const { ids: [withAnother, withItAlone, fitting], word } = await approvedGames(admin, ["Ikaruga", "Touhou", "Desert Bus"]);
+    const before = (await claudeRequests()).length;
+
+    const result = await withSortingAnswers({
+      [`Ikaruga ${word}`]: {
+        kind: "genres",
+        genres: [added.key, "shooter"],
+        held: true,
+      },
+      [`Touhou ${word}`]: {
+        kind: "genres",
+        genres: [added.key],
+        held: true,
+      },
+      [`Desert Bus ${word}`]: {
+        kind: "genres",
+        genres: [],
+        held: true,
+      },
+    }, async () => {
+      const pressed = sortIntoGenres(admin);
+      await untilAsked(before, [withAnother!, withItAlone!, fitting!]);
+      expect((await askDeleteGenre(admin, added.key)).status).toBe(200);
+      await releaseHeldAnswers();
+      return pressed;
+    });
+
+    expect(await readAdminGame(admin, withAnother!)).toMatchObject({
+      genres: ["shooter"],
+      genresSetBy: "winnies",
+    });
+    // Left as they were, for the next press
+    expect(await readAdminGame(admin, withItAlone!)).toMatchObject({ genres: [], genresSetBy: "none", fitsNoGenre: false });
+    expect(await readAdminGame(admin, fitting!)).toMatchObject({ genres: [], genresSetBy: "none", fitsNoGenre: false });
+    expect(result).toMatchObject({ sorted: 1, fitNoGenre: 0 });
+    expect(result.failed).toBeGreaterThanOrEqual(2);
+  });
+
+  it("marks no Game fitting no Genre when a Genre is renamed while Claude answers: the list it was judged against is gone", async () => {
+    const admin = await signInAsAdmin();
+    const added = await addGenre(admin);
+    const { ids: [fitting], word } = await approvedGames(admin, ["Desert Bus"]);
+    const before = (await claudeRequests()).length;
+
+    const result = await withSortingAnswers({
+      [word]: {
+        kind: "genres",
+        genres: [],
+        held: true,
+      },
+    }, async () => {
+      const pressed = sortIntoGenres(admin);
+      await untilAsked(before, [fitting!]);
+      expect((await askEditGenre(admin, added.key, genreToSend("Shoot ’em up"))).status).toBe(200);
+      await releaseHeldAnswers();
+      return pressed;
+    });
+
+    expect(await readAdminGame(admin, fitting!)).toMatchObject({ genres: [], genresSetBy: "none", fitsNoGenre: false });
+    expect(result.fitNoGenre).toBe(0);
   });
 
   it.each([

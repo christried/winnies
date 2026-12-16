@@ -14,7 +14,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 // it just before it presses Sort into Genres and takes it back after (`withSortingAnswers`). A Game it was told nothing of
 // it leaves out of its answer, which leaves that Game as it was: a sorting test changes no other file's Game.
 //
-// It records every request it got (`claudeRequests`), with how many were open at once when it came.
+// It records every request it got (`claudeRequests`), with how many were open at once when it came. A request with a Game
+// told to be held is answered only once the test lets it (`releaseHeldAnswers`), so a test can change the list of Genres
+// while Claude answers.
 
 /** Where the stand-in listens. Fixed, as the server under test's and the Discord stand-in's ports are. */
 export const CLAUDE_STAND_IN_PORT = 3103;
@@ -26,8 +28,11 @@ const ANSWER_DELAY_MS = 40;
 
 /** How the stand-in answers the Games whose names have a word. */
 export type SortingAnswer
-  /** These keys for the Game: zero to three of the list as Claude answers, or four, which Claude's schema cannot forbid. */
-  = | { kind: "genres"; genres: readonly string[] }
+  /**
+   * These keys for the Game: zero to three of the list as Claude answers, or four, which Claude's schema cannot forbid.
+   * Held, the request is answered only once the test lets it (`releaseHeldAnswers`).
+   */
+  = | { kind: "genres"; genres: readonly string[]; held?: true }
   /** These keys, for an id that was not asked for in place of the Game's. */
     | { kind: "unknown-id"; genres: readonly string[] }
   /** The whole request fails: 500, the API's error body. */
@@ -59,6 +64,7 @@ export interface ClaudeRequest {
 
 const ANSWERS = "/stand-in/claude/answers";
 const REQUESTS = "/stand-in/claude/requests";
+const RELEASE = "/stand-in/claude/release";
 
 async function readBody(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
@@ -115,6 +121,15 @@ export async function startClaudeStandIn(): Promise<{ stop: () => Promise<void> 
   let answers: [word: string, answer: SortingAnswer][] = [];
   const requests: ClaudeRequest[] = [];
   let open = 0;
+  // What a held request waits for; a test's release, or the answers taken back, lets it go
+  let released = Promise.resolve();
+  let release = () => {};
+  function hold() {
+    release();
+    released = new Promise((resolve) => {
+      release = resolve;
+    });
+  }
 
   async function answerMessages(request: IncomingMessage, response: ServerResponse) {
     const body = JSON.parse(await readBody(request)) as ClaudeRequest["body"];
@@ -123,6 +138,8 @@ export async function startClaudeStandIn(): Promise<{ stop: () => Promise<void> 
     requests.push({ body, games, atOnce: open });
     try {
       const told = games.map(game => ({ game, answer: answers.find(([word]) => game.name.includes(word))?.[1] }));
+      if (told.some(({ answer }) => answer?.kind === "genres" && answer.held))
+        await released;
       await sleep(ANSWER_DELAY_MS);
 
       if (told.some(({ answer }) => answer?.kind === "error")) {
@@ -172,11 +189,18 @@ export async function startClaudeStandIn(): Promise<{ stop: () => Promise<void> 
     }
     if (path === ANSWERS && request.method === "PUT") {
       answers = JSON.parse(await readBody(request)) as typeof answers;
+      hold();
       response.writeHead(204).end();
       return;
     }
     if (path === ANSWERS && request.method === "DELETE") {
       answers = [];
+      release();
+      response.writeHead(204).end();
+      return;
+    }
+    if (path === RELEASE && request.method === "POST") {
+      release();
       response.writeHead(204).end();
       return;
     }
@@ -239,6 +263,13 @@ export async function withSortingAnswers<T>(answers: Record<string, SortingAnswe
   finally {
     await noSortingAnswers();
   }
+}
+
+/** Lets the stand-in answer the requests it holds (`held`), and the held ones it gets from now on. */
+export async function releaseHeldAnswers(): Promise<void> {
+  const response = await fetch(`${CLAUDE_STAND_IN_ORIGIN}${RELEASE}`, { method: "POST" });
+  if (!response.ok)
+    throw new Error(`The Claude stand-in did not release its answers (${response.status})`);
 }
 
 /**
