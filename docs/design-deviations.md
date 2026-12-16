@@ -1503,7 +1503,7 @@ This is a component change, not a token block.
 - The Changelog: the hero's title (`drop`), its line (`rise`) and Winniebert (`arrive`); the rail (`left`); each Release (`rise`); the footer (`rise`). They come in as they scroll into view.
 - The Profile: the heading (`drop`) and each part (`rise`), as they scroll into view.
 - The Shared View: the summary, the Complete card, each row, Nothing to watch yet and the freshness line (`rise`), and the list's heading (`drop`), as they scroll into view, in the Broadcast Dialect as they are, with no variant of their own. The header stays, as the Landing's nav does.
-- The Workspace: the summary and the rows in view at the first paint (`rise`), one after another; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
+- The Workspace: the summary, the Reset's note, the add row (#821) and the rows in view at the first paint (`rise`), one after another, in both Looks; every other row stands at rest and never comes in (`firstScreen`). A Winnie switch, a change from another device and the Owner's first press or key end every entrance still under way at rest, so no row travels while it comes in. Rows that a switch or the poll brings, and a later visit in the same page load, show at once.
 
 The Overlay has none. Under Reduce motion every part is there at once. This is an engine and component change, not a token block.
 

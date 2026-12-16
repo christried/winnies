@@ -24,6 +24,9 @@ import { softCounter } from "~/utils/winnie-name";
 // Given up (spec #165, frame 23c, `phone-part5.md` `add-challenge-row`): the row is locked and draws no field, only
 // `lock` and the line that says how to add Challenges again. What was typed before stays in the form.
 //
+// The entrance (#729, #821): on the Workspace's first paint the row, locked or not, comes in with the page's parts, after
+// the summary and before the rows, in both Looks (`useWorkspaceEntrance`).
+//
 // On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Variant stand one
 // under the other, the Counter switch with its Target on the next line, and Add Challenge on its own line at the full
 // width. The keyboard's Next in Game goes to the Variant and its Done adds; with the keyboard up the page scrolls
@@ -149,6 +152,7 @@ defineExpose({ focus });
   <p
     v-if="givenUp"
     data-stag
+    data-entrance="rise"
     data-add-locked
     class="relative z-2 m-0 mt-3 flex items-center gap-3 rounded-(--row-radius) bg-surface px-5.5 py-4 font-body text-base leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-text shadow-raised"
   >
@@ -164,6 +168,7 @@ defineExpose({ focus });
     v-else
     ref="bar"
     data-stag
+    data-entrance="rise"
     :aria-label="t('workspace.add.label')"
     novalidate
     class="relative z-2 mt-3 flex scroll-mt-4 flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised max-sm:rounded-[30px] max-sm:pb-4"
