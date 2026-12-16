@@ -18,7 +18,10 @@ export interface GenreSortingResult {
   sorted: number;
   /** Games Claude found no Genre of the list for: marked "fits no Genre" against today's list. */
   fitNoGenre: number;
-  /** Games sent whose answer failed, was refused or was no answer of the list: left as they were. */
+  /**
+   * Games sent whose answer failed, was refused, was no answer of the list or could not be written, the list changed
+   * while Claude answered: left as they were.
+   */
   failed: number;
   /** Games Winnies may still sort after the press, the failed ones included. */
   left: number;

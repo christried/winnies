@@ -3,6 +3,7 @@ import { index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizz
 import { GENRES_SET_BY } from "../../../shared/utils/genres";
 
 import { challenge } from "./challenge";
+import { genre } from "./genre";
 import { review } from "./review";
 import { winCondition } from "./win-condition";
 
@@ -46,11 +47,11 @@ tableColumns => [
   index().on(tableColumns.gameId),
 ]);
 
-// A Game's Genres (spec #655, #711): one row per Genre key of the list (`GENRES`), one to three per Game, which the
-// writes keep. A key is text, not an enum: the list grows by a code change alone. A Game merged away takes its own along.
+// A Game's Genres (spec #655, #711): one row per Genre of the list (`genre`, ADR 0014), one to three per Game, which the
+// writes keep. A Game merged away takes its own along, and a Genre deleted is taken off every Game.
 export const gameGenre = pgTable("game_genre", {
   gameId: uuid().notNull().references(() => game.id, { onDelete: "cascade" }),
-  genre: text().notNull(),
+  genre: text().notNull().references(() => genre.key, { onDelete: "cascade" }),
 },
 // indexing
 tableColumns => [

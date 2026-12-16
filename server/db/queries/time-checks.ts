@@ -1,12 +1,14 @@
 import type { SQL } from "drizzle-orm";
 import type { TimeCheckResult } from "../../../shared/constants";
-import type { AdminPart, AdminTimeCheck, AdminTimeCheckGiven } from "../../../shared/utils/admin-catalog";
+import type { AdminTimeCheck, AdminTimeCheckGiven } from "../../../shared/utils/admin-catalog";
+import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { Tx } from "./completion";
 import { and, eq, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db } from "..";
-import { ADMIN_PART_SIZE } from "../../../shared/constants";
+import { adminPageWindow } from "../../../shared/utils/admin-pages";
+import { unitsOf } from "../../../shared/utils/expected-time";
 import { challenge, countedTime, game, timeCheck, winCondition, winnie } from "../schema";
-import { gameName, winConditionName } from "./catalog";
+import { gameName, realPlay, winConditionName } from "./catalog";
 
 // The Time checks and the Expected time (ADR 0012, spec #654, #705). Nothing here checks who asks: the admin routes that
 // read and give them are `defineAdminEventHandler`s, and no Owner's or Viewer's route reads anything of it.
@@ -22,12 +24,13 @@ import { gameName, winConditionName } from "./catalog";
 const challengeTime = sql<number>`greatest(${challenge.accumulatedSeconds} - ${challenge.runStartSeconds}, 0)`;
 
 /**
- * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, neither its Game nor its Variant
- * is Rejected, and it has no check given for its time in its Variant. The query joins the Challenge's
- * Game and Variant.
+ * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, it is no dev Owner's (#831), neither
+ * its Game nor its Variant is Rejected, and it has no check given for its time in its Variant. The query joins the
+ * Challenge's Game and Variant.
  */
 const waits = and(
   eq(challenge.status, "won"),
+  realPlay,
   sql`${challengeTime} > 0`,
   ne(game.review, "rejected"),
   ne(winCondition.review, "rejected"),
@@ -56,25 +59,30 @@ export async function noteWon(tx: Tx, challengeId: string) {
 }
 
 /**
- * The counted times that count of each Variant that has one (ADR 0012): how many, and their median, the mean of
- * the middle two for an even number, rounded to the second. A counted time counts while its Challenge is deleted, or is
- * Won with the time and in the Variant it was counted for.
+ * The counted times that count of each Variant that has one (ADR 0012): how many, their median per Unit (ADR 0016,
+ * `medianPerUnit`), the mean of the middle two for an even number, rounded to the second, and whether any came from a
+ * Challenge with a Counter, which makes the Variant Countable until an Admin chooses (`isCountable`). A counted time
+ * counts while its Challenge is deleted, or is Won with the time and in the Variant its Time check was given for: the
+ * time the Admin saw, which an Admin's correction (#839) leaves the counted time's seconds apart from.
  * @returns the subquery, by Variant
  */
 export function countingTimes() {
   return db.select({
     winConditionId: countedTime.winConditionId,
     countedTimeCount: sql<number>`count(*)::int`.as("counted_time_count"),
-    medianSeconds: sql<number>`round(percentile_cont(0.5) within group (order by ${countedTime.seconds})::numeric)::int`.as("median_seconds"),
+    medianSeconds: sql<number>`round(percentile_cont(0.5) within group (order by ${countedTime.seconds}::numeric / ${countedTime.units})::numeric)::int`.as("median_seconds"),
+    anyCounter: sql<boolean>`bool_or(${countedTime.counter})`.as("any_counter"),
   })
     .from(countedTime)
     .leftJoin(challenge, eq(challenge.id, countedTime.challengeId))
+    .leftJoin(timeCheck, eq(timeCheck.challengeId, countedTime.challengeId))
     .where(or(
       isNull(countedTime.challengeId),
       and(
         eq(challenge.status, "won"),
-        eq(challengeTime, countedTime.seconds),
+        eq(challengeTime, timeCheck.seconds),
         eq(challenge.winConditionId, countedTime.winConditionId),
+        realPlay,
       ),
     ))
     .groupBy(countedTime.winConditionId)
@@ -86,8 +94,10 @@ type Counting = ReturnType<typeof countingTimes>;
 
 /**
  * What a Variant's Expected time is (GLOSSARY.md): an Admin's own (#706) whatever is counted, else the median of
- * its counted times, none without either; and how many counted times count. The one place the Expected time is made:
- * the query joins the Variant and, left, its counted times.
+ * its counted times per Unit, none without either; how many counted times count; and whether it is Countable (ADR 0016,
+ * `isCountable`), its Expected time then being for one Unit of a Counter: the Admin's choice, else whether a counted
+ * time that counts came from a Challenge with a Counter. The one place the Expected time is made: the query joins the
+ * Variant and, left, its counted times.
  * @param counting the counted times, as `countingTimes` answers them
  * @returns the fields to select
  */
@@ -95,6 +105,7 @@ export function expectedTimeOf(counting: Counting) {
   return {
     countedTimeCount: sql<number>`coalesce(${counting.countedTimeCount}, 0)`,
     expectedSeconds: sql<number | null>`coalesce(${winCondition.adminExpectedSeconds}, ${counting.medianSeconds})`,
+    countable: sql<boolean>`coalesce(${winCondition.adminCountable}, ${counting.anyCounter}, false)`,
   };
 }
 
@@ -130,26 +141,14 @@ export async function countOpenTimeChecks(gameId?: string): Promise<number> {
   return open!.count;
 }
 
-/** A Time check's place in the list's order, as the list reads it: its Game's relevance, its Won and its id. */
-interface Place {
-  ownerCount: number;
-  challengeCount: number;
-  gameName: string;
-  gameId: string;
-  wonAt: string;
-  createdAt: string;
-  id: string;
-}
-
 /**
  * Challenges with what a Time check shows of them, those the condition keeps, in the list's order: their Game's relevance
  * as the list of Games has it (the most distinct Owners first, then the most Challenges, then by name), then the one
  * that waits longest (Won longest ago, one Won before Backstage first), then by id.
  * @param where which Challenges
- * @param after the place of the row a part starts after, for a part after it
- * @returns the query, each row with its place
+ * @returns the query
  */
-function timeChecks(where: SQL | undefined, after?: Place) {
+function timeChecks(where: SQL | undefined) {
   const played = db.select({
     gameId: challenge.gameId,
     ownerCount: sql<number>`count(distinct ${winnie.ownerId})::int`.as("owner_count"),
@@ -157,35 +156,24 @@ function timeChecks(where: SQL | undefined, after?: Place) {
   })
     .from(challenge)
     .innerJoin(winnie, eq(winnie.id, challenge.winnieId))
+    .where(realPlay)
     .groupBy(challenge.gameId)
     .as("played");
   const counting = countingTimes();
   const wonAt = sql`coalesce(${timeCheck.wonAt}, '-infinity')`;
 
   return db.select({
-    row: {
-      id: challenge.id,
-      game: challenge.game,
-      spec: challenge.spec,
-      gameName,
-      winConditionName,
-      winConditionId: challenge.winConditionId,
-      seconds: challengeTime,
-      count: challenge.count,
-      target: challenge.target,
-      winnieId: challenge.winnieId,
-      ...expectedTimeOf(counting),
-    },
-    // A timestamp goes through as text, which keeps its microseconds
-    place: {
-      ownerCount: played.ownerCount,
-      challengeCount: played.challengeCount,
-      gameName,
-      gameId: game.id,
-      wonAt: sql<string>`${wonAt}::text`,
-      createdAt: sql<string>`${challenge.createdAt}::text`,
-      id: challenge.id,
-    },
+    id: challenge.id,
+    game: challenge.game,
+    spec: challenge.spec,
+    gameName,
+    winConditionName,
+    winConditionId: challenge.winConditionId,
+    seconds: challengeTime,
+    count: challenge.count,
+    target: challenge.target,
+    winnieId: challenge.winnieId,
+    ...expectedTimeOf(counting),
   })
     .from(challenge)
     .innerJoin(game, eq(game.id, challenge.gameId))
@@ -193,13 +181,7 @@ function timeChecks(where: SQL | undefined, after?: Place) {
     .innerJoin(played, eq(played.gameId, challenge.gameId))
     .leftJoin(timeCheck, eq(timeCheck.challengeId, challenge.id))
     .leftJoin(counting, eq(counting.winConditionId, challenge.winConditionId))
-    .where(and(
-      where,
-      after
-      // The order as one row: the counts negated, so every part of it is ascending
-        ? sql`(-${played.ownerCount}, -${played.challengeCount}, ${gameName} collate "und-x-icu", ${game.id}, ${wonAt}, ${challenge.createdAt}, ${challenge.id}) > (${-after.ownerCount}::int, ${-after.challengeCount}::int, ${after.gameName}::text collate "und-x-icu", ${after.gameId}::uuid, ${after.wonAt}::timestamptz, ${after.createdAt}::timestamptz, ${after.id}::uuid)`
-        : undefined,
-    ))
+    .where(where)
     .orderBy(
       sql`${played.ownerCount} desc`,
       sql`${played.challengeCount} desc`,
@@ -212,43 +194,41 @@ function timeChecks(where: SQL | undefined, after?: Place) {
 }
 
 /**
- * A part of the Catalog's list of Time checks (#705): the Challenges that wait, in the list's order (`timeChecks`),
- * `ADMIN_PART_SIZE` at a time.
- * @param query what the list shows
- * @param query.after the Challenge the part starts after, by its place in the order now, whether it waits or not: the
- *   last row the Admin was shown. A Challenge deleted since starts the list again.
- * @returns the part, and whether more follow
+ * A page of the Catalog's list of Time checks (#705, #832): the Challenges that wait, in the list's order
+ * (`timeChecks`). Its total is the count on the nav (`countOpenTimeChecks`).
+ * @param paging the page asked for, and its size; past the end, the last one
+ * @returns the page's Time checks, how many wait, and the page answered
  */
-export async function findTimeChecks({ after }: { after?: string }): Promise<AdminPart<AdminTimeCheck>> {
-  const [anchor] = after
-    ? await timeChecks(eq(challenge.id, after))
-    : [];
-
-  const rows = await timeChecks(waits, anchor?.place).limit(ADMIN_PART_SIZE + 1);
-
-  return {
-    rows: rows.slice(0, ADMIN_PART_SIZE).map(({ row }) => row),
-    more: rows.length > ADMIN_PART_SIZE,
-  };
+export async function findTimeChecks(paging: AdminPaging): Promise<AdminListPage<AdminTimeCheck>> {
+  const total = await countOpenTimeChecks();
+  const { page, offset } = adminPageWindow(total, paging);
+  const rows = await timeChecks(waits).limit(paging.size).offset(offset);
+  return { rows, total, page };
 }
 
 /**
  * Gives a Challenge its Time check (#705), for the time and in the Variant the Admin saw, if it waits with them:
- * Counts writes its counted time, replacing the one it had; Doesn't count removes it. An Admin never changes the
- * Challenge's time.
+ * Counts writes its counted time, replacing the one it had, with its Units and whether it has a Counter (ADR 0016);
+ * Doesn't count removes it. The time and the Units counted are the Admin's corrections where given (#839), else the
+ * Challenge's own; whether it has a Counter is always the Challenge's. A Challenge without a Counter is one Unit (spec
+ * #808 story 22): Counts with other Units for it is refused, as its Variant would get a time per Unit while nothing made
+ * it Countable. An Admin never changes the Challenge.
  * @param challengeId the Won Challenge whose time is checked
  * @param check what the Admin gave and saw
  * @param check.result Counts or Doesn't count
  * @param check.seconds the time the Admin saw
  * @param check.winConditionId the Variant the Admin saw
- * @returns the check given and what its Variant's counted times make now, or undefined when the Challenge does
- *   not wait with that time in that Variant: changed since the Admin saw it, checked already, or gone
+ * @param check.countedSeconds the time Counts counts, as the Admin corrected it; none counts the time seen
+ * @param check.units the Units Counts counts, as the Admin corrected them; none counts the Challenge's (`unitsOf`)
+ * @returns the check given and what its Variant's counted times make now; undefined when the Challenge does not wait
+ *   with that time in that Variant: changed since the Admin saw it, checked already, or gone; `units-without-counter`
+ *   when Counts has Units other than 1 for a Challenge without a Counter, nothing given
  */
-export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId }: { result: TimeCheckResult; seconds: number; winConditionId: string }): Promise<AdminTimeCheckGiven | undefined> {
+export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId, countedSeconds, units }: { result: TimeCheckResult; seconds: number; winConditionId: string; countedSeconds?: number; units?: number }): Promise<AdminTimeCheckGiven | "units-without-counter" | undefined> {
   return db.transaction(async (tx) => {
     // Locked first, so no write changes the Challenge between the look below and the check
     await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.id, challengeId)).for("no key update");
-    const [waiting] = await tx.select({ id: challenge.id })
+    const [waiting] = await tx.select({ count: challenge.count, target: challenge.target })
       .from(challenge)
       .innerJoin(game, eq(game.id, challenge.gameId))
       .innerJoin(winCondition, eq(winCondition.id, challenge.winConditionId))
@@ -260,17 +240,26 @@ export function giveTimeCheck(challengeId: string, { result, seconds, winConditi
       ));
     if (!waiting)
       return undefined;
+    if (result === "counts" && waiting.target === 0 && units !== undefined && units !== 1)
+      return "units-without-counter";
 
     const given = { result, seconds, winConditionId };
     await tx.insert(timeCheck)
       .values({ challengeId, ...given })
       .onConflictDoUpdate({ target: timeCheck.challengeId, set: given });
     if (result === "counts") {
+      // The Admin's corrections, else its time and its Units as its Counter stands now, and whether it has one (ADR 0016)
+      const counted = {
+        winConditionId,
+        seconds: countedSeconds ?? seconds,
+        units: units ?? unitsOf(waiting),
+        counter: waiting.target > 0,
+      };
       await tx.insert(countedTime)
-        .values({ challengeId, winConditionId, seconds })
+        .values({ challengeId, ...counted })
         .onConflictDoUpdate({
           target: countedTime.challengeId,
-          set: { winConditionId, seconds },
+          set: counted,
         });
     }
     else {

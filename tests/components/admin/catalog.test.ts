@@ -1,3 +1,6 @@
+import type { Ref } from "vue";
+import type { AdminPagesState } from "../../../app/utils/admin-list-view";
+import type { TimeCheckCorrection } from "../../../app/utils/admin-time-check";
 import type { Review, TimeCheckResult } from "../../../shared/constants";
 import type { AdminGame, AdminTimeCheck, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "../../../shared/utils/genre-sorting";
@@ -10,14 +13,18 @@ import AdminGames from "../../../app/components/admin/admin-games.vue";
 import AdminGenreSorting from "../../../app/components/admin/admin-genre-sorting.vue";
 import AdminNav from "../../../app/components/admin/admin-nav.vue";
 import AdminTimeChecks from "../../../app/components/admin/admin-time-checks.vue";
+import { secondsPerUnit, unitsOf } from "../../../shared/utils/expected-time";
+import { migratedGenreList } from "../../support/genres";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
+import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
+import { expectPhoneWidth } from "../support/phone";
 import { t } from "../support/words";
 
 // The admin panel's Catalog (spec #654, #702, #703, #705): the nav with the count of what waits, the switch between the
-// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered, and Sort
+// Catalog's lists, and the lists of Games and of Time checks as the page hands them what the admin API answered, with their page controls (#832), and Sort
 // into Genres above the Games (spec #655, #712). Small harnesses play the page: they take a Review, a Time check or a
 // press of Sort into Genres at once, and filter the Games they were given by the Review, or whether they fit no Genre,
 // and the search. The hand-off has no admin panel: it is built from the kit in the Workspace's look
@@ -88,18 +95,40 @@ const LONG: AdminGame[] = [
   },
 ];
 
+/**
+ * The page's answer to the page controls, as the page and the server give it: another page, or another size from page 1
+ * with the pages it makes of the total.
+ * @param paging where the harness's list stands
+ * @returns the handlers to hand the list
+ */
+function pagingHandlers(paging: Ref<AdminPagesState | undefined>) {
+  return {
+    "onUpdate:page": (page: number) => {
+      paging.value = { ...paging.value!, page };
+    },
+    "onUpdate:size": (size: AdminPagesState["size"]) => {
+      paging.value = {
+        ...paging.value!,
+        page: 1,
+        size,
+        pageCount: Math.max(1, Math.ceil(paging.value!.total / size)),
+      };
+    },
+  };
+}
+
 const Harness = defineComponent({
   name: "AdminGamesHarness",
   props: {
     games: { type: Array as () => AdminGame[], required: true },
     filter: { type: String as () => GameFilter, required: true },
-    more: { type: Boolean, default: false },
+    paging: { type: Object as () => AdminPagesState, default: undefined },
   },
   setup(props) {
     const games = ref(props.games.map(game => ({ ...game })));
     const filter = ref<GameFilter>(props.filter);
     const search = ref("");
-    const moreAsked = ref(0);
+    const paging = ref(props.paging);
 
     function shown() {
       const kept = (game: AdminGame) => filter.value === "all"
@@ -117,14 +146,14 @@ const Harness = defineComponent({
 
     return () => h(AdminGames, {
       "games": shown(),
+      "genreList": migratedGenreList(),
       "filter": filter.value,
       "search": search.value,
-      "more": props.more,
+      "paging": paging.value,
       "onUpdate:filter": (value: GameFilter) => filter.value = value,
       "onUpdate:search": (value: string) => search.value = value,
       "onReview": setReview,
-      "onMore": () => moreAsked.value++,
-      "data-more-asked": moreAsked.value,
+      ...pagingHandlers(paging),
     });
   },
 });
@@ -143,6 +172,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f1",
     countedTimeCount: 2,
     expectedSeconds: 4980,
+    countable: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000e2",
@@ -157,6 +187,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f2",
     countedTimeCount: 2,
     expectedSeconds: 4980,
+    countable: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000e3",
@@ -171,6 +202,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f3",
     countedTimeCount: 0,
     expectedSeconds: null,
+    countable: false,
   },
   {
     id: "00000000-0000-4000-8000-0000000000e4",
@@ -185,6 +217,7 @@ const TIME_CHECKS: AdminTimeCheck[] = [
     winnieId: "00000000-0000-4000-8000-0000000000f4",
     countedTimeCount: 0,
     expectedSeconds: null,
+    countable: false,
   },
 ];
 
@@ -202,31 +235,41 @@ const TimeChecksHarness = defineComponent({
   name: "AdminTimeChecksHarness",
   props: {
     timeChecks: { type: Array as () => AdminTimeCheck[], required: true },
-    more: { type: Boolean, default: false },
+    paging: { type: Object as () => AdminPagesState, default: undefined },
+    onChecked: { type: Function as unknown as () => (id: string, result: TimeCheckResult, correction?: TimeCheckCorrection) => void, default: undefined },
   },
   setup(props) {
     const timeChecks = ref(props.timeChecks.map(timeCheck => ({ ...timeCheck })));
     const given = ref<Record<string, TimeCheckResult>>({});
-    const moreAsked = ref(0);
+    const paging = ref(props.paging);
 
-    // As the server: Counts adds the time to its Variant's counted times, the first one its Expected time
-    function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {
+    // As the server and the page: Counts adds the time, as the row corrected it, to its Variant's counted times, the
+    // first one its Expected time per Unit, and one with a Counter makes the Variant Countable (#838); an Expected time
+    // set in the row is the Variant's from then on (#839). What the row handed over is kept for the test to read.
+    function check(timeCheck: AdminTimeCheck, result: TimeCheckResult, correction?: TimeCheckCorrection) {
       given.value = { ...given.value, [timeCheck.id]: result };
+      props.onChecked?.(timeCheck.id, result, correction);
       if (result === "counts") {
         timeCheck = timeChecks.value.find(one => one.id === timeCheck.id)!;
+        const seconds = correction?.seconds ?? timeCheck.seconds;
+        const units = correction?.units ?? unitsOf(timeCheck);
         timeChecks.value = timeChecks.value.map(one => one.winConditionId === timeCheck.winConditionId
-          ? { ...one, countedTimeCount: one.countedTimeCount + 1, expectedSeconds: one.expectedSeconds ?? timeCheck.seconds }
+          ? {
+              ...one,
+              countedTimeCount: one.countedTimeCount + 1,
+              expectedSeconds: correction?.expectedSeconds ?? one.expectedSeconds ?? secondsPerUnit(seconds, units),
+              countable: one.countable || timeCheck.target > 0,
+            }
           : one);
       }
     }
 
     return () => h(AdminTimeChecks, {
-      "timeChecks": timeChecks.value,
-      "given": given.value,
-      "more": props.more,
-      "onCheck": check,
-      "onMore": () => moreAsked.value++,
-      "data-more-asked": moreAsked.value,
+      timeChecks: timeChecks.value,
+      given: given.value,
+      paging: paging.value,
+      onCheck: check,
+      ...pagingHandlers(paging),
     });
   },
 });
@@ -292,7 +335,8 @@ function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH, sorting?: Re
 }
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole("row").slice(1);
-const namesOf = (canvasElement: HTMLElement) => rowsOf(canvasElement).map(row => row.querySelector("th")?.textContent?.trim());
+// A Game's name is its link's text: its row's Fix name (#837) sits beside it
+const namesOf = (canvasElement: HTMLElement) => rowsOf(canvasElement).map(row => row.querySelector("th a")?.textContent?.trim());
 
 /**
  * The part of the page with Sort into Genres.
@@ -310,21 +354,37 @@ function sortingPart(canvasElement: HTMLElement) {
 }
 
 /**
- * A Time check's cells as the list shows them, each line of a cell after the other.
+ * A Time check's cells as the list shows them, each line of a cell after the other, then what its fields hold (#839).
  * @param row the Time check's row
- * @returns the texts of its first six cells
+ * @returns the texts of every cell but the buttons'
  */
 function lines(row: HTMLElement) {
   return [
     ...row.querySelectorAll("th, td"),
-  ].slice(0, 6).map(cell => [...cell.childNodes].map(node => node.textContent?.trim()).filter(Boolean).join(" · "));
+  ].slice(0, 8).map(cell => [
+    ...[...cell.childNodes]
+      .filter(node => node.nodeType !== Node.COMMENT_NODE && !(node instanceof Element && node.hasAttribute("data-admin-fields")))
+      .map(node => node.textContent?.trim()),
+    ...[
+      ...cell.querySelectorAll("input"),
+    ].map(input => input.value),
+  ].filter(Boolean).join(" · "));
 }
 
 describe("Admin/Catalog", {
   tags: ["frame:workspace", "look:minimal"],
 }, () => {
   it("default", async () => {
-    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all", more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(Harness, {
+      games: GAMES,
+      filter: "all",
+      paging: {
+        page: 1,
+        pageCount: 3,
+        size: 10,
+        total: 23,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -366,7 +426,7 @@ describe("Admin/Catalog", {
     const rows = rowsOf(canvasElement);
     expect(rows).toHaveLength(5);
     const texts = (row: HTMLElement) => [
-      ...row.querySelectorAll("th, td"),
+      ...row.querySelectorAll("th a, td"),
     ].slice(0, 5).map(cell => cell.textContent?.trim());
     expect(texts(rows[0]!)).toEqual([
       "Elden Ring",
@@ -387,12 +447,12 @@ describe("Admin/Catalog", {
       ...row.querySelectorAll("[data-admin-genres] li"),
     ].map(one => one.textContent?.trim());
     expect(genresOf(rows[0]!)).toEqual([
-      t("common.genres.action"),
-      t("common.genres.rpg"),
-      t("common.genres.soulslike"),
+      genreName("action"),
+      genreName("rpg"),
+      genreName("soulslike"),
     ]);
     expect(genresOf(rows[1]!)).toEqual([
-      t("common.genres.shooter"),
+      genreName("shooter"),
     ]);
     expect(rows[2]!.querySelector("[data-admin-genres][data-none]")).toHaveTextContent(t("admin.catalog.gameList.noGenres"));
     // A Game Winnies found no Genre for says so in place of none (#712)
@@ -413,11 +473,15 @@ describe("Admin/Catalog", {
     }));
     expect(texts(rowsOf(canvasElement)[3]!)[1]).toBe(t("admin.catalog.review.rejected"));
 
-    // More follow: Show more asks the page for them.
-    await userEvent.click(canvas.getByRole("button", {
-      name: t("admin.catalog.showMore"),
+    // Under the list its pages (#832): "Page 1 of 3" with the total, and Next asks the page for the next one.
+    const pages = canvas.getByRole("navigation", {
+      name: t("admin.catalog.gameList.pages"),
+    });
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 3, total: 23 }))).toBeVisible();
+    await userEvent.click(within(pages).getByRole("button", {
+      name: t("common.pages.next"),
     }));
-    expect(canvasElement.querySelector("[data-more-asked]")).toHaveAttribute("data-more-asked", "1");
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 2, count: 3, total: 23 }))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
@@ -449,9 +513,9 @@ describe("Admin/Catalog", {
       name: t("admin.catalog.gameList.search"),
     }), "ring");
     expect(namesOf(canvasElement)).toEqual(["Elden Ring"]);
-    // No more follow: no Show more.
-    expect(canvas.queryByRole("button", {
-      name: t("admin.catalog.showMore"),
+    // No pages handed: no page controls.
+    expect(canvas.queryByRole("navigation", {
+      name: t("admin.catalog.gameList.pages"),
     })).toBeNull();
 
     await expectInsideTheLayout(canvasElement);
@@ -575,14 +639,51 @@ describe("Admin/Catalog", {
     await finish(canvasElement);
   });
 
+  // Spec #808 stories 7 and 11 (#834): each filter pill as wide as its words, in English and in German, at the panel's
+  // width and on a phone, and each Game's name in the Look's accent ink and display font.
+  for (const viewport of ["desktop", "phone"] as const) {
+    it(`filter pills and names ${viewport}`, async () => {
+      const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" }), viewport === "phone"
+        ? "100%"
+        : ADMIN_PAGE_WIDTH), { motion: {}, viewport });
+
+      const group = within(canvasElement).getByRole("radiogroup", {
+        name: t("admin.catalog.gameList.filter"),
+      });
+      const box = group.getBoundingClientRect();
+      for (const radio of within(group).getAllByRole("radio")) {
+        expect(radio.scrollWidth, radio.textContent ?? "").toBeLessThanOrEqual(radio.clientWidth);
+        expect(radio.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+      }
+      const widths = within(group).getAllByRole("radio").map(radio => radio.getBoundingClientRect().width);
+      expect(new Set(widths.map(Math.round)).size, "the pills are as wide as their words").toBeGreaterThan(1);
+      expect(rowsOf(canvasElement).length).toBeGreaterThan(0);
+      for (const row of rowsOf(canvasElement))
+        expectHighlightedName(row.querySelector("th a")!);
+
+      await expectInsideTheLayout(canvasElement);
+      await parkPointer();
+      await finish(canvasElement);
+    });
+  }
+
   it("empty", async () => {
-    const canvasElement = await mount(() => page(h(Harness, { games: [], filter: "unreviewed", more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(Harness, {
+      games: [],
+      filter: "unreviewed",
+      paging: {
+        page: 1,
+        pageCount: 1,
+        size: 10,
+        total: 0,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.gameList.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
-    expect(canvas.queryByRole("button", {
-      name: t("admin.catalog.showMore"),
+    expect(canvas.queryByRole("navigation", {
+      name: t("admin.catalog.gameList.pages"),
     })).toBeNull();
 
     await parkPointer();
@@ -592,7 +693,15 @@ describe("Admin/Catalog", {
   // The Time checks (#705): what each Owner typed and the Catalog's names, the time, the Counter, the Variant's
   // Expected time and counted times, a link to the Winnie, and Counts and Doesn't count.
   it("time checks", async () => {
-    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS, more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, {
+      timeChecks: TIME_CHECKS,
+      paging: {
+        page: 1,
+        pageCount: 6,
+        size: 10,
+        total: 57,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -608,37 +717,46 @@ describe("Admin/Catalog", {
       }),
     })).toHaveAttribute("aria-current", "page");
 
+    // Time and Units open with the Challenge's own, the Expected time's fields empty; the time per Unit beside them.
     const rows = rowsOf(canvasElement);
     expect(rows.map(lines)).toEqual([
       [
         "Elden Ring · hitless",
         "Elden Ring · Hitless",
-        "1:30:00",
+        "1:30:00 · 1 · 30",
         t("admin.catalog.timeCheckList.noCounter"),
+        "1",
+        "1:30:00",
         "1:23:00",
         "2",
       ],
       [
         "elden ring · Hitless",
         "Elden Ring · Hitless",
-        "0:00:03",
+        "0:00:03 · 0 · 0",
         t("admin.catalog.timeCheckList.noCounter"),
+        "1",
+        "0:00:03",
         "1:23:00",
         "2",
       ],
       [
         `Elden Rign · ${t("admin.catalog.timeCheckList.noWinCondition")}`,
         `Elden Ring · ${t("admin.catalog.timeCheckList.noWinCondition")}`,
-        "48:00:00",
+        "48:00:00 · 48 · 0",
         t("admin.catalog.timeCheckList.counter", { count: 12, target: 10 }),
+        "12",
+        "4:00:00",
         t("admin.catalog.timeCheckList.noExpectedTime"),
         "0",
       ],
       [
         "Celeste · Golden strawberry",
         "Celeste · Golden Strawberry",
-        "0:45:00",
+        "0:45:00 · 0 · 45",
         t("admin.catalog.timeCheckList.counter", { count: 1, target: 1 }),
+        "1",
+        "0:45:00",
         t("admin.catalog.timeCheckList.noExpectedTime"),
         "0",
       ],
@@ -653,24 +771,150 @@ describe("Admin/Catalog", {
       name: t("admin.catalog.timeCheckList.openWinnieLabel", named),
     })).toHaveAttribute("href", `/admin/winnies/${TIME_CHECKS[2]!.winnieId}`);
 
-    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Variant.
+    // A check given shows in its row, the buttons gone; Counts makes the first Expected time of its Variant, per Unit of
+    // its Counter, which stood at 12 (#838).
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.countsLabel", named),
     }));
     expect(within(rows[2]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
     expect(within(rows[2]!).queryAllByRole("button")).toEqual([]);
-    expect(lines(rowsOf(canvasElement)[2]!).slice(4)).toEqual(["48:00:00", "1"]);
+    expect(lines(rowsOf(canvasElement)[2]!).slice(4)).toEqual([
+      "12",
+      "4:00:00",
+      t("admin.catalog.perUnit", { time: "4:00:00" }),
+      "1",
+    ]);
     await userEvent.click(canvas.getByRole("button", {
       name: t("admin.catalog.timeCheckList.doesntCountLabel", { game: "elden ring", winCondition: "Hitless" }),
     }));
     expect(within(rows[1]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.doesntCount"));
 
-    // More follow: Show more asks the page for them.
-    await userEvent.click(canvas.getByRole("button", {
-      name: t("admin.catalog.showMore"),
-    }));
-    expect(canvasElement.querySelector("[data-more-asked]")).toHaveAttribute("data-more-asked", "1");
+    // Under the list its pages (#832): 25 a page asks the page for them, from page 1.
+    const pages = canvas.getByRole("navigation", {
+      name: t("admin.catalog.timeCheckList.pages"),
+    });
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 6, total: 57 }))).toBeVisible();
+    await userEvent.click(within(pages).getByRole("radio", { name: "25" }));
+    expect(within(pages).getByRole("radio", { name: "25" })).toHaveAttribute("aria-checked", "true");
+    expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 3, total: 57 }))).toBeVisible();
 
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // Spec #808 stories 12 to 17 (#839): a row corrects the time and the Units and sets the Expected time, showing the time
+  // per Unit that would count; Counts hands them all over, Doesn't count discards them, and a field out of range is
+  // refused under it. A Challenge without a Counter is one Unit (ADR 0016, story 22): its row has no Units to correct.
+  it("time checks corrected", async () => {
+    const checked: [string, TimeCheckResult, TimeCheckCorrection?][] = [];
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, {
+      timeChecks: TIME_CHECKS,
+      onChecked: (id: string, result: TimeCheckResult, correction?: TimeCheckCorrection) => checked.push([id, result, correction]),
+    })), { motion: {} });
+    const canvas = within(canvasElement);
+    const [first, second, third, fourth] = rowsOf(canvasElement);
+    const field = (row: HTMLElement, label: string, named = { game: "Elden Ring", winCondition: "hitless" }) => within(row).getByRole("spinbutton", {
+      name: t(`admin.catalog.timeCheckList.${label}` as Parameters<typeof t>[0], named),
+    });
+
+    // No Counter, one Unit: 1:30:00 was a timer left running, 1:00:00 it is; the Variant's Expected time 0:40.
+    expect(within(first!).queryByRole("spinbutton", {
+      name: t("admin.catalog.timeCheckList.unitsLabel", { game: "Elden Ring", winCondition: "hitless" }),
+    })).toBeNull();
+    await userEvent.clear(field(first!, "minutesLabel"));
+    await userEvent.type(field(first!, "minutesLabel"), "0");
+    expect(first!.querySelector("[data-admin-per-unit]")).toHaveTextContent("1:00:00");
+    await userEvent.type(field(first!, "expectedMinutesLabel"), "40");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", { game: "Elden Ring", winCondition: "hitless" }),
+    }));
+    expect(checked).toEqual([
+      [
+        TIME_CHECKS[0]!.id,
+        "counts",
+        { seconds: 3600, units: 1, expectedSeconds: 2400 },
+      ],
+    ]);
+    expect(within(first!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
+    expect(within(first!).queryAllByRole("spinbutton")).toEqual([]);
+    expect(lines(first!).slice(2, 7)).toEqual([
+      "1:30:00 · 1:00:00",
+      t("admin.catalog.timeCheckList.noCounter"),
+      "1",
+      "1:00:00",
+      "0:40:00",
+    ]);
+    // The Variant's other row shows its new Expected time, its own fields as they were.
+    expect(lines(second!)[6]).toBe("0:40:00");
+
+    // With a Counter that stood at 1, the Golden strawberry was played 3 times: 0:15:00 a Unit.
+    const fourthNamed = { game: "Celeste", winCondition: "Golden strawberry" };
+    await userEvent.clear(field(fourth!, "unitsLabel", fourthNamed));
+    await userEvent.type(field(fourth!, "unitsLabel", fourthNamed), "3");
+    expect(fourth!.querySelector("[data-admin-per-unit]")).toHaveTextContent("0:15:00");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", fourthNamed),
+    }));
+    expect(checked.at(-1)).toEqual([
+      TIME_CHECKS[3]!.id,
+      "counts",
+      { seconds: 2700, units: 3 },
+    ]);
+    expect(lines(fourth!).slice(4, 7)).toEqual([
+      "3",
+      "0:15:00",
+      t("admin.catalog.perUnit", { time: "0:15:00" }),
+    ]);
+
+    // Doesn't count discards what was typed.
+    const secondNamed = { game: "elden ring", winCondition: "Hitless" };
+    await userEvent.clear(field(second!, "minutesLabel", secondNamed));
+    await userEvent.type(field(second!, "minutesLabel", secondNamed), "5");
+    expect(second!.querySelector("[data-admin-per-unit]")).toHaveTextContent("0:05:00");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.doesntCountLabel", secondNamed),
+    }));
+    expect(checked.at(-1)).toEqual([TIME_CHECKS[1]!.id, "doesnt-count", undefined]);
+    expect(lines(second!).slice(4, 6)).toEqual(["1", "0:00:03"]);
+
+    // No Units, no time, or an Expected time out of range: refused under the fields, nothing handed over.
+    const thirdNamed = {
+      game: "Elden Rign",
+      winCondition: t("admin.catalog.timeCheckList.noWinCondition"),
+    };
+    await userEvent.clear(field(third!, "unitsLabel", thirdNamed));
+    await userEvent.clear(field(third!, "hoursLabel", thirdNamed));
+    await userEvent.type(field(third!, "expectedMinutesLabel", thirdNamed), "75");
+    expect(third!.querySelector("[data-admin-per-unit]")).toHaveTextContent(t("admin.catalog.timeCheckList.noTimePerUnit"));
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", thirdNamed),
+    }));
+    expect(checked).toHaveLength(3);
+    expect(within(third!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeVisible();
+    expect(within(third!).getByText(t("admin.catalog.timeCheckList.timeOutOfRange"))).toBeVisible();
+    expect(within(third!).getByText(t("errors.fields.expectedTimeOutOfRange"))).toBeVisible();
+    expect(field(third!, "unitsLabel", thirdNamed)).toHaveAttribute("aria-invalid", "true");
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // On a phone the row's fields scroll with the table inside its card, and a refusal stays in its cell's reach.
+  it("time checks phone", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS }), "100%"), { motion: {}, viewport: "phone" });
+    const [, , , fourth] = rowsOf(canvasElement);
+    const named = { game: "Celeste", winCondition: "Golden strawberry" };
+    await userEvent.clear(within(fourth!).getByRole("spinbutton", {
+      name: t("admin.catalog.timeCheckList.unitsLabel", named),
+    }));
+    await userEvent.click(within(fourth!).getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", named),
+    }));
+    expect(within(fourth!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeInTheDocument();
+
+    expectPhoneWidth();
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);
@@ -697,13 +941,21 @@ describe("Admin/Catalog", {
   });
 
   it("time checks empty", async () => {
-    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: [], more: true })), { motion: {} });
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, {
+      timeChecks: [],
+      paging: {
+        page: 1,
+        pageCount: 1,
+        size: 10,
+        total: 0,
+      },
+    })), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByText(t("admin.catalog.timeCheckList.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
-    expect(canvas.queryByRole("button", {
-      name: t("admin.catalog.showMore"),
+    expect(canvas.queryByRole("navigation", {
+      name: t("admin.catalog.timeCheckList.pages"),
     })).toBeNull();
 
     await parkPointer();

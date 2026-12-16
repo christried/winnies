@@ -3,8 +3,9 @@ import type { SurpriseEntry } from "#shared/utils/surprise";
 
 // A drawn Challenge of Surprise me (`sx-row`, frames 27c and 27g, 03-components.md Part 11; #714): a 64px pill row
 // with its game in the display face (two lines, then an ellipsis; cut, the whole of it in its tooltip, `UiClippedText`) and its Variant
-// under it on one line, then reroll (`casino`, clay) and remove (`close`, ghost), both 44px and named with the
-// Challenge. No number, time, count or person, and nothing to edit. Rolling, it sinks into a well, its text dims to
+// under it on one line, with the Target of its Counter after it when it comes with one ("Target 3", #840), then reroll
+// (`casino`, clay) and remove (`close`, ghost), both 44px and named with the Challenge. No time, count or person, and
+// nothing to edit. Rolling, it sinks into a well, its text dims to
 // the muted ink (the frame's 40 % opacity fails the contrast check), its die turns (`m.surpriseRoll`) and both buttons are off. Just brought by a reroll (`fresh`), it pops in
 // (`m.surpriseSwap`) with the change highlight's gold ring, which fades over --dur-highlight (`m.highlight`) and, under
 // reduced motion, shows without fading and goes after the same 3 s.
@@ -94,11 +95,23 @@ onBeforeUnmount(() => {
         data-surprise-game
         class="[font-family:var(--font-display)] text-[17px] leading-[1.35] [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] max-sm:text-[16px]"
       />
-      <UiClippedText
-        v-if="entry.winCondition"
-        :text="entry.winCondition"
-        class="font-body text-[14px] leading-[1.35] font-medium text-text-muted max-sm:text-[13.5px] max-sm:font-semibold"
-      />
+      <span
+        v-if="entry.winCondition || entry.target > 1"
+        class="flex min-w-0 items-baseline gap-2 font-body text-[14px] leading-[1.35] font-medium text-text-muted max-sm:text-[13.5px] max-sm:font-semibold"
+      >
+        <UiClippedText
+          v-if="entry.winCondition"
+          :text="entry.winCondition"
+          class="min-w-0"
+        />
+        <span
+          v-if="entry.target > 1"
+          data-surprise-target
+          class="shrink-0 font-bold whitespace-nowrap"
+        >
+          {{ t("workspace.createModal.surprise.target", { target: entry.target }) }}
+        </span>
+      </span>
     </span>
     <UiIconButton
       data-reroll

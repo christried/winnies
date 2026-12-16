@@ -15,28 +15,9 @@
       "back": "Back",
       "next": "Next",
       "page": "Page {page}",
-      "position": "Page {page} of {count}"
-    },
-    "genres": {
-      "action": "Action",
-      "adventure": "Adventure",
-      "platformer": "Platformer",
-      "metroidvania": "Metroidvania",
-      "shooter": "Shooter",
-      "fighting": "Fighting",
-      "racing": "Racing",
-      "sports": "Sports",
-      "puzzle": "Puzzle",
-      "strategy": "Strategy",
-      "rpg": "RPG",
-      "roguelike": "Roguelike",
-      "soulslike": "Soulslike",
-      "horror": "Horror",
-      "survival": "Survival",
-      "simulation": "Simulation",
-      "sandbox": "Sandbox",
-      "rhythm": "Rhythm",
-      "party": "Party"
+      "position": "Page {page} of {count}",
+      "positionTotal": "Page {page} of {count} · {total} in all",
+      "size": "Per page"
     }
   },
   "clipboard": {
@@ -179,6 +160,9 @@
     "accountNotFound": "That account no longer exists.",
     "gameNotFound": "That Game is no longer in the Catalog.",
     "winConditionNotFound": "That Variant is no longer in the Catalog.",
+    "genreNotFound": "That Genre is no longer on the list.",
+    "genreNameTaken": "Another Genre already has that name.",
+    "lastGenre": "The list keeps at least one Genre, so its last one can’t be deleted.",
     "gameNameTaken": "That name already leads to the Game {name}. Merge the two instead.",
     "winConditionNameTaken": "That name already leads to the Variant {name} of this Game. Merge the two instead.",
     "noWinConditionName": "“No Variant” has no name to fix.",
@@ -240,7 +224,9 @@
       "livesBelowFloor": "At least {min}: this Run has lost {lost}.",
       "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run.",
       "expectedTimeOutOfRange": "Use a time from 1 minute to 999 hours.",
-      "genresOutOfRange": "Pick one to three Genres."
+      "genresOutOfRange": "Pick one to three Genres.",
+      "descriptionRequired": "Description is required.",
+      "descriptionTooLong": "Description is too long."
     }
   },
   "workspace": {
@@ -413,6 +399,7 @@
         "head": "for about {hours} h",
         "rerollAll": "Reroll all",
         "challenge": "{game}, {winCondition}",
+        "target": "Target {target}",
         "reroll": "Reroll, {challenge}",
         "remove": "Remove, {challenge}",
         "short": "That’s all the Catalog has for this so far.",
@@ -1219,8 +1206,16 @@
     "tabTitle": "Admin · {brand}",
     "winnies": {
       "heading": "Winnies",
-      "summary": "Every Winnie of every Owner, newest first.",
+      "summary": "Every Winnie of every Owner.",
       "empty": "No Winnies yet.",
+      "noMatch": "No Winnies match.",
+      "search": "Search Winnies and Owners",
+      "modeFilter": {
+        "label": "Game Mode",
+        "all": "All",
+        "standard": "Standard",
+        "gauntlet": "Gauntlet"
+      },
       "columns": {
         "name": "Winnie",
         "owner": "Owner",
@@ -1239,7 +1234,8 @@
       "gameMode": {
         "standard": "Standard",
         "gauntlet": "Gauntlet · Run {run}"
-      }
+      },
+      "pages": "Pages of the Winnies"
     },
     "nav": {
       "label": "Admin panel",
@@ -1252,6 +1248,8 @@
       "heading": "Owners",
       "summary": "Every Owner, the newest first. Names, emails and accounts are theirs to change.",
       "empty": "No Owners yet.",
+      "noMatch": "No Owners match.",
+      "search": "Search names and emails",
       "you": "you",
       "columns": {
         "name": "Owner",
@@ -1262,13 +1260,15 @@
         "actions": "Actions"
       },
       "adminLabel": "Admin, {name}",
-      "delete": "Delete {name}"
+      "delete": "Delete {name}",
+      "pages": "Pages of the Owners"
     },
     "catalog": {
       "lists": "The Catalog’s lists",
       "games": "Games",
       "timeChecks": "Time checks",
-      "showMore": "Show more",
+      "genreTab": "Genres",
+      "perUnit": "{time} per Unit",
       "review": {
         "unreviewed": "Unreviewed",
         "approved": "Approved",
@@ -1295,7 +1295,13 @@
         "reject": "Reject",
         "rejectLabel": "Reject, {name}",
         "noGenres": "None",
-        "fitsNoGenre": "Fits no Genre"
+        "fitsNoGenre": "Fits no Genre",
+        "fixNameLabel": "Fix name, {name}",
+        "nameLabel": "Name of {name}",
+        "saveName": "Save name, {name}",
+        "cancelName": "Cancel, {name}",
+        "setGenresLabel": "Set Genres, {name}",
+        "pages": "Pages of the Games"
       },
       "game": {
         "back": "All Games",
@@ -1318,6 +1324,7 @@
           "challenges": "Challenges",
           "countedTimes": "Counted times",
           "expectedTime": "Expected time",
+          "countable": "Countable",
           "actions": "Actions"
         },
         "noWinCondition": "No Variant",
@@ -1334,6 +1341,12 @@
         "adminTimeNoMedian": "Set by an Admin, no median",
         "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
         "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}",
+        "aboutCountableText": "A Countable Variant is played as many times over as one Challenge, such as wins: its Expected time is for one Unit, one step of its Counter. Without an Admin's choice, it is Countable when a counted time had a Counter.",
+        "countableLabel": "Countable, {game}, {winCondition}",
+        "countableByAdmin": "Set by an Admin",
+        "countableByCounter": "A counted time had a Counter",
+        "countableByNoCounter": "No counted time had a Counter",
+        "handBackCountableLabel": "Hand Countable back to Winnies, {game}, {winCondition}",
         "merge": "Merge into…",
         "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}",
         "genres": "Genres",
@@ -1356,6 +1369,7 @@
         "hours": "Hours",
         "minutes": "Minutes",
         "hint": "Whole minutes, from 1 minute to 999 hours. It is the Expected time whatever is counted later; the median of the counted times shows beside it.",
+        "hintPerUnit": "Whole minutes, from 1 minute to 999 hours, for one Unit: one step of its Counter. It is the Expected time whatever is counted later; the median of the counted times per Unit shows beside it.",
         "action": "Save time",
         "busy": "Saving…"
       },
@@ -1378,13 +1392,15 @@
       },
       "timeCheckList": {
         "heading": "Time checks",
-        "summary": "Every Won Challenge with a time waits here for an Admin to say whether its time counts towards its Variant’s Expected time, those of the most played Games first. The time stays as its Owner’s timer has it.",
+        "summary": "Every Won Challenge with a time waits here for an Admin to say whether its time counts towards its Variant’s Expected time, those of the most played Games first. Correct the time and the Units it counts with, and set the Variant’s Expected time, in its row: Counts saves them all, and the Challenge keeps its own.",
         "empty": "Nothing waits for a Time check.",
         "columns": {
           "challenge": "Challenge",
           "catalog": "In the Catalog",
           "time": "Time",
           "counter": "Counter",
+          "units": "Units",
+          "perUnit": "Per Unit",
           "expectedTime": "Expected time",
           "countedTimes": "Counted times",
           "actions": "Actions"
@@ -1393,12 +1409,21 @@
         "counter": "{count} / {target}",
         "noCounter": "No Counter",
         "noExpectedTime": "None",
+        "noTimePerUnit": "–",
+        "hoursLabel": "Hours of the time, {game}, {winCondition}",
+        "minutesLabel": "Minutes of the time, {game}, {winCondition}",
+        "unitsLabel": "Units, {game}, {winCondition}",
+        "expectedHoursLabel": "Hours of the Expected time, {game}, {winCondition}",
+        "expectedMinutesLabel": "Minutes of the Expected time, {game}, {winCondition}",
+        "timeOutOfRange": "Use a time of at least 1 minute.",
+        "unitsOutOfRange": "Use a whole number from 1 to {max}.",
         "openWinnie": "Open Winnie",
         "openWinnieLabel": "Open Winnie, {game}, {winCondition}",
         "counts": "Counts",
         "countsLabel": "Counts, {game}, {winCondition}",
         "doesntCount": "Doesn’t count",
-        "doesntCountLabel": "Doesn’t count, {game}, {winCondition}"
+        "doesntCountLabel": "Doesn’t count, {game}, {winCondition}",
+        "pages": "Pages of the Time checks"
       },
       "genres": {
         "title": "Genres of {name}",
@@ -1415,6 +1440,41 @@
         "sorting": "Sorting…",
         "result": "Done: {sorted} sorted, {fitNoGenre} fits no Genre, {failed} failed, {left} left. | Done: {sorted} sorted, {fitNoGenre} fit no Genre, {failed} failed, {left} left.",
         "off": "Sorting is off: the server has no key for Claude (ANTHROPIC_API_KEY)."
+      },
+      "genreList": {
+        "heading": "Genres",
+        "summary": "Winnies’ list of Genres: Winnies sorts Approved Games into them by each one’s description, and the Surprise draws from them. Any change asks the Games that fit no Genre again.",
+        "empty": "The list has no Genres yet.",
+        "columns": {
+          "nameEn": "English",
+          "nameDe": "German",
+          "description": "Description",
+          "games": "Games",
+          "actions": "Actions"
+        },
+        "add": "Add Genre",
+        "edit": "Edit {name}",
+        "delete": "Delete {name}"
+      },
+      "editGenre": {
+        "addTitle": "Add a Genre",
+        "editTitle": "Edit {name}",
+        "nameEn": "English name",
+        "nameDe": "German name",
+        "keyHint": "Its key comes from this name and stays when the Genre is renamed.",
+        "description": "Description",
+        "descriptionInfo": "One line in English of what the Genre covers. Winnies sorts Games into Genres by it; only Claude reads it.",
+        "add": "Add Genre",
+        "save": "Save Genre",
+        "busy": "Saving…"
+      },
+      "deleteGenre": {
+        "title": "Delete {name}?",
+        "action": "Delete Genre",
+        "busy": "Deleting…",
+        "body": "No Game has it. This cannot be undone. | {count} Game loses it, and is sorted again by Winnies if it has no other Genre. This cannot be undone. | {count} Games lose it, and each left with no other Genre is sorted again by Winnies. This cannot be undone.",
+        "error": "Couldn’t delete this Genre. Nothing was removed. Check your connection and try again.",
+        "deleted": "Deleted {name}."
       }
     },
     "deleteOwner": {

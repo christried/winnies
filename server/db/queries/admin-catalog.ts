@@ -1,22 +1,22 @@
 import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
-import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminCountable, AdminExpectedTime, AdminGame, AdminGameDetail, AdminMerged, AdminNameFix, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
+import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
-import type { Genre } from "../../../shared/utils/genres";
 import type { Tx } from "./completion";
-import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
+import { and, countDistinct, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
-import { ADMIN_PART_SIZE } from "../../../shared/constants";
+import { adminPageWindow } from "../../../shared/utils/admin-pages";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
-import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
-import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
-import { genreKeys } from "./genres";
+import { challenge, countedTime, game, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
+import { gameName, matching, nameCatalog, notDevOwnersAlone, realPlay, TRIMMED, winConditionName } from "./catalog";
+import { genreKeys, todaysGenreFingerprint } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
-// it is a `defineAdminEventHandler`.
+// it is a `defineAdminEventHandler`. Its reads leave a dev Owner's Challenges out (`realPlay`, #831); its writes take
+// every Challenge.
 
 // How much a Game is played, for its row and its place in the list: its distinct Owners and its Challenges. A Game no
 // Challenge points to anymore is left out of the list and of every count until one points to it again; a Variant
@@ -24,8 +24,8 @@ import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf
 const ownerCount = sql<number>`count(distinct ${winnie.ownerId})::int`;
 const challengeCount = sql<number>`count(${challenge.id})::int`;
 
-/** Whether a Challenge points to the Variant of the query's row. */
-const winConditionPlayed = exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.winConditionId, winCondition.id)));
+/** Whether a real Owner's Challenge points to the Variant of the query's row. */
+const winConditionPlayed = exists(db.select({ id: challenge.id }).from(challenge).where(and(eq(challenge.winConditionId, winCondition.id), realPlay)));
 
 // A Game's Unreviewed Variants that a Challenge points to (#703), also while the Game is Rejected: only the nav's
 // count leaves those out
@@ -37,33 +37,35 @@ const unreviewedWinConditionCount = sql<number>`(
 /**
  * Whether Winnies found no Genre of today's list for the query's Game (#712). One marked against another list is not:
  * the next sorting takes it.
+ * @param fingerprint today's list's (`todaysGenreFingerprint`)
  * @returns the condition, true or false
  */
-function fitsNoGenre() {
-  return sql<boolean>`coalesce(${game.fitsNoGenreFingerprint} = ${genreListFingerprint()}, false)`;
+function fitsNoGenre(fingerprint: string) {
+  return sql<boolean>`coalesce(${game.fitsNoGenreFingerprint} = ${fingerprint}, false)`;
 }
 
 /**
  * The Games a filter of the list keeps.
  * @param filter a Review, all, or the Games that fit no Genre
+ * @param fingerprint today's list of Genres' (`todaysGenreFingerprint`)
  * @returns the condition, none for all
  */
-function gameFilter(filter: GameFilter): SQL | undefined {
+function gameFilter(filter: GameFilter, fingerprint: string): SQL | undefined {
   if (filter === "all")
     return undefined;
   if (filter === "fits-no-genre")
-    return fitsNoGenre();
+    return fitsNoGenre(fingerprint);
   return eq(game.review, filter);
 }
 
 /**
  * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
+ * @param fingerprint today's list of Genres' (`todaysGenreFingerprint`)
  * @param where which Games
- * @param after a condition on the order's values, for a part after a row
  * @returns the query
  */
-function playedGames(where: SQL | undefined, after?: SQL) {
+function playedGames(fingerprint: string, where: SQL | undefined) {
   return db.select({
     id: game.id,
     name: gameName,
@@ -72,64 +74,73 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     challengeCount,
     unreviewedWinConditionCount,
     genres: genreKeys,
-    fitsNoGenre: fitsNoGenre(),
+    fitsNoGenre: fitsNoGenre(fingerprint),
   })
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
-    .where(where)
+    .where(and(realPlay, where))
     .groupBy(game.id)
-    .having(after)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${gameName} collate "und-x-icu"`, game.id);
 }
 
 /**
- * A part of the admin panel's list of Games (#702): those with the Review asked for, or all, or those that fit no Genre
- * (#712), a key of which matches the searched text as the suggestions match it, in relevance order, `ADMIN_PART_SIZE` at
- * a time.
+ * How many Games `playedGames` lists for the condition.
+ * @param where which Games
+ * @returns their number
+ */
+async function countPlayedGames(where: SQL | undefined): Promise<number> {
+  const [counted] = await db.select({
+    count: countDistinct(game.id),
+  })
+    .from(game)
+    .innerJoin(challenge, eq(challenge.gameId, game.id))
+    .where(and(realPlay, where));
+  return counted!.count;
+}
+
+/**
+ * A page of the admin panel's list of Games (#702, #832): those with the Review asked for, or all, or those that fit no
+ * Genre (#712), a key of which matches the searched text as the suggestions match it, in relevance order. The filter and
+ * the search cover every page.
  * @param query what the list shows
  * @param query.review the Review of the Games listed, or `all`, or `fits-no-genre` (#712)
  * @param query.text the search; a text without a key's word searches nothing
- * @param query.after the Game the part starts after, by its place in the order now, whatever its Review: the last row
- *   the Admin was shown. A Game gone since (merged away, or no Challenge points to it now) starts the list again.
- * @returns the part, and whether more follow
+ * @param query.page the page asked for, the first being 1; past the end, the last one
+ * @param query.size how many Games a page shows
+ * @returns the page's Games, how many the list has, and the page answered
  */
-export async function findAdminGames({ review, text, after }: { review: GameFilter; text: string; after?: string }): Promise<AdminPart<AdminGame>> {
+export async function findAdminGames({ review, text, ...paging }: { review: GameFilter; text: string } & AdminPaging): Promise<AdminListPage<AdminGame>> {
   const words = catalogKey(text).split(" ").filter(Boolean);
-  const [anchor] = after
-    ? await playedGames(eq(game.id, after))
-    : [];
+  const fingerprint = await todaysGenreFingerprint();
+  const where = and(
+    gameFilter(review, fingerprint),
+    words.length === 0
+      ? undefined
+      : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
+  );
 
-  const rows = await playedGames(
-    and(
-      gameFilter(review),
-      words.length === 0
-        ? undefined
-        : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
-    ),
-    anchor
-    // The order as one row: the counts negated, so every part of it is ascending
-      ? sql`(-${ownerCount}, -${challengeCount}, ${gameName} collate "und-x-icu", ${game.id}) > (${-anchor.ownerCount}::int, ${-anchor.challengeCount}::int, ${anchor.name}::text collate "und-x-icu", ${anchor.id}::uuid)`
-      : undefined,
-  ).limit(ADMIN_PART_SIZE + 1);
+  const total = await countPlayedGames(where);
+  const { page, offset } = adminPageWindow(total, paging);
+  const rows = await playedGames(fingerprint, where).limit(paging.size).offset(offset);
 
   return {
-    rows: rows.slice(0, ADMIN_PART_SIZE).map(row => ({
-      ...row,
-      genres: inGenreOrder(row.genres),
-    })),
-    more: rows.length > ADMIN_PART_SIZE,
+    rows,
+    total,
+    page,
   };
 }
 
 /**
  * A Game as its page in the admin panel shows it (#703): its name and Review; the spellings its Challenges use, trimmed,
  * the most used first; and its Variants, none included and those no Challenge points to anymore too, in the
- * Catalog's relevance order, as the Games, each with its counted times and Expected time (#705).
+ * Catalog's relevance order, as the Games, each with its counted times and Expected time (#705). A Game or a Variant
+ * only dev Owners' Challenges point to is none (#831).
  * @param gameId the id of the Game to show
  * @returns the Game, or undefined when there is no such Game
  */
 export async function findAdminGame(gameId: string): Promise<AdminGameDetail | undefined> {
+  const fingerprint = await todaysGenreFingerprint();
   const [found] = await db.select({
     id: game.id,
     name: gameName,
@@ -137,10 +148,10 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     review: game.review,
     genres: genreKeys,
     genresSetBy: game.genresSetBy,
-    fitsNoGenre: fitsNoGenre(),
+    fitsNoGenre: fitsNoGenre(fingerprint),
   })
     .from(game)
-    .where(eq(game.id, gameId));
+    .where(and(eq(game.id, gameId), notDevOwnersAlone(challenge.gameId, game.id)));
   if (!found)
     return undefined;
 
@@ -150,7 +161,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     challengeCount: sql<number>`count(*)::int`.as("challenge_count"),
   })
     .from(challenge)
-    .where(eq(challenge.gameId, gameId))
+    .where(and(eq(challenge.gameId, gameId), realPlay))
     .groupBy(sql`1`)
     .as("used");
   const spellings: AdminSpelling[] = await db.select({ spelling: used.spelling, challengeCount: used.challengeCount })
@@ -169,18 +180,18 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     challengeCount,
     ...expectedTimeOf(counting),
     ...expectedTimePartsOf(counting),
+    adminCountable: winCondition.adminCountable,
   })
     .from(winCondition)
-    .leftJoin(challenge, eq(challenge.winConditionId, winCondition.id))
+    .leftJoin(challenge, and(eq(challenge.winConditionId, winCondition.id), realPlay))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
     .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
-    .where(eq(winCondition.gameId, gameId))
-    .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds)
+    .where(and(eq(winCondition.gameId, gameId), notDevOwnersAlone(challenge.winConditionId, winCondition.id)))
+    .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds, counting.anyCounter)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winConditionName} collate "und-x-icu"`, winCondition.id);
 
   return {
     ...found,
-    genres: inGenreOrder(found.genres),
     spellings,
     winConditions,
   };
@@ -202,7 +213,7 @@ export async function countCatalogWaiting(gameId?: string): Promise<AdminCatalog
     .where(and(
       ofGame,
       eq(game.review, "unreviewed"),
-      exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.gameId, game.id))),
+      exists(db.select({ id: challenge.id }).from(challenge).where(and(eq(challenge.gameId, game.id), realPlay))),
     ));
   const [winConditions] = await db.select({ count: sql<number>`count(*)::int` })
     .from(winCondition)
@@ -227,39 +238,6 @@ export async function setGameReview(gameId: string, review: Review): Promise<{ i
     .where(eq(game.id, gameId))
     .returning({ id: game.id, review: game.review });
   return updated;
-}
-
-/**
- * Sets a Game's Genres as an Admin's (spec #655, #711), in place of any it had, or hands the Game back to Winnies with
- * null: no Genres, nobody set them, and the next sorting (#712) takes it. Either way it is no longer marked "fits no
- * Genre". The Game's row is written first, which holds it against a sorting writing at the same time.
- * @param gameId the Game whose Genres they are
- * @param genres one to three Genres of the list, each once, or null
- * @returns the Game's Genres and who set them now, or undefined when there is no such Game
- */
-export async function setGameGenres(gameId: string, genres: Genre[] | null): Promise<AdminGenres | undefined> {
-  return db.transaction(async (tx) => {
-    const [updated] = await tx.update(game)
-      .set({
-        genresSetBy: genres === null
-          ? "none"
-          : "admin",
-        fitsNoGenreFingerprint: null,
-      })
-      .where(eq(game.id, gameId))
-      .returning({ id: game.id, genresSetBy: game.genresSetBy });
-    if (!updated)
-      return undefined;
-
-    await tx.delete(gameGenre).where(eq(gameGenre.gameId, gameId));
-    if (genres !== null)
-      await tx.insert(gameGenre).values(genres.map(genre => ({ gameId, genre })));
-    return {
-      id: updated.id,
-      genres: inGenreOrder(genres ?? []),
-      genresSetBy: updated.genresSetBy,
-    };
-  });
 }
 
 /**
@@ -403,6 +381,35 @@ export async function setExpectedTime(winConditionId: string, seconds: number | 
       .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
       .where(eq(winCondition.id, winConditionId));
     return times;
+  });
+}
+
+/**
+ * Sets whether a Variant is Countable, or clears the Admin's choice with null, which gives it back to the rule: Countable
+ * when any of its counted times that count came from a Challenge with a Counter (ADR 0016, #838).
+ * @param winConditionId the Variant
+ * @param countable the Admin's choice, or null
+ * @returns the Variant's choice and Countable now, or undefined when there is no such Variant
+ */
+export async function setCountable(winConditionId: string, countable: boolean | null): Promise<AdminCountable | undefined> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx.update(winCondition)
+      .set({ adminCountable: countable })
+      .where(eq(winCondition.id, winConditionId))
+      .returning({ id: winCondition.id });
+    if (!updated)
+      return undefined;
+
+    const counting = countingTimes();
+    const [now] = await tx.select({
+      id: winCondition.id,
+      adminCountable: winCondition.adminCountable,
+      countable: expectedTimeOf(counting).countable,
+    })
+      .from(winCondition)
+      .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
+      .where(eq(winCondition.id, winConditionId));
+    return now;
   });
 }
 

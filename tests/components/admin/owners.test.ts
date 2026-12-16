@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import AdminNav from "../../../app/components/admin/admin-nav.vue";
 import AdminOwners from "../../../app/components/admin/admin-owners.vue";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { ADMIN_PAGE_WIDTH, adminPage } from "../support/admin-page";
+import { expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { mount } from "../support/mount";
 import { inLanguage, t } from "../support/words";
@@ -157,6 +158,9 @@ describe("Admin/Owners", {
 
     // The Admin's own row says so, and offers neither the switch nor the delete.
     expect(texts(rows[1]!)[0]).toBe(`The Admin (${t("admin.owners.you")})`);
+    // The name stands out in the Look's accent ink and display font (spec #808 story 38, #834)
+    for (const row of rows)
+      expectHighlightedName(row.querySelector("[data-admin-owner-name]")!);
     const ownSwitch = within(rows[1]!).getByRole("switch");
     expect(ownSwitch).toHaveAttribute("aria-checked", "true");
     expect(ownSwitch).toBeDisabled();
@@ -208,4 +212,53 @@ describe("Admin/Owners", {
     await parkPointer();
     await finish(canvasElement);
   });
+});
+
+// Spec #808 story 36 (#833): the search of the Owners' Display names and emails. The page asks the server; here the
+// harness keeps the Owners whose name or email holds the search, as the server would.
+describe("Admin/Owners searched", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  const Searched = defineComponent({
+    name: "AdminOwnersSearchHarness",
+    props: {
+      owners: { type: Array as () => AdminOwner[], required: true },
+    },
+    setup(props) {
+      const search = ref("");
+      const found = (owner: AdminOwner) => `${owner.name} ${owner.email}`.toLowerCase().includes(search.value.trim().toLowerCase());
+      return () => h(AdminOwners, {
+        "owners": props.owners.filter(found),
+        "adminId": ADMIN_ID,
+        "search": search.value,
+        "onUpdate:search": (text: string) => search.value = text,
+      });
+    },
+  });
+
+  // The panel's width, and a phone's, where the table scrolls inside its card (spec #566, story 51)
+  for (const [width, viewport] of [
+    [ADMIN_PAGE_WIDTH, "desktop"],
+    ["100%", "phone"],
+  ] as const) {
+    it(`search on ${viewport}`, async () => {
+      const canvasElement = await mount(() => adminPage(h(Searched, { owners: OWNERS }), width), { motion: {}, viewport });
+
+      const canvas = within(canvasElement);
+      const search = canvas.getByRole("searchbox", {
+        name: t("admin.owners.search"),
+      });
+      await userEvent.type(search, "MOTH@");
+      expect(rowsOf(canvasElement).map(row => within(row).getByRole("rowheader").textContent?.trim())).toEqual(["moth"]);
+      await expectInsideTheLayout(canvasElement);
+
+      // Nothing found says nothing matches, not that there are no Owners
+      await userEvent.type(search, "nobody");
+      expect(canvas.getByText(t("admin.owners.noMatch"))).toBeVisible();
+      expect(canvas.queryByText(t("admin.owners.empty"))).toBeNull();
+
+      await parkPointer();
+      await finish(canvasElement);
+    });
+  }
 });

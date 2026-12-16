@@ -12,45 +12,52 @@ export const SIX: SurpriseEntry[] = [
     game: "Elden Ring",
     winCondition: "No hits",
     genres: ["soulslike", "rpg"],
+    target: 1,
   },
   {
     id: "00000000-0000-4000-8000-000000000002",
     game: "The Legend of Heroes: Trails of Cold Steel IV · The End of Saga · Definitive Cut",
     winCondition: "Nightmare, no deaths",
     genres: ["rpg"],
+    target: 1,
   },
   {
     id: "00000000-0000-4000-8000-000000000003",
     game: "Celeste",
     winCondition: "Every B-side",
     genres: ["platformer"],
+    target: 1,
   },
   {
     id: "00000000-0000-4000-8000-000000000004",
     game: "Tetris Effect: Connected",
     winCondition: "",
     genres: ["puzzle"],
+    target: 1,
   },
   {
     id: "00000000-0000-4000-8000-000000000005",
     game: "Hollow Knight",
     winCondition: "Pantheon of Hallownest",
     genres: ["metroidvania"],
+    target: 1,
   },
   {
     id: "00000000-0000-4000-8000-000000000006",
     game: "Super Mario Odyssey",
     winCondition: "Every moon in the Cap Kingdom",
     genres: ["platformer"],
+    target: 1,
   },
 ];
 
-/** What a reroll brings: frame 27c's row 5. */
+/** What a reroll brings: frame 27c's row 5, with a Counter (#840). */
 export const HADES: SurpriseEntry = {
   id: "00000000-0000-4000-8000-000000000007",
   game: "Hades",
   winCondition: "32 Heat",
   genres: ["roguelike"],
+  target: 3,
 };
 
 /** Frame 27d's marathon of fifty. */
@@ -61,6 +68,7 @@ export const FIFTY: SurpriseEntry[] = Array.from({ length: 50 }, (_, i) => ({
     ? ""
     : `Variant ${i + 1}`,
   genres: [],
+  target: 1,
 }));
 
 /**
@@ -89,6 +97,7 @@ export const CUPHEAD: SurpriseEntry = {
   game: "Cuphead",
   winCondition: "Expert, every boss",
   genres: ["action"],
+  target: 1,
 };
 
 /**

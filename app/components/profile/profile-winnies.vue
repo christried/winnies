@@ -6,8 +6,9 @@ import type { ProfileWinnie } from "~/utils/profile-winnies";
 import type { TimerState } from "~/utils/total-timer";
 import { openWinnieHref } from "~/utils/open-winnie";
 import { clampPage, listPageCount, pageHolding, pageSlice } from "~/utils/pages";
-import { filterProfileWinnies, PROFILE_FILTER_STATES, profilePageSize, sortProfileWinnies, toggleProfileState } from "~/utils/profile-view";
+import { filterProfileWinnies, profilePageSize, sortProfileWinnies, toggleProfileState } from "~/utils/profile-view";
 import { profileDates, profileWinnieState } from "~/utils/profile-winnies";
+import { PROFILE_STATE_ICONS, PROFILE_STATE_WORDS, winnieStateChips } from "~/utils/winnie-state-chips";
 
 // The Profile's first part (#612, spec #602 stories 49 to 53): the Owner's Winnies at a glance, each with its name, its
 // Winnie state, "N / M won" with its bar, its Total Timer on the surface clock, and the days it was created and Last
@@ -41,22 +42,6 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const clock = useSurfaceClock();
-
-const STATE_WORDS = {
-  "not-started": "profile.winnies.state.notStarted",
-  "running": "profile.winnies.state.running",
-  "paused": "profile.winnies.state.paused",
-  "given-up": "profile.winnies.state.givenUp",
-  "complete": "profile.winnies.state.complete",
-} as const satisfies Record<WinnieState, string>;
-
-const STATE_ICONS = {
-  "not-started": "radio_button_unchecked",
-  "running": "timer",
-  "paused": "pause",
-  "given-up": "flag",
-  "complete": "emoji_events",
-} as const satisfies Record<WinnieState, string>;
 
 // The state's ink: tokens only, so the themes come with them; the word and the icon say it, not the colour alone.
 const STATE_INK = {
@@ -96,11 +81,7 @@ const shown = computed(() => pageSlice(listed.value, page.value, pageSize.value)
   };
 }));
 
-const chips = computed(() => PROFILE_FILTER_STATES.map(state => ({
-  value: state,
-  label: t(STATE_WORDS[state]),
-  icon: STATE_ICONS[state],
-})));
+const chips = computed(() => winnieStateChips(t));
 
 /**
  * Turns a chip on or off.
@@ -348,12 +329,12 @@ function dates(winnie: ProfileWinnie) {
             :class="STATE_INK[state]"
           >
             <UiIcon
-              :name="STATE_ICONS[state]"
+              :name="PROFILE_STATE_ICONS[state]"
               size="sm"
               fill
               :weight="600"
             />
-            {{ $t(STATE_WORDS[state]) }}
+            {{ $t(PROFILE_STATE_WORDS[state]) }}
           </span>
         </div>
 

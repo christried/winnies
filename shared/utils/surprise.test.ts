@@ -1,8 +1,11 @@
 import type { SurpriseCandidate } from "./surprise";
 import { describe, expect, it } from "vitest";
-import { drawSurprise, rerollSurprise } from "./surprise";
+import { drawSurprise, keptTarget, mostUnits, pickTarget, rerollSurprise } from "./surprise";
 
 const HOUR = 3600;
+
+/** A list of Genres' keys, as the server reads today's from the database (ADR 0014): Action comes before RPG. */
+const LIST = ["action", "rpg", "horror"];
 
 /**
  * A Variant of the pool, its own Game unless given one.
@@ -42,12 +45,12 @@ function seeded(seed: number): () => number {
 const FIRST = () => 0;
 
 /**
- * The Expected times of a draw added up.
- * @param picked the drawn candidates
+ * The times of a draw added up: each Expected time times its Target.
+ * @param picked the drawn candidates, with their Targets
  * @returns the sum in seconds
  */
-function sum(picked: readonly SurpriseCandidate[]): number {
-  return picked.reduce((total, one) => total + one.expectedSeconds, 0);
+function sum(picked: readonly (SurpriseCandidate & { target: number })[]): number {
+  return picked.reduce((total, one) => total + one.target * one.expectedSeconds, 0);
 }
 
 describe("drawSurprise", () => {
@@ -60,6 +63,7 @@ describe("drawSurprise", () => {
         pool,
         hours: 5,
         genres: [],
+        list: LIST,
         random: seeded(seed),
       });
 
@@ -78,6 +82,7 @@ describe("drawSurprise", () => {
         pool,
         hours: 11,
         genres: [],
+        list: LIST,
         random: seeded(seed),
       });
       const games = drawn.picked.map(one => one.gameId);
@@ -116,15 +121,48 @@ describe("drawSurprise", () => {
       pool,
       hours: 4,
       genres: ["rpg", "action"],
+      list: LIST,
       random: FIRST,
     });
 
-    // Action comes before RPG in Winnies' list
+    // Action comes before RPG in the list
     expect(drawn.picked.map(one => one.id)).toEqual([
       "action-1",
       "rpg-1",
       "action-2",
       "rpg-2",
+    ]);
+  });
+
+  it("takes the turns in the order of the list it is given, whatever order the Genres were chosen in", () => {
+    const pool = [
+      wc("action-1", HOUR, {
+        genres: ["action"],
+      }),
+      wc("action-2", HOUR, {
+        genres: ["action"],
+      }),
+      wc("rpg-1", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-2", HOUR, {
+        genres: ["rpg"],
+      }),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 4,
+      genres: ["action", "rpg"],
+      list: ["rpg", "action"],
+      random: FIRST,
+    });
+
+    expect(drawn.picked.map(one => one.id)).toEqual([
+      "rpg-1",
+      "action-1",
+      "rpg-2",
+      "action-2",
     ]);
   });
 
@@ -148,6 +186,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 4,
       genres: ["action", "rpg"],
+      list: LIST,
       random: FIRST,
     });
 
@@ -177,6 +216,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 6,
       genres: [],
+      list: LIST,
       random: FIRST,
     });
 
@@ -201,17 +241,25 @@ describe("drawSurprise", () => {
       pool,
       hours: 1,
       genres: [],
+      list: LIST,
       random: () => 0.89,
     }).picked.map(one => one.id)).toEqual(["popular"]);
     expect(drawSurprise({
       pool,
       hours: 1,
       genres: [],
+      list: LIST,
       random: () => 0.91,
     }).picked.map(one => one.id)).toEqual(["rare"]);
 
     const random = seeded(5);
-    const popular = Array.from({ length: 1000 }, () => drawSurprise({ pool, hours: 1, genres: [], random }).picked[0]!.id)
+    const popular = Array.from({ length: 1000 }, () => drawSurprise({
+      pool,
+      hours: 1,
+      genres: [],
+      list: LIST,
+      random,
+    }).picked[0]!.id)
       .filter(id => id === "popular")
       .length;
     expect(popular).toBeGreaterThan(850);
@@ -228,6 +276,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 1,
       genres: [],
+      list: LIST,
       random: FIRST,
     });
 
@@ -242,6 +291,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 24,
       genres: [],
+      list: LIST,
       random: seeded(3),
     });
 
@@ -259,6 +309,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 10,
       genres: [],
+      list: LIST,
       random: FIRST,
     });
 
@@ -271,6 +322,7 @@ describe("drawSurprise", () => {
       pool: [],
       hours: 3,
       genres: ["rpg"],
+      list: LIST,
       random: FIRST,
     })).toEqual({ picked: [], short: true });
   });
@@ -348,5 +400,178 @@ describe("rerollSurprise", () => {
       expectedSeconds: HOUR,
       random: FIRST,
     })).toBeNull();
+  });
+});
+
+describe("mostUnits", () => {
+  it("is the most whole Units within two hours", () => {
+    expect(mostUnits(30 * 60)).toBe(4);
+    expect(mostUnits(25 * 60)).toBe(4);
+    expect(mostUnits(40 * 60)).toBe(3);
+    expect(mostUnits(2 * HOUR)).toBe(1);
+  });
+
+  it("is 1 for a Unit longer than two hours", () => {
+    expect(mostUnits(2 * HOUR + 1)).toBe(1);
+    expect(mostUnits(5 * HOUR)).toBe(1);
+  });
+});
+
+describe("pickTarget", () => {
+  const wins = wc("wins", 30 * 60, { countable: true });
+
+  it("draws from 1 to the most Units for a Countable Variant", () => {
+    const targets = [0, 0.3, 0.6, 0.99].map(at => pickTarget({
+      candidate: wins,
+      upTo: 10 * HOUR,
+      random: () => at,
+    }));
+
+    expect(targets).toEqual([1, 2, 3, 4]);
+  });
+
+  it("stays within the hours left", () => {
+    expect(pickTarget({
+      candidate: wins,
+      upTo: HOUR,
+      random: () => 0.99,
+    })).toBe(2);
+    expect(pickTarget({
+      candidate: wins,
+      upTo: 10 * 60,
+      random: () => 0.99,
+    })).toBe(1);
+  });
+
+  it("gives 1 for a Unit longer than two hours", () => {
+    const marathon = wc("marathon", 3 * HOUR, { countable: true });
+
+    expect(pickTarget({
+      candidate: marathon,
+      upTo: 10 * HOUR,
+      random: () => 0.99,
+    })).toBe(1);
+  });
+
+  it("gives 1 for a Variant that isn't Countable, however short", () => {
+    expect(pickTarget({
+      candidate: wc("any", 10 * 60),
+      upTo: 10 * HOUR,
+      random: () => 0.99,
+    })).toBe(1);
+  });
+
+  it("starts from the fewest Units asked", () => {
+    expect(pickTarget({
+      candidate: wins,
+      upTo: 10 * HOUR,
+      atLeast: 3,
+      random: () => 0,
+    })).toBe(3);
+    expect(pickTarget({
+      candidate: wins,
+      upTo: 10 * HOUR,
+      atLeast: 9,
+      random: () => 0,
+    })).toBe(4);
+  });
+});
+
+describe("keptTarget", () => {
+  it("keeps a Target within two hours of a Countable Variant", () => {
+    const wins = wc("wins", 30 * 60, { countable: true });
+
+    expect(keptTarget(wins, 3)).toBe(3);
+    expect(keptTarget(wins, 9)).toBe(4);
+    expect(keptTarget(wc("long", 3 * HOUR, { countable: true }), 3)).toBe(1);
+  });
+
+  it("gives 1 to a Variant that isn't Countable", () => {
+    expect(keptTarget(wc("any", 10 * 60), 3)).toBe(1);
+  });
+});
+
+describe("the Surprise's Counters", () => {
+  it("gives a Countable Variant a Target within two hours, and never one to another", () => {
+    // Twenty Countable Games of 10 to 29 minutes per Unit and twenty that aren't
+    const pool = Array.from({ length: 40 }, (_, i) => wc(`w${i}`, (10 + (i % 20)) * 60, { countable: i < 20 }));
+
+    for (const seed of [1, 2, 3, 42, 1000]) {
+      const { picked } = drawSurprise({
+        pool,
+        hours: 24,
+        genres: [],
+        list: LIST,
+        random: seeded(seed),
+      });
+
+      for (const one of picked)
+        expect(one.target * one.expectedSeconds).toBeLessThanOrEqual(2 * HOUR);
+      expect(picked.filter(one => !one.countable).every(one => one.target === 1)).toBe(true);
+      expect(picked.some(one => one.target > 1)).toBe(true);
+      expect(sum(picked)).toBeLessThanOrEqual(1.1 * 24 * HOUR);
+    }
+  });
+
+  it("fills the hours with fewer Challenges when the Variants are Countable", () => {
+    // One Game a Unit of 15 minutes: stretched, six hours take far fewer than twenty-four Challenges
+    const pool = Array.from({ length: 40 }, (_, i) => wc(`w${i}`, 15 * 60, { countable: true }));
+
+    const { picked, short } = drawSurprise({
+      pool,
+      hours: 6,
+      genres: [],
+      list: LIST,
+      random: () => 0.99,
+    });
+
+    expect(short).toBe(false);
+    expect(picked.length).toBeLessThan(24);
+    expect(picked[0]!.target).toBe(8);
+  });
+
+  it("draws the Target again on a reroll, near the replaced one's time", () => {
+    const pool = [
+      wc("wins", 20 * 60, { countable: true }),
+    ];
+
+    const targets = [0, 0.5, 0.99].map(at => rerollSurprise({
+      pool,
+      listedGames: [],
+      expectedSeconds: HOUR,
+      random: () => at,
+    })?.target);
+
+    // 45 to 75 minutes: 3 Units of 20 minutes
+    expect(targets).toEqual([3, 3, 3]);
+    expect(rerollSurprise({
+      pool,
+      listedGames: [],
+      expectedSeconds: 2 * HOUR,
+      random: () => 0,
+    })?.target).toBe(5);
+    expect(rerollSurprise({
+      pool,
+      listedGames: [],
+      expectedSeconds: 2 * HOUR,
+      random: () => 0.99,
+    })?.target).toBe(6);
+  });
+
+  it("brings a Countable Variant whose Units come close, where its one Unit would be too short", () => {
+    const pool = [
+      wc("one-hour", 0.5 * HOUR, { owners: 50 }),
+      wc("wins", 15 * 60, { countable: true }),
+    ];
+
+    const rerolled = rerollSurprise({
+      pool,
+      listedGames: [],
+      expectedSeconds: HOUR,
+      random: () => 0,
+    });
+
+    expect(rerolled?.id).toBe("wins");
+    expect(rerolled?.target).toBe(3);
   });
 });

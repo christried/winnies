@@ -18,6 +18,8 @@ export const API_ERROR_STATUS = {
   "win-condition-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
+  /** A Genre the list does not have (#836): an admin write on one deleted meanwhile, or none. */
+  "genre-not-found": 404,
   /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
   "not-a-gauntlet": 404,
   /**
@@ -29,6 +31,13 @@ export const API_ERROR_STATUS = {
   "win-condition-name-taken": 409,
   /** An Admin's fix of the name of "no Variant" (#704): every Challenge without a Variant text is its. */
   "no-win-condition-name": 409,
+  /**
+   * An Admin's new or renamed Genre (#836) whose English or German name another Genre of the list has, or a new one
+   * whose English name gives a key the list has (`genreKeyOf`).
+   */
+  "genre-name-taken": 409,
+  /** An Admin's delete of the list's only Genre (#836): the list keeps at least one, which Winnies sorts into. */
+  "last-genre": 409,
   /** An Admin's merge of a Game or a Variant into itself (#707). */
   "merge-into-itself": 409,
   /** An Admin's merge of a Variant into one of another Game (#707): only two Games merge across them. */
@@ -173,6 +182,9 @@ export const FIELD_ERROR_CODES = [
   "expected-time-out-of-range",
   /** An Admin's Genres of a Game that are not one to three (`MIN_GENRES`–`MAX_GENRES`, spec #655, #711). */
   "genres-out-of-range",
+  /** A Genre's line Winnies sorts by (#836) that is empty, or longer than `MAX_GENRE_DESCRIPTION_LENGTH`. */
+  "description-required",
+  "description-too-long",
 ] as const;
 
 /** A code a field is refused with. */

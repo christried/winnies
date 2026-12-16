@@ -2,17 +2,19 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
+import { CHALLENGE_STATUSES, GAME_MODES, MAX_CHALLENGE_TEXT_LENGTH, MAX_COUNT, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, lookSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
+import { ADMIN_PAGE_SIZES, DEFAULT_ADMIN_PAGE_SIZE, MAX_ADMIN_SEARCH_LENGTH } from "../../shared/utils/admin-pages";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
-import { GENRES, MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
+import { MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
 import { MAX_SURPRISE_CHALLENGES, MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surprise";
+import { PROFILE_FILTER_STATES, PROFILE_SORTS } from "../../shared/utils/winnie-sorts";
 import { insertChallengeSchema, insertWinnieSchema, refuseGauntletSettingOnStandard } from "../db/schema";
 
 const INVALID_ID: FieldErrorCode = "invalid-id";
@@ -99,13 +101,35 @@ export const roleBodySchema = z.object({
   role: z.enum(ROLES),
 });
 
+// A page of one of the admin panel's lists (spec #808, #832): its number, from 1, and its size, 10, 25 or 50; the first
+// page of 10 when none is asked for. A page past the end is answered as the last one.
+export const adminPageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(2_147_483_647).default(1),
+  size: z.coerce.number().pipe(z.literal(ADMIN_PAGE_SIZES)).default(DEFAULT_ADMIN_PAGE_SIZE),
+});
+
+// The admin panel's search of the Winnies or the Owners (#833): any text, as long as an email.
+const adminSearchSchema = z.string().max(MAX_ADMIN_SEARCH_LENGTH).default("");
+
+// The admin panel's list of Winnies (#584, #833): a search, the Winnie states whose chips are on (`state=running,paused`,
+// none for all), a Game Mode or all, one of the Profile's sorts, newest created first when none is asked for, and a page.
+export const adminWinniesQuerySchema = adminPageQuerySchema.extend({
+  text: adminSearchSchema,
+  state: z.string().default("").transform(text => text.split(",").filter(Boolean)).pipe(z.array(z.enum(PROFILE_FILTER_STATES))),
+  mode: z.enum(GAME_MODES).optional(),
+  sort: z.enum(PROFILE_SORTS).default("created-newest"),
+});
+
+// The admin panel's list of Owners (#586, #833): a search of their Display names and emails, and a page.
+export const adminOwnersQuerySchema = adminPageQuerySchema.extend({
+  text: adminSearchSchema,
+});
+
 // The admin panel's list of Games (spec #654, #702): a Review or all, or the Games that fit no Genre (#712), Unreviewed
-// when none is asked for; a search with the suggestions' matching, as long as a game may be; and the part after the Game
-// with this id, the first without one.
-export const adminGamesQuerySchema = z.object({
+// when none is asked for; a search with the suggestions' matching, as long as a game may be; and a page (#832).
+export const adminGamesQuerySchema = adminPageQuerySchema.extend({
   review: z.enum(GAME_FILTERS).default("unreviewed"),
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG).default(""),
-  after: z.uuid(INVALID_ID).optional(),
 });
 
 // What waits in the Catalog (spec #654): of the Game with this id alone, of the whole Catalog without one.
@@ -113,17 +137,16 @@ export const adminCatalogCountsQuerySchema = z.object({
   game: z.uuid(INVALID_ID).optional(),
 });
 
-// The Catalog's list of Time checks (#705): the part after the Challenge with this id, the first without one.
-export const adminTimeChecksQuerySchema = z.object({
-  after: z.uuid(INVALID_ID).optional(),
-});
-
 // An Admin's Time check (#705): Counts or Doesn't count, for the time (whole seconds, more than 0, as a database integer)
-// and the Variant the Admin saw.
+// and the Variant the Admin saw. Beside them, Counts may carry the time and the Units it counts with as the Admin
+// corrected them (ADR 0016, #839): a time like the one seen, and Units a whole number from 1 to a Counter's most. Either
+// left out is the Challenge's own; Doesn't count counts nothing and takes no notice of them.
 export const timeCheckBodySchema = z.object({
   result: z.enum(TIME_CHECK_RESULTS),
   seconds: z.number().int().min(1).max(2_147_483_647),
   winConditionId: z.uuid(INVALID_ID),
+  countedSeconds: z.number().int().min(1).max(2_147_483_647).optional(),
+  units: z.number().int().min(1).max(MAX_COUNT).optional(),
 });
 
 // An Admin's Review of a Game (#702) or of a Variant (#703): any of them, back to Unreviewed too.
@@ -153,14 +176,30 @@ export const expectedTimeBodySchema = z.object({
     .nullable(),
 });
 
+// An Admin's Countable choice of a Variant (ADR 0016, #838): Countable or not; null clears it, which gives it back to the
+// rule.
+export const countableBodySchema = z.object({
+  countable: z.boolean().nullable(),
+});
+
+// A Genre's key as a request names it. Whether the list has it is the route's to check (`genreListNaming`, or an Admin's
+// Genres of a Game in their write, `setGameGenres`): the list is in the database (ADR 0014, #835).
+const genreKeySchema = z.string();
+
 // An Admin's Genres of a Game (spec #655, #711): one to three keys of the list, each once; null hands the Game back to
 // Winnies.
 export const genresBodySchema = z.object({
-  genres: z.array(z.enum(GENRES))
+  genres: z.array(genreKeySchema)
     .min(MIN_GENRES, GENRES_OUT_OF_RANGE)
     .max(MAX_GENRES, GENRES_OUT_OF_RANGE)
     .refine(eachOnce, LISTED_TWICE)
     .nullable(),
+});
+
+// A Genre of the list (ADR 0014, #836): the routes under `/api/admin/catalog/genres/[key]`. Whether the list has it is the
+// route's to find out.
+export const genreParamSchema = z.object({
+  key: z.string().min(1),
 });
 
 // The Surprise (spec #655, #713). The hours it is drawn for: whole ones from `MIN_SURPRISE_HOURS` to
@@ -168,7 +207,7 @@ export const genresBodySchema = z.object({
 const surpriseHoursSchema = z.number().int().min(MIN_SURPRISE_HOURS).max(MAX_SURPRISE_HOURS);
 
 // The Genres chosen for a Surprise: keys of the list, each once; none for a mix of all.
-const surpriseGenresSchema = z.array(z.enum(GENRES))
+const surpriseGenresSchema = z.array(genreKeySchema)
   .refine(eachOnce, LISTED_TWICE)
   .default([]);
 
@@ -184,18 +223,24 @@ export const surpriseDrawBodySchema = z.object({
   genres: surpriseGenresSchema,
 });
 
-// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Variants and the one to replace.
+// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Variants, the one to replace and its
+// Target as the dialog shows it (#840), 1 for no Counter and without one.
 export const surpriseRerollBodySchema = z.object({
   hours: surpriseHoursSchema,
   genres: surpriseGenresSchema,
   listed: surpriseListSchema,
   replace: z.uuid(INVALID_ID),
+  target: targetSchema.default(1),
 });
 
-// Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, and its list in order.
+// Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, its list in order and
+// each one's Target as the dialog shows it (#840), in the list's order, 1 for no Counter; without them, none has one.
 export const surpriseCreateSchema = z.object({
   hours: surpriseHoursSchema,
   winConditionIds: surpriseListSchema,
+  targets: z.array(targetSchema).optional(),
+}).refine(surprise => !surprise.targets || surprise.targets.length === surprise.winConditionIds.length, {
+  path: ["targets"],
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation

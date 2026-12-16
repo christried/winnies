@@ -26,7 +26,7 @@ defineProps<{
 
 <template>
   <nav :aria-label="label">
-    <ul class="m-0 inline-flex list-none gap-1 rounded-pill bg-surface-sunken p-1 shadow-well">
+    <ul class="m-0 inline-flex max-w-full list-none flex-wrap gap-1 rounded-[25px] bg-surface-sunken p-1 shadow-well">
       <li v-for="link in links" :key="link.to">
         <NuxtLink
           :to="link.to"

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { Review } from "#shared/constants";
-import type { AdminGame, AdminGameDetail, AdminMerged, AdminPart, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { AdminGame, AdminGameDetail, AdminMerged, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { AdminListPage } from "#shared/utils/admin-pages";
 import type { Genre } from "#shared/utils/genres";
 import type { CatalogChoice } from "~/utils/admin-catalog-merge";
 import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { MAX_SUGGESTIONS } from "#shared/constants";
+import { ADMIN_PAGE_SIZES } from "#shared/utils/admin-pages";
 
 // A Game's page in the admin panel (spec #654, #703), opened from its row in the list of Games: its Review and its
 // Variants' to give, its spellings to look at. Hidden as the rest of the panel: the middleware for everyone but an
@@ -14,7 +16,8 @@ import { MAX_SUGGESTIONS } from "#shared/constants";
 // Variant approving its Game. A name is fixed in a dialog that keeps a refusal under its field (#704), and so is a Variant's Expected time (#706).
 // A merge (#707) is held in a dialog that keeps a refusal in its error box; a Game merged away opens the page of the one
 // kept. The Game's Genres (spec #655, #711) are set in a dialog that keeps a refusal under its toggles; handing the Game
-// back to Winnies is one press.
+// back to Winnies is one press. A Variant's Countable (#838) is one press of its switch, and so is handing it back to the
+// rule.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
@@ -28,6 +31,12 @@ if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
 const { data: counts } = useAdminCatalogCounts();
+
+// The list of Genres (ADR 0014), which names the Game's and gives the dialog its toggles: a failed read names them by
+// their keys
+const { data: genreList } = useFetch<Genre[]>("/api/catalog/genres", {
+  default: () => [],
+});
 
 /** The Game's or Variants' ids whose Review is being written. */
 const pending = ref<string[]>([]);
@@ -224,6 +233,31 @@ async function removeExpectedTime(target: ExpectedTimeTarget) {
   }
 }
 
+/**
+ * Writes a Variant's Countable, or hands it back to the rule with null (#838), then reads the Game again. A refusal is
+ * a toast, and the row stays as it was.
+ * @param winCondition the row's Variant
+ * @param countable the Admin's choice, or null
+ */
+async function setCountable(winCondition: AdminWinCondition, countable: boolean | null) {
+  if (pending.value.includes(winCondition.id))
+    return;
+  pending.value = [...pending.value, winCondition.id];
+  try {
+    await $fetch(`/api/admin/catalog/win-conditions/${winCondition.id}/countable`, {
+      method: "PUT",
+      body: { countable },
+    });
+    await refresh();
+  }
+  catch (failure) {
+    toastApiError(failure);
+  }
+  finally {
+    pending.value = pending.value.filter(one => one !== winCondition.id);
+  }
+}
+
 const genresModal = useTemplateRef("genresModal");
 /** Whether the Genres dialog is there (#711). */
 const choosingGenres = ref(false);
@@ -242,9 +276,9 @@ async function setGenres() {
 
 /**
  * Writes the Game's Genres, or hands it back to Winnies with null, then reads the Game again.
- * @param genres one to three Genres, or null
+ * @param genres one to three Genres' keys, or null
  */
-async function writeGenres(genres: Genre[] | null) {
+async function writeGenres(genres: string[] | null) {
   await $fetch(`/api/admin/catalog/games/${id.value}/genres`, {
     method: "PUT",
     body: { genres },
@@ -254,9 +288,9 @@ async function writeGenres(genres: Genre[] | null) {
 
 /**
  * Saves the dialog's Genres and closes it. A refusal stays in the dialog.
- * @param genres one to three Genres
+ * @param genres one to three Genres' keys
  */
-async function saveGenres(genres: Genre[]) {
+async function saveGenres(genres: string[]) {
   if (genresPending.value)
     return;
   genresPending.value = true;
@@ -322,11 +356,15 @@ async function mergeChoices(text: string, signal: AbortSignal): Promise<CatalogC
   if (target.kind === "win-condition")
     return winConditionChoices(game.value.winConditions, target.id, text);
 
-  const part = await $fetch<AdminPart<AdminGame>>("/api/admin/catalog/games", {
-    query: { review: "all", text },
+  const found = await $fetch<AdminListPage<AdminGame>>("/api/admin/catalog/games", {
+    query: {
+      review: "all",
+      text,
+      size: Math.max(...ADMIN_PAGE_SIZES),
+    },
     signal,
   });
-  return part.rows
+  return found.rows
     .filter(row => row.id !== target.id)
     .slice(0, MAX_SUGGESTIONS)
     .map(({ id, name }) => ({ id, name }));
@@ -378,6 +416,7 @@ async function confirmMerge(into: CatalogChoice) {
     <AdminGame
       v-if="game"
       :game
+      :genre-list
       :pending
       @review-game="reviewGame"
       @review-win-condition="reviewWinCondition"
@@ -385,6 +424,7 @@ async function confirmMerge(into: CatalogChoice) {
       @clear-name="clearName"
       @set-expected-time="setExpectedTime"
       @remove-expected-time="removeExpectedTime"
+      @set-countable="setCountable"
       @merge="merge"
       @set-genres="setGenres"
       @hand-back="handBack"
@@ -393,6 +433,7 @@ async function confirmMerge(into: CatalogChoice) {
       v-if="choosingGenres && game"
       ref="genresModal"
       :name="game.name"
+      :list="genreList"
       :genres="game.genres"
       :pending="genresPending"
       :error="genresError"
@@ -413,6 +454,7 @@ async function confirmMerge(into: CatalogChoice) {
       ref="expectedModal"
       :name="timing.name"
       :seconds="timing.seconds"
+      :countable="timing.countable"
       :pending="timePending"
       :error="timeError"
       @save="saveExpectedTime"

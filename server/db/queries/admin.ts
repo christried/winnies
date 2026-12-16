@@ -1,9 +1,14 @@
-import type { Role } from "../../../shared/constants";
+import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { GameMode, Role } from "../../../shared/constants";
 import type { AdminOwner } from "../../../shared/utils/admin-owner";
+import type { AdminListPage, AdminPaging } from "../../../shared/utils/admin-pages";
 import type { AdminWinnie, AdminWinnieDetail } from "../../../shared/utils/admin-winnie";
+import type { ProfileSort } from "../../../shared/utils/winnie-sorts";
+import type { WinnieState } from "../../../shared/utils/winnie-state";
 import type { ChallengeEdit } from "./challenge";
-import { count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, or, sql } from "drizzle-orm";
 import { db } from "..";
+import { adminPageWindow } from "../../../shared/utils/admin-pages";
 import { adminGameMode } from "../../../shared/utils/admin-winnie";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, user, winnie } from "../schema";
@@ -25,10 +30,109 @@ export async function findRole(userId: string): Promise<Role | undefined> {
 }
 
 /**
- * Lists every Winnie of every Owner, newest first.
- * @returns Each Winnie with its Owner, how many Challenges it has, its Winnie state and its Game Mode (spec #698).
+ * Whether a text holds the searched text, whatever the case.
+ * @param column the text searched in
+ * @param text the search, trimmed and not empty
+ * @returns the condition
  */
-export async function findAllWinnies(): Promise<AdminWinnie[]> {
+function holds(column: SQLWrapper, text: string): SQL {
+  return sql`strpos(lower(${column}), lower(${text})) > 0`;
+}
+
+/**
+ * A Winnie's Winnie state in the database's words, read as `winnieState` reads it: Complete when it has Challenges and
+ * every one is Won; else Given up while it is given up; else Running while its Total Timer runs, Paused once it has run,
+ * Not started before.
+ */
+const winnieStateSql = sql<WinnieState>`case
+  when exists (select 1 from ${challenge} where ${challenge.winnieId} = ${winnie.id})
+    and not exists (select 1 from ${challenge} where ${challenge.winnieId} = ${winnie.id} and ${challenge.status} <> 'won')
+    then 'complete'
+  when ${winnie.givenUpAt} is not null then 'given-up'
+  when ${winnie.totalRunningSince} is not null then 'running'
+  when ${winnie.totalAccumulatedSeconds} > 0 then 'paused'
+  else 'not-started'
+end`;
+
+/**
+ * The order of one of the Profile's sorts (`sortProfileWinnies`), in the database. Under both Last played sorts a
+ * Running Winnie counts as played now: first of all newest first, after the stopped ones oldest first; the never played
+ * ones come last, newest created first. The id settles a tie, so the pages never share a Winnie.
+ * @param sort one of the four
+ * @returns the order, its first key first
+ */
+function winnieOrder(sort: ProfileSort): SQL[] {
+  const neverPlayed = sql`${winnie.lastPlayedAt} is null`;
+  const running = sql`${winnie.totalRunningSince} is not null`;
+  switch (sort) {
+    case "played-newest":
+      return [
+        sql`case when ${neverPlayed} then 2 when ${running} then 0 else 1 end`,
+        sql`${winnie.lastPlayedAt} desc`,
+        desc(winnie.createdAt),
+        desc(winnie.id),
+      ];
+    case "played-oldest":
+      return [
+        sql`case when ${neverPlayed} then 2 when ${running} then 1 else 0 end`,
+        sql`${winnie.lastPlayedAt} asc`,
+        desc(winnie.createdAt),
+        desc(winnie.id),
+      ];
+    case "created-newest":
+      return [
+        desc(winnie.createdAt),
+        desc(winnie.id),
+      ];
+    case "created-oldest":
+      return [
+        asc(winnie.createdAt),
+        asc(winnie.id),
+      ];
+  }
+}
+
+/** What the admin panel's list of Winnies shows (#833): its search, filters and sort. */
+export interface AdminWinniesView {
+  /** A part of a Winnie's name or of its Owner's Display name; empty for every Winnie. */
+  text: string;
+  /** The Winnie states whose chips are on; none for every one. */
+  state: readonly WinnieState[];
+  /** The Game Mode listed; none for both. */
+  mode?: GameMode;
+  /** One of the Profile's sorts. */
+  sort: ProfileSort;
+}
+
+/**
+ * A page of every Winnie of every Owner (#832), searched, filtered and sorted over every page (#833).
+ * @param query what the list shows, and the page asked for with its size
+ * @param query.text a part of a Winnie's name or of its Owner's Display name; empty for every Winnie
+ * @param query.state the Winnie states listed; none for every one
+ * @param query.mode the Game Mode listed; none for both
+ * @param query.sort one of the Profile's four
+ * @returns Each Winnie of the page with its Owner, how many Challenges it has, its Winnie state and its Game Mode
+ *   (spec #698); how many Winnies the search and the filters let through; and the page answered.
+ */
+export async function findAdminWinnies({ text, state, mode, sort, ...paging }: AdminWinniesView & AdminPaging): Promise<AdminListPage<AdminWinnie>> {
+  const searched = text.trim();
+  const where = and(
+    searched === ""
+      ? undefined
+      : or(
+          holds(winnie.name, searched),
+          exists(db.select({ id: user.id }).from(user).where(and(eq(user.id, winnie.ownerId), holds(user.name, searched)))),
+        ),
+    // A subquery of its own: the list's relational read would name the state's Challenge columns as the Winnie's
+    state.length === 0
+      ? undefined
+      : inArray(winnie.id, db.select({ id: winnie.id }).from(winnie).where(inArray(winnieStateSql, [...state]))),
+    mode === undefined
+      ? undefined
+      : eq(winnie.gameMode, mode),
+  );
+  const total = await db.$count(winnie, where);
+  const { page, offset } = adminPageWindow(total, paging);
   const winnies = await db.query.winnie.findMany({
     columns: {
       id: true,
@@ -48,21 +152,25 @@ export async function findAllWinnies(): Promise<AdminWinnie[]> {
         columns: { status: true },
       },
     },
-    orderBy: [
-      desc(winnie.createdAt),
-      desc(winnie.id),
-    ],
+    where,
+    orderBy: winnieOrder(sort),
+    limit: paging.size,
+    offset,
   });
 
-  return winnies.map(({ id, name, createdAt, owner, challenges, gameMode, runNumber, ...total }) => ({
-    id,
-    name,
-    createdAt,
-    owner,
-    challengeCount: challenges.length,
-    state: winnieState({ ...total, challenges }),
-    ...adminGameMode({ gameMode, runNumber }),
-  }));
+  return {
+    rows: winnies.map(({ id, name, createdAt, owner, challenges, gameMode, runNumber, ...totalTimer }) => ({
+      id,
+      name,
+      createdAt,
+      owner,
+      challengeCount: challenges.length,
+      state: winnieState({ ...totalTimer, challenges }),
+      ...adminGameMode({ gameMode, runNumber }),
+    })),
+    total,
+    page,
+  };
 }
 
 /**
@@ -142,11 +250,20 @@ export function adminEditChallenge(challengeId: string, edit: AdminChallengeEdit
 }
 
 /**
- * Lists every Owner, the newest first (#586).
- * @returns Each Owner with their email, the day they joined, how many Winnies they have and their role.
+ * A page of every Owner, the newest first (#586, #832), searched over every page (#833).
+ * @param query the search, and the page asked for with its size
+ * @param query.text a part of an Owner's Display name or email; empty for every Owner
+ * @returns Each Owner of the page with their email, the day they joined, how many Winnies they have and their role;
+ *   how many Owners the search lets through; and the page answered.
  */
-export async function findAllOwners(): Promise<AdminOwner[]> {
-  return db
+export async function findAdminOwners({ text, ...paging }: { text: string } & AdminPaging): Promise<AdminListPage<AdminOwner>> {
+  const searched = text.trim();
+  const where = searched === ""
+    ? undefined
+    : or(holds(user.name, searched), holds(user.email, searched));
+  const total = await db.$count(user, where);
+  const { page, offset } = adminPageWindow(total, paging);
+  const rows = await db
     .select({
       id: user.id,
       name: user.name,
@@ -157,8 +274,12 @@ export async function findAllOwners(): Promise<AdminOwner[]> {
     })
     .from(user)
     .leftJoin(winnie, eq(winnie.ownerId, user.id))
+    .where(where)
     .groupBy(user.id)
-    .orderBy(desc(user.createdAt), desc(user.id));
+    .orderBy(desc(user.createdAt), desc(user.id))
+    .limit(paging.size)
+    .offset(offset);
+  return { rows, total, page };
 }
 
 /**

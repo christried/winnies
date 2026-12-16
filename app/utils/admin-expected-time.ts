@@ -1,6 +1,9 @@
+import type { Translate } from "./translate";
 import { MAX_EXPECTED_SECONDS, MIN_EXPECTED_SECONDS } from "../../shared/constants";
+import { formatChallengeDuration } from "../../shared/utils/timer";
 
-// An Admin's Expected time of a Variant, set in hours and minutes on the Game's page (spec #654, #706).
+// An Admin's Expected time of a Variant, set in hours and minutes on the Game's page (spec #654, #706), of one Unit
+// (ADR 0016, #838).
 
 /** What an Expected time is set on: a Variant, by the words that name it, with the time an Admin set now. */
 export interface ExpectedTimeTarget {
@@ -9,6 +12,23 @@ export interface ExpectedTimeTarget {
   name: string;
   /** The Admin's time in seconds now, none when it is not set. */
   seconds: number | null;
+  /** Whether the Variant is Countable (#838): the time is then for one Unit of its Counter. */
+  countable: boolean;
+}
+
+/**
+ * An Expected time, or a median of counted times, as the panel shows it: a Challenge Timer's `H:MM:SS`, "per Unit" for a
+ * Countable Variant (#838), whose time is for one Unit of its Counter.
+ * @param seconds the time, of one Unit
+ * @param countable whether its Variant is Countable
+ * @param t the translate function
+ * @returns "1:30:00", or "0:30:00 per Unit"
+ */
+export function expectedTimeWords(seconds: number, countable: boolean, t: Translate): string {
+  const time = formatChallengeDuration(seconds, true);
+  return countable
+    ? t("admin.catalog.perUnit", { time })
+    : time;
 }
 
 /** The most hours: 999. */

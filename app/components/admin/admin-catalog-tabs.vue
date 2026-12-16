@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { CatalogList } from "~/utils/admin-catalog";
 
-// The Catalog page's switch between its lists (spec #654, #702): the Games and the Time checks, each with its count of
-// what waits, as the nav switches the panel's pages (`admin-segment-links.vue`).
+// The Catalog page's switch between its lists (spec #654, #702): the Games, the Time checks and the Genres (#836), each
+// with its count of what waits, as the nav switches the panel's pages (`admin-segment-links.vue`).
 const props = defineProps<{
   /** The list shown now. */
   current: CatalogList;

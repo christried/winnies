@@ -1,6 +1,7 @@
 import type { CreateWinnieFormDeps } from "./create-winnie-form";
 import type { SurpriseForm } from "./surprise-form";
 import { describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
 import { translatorFor } from "../../tests/support/translator";
 import { createWinnieForm } from "./create-winnie-form";
@@ -348,6 +349,7 @@ describe("createWinnieForm", () => {
   it("creates from a Surprise's list, named or not, and resets the Surprise with the form (#714)", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const surprise = surpriseForm({
+      list: ref([]),
       draw: async () => ({
         entries: [
           {
@@ -355,6 +357,7 @@ describe("createWinnieForm", () => {
             game: "Elden Ring",
             winCondition: "No hits",
             genres: [],
+            target: 2,
           },
         ],
         short: false,
@@ -373,6 +376,7 @@ describe("createWinnieForm", () => {
     expect(create).toHaveBeenLastCalledWith("", expect.anything(), null, {
       hours: 10,
       winConditionIds: ["a1"],
+      targets: [2],
     });
 
     // A name typed goes with it.
@@ -381,6 +385,7 @@ describe("createWinnieForm", () => {
     expect(create).toHaveBeenLastCalledWith("Kitty", expect.anything(), null, {
       hours: 10,
       winConditionIds: ["a1"],
+      targets: [2],
     });
 
     // A name past the limit is still refused.

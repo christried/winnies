@@ -1,11 +1,10 @@
-import type { Genre } from "../../shared/utils/genres";
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { recordCreations } from "../support/creations";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createWinnie, expectError, expectValidationError, giveReview, listWinnies, postChallenge, postWinnie, readChallenges, setExpectedTime, setGenres, uniqueWord, winnieWith } from "./helpers";
+import { createWinnie, expectError, expectValidationError, giveReview, listWinnies, postChallenge, postWinnie, readChallenges, setCountable, setExpectedTime, setGenres, uniqueWord, winnieWith } from "./helpers";
 
 // The Surprise on the server (spec #655 stories 17, 20, 25–31, 33–34 and 39–49, #713): drawn and rerolled from the
 // pool only, never answering a time, a count of Owners or who played what; and Create Winnie with the drawn list. The
@@ -32,6 +31,7 @@ interface Made {
  * @param more.gameReview the Game's Review, given after the Variant's; as the Variant gives it unless given
  * @param more.seconds its Expected time; none for null; an hour unless given
  * @param more.genres its Game's Genres; none unless given
+ * @param more.countable an Admin's Countable choice; none unless given
  * @returns the made records
  */
 async function catalogued(admin: SignedInOwner, game: string, more: {
@@ -40,7 +40,8 @@ async function catalogued(admin: SignedInOwner, game: string, more: {
   review?: "approved" | "rejected" | "unreviewed";
   gameReview?: "approved" | "rejected" | "unreviewed";
   seconds?: number | null;
-  genres?: Genre[];
+  genres?: string[];
+  countable?: boolean;
 } = {}): Promise<Made> {
   const name = more.of?.game ?? `${game} ${uniqueWord()}`;
   const { challenges: [played] } = await winnieWith(await signInAsOwner(), [
@@ -60,6 +61,8 @@ async function catalogued(admin: SignedInOwner, game: string, more: {
     expect((await setExpectedTime(admin, made.winConditionId, seconds)).status).toBe(200);
   if (more.genres && !more.of)
     expect((await setGenres(admin, made.gameId, more.genres)).status).toBe(200);
+  if (more.countable !== undefined)
+    expect((await setCountable(admin, made.winConditionId, more.countable)).status).toBe(200);
   return made;
 }
 
@@ -71,13 +74,13 @@ function askReroll(owner: SignedInOwner | undefined, body: unknown): Promise<Res
   return api("/api/surprise/reroll", { as: owner, method: "POST", json: body });
 }
 
-async function draw(owner: SignedInOwner, body: { hours: number; genres?: Genre[] }): Promise<SurpriseDraw> {
+async function draw(owner: SignedInOwner, body: { hours: number; genres?: string[] }): Promise<SurpriseDraw> {
   const response = await askDraw(owner, body);
   expect(response.status).toBe(200);
   return response.json();
 }
 
-async function reroll(owner: SignedInOwner, body: { hours: number; genres?: Genre[]; listed: string[]; replace: string }): Promise<SurpriseEntry | null> {
+async function reroll(owner: SignedInOwner, body: { hours: number; genres?: string[]; listed: string[]; replace: string; target?: number }): Promise<SurpriseEntry | null> {
   const response = await askReroll(owner, body);
   expect(response.status).toBe(200);
   const answer: SurpriseReroll = await response.json();
@@ -99,7 +102,7 @@ describe("drawing a Surprise", () => {
   it("draws only Approved Variants of Approved Games with an Expected time, of the chosen Genres", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const rhythm: Genre[] = ["rhythm"];
+    const rhythm: string[] = ["rhythm"];
 
     const inPool = await catalogued(admin, "Beat Saber", { winCondition: "Expert+", seconds: 1800, genres: rhythm });
     const unreviewed = await catalogued(admin, "Osu", {
@@ -156,6 +159,7 @@ describe("drawing a Surprise", () => {
       game: inPool.game,
       winCondition: "Expert+",
       genres: ["rhythm"],
+      target: 1,
     } satisfies SurpriseEntry);
     expect(drawn.short).toBe(true);
   });
@@ -181,9 +185,62 @@ describe("drawing a Surprise", () => {
 
       expect(Object.keys(answer).sort()).toEqual(["entries", "short"]);
       expect(answer.entries.length).toBeGreaterThan(0);
-      for (const entry of answer.entries)
-        expect(Object.keys(entry).sort()).toEqual(["game", "genres", "id", "winCondition"]);
+      for (const entry of answer.entries) {
+        expect(Object.keys(entry).sort()).toEqual([
+          "game",
+          "genres",
+          "id",
+          "target",
+          "winCondition",
+        ]);
+      }
     }
+  });
+
+  it("gives a Countable Variant a Counter within two hours, and never one to a Variant that isn't Countable (#840)", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const strategy: string[] = ["strategy"];
+    const wins = await catalogued(admin, "Mystery Heroes", {
+      winCondition: "Wins",
+      seconds: 1800,
+      genres: strategy,
+      countable: true,
+    });
+    const anyPercent = await catalogued(admin, "Into the Breach", {
+      winCondition: "Any%",
+      seconds: 600,
+      genres: strategy,
+      countable: false,
+    });
+    const longUnit = await catalogued(admin, "Civilization", {
+      winCondition: "Domination",
+      seconds: 3 * HOUR,
+      genres: strategy,
+      countable: true,
+    });
+
+    // Twenty draws of a day: the Target is drawn anew each time, from 1 to the 4 half hours that fit in two hours
+    const targets = new Map<string, number[]>();
+    for (let drawn = 0; drawn < 20; drawn++) {
+      const { entries } = await draw(owner, { hours: 24, genres: strategy });
+      for (const entry of entries) {
+        targets.set(entry.id, [
+          ...targets.get(entry.id) ?? [],
+          entry.target,
+        ]);
+      }
+    }
+
+    const winsTargets = targets.get(wins.winConditionId)!;
+    expect(winsTargets).toHaveLength(20);
+    for (const target of winsTargets)
+      expect(target).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...winsTargets)).toBeLessThanOrEqual(4);
+    expect(winsTargets.some(target => target > 1)).toBe(true);
+    // Not Countable, however short; Countable, but its one Unit takes longer than two hours
+    expect(new Set(targets.get(anyPercent.winConditionId))).toEqual(new Set([1]));
+    expect(new Set(targets.get(longUnit.winConditionId))).toEqual(new Set([1]));
   });
 
   it("draws nothing for Genres with nothing in the pool, and says it falls short", async () => {
@@ -225,7 +282,7 @@ describe("rerolling one Challenge", () => {
   it("brings one of a similar Expected time from another Game, else the closest, and then nothing", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const racing: Genre[] = ["racing"];
+    const racing: string[] = ["racing"];
     const replaced = await catalogued(admin, "Mario Kart", { winCondition: "150cc cups", seconds: HOUR, genres: racing });
     const sameGame = await catalogued(admin, "Mario Kart", { of: replaced, winCondition: "200cc", seconds: HOUR });
     const similar = await catalogued(admin, "F-Zero", { winCondition: "Grand Prix", seconds: 1.2 * HOUR, genres: racing });
@@ -250,6 +307,7 @@ describe("rerolling one Challenge", () => {
       game: similar.game,
       winCondition: "Grand Prix",
       genres: ["racing"],
+      target: 1,
     } satisfies SurpriseEntry);
 
     // The replaced one's Game is in the list: its other Variant, as close as it is, never comes
@@ -260,7 +318,13 @@ describe("rerolling one Challenge", () => {
       replace: replaced.winConditionId,
     });
     expect(second?.id).toBe(far.winConditionId);
-    expect(Object.keys(second!).sort()).toEqual(["game", "genres", "id", "winCondition"]);
+    expect(Object.keys(second!).sort()).toEqual([
+      "game",
+      "genres",
+      "id",
+      "target",
+      "winCondition",
+    ]);
 
     expect(await reroll(owner, {
       hours: 6,
@@ -270,10 +334,49 @@ describe("rerolling one Challenge", () => {
     })).toBeNull();
   });
 
+  it("draws the Target again, near the replaced one's time with its Counter (#840)", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const survival: string[] = ["survival"];
+    // Three Units of 20 minutes: the replaced one stands for an hour
+    const replaced = await catalogued(admin, "Don't Starve", {
+      winCondition: "Days",
+      seconds: 1200,
+      genres: survival,
+      countable: true,
+    });
+    const stars = await catalogued(admin, "Subnautica", {
+      winCondition: "Biomes",
+      seconds: 900,
+      genres: survival,
+      countable: true,
+    });
+    // An hour, but not Countable: a Target of 3 on the replaced one leaves it far
+    await catalogued(admin, "The Long Dark", { winCondition: "Any%", seconds: 0.5 * HOUR, genres: survival });
+
+    const targets = new Set<number>();
+    for (let rerolled = 0; rerolled < 12; rerolled++) {
+      const entry = await reroll(owner, {
+        hours: 6,
+        genres: survival,
+        listed: [replaced.winConditionId],
+        replace: replaced.winConditionId,
+        target: 3,
+      });
+      expect(entry?.id).toBe(stars.winConditionId);
+      targets.add(entry!.target);
+    }
+
+    // 45 to 75 minutes of 15-minute Units: 3 to 5, drawn each time
+    for (const target of targets)
+      expect([3, 4, 5]).toContain(target);
+    expect(targets.size).toBeGreaterThan(1);
+  });
+
   it("keeps out the Game of a listed Variant merged away since, also after a second merge", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const fighting: Genre[] = ["fighting"];
+    const fighting: string[] = ["fighting"];
     const replaced = await catalogued(admin, "Street Fighter", { winCondition: "Arcade", genres: fighting });
     const listed = await catalogued(admin, "Tekken", { winCondition: "Arcade", genres: fighting });
     const keptFirst = await catalogued(admin, "Tekken", { of: listed, winCondition: "Story" });
@@ -389,6 +492,71 @@ describe("creating a Winnie from a Surprise", () => {
         position: 1,
       },
     ]);
+  });
+
+  it("gives a Challenge the Counter its Target asks, kept within two hours of a Variant still Countable (#840)", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const wins = await catalogued(admin, "Overwatch", { winCondition: "Wins", seconds: 1800, countable: true });
+    const stretched = await catalogued(admin, "Rocket League", { winCondition: "Goals", seconds: 1800, countable: true });
+    const notCountable = await catalogued(admin, "Celeste", { winCondition: "Any%", seconds: 1800, countable: false });
+    const single = await catalogued(admin, "Tetris", { winCondition: "Sprint", seconds: 1800, countable: true });
+
+    const created = await postWinnie(owner, {
+      name: "Counters",
+      surprise: {
+        hours: 6,
+        winConditionIds: [
+          wins.winConditionId,
+          stretched.winConditionId,
+          notCountable.winConditionId,
+          single.winConditionId,
+        ],
+        targets: [3, 9, 3, 1],
+      },
+    });
+    expect(created.status).toBe(200);
+
+    expect((await readChallenges(owner, (await created.json()).id)).map(({ winConditionId, target, count }) => ({ winConditionId, target, count }))).toEqual([
+      { winConditionId: wins.winConditionId, target: 3, count: 0 },
+      // Four half hours fill two hours
+      { winConditionId: stretched.winConditionId, target: 4, count: 0 },
+      { winConditionId: notCountable.winConditionId, target: 0, count: 0 },
+      { winConditionId: single.winConditionId, target: 0, count: 0 },
+    ]);
+  });
+
+  it("refuses Targets that are not one per listed Variant, or not a Target", async () => {
+    const owner = await signInAsOwner();
+    const ids = [
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+    ];
+
+    for (const [targets, code] of [
+      [
+        [3],
+        "invalid",
+      ],
+      [
+        [3, 1, 1],
+        "invalid",
+      ],
+      [
+        [0, 1],
+        "target-out-of-range",
+      ],
+      [
+        [1.5, 1],
+        "target-out-of-range",
+      ],
+    ] as const) {
+      await expectValidationError(await postWinnie(owner, {
+        name: "Targets",
+        surprise: { hours: 6, winConditionIds: ids, targets },
+      }), "surprise", code);
+    }
+    expect(await listWinnies(owner)).toEqual([]);
   });
 
   it("names a Winnie without a name after the hours, in the Owner's language", async () => {

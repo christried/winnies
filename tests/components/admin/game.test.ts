@@ -7,9 +7,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import AdminGame from "../../../app/components/admin/admin-game.vue";
+import { migratedGenreList } from "../../support/genres";
 import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
+import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
 import { t } from "../support/words";
 
@@ -46,6 +48,8 @@ const GAME: AdminGameDetail = {
       medianSeconds: 5400,
       adminExpectedSeconds: null,
       expectedSeconds: 5400,
+      adminCountable: null,
+      countable: false,
     },
     {
       id: "00000000-0000-4000-8000-0000000000d2",
@@ -58,6 +62,8 @@ const GAME: AdminGameDetail = {
       medianSeconds: 2700,
       adminExpectedSeconds: null,
       expectedSeconds: 2700,
+      adminCountable: null,
+      countable: false,
     },
     {
       id: "00000000-0000-4000-8000-0000000000d3",
@@ -70,6 +76,8 @@ const GAME: AdminGameDetail = {
       medianSeconds: null,
       adminExpectedSeconds: null,
       expectedSeconds: null,
+      adminCountable: null,
+      countable: false,
     },
     {
       id: "00000000-0000-4000-8000-0000000000d4",
@@ -82,6 +90,8 @@ const GAME: AdminGameDetail = {
       medianSeconds: null,
       adminExpectedSeconds: null,
       expectedSeconds: null,
+      adminCountable: null,
+      countable: false,
     },
   ],
 };
@@ -109,6 +119,8 @@ const REJECTED: AdminGameDetail = {
       medianSeconds: null,
       adminExpectedSeconds: null,
       expectedSeconds: null,
+      adminCountable: null,
+      countable: false,
     },
   ],
 };
@@ -149,6 +161,23 @@ const TIMED: AdminGameDetail = {
   })),
 };
 
+// A Game whose Variants are Countable or not (#838): Hitless not, by the rule, as none of its counted times had a Counter;
+// "no Variant" by the rule, as one had, with an Admin's time beside its median; All bosses by an Admin's choice, over a
+// rule that says not, with an Admin's time and no median.
+const COUNTED: AdminGameDetail = {
+  ...GAME,
+  winConditions: GAME.winConditions.map(one => ({
+    ...one,
+    ...(one.name === "" && { countable: true, adminExpectedSeconds: 1800, expectedSeconds: 1800 }),
+    ...(one.name === "All bosses" && {
+      adminCountable: true,
+      countable: true,
+      adminExpectedSeconds: 3600,
+      expectedSeconds: 3600,
+    }),
+  })),
+};
+
 // A Game Winnies sorted into Genres, and one an Admin set (spec #655, #711).
 const BY_WINNIES: AdminGameDetail = {
   ...GAME,
@@ -177,6 +206,8 @@ const Harness = defineComponent({
   },
   setup(props) {
     const game = ref<AdminGameDetail>(structuredClone(props.game));
+    // What the rule makes of each Variant without an Admin's choice: as the fixture has it, and not Countable under one
+    const ruled = new Map(props.game.winConditions.map(one => [one.id, one.adminCountable === null && one.countable]));
 
     function reviewWinCondition(winCondition: AdminWinCondition, review: Review) {
       game.value = {
@@ -211,8 +242,20 @@ const Harness = defineComponent({
       };
     }
 
+    /** An Admin's choice holds; clearing it gives the Variant back to the rule, as the server does (#838). */
+    function setCountable(winCondition: AdminWinCondition, countable: boolean | null) {
+      game.value = {
+        ...game.value,
+        winConditions: game.value.winConditions.map(one => one.id === winCondition.id
+          ? { ...one, adminCountable: countable, countable: countable ?? ruled.get(one.id)! }
+          : one),
+      };
+    }
+
     return () => h(AdminGame, {
       game: game.value,
+      genreList: migratedGenreList(),
+      onSetCountable: setCountable,
       onClearName: clearName,
       onRemoveExpectedTime: removeExpectedTime,
       onSetExpectedTime: (target: ExpectedTimeTarget) => emitted.push(target),
@@ -452,7 +495,12 @@ describe("Admin/Game", {
       name: t("admin.catalog.game.setExpectedTimeLabel", { game: "Elden Ring", winCondition: "Hitless" }),
     }));
     expect(emitted).toEqual([
-      { id: "00000000-0000-4000-8000-0000000000d1", name: "Elden Ring, Hitless", seconds: 7200 },
+      {
+        id: "00000000-0000-4000-8000-0000000000d1",
+        name: "Elden Ring, Hitless",
+        seconds: 7200,
+        countable: false,
+      },
     ]);
 
     // Removing it brings the median back, and the note goes.
@@ -463,6 +511,95 @@ describe("Admin/Game", {
     expect(canvas.queryByRole("button", {
       name: t("admin.catalog.game.removeExpectedTimeLabel", { game: "Elden Ring", winCondition: "Hitless" }),
     })).toBeNull();
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // Countable (#838): a switch in each row, with the line that says why it stands as it does, and a Countable Variant's
+  // Expected time and median per Unit. Flipping the switch is the Admin's choice, which the hand-back gives to the rule
+  // again; Set Expected time tells the page the Variant is Countable.
+  it("countable", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: COUNTED })), { motion: {} });
+
+    const canvas = within(canvasElement);
+    const rows = rowsOf(tableOf(canvasElement, t("admin.catalog.game.winConditions")));
+    const expected = (row: HTMLElement) => [
+      ...row.querySelectorAll("[data-admin-expected] span"),
+    ].map(one => one.textContent!.trim());
+    const switchOf = (winCondition: string) => canvas.getByRole("switch", {
+      name: t("admin.catalog.game.countableLabel", { game: "Elden Ring", winCondition }),
+    });
+    const noteOf = (row: HTMLElement) => row.querySelector("[data-admin-countable-note]")!.textContent!.trim();
+    const handBack = (winCondition: string) => canvas.queryByRole("button", {
+      name: t("admin.catalog.game.handBackCountableLabel", { game: "Elden Ring", winCondition }),
+    });
+    const none = t("admin.catalog.game.noWinCondition");
+
+    expect(canvas.getByRole("button", {
+      name: t("common.aboutField", {
+        name: t("admin.catalog.game.winConditionColumns.countable"),
+      }),
+    })).toBeVisible();
+
+    expect(expected(rows[0]!)).toEqual(["1:30:00"]);
+    expect(switchOf("Hitless")).toHaveAttribute("aria-checked", "false");
+    expect(noteOf(rows[0]!)).toBe(t("admin.catalog.game.countableByNoCounter"));
+
+    expect(expected(rows[1]!)).toEqual([
+      t("admin.catalog.perUnit", { time: "0:30:00" }),
+      t("admin.catalog.game.adminTime", {
+        median: t("admin.catalog.perUnit", { time: "0:45:00" }),
+      }),
+    ]);
+    expect(switchOf(none)).toHaveAttribute("aria-checked", "true");
+    expect(noteOf(rows[1]!)).toBe(t("admin.catalog.game.countableByCounter"));
+
+    expect(expected(rows[2]!)).toEqual([
+      t("admin.catalog.perUnit", { time: "1:00:00" }),
+      t("admin.catalog.game.adminTimeNoMedian"),
+    ]);
+    expect(switchOf("All bosses")).toHaveAttribute("aria-checked", "true");
+    expect(noteOf(rows[2]!)).toBe(t("admin.catalog.game.countableByAdmin"));
+
+    // Only an Admin's choice is handed back.
+    expect(handBack("All bosses")).toBeVisible();
+    expect(handBack("Hitless")).toBeNull();
+    expect(handBack(none)).toBeNull();
+
+    // The switch is the Admin's choice, and the Expected time reads per Unit at once.
+    await userEvent.click(switchOf("Hitless"));
+    expect(switchOf("Hitless")).toHaveAttribute("aria-checked", "true");
+    expect(noteOf(rows[0]!)).toBe(t("admin.catalog.game.countableByAdmin"));
+    expect(expected(rows[0]!)).toEqual([
+      t("admin.catalog.perUnit", { time: "1:30:00" }),
+    ]);
+
+    // Handed back, the rule says again.
+    await userEvent.click(handBack("Hitless")!);
+    expect(switchOf("Hitless")).toHaveAttribute("aria-checked", "false");
+    expect(noteOf(rows[0]!)).toBe(t("admin.catalog.game.countableByNoCounter"));
+    expect(handBack("Hitless")).toBeNull();
+
+    // An Admin's choice against the rule.
+    await userEvent.click(switchOf(none));
+    expect(switchOf(none)).toHaveAttribute("aria-checked", "false");
+    expect(expected(rows[1]!)[0]).toBe("0:30:00");
+
+    // Set Expected time tells the page whether the time is per Unit.
+    emitted.length = 0;
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.game.setExpectedTimeLabel", { game: "Elden Ring", winCondition: "All bosses" }),
+    }));
+    expect(emitted).toEqual([
+      {
+        id: "00000000-0000-4000-8000-0000000000d3",
+        name: "Elden Ring, All bosses",
+        seconds: 3600,
+        countable: true,
+      },
+    ]);
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
@@ -505,9 +642,9 @@ describe("Admin/Game", {
     const canvas = within(canvasElement);
     const { part, names } = genresPart(canvasElement);
     expect(names).toEqual([
-      t("common.genres.action"),
-      t("common.genres.rpg"),
-      t("common.genres.soulslike"),
+      genreName("action"),
+      genreName("rpg"),
+      genreName("soulslike"),
     ]);
     expect(part).toHaveTextContent(t("admin.catalog.game.genresByWinnies"));
     expect(canvas.getByRole("button", {
@@ -528,7 +665,7 @@ describe("Admin/Game", {
 
     const canvas = within(canvasElement);
     expect(genresPart(canvasElement).names).toEqual([
-      t("common.genres.soulslike"),
+      genreName("soulslike"),
     ]);
     expect(genresPart(canvasElement).part).toHaveTextContent(t("admin.catalog.game.genresByAdmin"));
 

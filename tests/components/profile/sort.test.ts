@@ -1,9 +1,9 @@
-import type { ProfileSort as Sort } from "../../../app/utils/profile-view";
+import type { ProfileSort as Sort } from "../../../shared/utils/winnie-sorts";
 import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import ProfileSort from "../../../app/components/profile/profile-sort.vue";
-import { PROFILE_SORTS } from "../../../app/utils/profile-view";
+import { PROFILE_SORTS } from "../../../shared/utils/winnie-sorts";
 import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { mount } from "../support/mount";
 import { speaking } from "../support/words";

@@ -1,11 +1,11 @@
-import type { AdminPart, AdminTimeCheck } from "../../shared/utils/admin-catalog";
+import type { AdminTimeCheck } from "../../shared/utils/admin-catalog";
 import type { SignedInOwner } from "../support/owner";
 import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { overlayApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
+import { catalogCounts, checkTime, confirmReset, createChallenge, createGauntlet, deleteChallenge, expectError, expectValidationError, giveReview, giveTimeCheck, lose, patchChallenge, readAdminPage, readWinnie, setCount, timeChecksOf, timerAt, uniqueWord, winConditionOf, winnieWith, winWith } from "./helpers";
 
 // The Time checks (spec #654, #705): every Won Challenge with a time waits for an Admin's check, which lets its time
 // count towards its Variant's Expected time or not. The Catalog is one for the whole run, so every test plays
@@ -21,6 +21,19 @@ afterAll(() => pool.end());
  */
 async function unwin(owner: SignedInOwner, challengeId: string) {
   expect((await patchChallenge(owner, challengeId, { status: "active" })).status).toBe(200);
+}
+
+/**
+ * Wins a Challenge with a Counter and a time, as its Owner: its timer stopped at the time, then its Counter set to its
+ * count, which Wins it at its Target.
+ * @param owner its Owner
+ * @param challengeId the Challenge
+ * @param seconds its time
+ * @param count its Counter's count, at least its Target
+ */
+async function winWithCount(owner: SignedInOwner, challengeId: string, seconds: number, count: number) {
+  await timerAt(db, challengeId, seconds, null);
+  expect((await setCount(owner, challengeId, count)).status).toBe(200);
 }
 
 /**
@@ -61,6 +74,7 @@ describe("the open Time checks", () => {
         winnieId: winnie.id,
         countedTimeCount: 0,
         expectedSeconds: null,
+        countable: false,
       },
     ]);
   });
@@ -141,7 +155,8 @@ describe("the open Time checks", () => {
     ]);
   });
 
-  it("go on after a row the Admin was shown, also once its check is given", async () => {
+  // Spec #808 stories 1, 2 and 6 (#832)
+  it("come in pages of 10, 25 or 50, with how many wait", async () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
@@ -152,17 +167,22 @@ describe("the open Time checks", () => {
     ]);
     for (const challenge of challenges)
       await winWith(db, owner, challenge.id, 60);
-    const [first, second, third] = await timeChecksOf(admin, word);
-    const after = async (row: AdminTimeCheck) => {
-      const response = await api(`/api/admin/catalog/time-checks?${new URLSearchParams({ after: row.id })}`, { as: admin });
-      expect(response.status).toBe(200);
-      const part: AdminPart<AdminTimeCheck> = await response.json();
-      return part.rows.slice(0, 2).map(one => one.id);
-    };
+    const path = "/api/admin/catalog/time-checks";
 
-    expect(await after(first!)).toEqual([second!.id, third!.id]);
-    await giveTimeCheck(admin, first!, "doesnt-count");
-    expect(await after(first!)).toEqual([second!.id, third!.id]);
+    const first = await readAdminPage<AdminTimeCheck>(admin, path);
+    expect(first.page).toBe(1);
+    expect(first.total).toBeGreaterThanOrEqual(3);
+    expect(first.rows).toHaveLength(Math.min(10, first.total));
+    const wide = await readAdminPage<AdminTimeCheck>(admin, path, { size: "25" });
+    expect(wide.rows).toHaveLength(Math.min(25, wide.total));
+    const past = await readAdminPage<AdminTimeCheck>(admin, path, { size: "10", page: "1000000" });
+    expect(past.page).toBe(Math.ceil(past.total / 10));
+    expect(past.rows.length).toBeGreaterThan(0);
+    // The pages read one after the other hold every one, in the list's order
+    expect((await timeChecksOf(admin, word)).map(row => row.id)).toHaveLength(3);
+
+    for (const query of ["size=20", "page=0"])
+      await expectError(await api(`${path}?${query}`, { as: admin }), 400, "invalid");
   });
 
   it("are counted on the nav", async () => {
@@ -197,7 +217,12 @@ describe("a Time check", () => {
     expect(await giveTimeCheck(admin, seen!, "counts")).toEqual({
       id: hitless.id,
       result: "counts",
-      winCondition: { id: hitless.winConditionId, countedTimeCount: 1, expectedSeconds: 5400 },
+      winCondition: {
+        id: hitless.winConditionId,
+        countedTimeCount: 1,
+        expectedSeconds: 5400,
+        countable: false,
+      },
     });
     expect(await timeChecksOf(admin, word)).toEqual([]);
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 1, expectedSeconds: 5400 });
@@ -216,7 +241,12 @@ describe("a Time check", () => {
     expect(await giveTimeCheck(admin, seen!, "doesnt-count")).toEqual({
       id: hitless.id,
       result: "doesnt-count",
-      winCondition: { id: hitless.winConditionId, countedTimeCount: 0, expectedSeconds: null },
+      winCondition: {
+        id: hitless.winConditionId,
+        countedTimeCount: 0,
+        expectedSeconds: null,
+        countable: false,
+      },
     });
     expect(await timeChecksOf(admin, word)).toEqual([]);
     expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
@@ -356,6 +386,123 @@ describe("a Time check", () => {
     expect(await timeChecksOf(admin, word)).toMatchObject([
       { id: hitless.id, seconds: 300 },
     ]);
+  });
+});
+
+// Spec #808 stories 12 to 19, ADR 0016 (#839): an Admin corrects in the row the time and the Units a Time check Counts
+// with, sent beside the time and Variant loaded; the Challenge keeps its own, and a stale load is refused as before.
+describe("a Time check with corrections", () => {
+  it("of Counts counts the corrected time and Units, the Expected time being their median per Unit, and never changes the Challenge", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [wins, other] } = await winnieWith(owner, [
+      { game: `Mystery Heroes ${word}`, spec: "Wins", target: 1 },
+      { game: `Mystery Heroes ${word}`, spec: "Wins", target: 1 },
+    ]);
+    await winWithCount(owner, wins.id, 7200, 1);
+    await winWithCount(owner, other.id, 1500, 1);
+    const seen = (await timeChecksOf(admin, word)).find(row => row.id === wins.id)!;
+
+    // A timer left running: 2 hours that were 1 hour 30, for 3 wins where the Counter stood at 1
+    expect(await giveTimeCheck(admin, seen, "counts", { seconds: 5400, units: 3 })).toEqual({
+      id: wins.id,
+      result: "counts",
+      winCondition: {
+        id: wins.winConditionId,
+        countedTimeCount: 1,
+        expectedSeconds: 1800,
+        countable: true,
+      },
+    });
+    const [rest] = await timeChecksOf(admin, word);
+    await giveTimeCheck(admin, rest!, "counts", { seconds: 1500, units: 1 });
+    // 1800 and 1500 a Unit
+    expect(await expectedOf(admin, wins)).toEqual({ countedTimeCount: 2, expectedSeconds: 1650 });
+
+    const challenge = (await readWinnie(owner, winnie.id)).challenges.find(one => one.id === wins.id)!;
+    expect(challenge).toMatchObject({
+      status: "won",
+      accumulatedSeconds: 7200,
+      count: 1,
+      target: 1,
+    });
+  });
+
+  // A Challenge without a Counter is one Unit (ADR 0016, spec #808 story 22): Units an Admin sends for one would give
+  // its Variant a time per Unit while nothing makes it Countable
+  it("of Counts is refused, counting nothing, with Units other than 1 for a Challenge without a Counter", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { challenges: [hitless] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+    ]);
+    await winWith(db, owner, hitless.id, 3600);
+    const [seen] = await timeChecksOf(admin, word);
+
+    await expectValidationError(await checkTime(admin, seen!, "counts", { seconds: 3600, units: 3 }), "units", "invalid");
+    expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
+    expect(await timeChecksOf(admin, word)).toHaveLength(1);
+
+    // Its one Unit, sent or left out, counts; Doesn't count takes no notice of Units
+    expect(await giveTimeCheck(admin, seen!, "counts", { seconds: 3000, units: 1 })).toMatchObject({
+      winCondition: { countedTimeCount: 1, expectedSeconds: 3000, countable: false },
+    });
+  });
+
+  it("keeps counting while its Challenge stays Won with the time it was checked for, and stops once it is Won with another", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { challenges: [wins] } = await winnieWith(owner, [
+      { game: `Mystery Heroes ${word}`, spec: "Wins" },
+    ]);
+    await winWith(db, owner, wins.id, 7200);
+    await giveTimeCheck(admin, (await timeChecksOf(admin, word))[0]!, "counts", { seconds: 1800, units: 1 });
+
+    await unwin(owner, wins.id);
+    expect((await patchChallenge(owner, wins.id, { status: "won" })).status).toBe(200);
+    expect(await timeChecksOf(admin, word)).toEqual([]);
+    expect(await expectedOf(admin, wins)).toEqual({ countedTimeCount: 1, expectedSeconds: 1800 });
+
+    await unwin(owner, wins.id);
+    await winWith(db, owner, wins.id, 3600);
+    expect(await timeChecksOf(admin, word)).toMatchObject([
+      { id: wins.id, seconds: 3600 },
+    ]);
+    expect(await expectedOf(admin, wins)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
+  });
+
+  it("is refused with a conflict, counting nothing, when the Challenge no longer waits with the time the Admin loaded", async () => {
+    const word = uniqueWord();
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const { challenges: [hitless] } = await winnieWith(owner, [
+      { game: `Elden Ring ${word}`, spec: "Hitless" },
+    ]);
+    await winWith(db, owner, hitless.id, 600);
+    const [seen] = await timeChecksOf(admin, word);
+
+    await unwin(owner, hitless.id);
+    await winWith(db, owner, hitless.id, 700);
+    // The correction is the Challenge's time now, but the load was not
+    await expectError(await checkTime(admin, seen!, "counts", { seconds: 700, units: 1 }), 409, "time-check-changed");
+    expect(await expectedOf(admin, hitless)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
+  });
+
+  it("is refused for a corrected time or Units that is not a whole number from 1", async () => {
+    const admin = await signInAsAdmin();
+    const seen = {
+      id: crypto.randomUUID(),
+      seconds: 60,
+      winConditionId: crypto.randomUUID(),
+    };
+
+    for (const seconds of [0, 1.5, "60"])
+      await expectValidationError(await checkTime(admin, seen, "counts", { seconds, units: 1 }), "countedSeconds", "invalid");
+    for (const units of [0, 2.5, 10_000])
+      await expectValidationError(await checkTime(admin, seen, "counts", { seconds: 60, units }), "units", "invalid");
   });
 });
 

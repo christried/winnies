@@ -21,6 +21,7 @@ const Harness = defineComponent({
   name: "ExpectedTimeHarness",
   props: {
     seconds: { type: null as unknown as () => number | null, default: null },
+    countable: { type: Boolean, default: false },
   },
   setup(props, { expose }) {
     const pending = ref(false);
@@ -43,6 +44,7 @@ const Harness = defineComponent({
       ref: dialog,
       name: "Elden Ring, Hitless",
       seconds: props.seconds,
+      countable: props.countable,
       pending: pending.value,
       onSave: save,
     });
@@ -52,9 +54,10 @@ const Harness = defineComponent({
 /**
  * The Game's page behind the modal's scrim, with the button that opens it.
  * @param seconds the Admin's time now, none for null
+ * @param countable whether the Variant is Countable (#838)
  * @returns the page
  */
-function frame(seconds: number | null) {
+function frame(seconds: number | null, countable = false) {
   return h("main", { style: "min-height:100vh;display:flex;flex-direction:column;gap:16px;padding:24px" }, [
     h(UiButton, {
       onClick: () => current?.open(),
@@ -64,6 +67,7 @@ function frame(seconds: number | null) {
         current = instance as HarnessApi | null;
       },
       seconds,
+      countable,
     }),
   ]);
 }
@@ -111,6 +115,23 @@ describe("Admin/Expected Time", {
 
     await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
     expect(current?.saved()).toEqual([5400]);
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // A Countable Variant's time is for one Unit of its Counter (#838), and the hint says so.
+  it("countable", async () => {
+    const canvasElement = await mount(() => frame(null, true), { motion: {} });
+
+    const { dialog, minutes, save } = await open(canvasElement);
+    expect(dialog).toHaveTextContent(t("admin.catalog.expectedTime.hintPerUnit"));
+    expect(dialog).not.toHaveTextContent(t("admin.catalog.expectedTime.hint"));
+
+    await userEvent.type(minutes, "30");
+    await userEvent.click(save);
+    await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
+    expect(current?.saved()).toEqual([1800]);
 
     await parkPointer();
     await finish(canvasElement);

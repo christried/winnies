@@ -1,57 +1,39 @@
 <script lang="ts" setup>
 import type { TimeCheckResult } from "#shared/constants";
 import type { AdminTimeCheck } from "#shared/utils/admin-catalog";
-import type { MessageKey } from "~/utils/translate";
-import { formatChallengeDuration } from "#shared/utils/timer";
+import type { AdminPageSize } from "#shared/utils/admin-pages";
+import type { AdminPagesState } from "~/utils/admin-list-view";
+import type { TimeCheckCorrection } from "~/utils/admin-time-check";
 
 // The Catalog's list of Time checks (spec #654 stories 44 to 51, #705): each Won Challenge that waits, the most played
 // Games first, with what its Owner typed, the Catalog's names, its time and Counter, its Variant's Expected time
-// and counted times, a link to its Winnie in the panel, and Counts and Doesn't count, one click each. A check given stays
+// and counted times, a link to its Winnie in the panel, and Counts and Doesn't count, one click each; each row corrects
+// its time and Units and sets the Expected time before Counts (#839, `admin-time-check-row.vue`). A check given stays
 // in its row, the buttons gone, until the list is read again. A drawing only: the page fetches, gives the checks and
-// loads the next part. The same card and table as the list of Games (`admin-games.vue`); the hand-off has no admin
-// panel (`docs/design-deviations.md`).
+// holds the page; the page controls are under the list (#832). The same card and table as the list of Games
+// (`admin-games.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 const props = defineProps<{
-  /** The Time checks of the parts loaded so far, in the order to show. */
+  /** The Time checks of the page, in the order to show. */
   timeChecks: readonly AdminTimeCheck[];
   /** The checks given since the list was read, by Challenge: their rows show the result. */
   given?: Readonly<Record<string, TimeCheckResult>>;
-  /** More Time checks follow the last one shown. */
-  more?: boolean;
-  /** The next part is being loaded. */
-  loadingMore?: boolean;
+  /** Where the list's pages stand; none shows no page controls. */
+  paging?: AdminPagesState;
   /** The Challenges whose check is being given: their buttons wait. */
   pending?: readonly string[];
 }>();
 
 const emit = defineEmits<{
-  /** Counts or Doesn't count was pressed. The row changes only once the page has given it. */
-  check: [timeCheck: AdminTimeCheck, result: TimeCheckResult];
-  /** "Show more" was pressed. */
-  more: [];
+  /**
+   * Counts, with the row's corrections (#839), or Doesn't count was pressed. The row changes only once the page has
+   * given it.
+   */
+  "check": [timeCheck: AdminTimeCheck, result: TimeCheckResult, correction?: TimeCheckCorrection];
+  /** Another page was asked for. */
+  "update:page": [page: number];
+  /** Another page size was chosen. */
+  "update:size": [size: AdminPageSize];
 }>();
-
-const { t } = useI18n();
-
-/**
- * A Variant's text or name as the list shows it and names its buttons with: none has the words for it.
- * @param text what the Owner typed, or the Catalog's name
- * @returns the text, or the words for none
- */
-function winConditionText(text: string): string {
-  return text.trim() || t("admin.catalog.timeCheckList.noWinCondition");
-}
-
-/**
- * The names of a row's buttons: the game and the Variant as the Owner typed them.
- * @param timeCheck the row's Time check
- * @returns the values of the buttons' names
- */
-function named(timeCheck: AdminTimeCheck) {
-  return {
-    game: timeCheck.game.trim(),
-    winCondition: winConditionText(timeCheck.spec),
-  };
-}
 
 /**
  * Whether a row's buttons wait: its check is being given.
@@ -62,15 +44,7 @@ function waiting(timeCheck: AdminTimeCheck): boolean {
   return Boolean(props.pending?.includes(timeCheck.id));
 }
 
-const RESULT_WORDS: Record<TimeCheckResult, MessageKey> = {
-  "counts": "admin.catalog.timeCheckList.counts",
-  "doesnt-count": "admin.catalog.timeCheckList.doesntCount",
-};
-
 const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
-const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
-const SECOND_LINE = "text-xs text-text-muted";
-const NONE = "italic";
 </script>
 
 <template>
@@ -98,16 +72,17 @@ const NONE = "italic";
       {{ $t("admin.catalog.timeCheckList.empty") }}
     </p>
 
-    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card. -->
+    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card. Positioned, so the
+      head's hidden words stay inside it and a phone's page never scrolls sideways (#839). -->
     <div
       v-else
       data-admin-scroll
       role="group"
       tabindex="0"
       aria-labelledby="admin-time-checks-heading"
-      class="overflow-auto rounded-[22px] focus-halo-outline"
+      class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[1080px] border-collapse font-body">
+      <table class="w-full min-w-[1320px] border-collapse font-body">
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -135,6 +110,20 @@ const NONE = "italic";
               class="text-right"
               :class="[HEAD]"
             >
+              {{ $t("admin.catalog.timeCheckList.columns.units") }}
+            </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.catalog.timeCheckList.columns.perUnit") }}
+            </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
               {{ $t("admin.catalog.timeCheckList.columns.expectedTime") }}
             </th>
             <th
@@ -150,111 +139,25 @@ const NONE = "italic";
           </tr>
         </thead>
         <tbody>
-          <tr
+          <!-- Keyed by the time and Variant loaded: a row read again with others opens its fields afresh -->
+          <AdminTimeCheckRow
             v-for="timeCheck in timeChecks"
-            :key="timeCheck.id"
-            data-admin-time-check
-            :data-result="given?.[timeCheck.id]"
-            class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
-          >
-            <!-- What the Owner typed and the Catalog's names: never translated; none has the words for it -->
-            <th
-              scope="row"
-              class="max-w-[280px] text-left [overflow-wrap:anywhere]"
-              :class="[CELL]"
-            >
-              <span class="block">{{ timeCheck.game }}</span>
-              <span
-                class="block"
-                :class="[SECOND_LINE, timeCheck.spec.trim() ? '' : NONE]"
-              >{{ winConditionText(timeCheck.spec) }}</span>
-            </th>
-            <td class="max-w-[280px] [overflow-wrap:anywhere]" :class="[CELL]">
-              <span class="block">{{ timeCheck.gameName }}</span>
-              <span
-                class="block"
-                :class="[SECOND_LINE, timeCheck.winConditionName ? '' : NONE]"
-              >{{ winConditionText(timeCheck.winConditionName) }}</span>
-            </td>
-            <td class="text-right whitespace-nowrap tabular-nums" :class="[CELL]">
-              {{ formatChallengeDuration(timeCheck.seconds, true) }}
-            </td>
-            <td
-              class="text-right whitespace-nowrap tabular-nums"
-              :class="[CELL, timeCheck.target > 0 ? '' : 'text-text-muted']"
-            >
-              {{ timeCheck.target > 0
-                ? $t("admin.catalog.timeCheckList.counter", { count: timeCheck.count, target: timeCheck.target })
-                : $t("admin.catalog.timeCheckList.noCounter") }}
-            </td>
-            <td
-              class="text-right whitespace-nowrap tabular-nums"
-              :class="[CELL, timeCheck.expectedSeconds === null ? 'text-text-muted' : '']"
-            >
-              {{ timeCheck.expectedSeconds === null
-                ? $t("admin.catalog.timeCheckList.noExpectedTime")
-                : formatChallengeDuration(timeCheck.expectedSeconds, true) }}
-            </td>
-            <td class="text-right tabular-nums" :class="[CELL]">
-              {{ timeCheck.countedTimeCount }}
-            </td>
-            <td :class="[CELL]">
-              <div class="flex items-center justify-end gap-2">
-                <UiButton
-                  size="sm"
-                  variant="ghost"
-                  icon="arrow_forward"
-                  :href="`/admin/winnies/${timeCheck.winnieId}`"
-                  :aria-label="$t('admin.catalog.timeCheckList.openWinnieLabel', named(timeCheck))"
-                >
-                  {{ $t("admin.catalog.timeCheckList.openWinnie") }}
-                </UiButton>
-                <!-- The check given, said once it is: the buttons it was given with are gone -->
-                <span
-                  v-if="given?.[timeCheck.id]"
-                  role="status"
-                  data-admin-given
-                  class="inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <UiIcon
-                    :name="given[timeCheck.id] === 'counts' ? 'check' : 'close'"
-                    size="sm"
-                  />
-                  {{ $t(RESULT_WORDS[given[timeCheck.id]!]) }}
-                </span>
-                <template v-else>
-                  <UiButton
-                    size="sm"
-                    variant="secondary"
-                    icon="check"
-                    :aria-label="$t('admin.catalog.timeCheckList.countsLabel', named(timeCheck))"
-                    :disabled="waiting(timeCheck)"
-                    @click="emit('check', timeCheck, 'counts')"
-                  >
-                    {{ $t("admin.catalog.timeCheckList.counts") }}
-                  </UiButton>
-                  <UiButton
-                    size="sm"
-                    variant="ghost"
-                    icon="close"
-                    :aria-label="$t('admin.catalog.timeCheckList.doesntCountLabel', named(timeCheck))"
-                    :disabled="waiting(timeCheck)"
-                    @click="emit('check', timeCheck, 'doesnt-count')"
-                  >
-                    {{ $t("admin.catalog.timeCheckList.doesntCount") }}
-                  </UiButton>
-                </template>
-              </div>
-            </td>
-          </tr>
+            :key="`${timeCheck.id}:${timeCheck.seconds}:${timeCheck.winConditionId}`"
+            :time-check="timeCheck"
+            :given="given?.[timeCheck.id]"
+            :pending="waiting(timeCheck)"
+            @check="(checked, result, correction) => emit('check', checked, result, correction)"
+          />
         </tbody>
       </table>
     </div>
 
-    <AdminShowMore
-      v-if="more && timeChecks.length > 0"
-      :busy="loadingMore"
-      @more="emit('more')"
+    <AdminPages
+      v-if="paging"
+      :paging="paging"
+      :label="$t('admin.catalog.timeCheckList.pages')"
+      @update:page="emit('update:page', $event)"
+      @update:size="emit('update:size', $event)"
     />
   </section>
 </template>
