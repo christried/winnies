@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { defineComponent } from "vue";
+import { createMemoryHistory, createRouter } from "vue-router";
 import { adminPageWindow } from "../../shared/utils/admin-pages";
-import { adminPageAfterLeaving, adminPagingQuery, adminViewQuery, adminWinniesApiQuery, adminWinniesViewChanges, readAdminPaging, readAdminWinniesView, readPageSize } from "./admin-list-view";
+import { adminAddressWrites, adminPageAfterLeaving, adminPagingQuery, adminViewQuery, adminWinniesApiQuery, adminWinniesViewChanges, readAdminPaging, readAdminWinniesView, readPageSize } from "./admin-list-view";
 
 // The address of the admin panel's lists in pages (spec #808 stories 2 to 5, #832), and where a page starts.
 
@@ -33,6 +35,99 @@ describe("the address of a list's page", () => {
   it("goes back to page 1 when what the list shows changes, and keeps the size", () => {
     expect(adminViewQuery({ page: "3", size: "25", search: "ring" }, { filter: "approved", search: undefined }))
       .toEqual({ size: "25", filter: "approved" });
+  });
+});
+
+/** Lets every navigation started arrive: each does within the microtasks before the next task. */
+async function arrived() {
+  await new Promise(resolve => setTimeout(resolve));
+}
+
+/**
+ * A list's address written through the router, at an address of the list, and the means to hold its navigations on their
+ * way: in the built app a navigation of the list's address arrives only after a timer due meanwhile has fired, such as
+ * the end of the search's typing pause.
+ * @param start the list's address to start at
+ * @returns the router, the list's writes, and the means to hold the navigations and to let them go
+ */
+async function writesOnTheWay(start: string) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: "/admin/catalog",
+        component: defineComponent({
+          render: () => null,
+        }),
+      },
+    ],
+  });
+  let holding = false;
+  const held: (() => void)[] = [];
+  router.beforeEach(() => holding
+    ? new Promise<void>(resolve => held.push(resolve))
+    : undefined);
+  await router.push(start);
+  const write = adminAddressWrites({
+    query: () => router.currentRoute.value.query,
+    navigate: (query, entry) => entry === "replace"
+      ? router.replace({ query })
+      : router.push({ query }),
+  });
+  return {
+    router,
+    write,
+    hold: () => {
+      holding = true;
+    },
+    letGo: async () => {
+      holding = false;
+      for (const resolve of held.splice(0))
+        resolve();
+      await arrived();
+    },
+  };
+}
+
+// The Games filtered Approved and searched for while Unreviewed is chosen (#832): on a slow machine the typing pause
+// ended while Unreviewed was on its way, and the search went into the address as it stood, Approved, in its place.
+describe("a change of a list's address while another is on its way", () => {
+  it("joins it: the search typed meanwhile goes into the address with the filter chosen", async () => {
+    const { router, write, hold, letGo } = await writesOnTheWay("/admin/catalog?filter=approved");
+
+    hold();
+    write(query => adminViewQuery(query, { filter: undefined }));
+    write(query => adminViewQuery(query, { search: "cs2" }), "replace");
+    await letGo();
+
+    expect(router.currentRoute.value.query).toEqual({ search: "cs2" });
+  });
+
+  it("is a new history entry when the change on its way was one: Back goes to the list as it was before both", async () => {
+    const { router, write, hold, letGo } = await writesOnTheWay("/admin/catalog");
+    await router.push("/admin/catalog?filter=approved");
+
+    hold();
+    write(query => adminViewQuery(query, { filter: undefined }));
+    write(query => adminViewQuery(query, { search: "cs2" }), "replace");
+    await letGo();
+    router.back();
+    await arrived();
+
+    expect(router.currentRoute.value.query).toEqual({ filter: "approved" });
+  });
+
+  it("builds on the address as it stands once none is on its way, as Back left it", async () => {
+    const { router, write } = await writesOnTheWay("/admin/catalog");
+    write(query => adminViewQuery(query, { filter: "approved" }));
+    await arrived();
+
+    router.back();
+    await arrived();
+    write(query => adminViewQuery(query, { search: "cs2" }), "replace");
+    await arrived();
+
+    expect(router.currentRoute.value.query).toEqual({ search: "cs2" });
   });
 });
 

@@ -1,13 +1,13 @@
 import type { MaybeRefOrGetter } from "vue";
 import type { AdminListPage, AdminPageSize } from "#shared/utils/admin-pages";
 import { adminListPages } from "~/utils/admin-list-pages";
-import { adminPagingQuery, adminViewQuery, readAdminPaging } from "~/utils/admin-list-view";
+import { adminAddressWrites, adminPagingQuery, adminViewQuery, readAdminPaging } from "~/utils/admin-list-view";
 
 /**
  * One of the admin panel's lists in pages (spec #808 stories 1 to 6, #832): the page and its size held in the address,
  * the page read with the page, and again whenever the address or the list's query changes. A read that fails after the
- * first is a toast, and the rows shown stay (`adminListPages`). The Games, the Time checks, the Winnies and the Owners
- * use it.
+ * first is a toast, and the rows shown stay (`adminListPages`). A change of the address asked while another is on its
+ * way joins it (`adminAddressWrites`). The Games, the Time checks, the Winnies and the Owners use it.
  * @param path the admin API's list
  * @param query what the list is asked for besides its page: its search, filters and sort
  * @param inList whether the list still has a row as it shows now, after a write: a row it no longer has moves the page
@@ -19,6 +19,12 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
   const route = useRoute();
   const router = useRouter();
   const asked = computed(() => readAdminPaging(route.query));
+  const write = adminAddressWrites({
+    query: () => route.query,
+    navigate: (query, entry) => entry === "replace"
+      ? router.replace({ query })
+      : router.push({ query }),
+  });
   const { data, error, refresh } = await useFetch<AdminListPage<Row>>(path, {
     query: computed(() => ({
       ...toValue(query),
@@ -32,11 +38,10 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
     error,
     asked,
     refresh,
-    goTo: (page) => {
-      void router.push({
-        query: adminPagingQuery(route.query, { ...asked.value, page }),
-      });
-    },
+    goTo: page => write(query => adminPagingQuery(query, {
+      ...readAdminPaging(query),
+      page,
+    })),
     failed: failure => toastApiError(failure),
   }, inList);
 
@@ -45,9 +50,7 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
    * @param size the rows a page shows
    */
   function showSize(size: AdminPageSize) {
-    void router.push({
-      query: adminPagingQuery(route.query, { page: 1, size }),
-    });
+    write(query => adminPagingQuery(query, { page: 1, size }));
   }
 
   /**
@@ -56,12 +59,7 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
    * @param how `replace` to write over the address's entry, as a search being typed does
    */
   function showView(changes: Record<string, string | undefined>, how?: "replace") {
-    const to = {
-      query: adminViewQuery(route.query, changes),
-    };
-    void (how === "replace"
-      ? router.replace(to)
-      : router.push(to));
+    write(query => adminViewQuery(query, changes), how);
   }
 
   return {

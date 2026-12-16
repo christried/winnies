@@ -127,6 +127,46 @@ export function adminViewQuery(query: Record<string, QueryValue>, changes: Recor
   return next;
 }
 
+/** How a change goes into the address: as a new history entry, or over the address's entry, as a search being typed. */
+export type AddressEntry = "push" | "replace";
+
+/** What one of the lists writes its address through: the router, or a test's. */
+export interface AdminAddressRouter {
+  /** The address's query as it stands. */
+  query: () => Record<string, QueryValue>;
+  /**
+   * Goes to the query.
+   * @returns settles once the navigation has arrived, failed, or given way to another
+   */
+  navigate: (query: Record<string, QueryValue>, entry: AddressEntry) => Promise<unknown>;
+}
+
+/**
+ * The writes of one of the lists' address (#832): its page, its size, and what it shows. A navigation of the address
+ * arrives a while after it is asked for, a task or more in the built app, so one change can be asked while another is on
+ * its way, as the end of the search's typing pause right after a filter is chosen. Each change builds on the address
+ * last asked for, the one on its way included, and the router drops that one for the joined one: the last change asked
+ * keeps every change before it. The joined one is a new history entry when the one on its way was.
+ * @param router what the address is written through
+ * @returns writes a change of the address's query, as a new history entry unless told otherwise
+ */
+export function adminAddressWrites(router: AdminAddressRouter) {
+  let onItsWay: { query: Record<string, QueryValue>; entry: AddressEntry } | undefined;
+  return function write(change: (query: Record<string, QueryValue>) => Record<string, QueryValue>, entry: AddressEntry = "push") {
+    const asked = {
+      query: change(onItsWay?.query ?? router.query()),
+      entry: onItsWay?.entry === "push"
+        ? "push"
+        : entry,
+    } as const;
+    onItsWay = asked;
+    void router.navigate(asked.query, asked.entry).finally(() => {
+      if (onItsWay === asked)
+        onItsWay = undefined;
+    });
+  };
+}
+
 /** The address's key of a list's search, as typed. */
 export const SEARCH_KEY = "search";
 
