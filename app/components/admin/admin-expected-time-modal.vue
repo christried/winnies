@@ -5,12 +5,15 @@ import { expectedTimeSeconds, HOURS_DIGITS, MAX_HOURS, MINUTES_DIGITS, splitExpe
 // minutes from 1 minute to 999 hours, opening with the time an Admin set now. Built from the kit on the app's modal, as
 // the fix of a name (`admin-fix-name-modal.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
 // Presentational: a time out of range is refused here, under the fields, and the page writes, says whether it is
-// `pending`, and words the server's refusal into `error`.
+// `pending`, and words the server's refusal into `error`. A Countable Variant's time is for one Unit of its Counter
+// (ADR 0016, #838), which the hint says.
 const props = defineProps<{
   /** The Game's and the Variant's name, in the title. */
   name: string;
   /** The Admin's time now in seconds, what the fields open with; none opens them empty. */
   seconds: number | null;
+  /** Whether the Variant is Countable: the time is then for one Unit. */
+  countable?: boolean;
   /** The write is in flight: "Saving…", and the fields take no typing. */
   pending?: boolean;
   /** The last write's refusal, worded, under the fields. */
@@ -115,7 +118,7 @@ defineExpose({
         />
       </div>
       <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
-        {{ t('admin.catalog.expectedTime.hint') }}
+        {{ t(countable ? 'admin.catalog.expectedTime.hintPerUnit' : 'admin.catalog.expectedTime.hint') }}
       </p>
     </div>
   </UiModal>

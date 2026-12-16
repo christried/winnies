@@ -33,7 +33,8 @@ export interface AdminSpelling {
 
 /**
  * A Variant as a Game's page shows it (#703): its name, whether an Admin fixed it (#704), its Review, how much it
- * is played, and what its Expected time is made of (#705, #706). The empty one is "no Variant", its name empty.
+ * is played, what its Expected time is made of (#705, #706), and whether it is Countable (ADR 0016, #838). The empty one
+ * is "no Variant", its name empty.
  */
 export interface AdminWinCondition {
   id: string;
@@ -48,12 +49,16 @@ export interface AdminWinCondition {
   challengeCount: number;
   /** Its counted times that count. */
   countedTimeCount: number;
-  /** The median of its counted times in seconds, none without one: shown beside the Admin's time (#706). */
+  /** The median of its counted times per Unit in seconds, none without one: shown beside the Admin's time (#706). */
   medianSeconds: number | null;
-  /** The Expected time an Admin set, in seconds (#706), none when it is not set. */
+  /** The Expected time an Admin set, in seconds (#706), of one Unit; none when it is not set. */
   adminExpectedSeconds: number | null;
-  /** Its Expected time in seconds: the Admin's, else the median, none without either. */
+  /** Its Expected time in seconds, of one Unit: the Admin's, else the median, none without either. */
   expectedSeconds: number | null;
+  /** The Admin's Countable choice (#838), none until set. */
+  adminCountable: boolean | null;
+  /** Whether it is Countable: the Admin's choice, else whether a counted time that counts came from a Challenge with a Counter. */
+  countable: boolean;
 }
 
 /**
@@ -99,6 +104,9 @@ export type AdminGenres = Pick<AdminGameDetail, "id" | "genres" | "genresSetBy">
 /** What an Admin's Expected time of a Variant answers, and its removal (#706): what the Expected time is made of now. */
 export type AdminExpectedTime = Pick<AdminWinCondition, "id" | "medianSeconds" | "adminExpectedSeconds" | "expectedSeconds">;
 
+/** What an Admin's Countable choice of a Variant answers, and its clearing (#838): the choice and Countable now. */
+export type AdminCountable = Pick<AdminWinCondition, "id" | "adminCountable" | "countable">;
+
 /** What an Admin's Review of a Variant answers (#703): its Review, and its Game's, which approving it approves. */
 export interface AdminWinConditionReview {
   id: string;
@@ -133,8 +141,10 @@ export interface AdminTimeCheck {
   winnieId: string;
   /** Its Variant's counted times that count. */
   countedTimeCount: number;
-  /** Its Variant's Expected time in seconds: an Admin's, else the median of its counted times, none without either. */
+  /** Its Variant's Expected time in seconds, of one Unit: an Admin's, else the median of its counted times per Unit, none without either. */
   expectedSeconds: number | null;
+  /** Whether its Variant is Countable (#838), its Expected time then being for one Unit of a Counter. */
+  countable: boolean;
 }
 
 /** What giving a Time check answers (#705): the check, and what its Variant's counted times make now. */
@@ -142,7 +152,7 @@ export interface AdminTimeCheckGiven {
   /** The Challenge's id. */
   id: string;
   result: TimeCheckResult;
-  winCondition: Pick<AdminTimeCheck, "countedTimeCount" | "expectedSeconds"> & { id: string };
+  winCondition: Pick<AdminTimeCheck, "countedTimeCount" | "expectedSeconds" | "countable"> & { id: string };
 }
 
 /**

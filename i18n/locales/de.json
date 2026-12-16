@@ -1256,6 +1256,7 @@
       "games": "Spiele",
       "timeChecks": "Zeitprüfungen",
       "genreTab": "Genres",
+      "perUnit": "{time} je Einheit",
       "review": {
         "unreviewed": "Ungeprüft",
         "approved": "Freigegeben",
@@ -1306,6 +1307,7 @@
           "challenges": "Challenges",
           "countedTimes": "Gezählte Zeiten",
           "expectedTime": "Erwartungszeit",
+          "countable": "Zählbar",
           "actions": "Aktionen"
         },
         "noWinCondition": "Keine Variante",
@@ -1322,6 +1324,12 @@
         "adminTimeNoMedian": "Von einem Admin gesetzt, kein Median",
         "setExpectedTimeLabel": "Erwartungszeit setzen, {game}, {winCondition}",
         "removeExpectedTimeLabel": "Erwartungszeit entfernen, {game}, {winCondition}",
+        "aboutCountableText": "Eine zählbare Variante wird in einer Challenge beliebig oft gespielt, etwa Siege: Ihre Erwartungszeit gilt für eine Einheit, einen Schritt ihres Zählers. Ohne Wahl eines Admins ist sie zählbar, wenn eine gezählte Zeit einen Zähler hatte.",
+        "countableLabel": "Zählbar, {game}, {winCondition}",
+        "countableByAdmin": "Von einem Admin gesetzt",
+        "countableByCounter": "Eine gezählte Zeit hatte einen Zähler",
+        "countableByNoCounter": "Keine gezählte Zeit hatte einen Zähler",
+        "handBackCountableLabel": "Zählbar an Winnies zurückgeben, {game}, {winCondition}",
         "merge": "Zusammenführen mit…",
         "mergeWinConditionLabel": "Zusammenführen mit…, {game}, {winCondition}",
         "genres": "Genres",
@@ -1344,6 +1352,7 @@
         "hours": "Stunden",
         "minutes": "Minuten",
         "hint": "Ganze Minuten, von 1 Minute bis 999 Stunden. Sie ist die Erwartungszeit, egal was später gezählt wird; der Median der gezählten Zeiten steht daneben.",
+        "hintPerUnit": "Ganze Minuten, von 1 Minute bis 999 Stunden, für eine Einheit: einen Schritt ihres Zählers. Sie ist die Erwartungszeit, egal was später gezählt wird; der Median der gezählten Zeiten je Einheit steht daneben.",
         "action": "Zeit speichern",
         "busy": "Speichert…"
       },

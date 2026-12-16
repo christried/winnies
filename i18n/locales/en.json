@@ -1256,6 +1256,7 @@
       "games": "Games",
       "timeChecks": "Time checks",
       "genreTab": "Genres",
+      "perUnit": "{time} per Unit",
       "review": {
         "unreviewed": "Unreviewed",
         "approved": "Approved",
@@ -1306,6 +1307,7 @@
           "challenges": "Challenges",
           "countedTimes": "Counted times",
           "expectedTime": "Expected time",
+          "countable": "Countable",
           "actions": "Actions"
         },
         "noWinCondition": "No Variant",
@@ -1322,6 +1324,12 @@
         "adminTimeNoMedian": "Set by an Admin, no median",
         "setExpectedTimeLabel": "Set Expected time, {game}, {winCondition}",
         "removeExpectedTimeLabel": "Remove Expected time, {game}, {winCondition}",
+        "aboutCountableText": "A Countable Variant is played as many times over as one Challenge, such as wins: its Expected time is for one Unit, one step of its Counter. Without an Admin's choice, it is Countable when a counted time had a Counter.",
+        "countableLabel": "Countable, {game}, {winCondition}",
+        "countableByAdmin": "Set by an Admin",
+        "countableByCounter": "A counted time had a Counter",
+        "countableByNoCounter": "No counted time had a Counter",
+        "handBackCountableLabel": "Hand Countable back to Winnies, {game}, {winCondition}",
         "merge": "Merge into…",
         "mergeWinConditionLabel": "Merge into…, {game}, {winCondition}",
         "genres": "Genres",
@@ -1344,6 +1352,7 @@
         "hours": "Hours",
         "minutes": "Minutes",
         "hint": "Whole minutes, from 1 minute to 999 hours. It is the Expected time whatever is counted later; the median of the counted times shows beside it.",
+        "hintPerUnit": "Whole minutes, from 1 minute to 999 hours, for one Unit: one step of its Counter. It is the Expected time whatever is counted later; the median of the counted times per Unit shows beside it.",
         "action": "Save time",
         "busy": "Saving…"
       },

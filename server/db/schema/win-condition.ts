@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { challenge } from "./challenge";
 import { game } from "./game";
@@ -20,9 +20,14 @@ export const winCondition = pgTable("win_condition", {
   // `name` keeps
   adminName: text(),
 
-  // An Admin's Expected time in seconds (#706), whole minutes from `MIN_EXPECTED_SECONDS` to `MAX_EXPECTED_SECONDS`, none
-  // at first: it is the Expected time whatever is counted later, and none brings the median of the counted times back
+  // An Admin's Expected time in seconds (#706), of one Unit (ADR 0016), whole minutes from `MIN_EXPECTED_SECONDS` to
+  // `MAX_EXPECTED_SECONDS`, none at first: it is the Expected time whatever is counted later, and none brings the median
+  // of the counted times back
   adminExpectedSeconds: integer(),
+
+  // An Admin's Countable choice (ADR 0016, #838), none at first: without it the Variant is Countable when any of its
+  // counted times that count came from a Challenge with a Counter (`isCountable`)
+  adminCountable: boolean(),
 
   // An Admin's verdict (#703): a Rejected Variant is never suggested, nor any of a Rejected Game, which keeps its
   // own; approving one approves its Game
