@@ -11,9 +11,11 @@ import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 // a search, and each Game with its name, which opens its page (#703), Review, Owners, Challenges, Unreviewed Variants
 // and Genres (spec #655, #711) or that it fits none, the most played first, with Approve and Reject, one click
 // each. A drawing only: the page fetches, searches, writes and holds the page; the page controls are under the list
-// (#832), and the filter and the search cover every page. The same card and table as the list of Owners
-// (`admin-owners.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
-defineProps<{
+// (#832), and the filter and the search cover every page. A Game's name is fixed in its row, in a field in place of the
+// name with Save and Cancel, which keeps the page's refusal under it, and its Genres are set from its row in the Game
+// page's dialog (spec #808 stories 8 to 10, #837). The same card and table as the list of Owners (`admin-owners.vue`);
+// the hand-off has no admin panel (`docs/design-deviations.md`).
+const props = defineProps<{
   /** The Games of the page, in the order to show. */
   games: readonly AdminGame[];
   /** The list of Genres (ADR 0014), which names each Game's. */
@@ -26,6 +28,12 @@ defineProps<{
   paging?: AdminPagesState;
   /** The Games whose Review is being written: their buttons wait. */
   pending?: readonly string[];
+  /** The id of the Game whose name is being fixed in its row: a field in place of its name. */
+  naming?: string;
+  /** The fixed name is being written: Save waits, and the field takes no typing. */
+  namePending?: boolean;
+  /** The last refusal of the fixed name, worded, under the field. */
+  nameError?: string;
 }>();
 
 const emit = defineEmits<{
@@ -39,6 +47,14 @@ const emit = defineEmits<{
   "update:page": [page: number];
   /** Another page size was chosen. */
   "update:size": [size: AdminPageSize];
+  /** Fix name was pressed in the Game's row: the page opens its field. */
+  "fixName": [game: AdminGame];
+  /** Save was pressed, or Enter, in the row's field: the name typed, trimmed. The page closes the field once it is written. */
+  "saveName": [game: AdminGame, name: string];
+  /** Cancel was pressed, or Escape, in the row's field. */
+  "cancelName": [];
+  /** Set Genres was pressed in the Game's row: the page opens the Genres dialog. */
+  "setGenres": [game: AdminGame];
 }>();
 
 const { t } = useI18n();
@@ -46,6 +62,28 @@ const filters = computed(() => GAME_FILTERS.map(value => ({
   value,
   label: t(GAME_FILTER_WORDS[value]),
 })));
+
+// The name typed in the row's field, which opens with the Game's name now and takes the focus; closed, the focus goes
+// back to the row's Fix name
+const typed = ref("");
+const table = useTemplateRef<HTMLElement>("table");
+watch(() => props.naming, async (id, before) => {
+  typed.value = props.games.find(game => game.id === id)?.name ?? "";
+  await nextTick();
+  if (id)
+    table.value?.querySelector<HTMLInputElement>("[data-admin-name-field] input")?.focus();
+  else if (before)
+    table.value?.querySelector<HTMLElement>(`[data-admin-game="${before}"] [data-admin-fix-name]`)?.focus();
+}, { immediate: true });
+
+/**
+ * Saves the row's name, unless it is being written.
+ * @param game the row's Game
+ */
+function saveName(game: AdminGame) {
+  if (!props.namePending)
+    emit("saveName", game, typed.value.trim());
+}
 
 const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
 const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
@@ -98,6 +136,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
     <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. -->
     <div
       v-else
+      ref="table"
       data-admin-scroll
       role="group"
       tabindex="0"
@@ -146,7 +185,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
           <tr
             v-for="game in games"
             :key="game.id"
-            data-admin-game
+            :data-admin-game="game.id"
             class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
           >
             <!-- A Game's name is what Owners typed: never translated -->
@@ -155,12 +194,63 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               class="max-w-[360px] text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
-              <NuxtLink
-                :to="`/admin/catalog/games/${game.id}`"
-                class="rounded-sm text-text underline decoration-2 underline-offset-4 focus-halo-outline"
+              <div
+                v-if="naming === game.id"
+                data-admin-name-field
+                class="flex items-start gap-2"
               >
-                {{ game.name }}
-              </NuxtLink>
+                <UiTextInput
+                  :model-value="typed"
+                  variant="inline"
+                  :label="$t('admin.catalog.gameList.nameLabel', { name: game.name })"
+                  hide-label
+                  autocomplete="off"
+                  :maxlength="MAX_CHALLENGE_TEXT_LENGTH"
+                  :readonly="namePending"
+                  :error="nameError"
+                  class="min-w-0 flex-1"
+                  @update:model-value="typed = String($event ?? '')"
+                  @keydown.enter.prevent="saveName(game)"
+                  @keydown.esc.prevent="emit('cancelName')"
+                />
+                <UiIconButton
+                  size="sm"
+                  variant="primary"
+                  icon="check"
+                  :label="$t('admin.catalog.gameList.saveName', { name: game.name })"
+                  :busy="namePending"
+                  @click="saveName(game)"
+                />
+                <UiIconButton
+                  size="sm"
+                  variant="ghost"
+                  icon="close"
+                  :label="$t('admin.catalog.gameList.cancelName', { name: game.name })"
+                  :disabled="namePending"
+                  @click="emit('cancelName')"
+                />
+              </div>
+              <div
+                v-else
+                class="flex items-center gap-2"
+              >
+                <NuxtLink
+                  :to="`/admin/catalog/games/${game.id}`"
+                  class="min-w-0 rounded-sm text-text underline decoration-2 underline-offset-4 focus-halo-outline"
+                >
+                  {{ game.name }}
+                </NuxtLink>
+                <UiIconButton
+                  size="sm"
+                  variant="ghost"
+                  icon="edit"
+                  data-admin-fix-name
+                  class="shrink-0"
+                  :label="$t('admin.catalog.gameList.fixNameLabel', { name: game.name })"
+                  :disabled="pending?.includes(game.id) || namePending"
+                  @click="emit('fixName', game)"
+                />
+              </div>
             </th>
             <td
               class="whitespace-nowrap"
@@ -182,7 +272,19 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               class="min-w-[180px]"
               :class="[CELL]"
             >
-              <AdminGenreList :genres="namedGenres(genreList, game.genres)" :none="$t(game.fitsNoGenre ? 'admin.catalog.gameList.fitsNoGenre' : 'admin.catalog.gameList.noGenres')" />
+              <div class="flex items-center justify-between gap-2">
+                <AdminGenreList :genres="namedGenres(genreList, game.genres)" :none="$t(game.fitsNoGenre ? 'admin.catalog.gameList.fitsNoGenre' : 'admin.catalog.gameList.noGenres')" />
+                <UiIconButton
+                  size="sm"
+                  variant="ghost"
+                  icon="sell"
+                  data-admin-set-genres
+                  class="shrink-0"
+                  :label="$t('admin.catalog.gameList.setGenresLabel', { name: game.name })"
+                  :disabled="pending?.includes(game.id)"
+                  @click="emit('setGenres', game)"
+                />
+              </div>
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">

@@ -136,6 +136,20 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
   const html = await servedHtml(ownerPage, "/admin?size=50");
   expect(html).toContain(name);
   expect(servedMeta(html, "robots")).toBe("noindex, nofollow");
+
+  // The search, the state chips and the Game Mode (#833) ask the server and go into the address, from page 1.
+  const winnies = ownerPage.locator("[data-admin-winnie]");
+  await ownerPage.getByRole("searchbox", { name: "Search Winnies and Owners" }).fill(other.user.id.slice(0, 8));
+  await expect(ownerPage).toHaveURL(new RegExp(`/admin\\?size=50&search=${other.user.id.slice(0, 8)}$`));
+  await expect(winnies.getByRole("rowheader")).toHaveText([name]);
+  await ownerPage.getByRole("group", { name: "Show Winnies by state" }).getByRole("button", { name: "Not started" }).click();
+  await expect(ownerPage).toHaveURL(/&state=not-started$/);
+  await expect(winnies.getByRole("rowheader")).toHaveText([name]);
+  await ownerPage.getByRole("radiogroup", { name: "Game Mode" }).getByRole("radio", { name: "Gauntlet" }).click();
+  await expect(ownerPage).toHaveURL(/&state=not-started&mode=gauntlet$/);
+  await expect(ownerPage.getByText("No Winnies match.")).toBeVisible();
+  await visit(ownerPage, new URL(ownerPage.url()).pathname + new URL(ownerPage.url()).search);
+  await expect(ownerPage.getByText("No Winnies match.")).toBeVisible();
 });
 
 test("an Admin goes to the Owners, makes another Owner an Admin and deletes them after confirming", async ({ browser, clientAddress, owner, ownerPage }) => {
@@ -166,6 +180,10 @@ test("an Admin goes to the Owners, makes another Owner an Admin and deletes them
   // The Admin's own row offers neither.
   const own = ownerPage.getByRole("row").filter({ hasText: owner.user.email });
   await expect(own.getByRole("switch")).toBeDisabled();
+  // The search (#833) asks the server and goes into the address.
+  await ownerPage.getByRole("searchbox", { name: "Search names and emails" }).fill(name);
+  await expect(ownerPage).toHaveURL(/\/admin\/owners\?size=50&search=kitty/);
+  await expect(ownerPage.locator("[data-admin-owner]")).toHaveCount(1);
 
   const admin = row.getByRole("switch", { name: `Admin, ${name}` });
   await admin.click();
@@ -264,15 +282,17 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   const search = ownerPage.getByRole("searchbox", { name: "Search Games" });
   await search.fill(word);
   const rows = ownerPage.getByRole("row").filter({ hasText: word });
-  await expect(rows.getByRole("rowheader")).toHaveText([gone, kept]);
+  // A Game's name is its row header's link: Fix name sits beside it (#837)
+  const names = rows.getByRole("rowheader").getByRole("link");
+  await expect(names).toHaveText([gone, kept]);
   await search.fill(`counter ${word}`);
-  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await expect(names).toHaveText([kept]);
   // The search lives in the address (#832): a reload keeps it.
   await expect(ownerPage).toHaveURL(/\/admin\/catalog\?search=counter/);
   const searched = new URL(ownerPage.url());
   await visit(ownerPage, `${searched.pathname}${searched.search}`);
   await expect(search).toHaveValue(`counter ${word}`);
-  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await expect(names).toHaveText([kept]);
 
   // The Game's page (#703): approving its Variant approves the Game.
   await rows.getByRole("link", { name: kept }).click();
@@ -329,9 +349,9 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   // Counter-Strike 2 is Approved now, CS2 still waits.
   await ownerPage.getByRole("searchbox", { name: "Search Games" }).fill(word);
   await ownerPage.getByRole("radio", { name: "Approved" }).click();
-  await expect(rows.getByRole("rowheader")).toHaveText([kept]);
+  await expect(names).toHaveText([kept]);
   await ownerPage.getByRole("radio", { name: "Unreviewed" }).click();
-  await expect(rows.getByRole("rowheader")).toHaveText([gone]);
+  await expect(names).toHaveText([gone]);
   await rows.getByRole("link", { name: gone }).click();
   await expect(ownerPage.getByRole("heading", { level: 1, name: gone })).toBeVisible();
   await ownerPage.getByRole("button", { name: "Merge into…", exact: true }).click();
@@ -382,7 +402,9 @@ test("an Admin corrects a Time check in its row, sets the Expected time and Coun
   // 3 Wins, Won with a time of at least a second: its Time check waits, with 3 Units
   const { challengeIds: [wins] } = await seedWinnie(otherContext.request, {
     name: "Arena",
-    challenges: [{ game, spec: "Wins", target: 3 }],
+    challenges: [
+      { game, spec: "Wins", target: 3 },
+    ],
   });
   await ownerRequest(otherContext.request, "POST", `/api/challenges/${wins}/timer`, { action: "start" });
   await ownerPage.waitForTimeout(1500);

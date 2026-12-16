@@ -1,11 +1,15 @@
+import type { GameMode } from "../../../shared/constants";
 import type { AdminWinnie } from "../../../shared/utils/admin-winnie";
+import type { ProfileSort } from "../../../shared/utils/winnie-sorts";
+import type { WinnieState } from "../../../shared/utils/winnie-state";
 import { within } from "@testing-library/dom";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { h } from "vue";
+import { defineComponent, h, ref } from "vue";
 import AdminWinnies from "../../../app/components/admin/admin-winnies.vue";
-import { adminPage } from "../support/admin-page";
+import { ADMIN_PAGE_WIDTH, adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
-import { finish, parkPointer } from "../support/component-checks";
+import { finish, openMenu, parkPointer } from "../support/component-checks";
 import { mount } from "../support/mount";
 import { inLanguage, t } from "../support/words";
 
@@ -92,7 +96,7 @@ describe("Admin/Winnies", {
   tags: ["frame:workspace", "look:minimal"],
 }, () => {
   it("default", async () => {
-    const canvasElement = await mount(() => page(WINNIES));
+    const canvasElement = await mount(() => page(WINNIES), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -141,7 +145,7 @@ describe("Admin/Winnies", {
   });
 
   it("long names", async () => {
-    const canvasElement = await mount(() => page(LONG));
+    const canvasElement = await mount(() => page(LONG), { motion: {} });
 
     expect(rowsOf(canvasElement)).toHaveLength(3);
     // The whole name is there, wrapped, not cut.
@@ -156,7 +160,7 @@ describe("Admin/Winnies", {
 
   // 1280px is the width the panel has to be usable at (spec #566, story 51); below it the table scrolls inside its card.
   it("long names narrow", async () => {
-    const canvasElement = await mount(() => page(LONG, "640px"));
+    const canvasElement = await mount(() => page(LONG, "640px"), { motion: {} });
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
@@ -164,7 +168,7 @@ describe("Admin/Winnies", {
   });
 
   it("empty", async () => {
-    const canvasElement = await mount(() => page([]));
+    const canvasElement = await mount(() => page([]), { motion: {} });
 
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -173,6 +177,148 @@ describe("Admin/Winnies", {
     })).toBeVisible();
     expect(canvas.getByText(t("admin.winnies.empty"))).toBeVisible();
     expect(canvas.queryByRole("table")).toBeNull();
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+});
+
+/** What the page holds of the list's view: the search, the states on, the Game Mode and the sort. */
+interface View {
+  search: string;
+  states: WinnieState[];
+  mode: GameMode | "all";
+  sort: ProfileSort;
+}
+
+// The page's part (#833): it holds the view the list hands up, as the address would, and shows it on the list; it asks
+// no server, so the rows stay as given. What it holds is in `data-view`.
+const Harness = defineComponent({
+  name: "AdminWinniesHarness",
+  props: {
+    winnies: { type: Array as () => AdminWinnie[], required: true },
+    view: { type: Object as () => View, required: true },
+  },
+  setup(props) {
+    const view = ref<View>({ ...props.view });
+    return () => h("div", {
+      "data-view": JSON.stringify(view.value),
+    }, [
+      h(AdminWinnies, {
+        "winnies": props.winnies,
+        ...view.value,
+        "onUpdate:search": (search: string) => view.value = { ...view.value, search },
+        "onUpdate:states": (states: WinnieState[]) => view.value = { ...view.value, states },
+        "onUpdate:mode": (mode: GameMode | "all") => view.value = { ...view.value, mode },
+        "onUpdate:sort": (sort: ProfileSort) => view.value = { ...view.value, sort },
+      }),
+    ]);
+  },
+});
+
+const EVERY: View = {
+  search: "",
+  states: [],
+  mode: "all",
+  sort: "created-newest",
+};
+
+/**
+ * The view the page holds now.
+ * @param canvasElement the mounted page
+ * @returns the view
+ */
+function heldView(canvasElement: HTMLElement): View {
+  return JSON.parse(canvasElement.querySelector<HTMLElement>("[data-view]")!.dataset.view!) as View;
+}
+
+// Spec #808 stories 30 to 32 (#833): the search, the Profile's state chips, the Game Mode and the Profile's sorts.
+describe("Admin/Winnies searched, filtered and sorted", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  // The panel's width, and a narrow one, below which the table scrolls inside its card (spec #566, story 51)
+  for (const width of [ADMIN_PAGE_WIDTH, "640px"]) {
+    it(`controls at ${width}`, async () => {
+      const canvasElement = await mount(() => adminPage(h(Harness, { winnies: WINNIES, view: EVERY }), width), { motion: {} });
+
+      const canvas = within(canvasElement);
+      await userEvent.type(canvas.getByRole("searchbox", {
+        name: t("admin.winnies.search"),
+      }), "kitty");
+      expect(heldView(canvasElement).search).toBe("kitty");
+
+      // The Profile's chips: several on at once, All turns them off
+      const chips = canvas.getByRole("group", {
+        name: t("profile.winnies.filter.label"),
+      });
+      const chip = (key: "running" | "paused" | "all") => within(chips).getByRole("button", {
+        name: key === "all"
+          ? t("profile.winnies.filter.all")
+          : t(`profile.winnies.state.${key}`),
+      });
+      expect(chip("all")).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(chip("paused"));
+      await userEvent.click(chip("running"));
+      expect(heldView(canvasElement).states).toEqual(["running", "paused"]);
+      expect(chip("running")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("all")).toHaveAttribute("aria-pressed", "false");
+      await userEvent.click(chip("running"));
+      expect(heldView(canvasElement).states).toEqual(["paused"]);
+      await userEvent.click(chip("all"));
+      expect(heldView(canvasElement).states).toEqual([]);
+
+      const modes = canvas.getByRole("radiogroup", {
+        name: t("admin.winnies.modeFilter.label"),
+      });
+      expect(within(modes).getByRole("radio", {
+        name: t("admin.winnies.modeFilter.all"),
+      })).toHaveAttribute("aria-checked", "true");
+      await userEvent.click(within(modes).getByRole("radio", {
+        name: t("admin.winnies.modeFilter.gauntlet"),
+      }));
+      expect(heldView(canvasElement).mode).toBe("gauntlet");
+
+      // The Profile's sort button, newest created first at first
+      const sort = canvas.getByRole("button", {
+        name: t("profile.winnies.sort.name", {
+          sort: t("profile.winnies.sort.createdNewest"),
+        }),
+      });
+      const menu = await openMenu(sort);
+      await userEvent.click(within(menu).getByRole("menuitemradio", {
+        name: t("profile.winnies.sort.playedOldest"),
+      }));
+      expect(heldView(canvasElement).sort).toBe("played-oldest");
+      expect(canvas.getByRole("button", {
+        name: t("profile.winnies.sort.name", {
+          sort: t("profile.winnies.sort.playedOldest"),
+        }),
+      })).toBeVisible();
+
+      await expectInsideTheLayout(canvasElement);
+      await parkPointer();
+      await finish(canvasElement);
+    });
+  }
+
+  it("no match", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, {
+      winnies: [],
+      view: {
+        ...EVERY,
+        states: ["given-up"],
+        mode: "gauntlet",
+      },
+    })), { motion: {} });
+
+    const canvas = within(canvasElement);
+    expect(canvas.getByText(t("admin.winnies.noMatch"))).toBeVisible();
+    expect(canvas.queryByText(t("admin.winnies.empty"))).toBeNull();
+    expect(within(canvas.getByRole("group", {
+      name: t("profile.winnies.filter.label"),
+    })).getByRole("button", {
+      name: t("profile.winnies.state.givenUp"),
+    })).toHaveAttribute("aria-pressed", "true");
 
     await parkPointer();
     await finish(canvasElement);

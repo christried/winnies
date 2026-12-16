@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { Review } from "#shared/constants";
-import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
+import type { AdminGame, AdminGenres, AdminNameFix, GameFilter } from "#shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "#shared/utils/genre-sorting";
 import type { Genre } from "#shared/utils/genres";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
-import { readQueryText } from "~/utils/admin-list-view";
+import { readQueryText, SEARCH_KEY } from "~/utils/admin-list-view";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a page at a
 // time (#832), the filter, the search and the page in the address, and the Review an Admin gives each with one click.
-// Above it, Sort into Genres (spec #655, #712). Hidden as the rest of the panel: the middleware for everyone but an
+// Above it, Sort into Genres (spec #655, #712). A Game's name and Genres are set from its row (#837), with the same
+// writes and refusals as on its page: the name in a field in the row, the Genres in the page's dialog. Hidden as the rest of the panel: the middleware for everyone but an
 // Admin, the API's own guard, and a refused read is the 404 page here too.
 definePageMeta({
   layout: "admin",
@@ -17,7 +18,6 @@ definePageMeta({
 
 // The filter and the search the list is asked for, as the address has them; Unreviewed and none are left out of it.
 const FILTER_KEY = "filter";
-const SEARCH_KEY = "search";
 const route = useRoute();
 const filter = computed<GameFilter>(() => {
   const named = readQueryText(route.query[FILTER_KEY]);
@@ -44,33 +44,8 @@ function showFilter(next: GameFilter) {
   });
 }
 
-// The search as typed: into the address once the typing pauses, over its entry, from page 1. An address changed
-// otherwise, by Back, brings its search into the field.
-const search = ref(searched.value);
-// The search last written into the address from here, so its arrival there leaves the field as it is typed now
-let written = searched.value;
-let typing: ReturnType<typeof setTimeout> | undefined;
-watch(search, (text) => {
-  clearTimeout(typing);
-  typing = setTimeout(() => {
-    if (text === written)
-      return;
-    written = text;
-    showView({
-      [SEARCH_KEY]: text === ""
-        ? undefined
-        : text,
-    }, "replace");
-  }, 250);
-});
-watch(searched, (text) => {
-  if (text === written)
-    return;
-  clearTimeout(typing);
-  written = text;
-  search.value = text;
-});
-onBeforeUnmount(() => clearTimeout(typing));
+// The search as typed, into the address once the typing pauses
+const { search } = useAdminSearch(showView);
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
@@ -137,6 +112,105 @@ async function setReview(game: AdminGame, review: Review) {
     pending.value = pending.value.filter(id => id !== game.id);
   }
 }
+
+const { t } = useI18n();
+/** The id of the Game whose name is being fixed in its row. */
+const naming = ref<string>();
+/** The fixed name being written. */
+const namePending = ref(false);
+/** The last refusal of the name, worded, under the row's field. */
+const nameError = ref<string>();
+
+/**
+ * Opens the field that fixes a Game's name in its row.
+ * @param game the row's Game
+ */
+function fixName(game: AdminGame) {
+  naming.value = game.id;
+  nameError.value = undefined;
+}
+
+/** Closes the row's field, keeping the name. */
+function cancelName() {
+  if (namePending.value)
+    return;
+  naming.value = undefined;
+  nameError.value = undefined;
+}
+
+/**
+ * Writes the name fixed in the row, as the Game's page does (#704), shows it there and closes the field. A refusal,
+ * such as a name that leads to another Game, stays under the field.
+ * @param game the row's Game
+ * @param name the name typed, trimmed
+ */
+async function saveName(game: AdminGame, name: string) {
+  if (namePending.value)
+    return;
+  namePending.value = true;
+  nameError.value = undefined;
+  try {
+    const fixed = await $fetch<AdminNameFix>(`/api/admin/catalog/games/${game.id}/name`, {
+      method: "PUT",
+      body: { name },
+    });
+    update(fixed.id, { name: fixed.name });
+    naming.value = undefined;
+  }
+  catch (failure) {
+    nameError.value = serverFieldError(failure, "name", t) ?? apiErrorMessage(failure, t);
+  }
+  finally {
+    namePending.value = false;
+  }
+}
+
+const genresModal = useTemplateRef("genresModal");
+/** The Game whose Genres the dialog sets (#711, #837). */
+const choosingGenres = ref<AdminGame | null>(null);
+/** The Genres being written. */
+const genresPending = ref(false);
+/** The last refusal of the Genres, worded, under the dialog's toggles. */
+const genresError = ref<string>();
+
+/**
+ * Opens the dialog that sets a Game's Genres.
+ * @param game the row's Game
+ */
+async function setGenres(game: AdminGame) {
+  choosingGenres.value = game;
+  genresError.value = undefined;
+  await nextTick();
+  genresModal.value?.open();
+}
+
+/**
+ * Writes the dialog's Genres as the Game's page does, an Admin's from then on, shows them in the row and closes it.
+ * How many Games wait to be sorted is read again, as an Approved Game may have had none. A refusal stays in the dialog.
+ * @param genres one to three Genres' keys
+ */
+async function saveGenres(genres: string[]) {
+  const game = choosingGenres.value;
+  if (!game || genresPending.value)
+    return;
+  genresPending.value = true;
+  genresError.value = undefined;
+  try {
+    const set = await $fetch<AdminGenres>(`/api/admin/catalog/games/${game.id}/genres`, {
+      method: "PUT",
+      body: { genres },
+    });
+    update(set.id, { genres: set.genres, fitsNoGenre: false });
+    genresModal.value?.close();
+    await refreshSortingState();
+  }
+  catch (failure) {
+    genresError.value = serverFieldError(failure, "genres", t) ?? apiErrorMessage(failure, t);
+  }
+  finally {
+    genresPending.value = false;
+  }
+}
 </script>
 
 <template>
@@ -160,10 +234,28 @@ async function setReview(game: AdminGame, review: Review) {
       :genre-list="genreList"
       :paging="paging"
       :pending="pending"
+      :naming="naming"
+      :name-pending="namePending"
+      :name-error="nameError"
       @update:filter="showFilter"
       @review="setReview"
       @update:page="showPage"
       @update:size="showSize"
+      @fix-name="fixName"
+      @save-name="saveName"
+      @cancel-name="cancelName"
+      @set-genres="setGenres"
+    />
+    <AdminGenresModal
+      v-if="choosingGenres"
+      ref="genresModal"
+      :name="choosingGenres.name"
+      :list="genreList"
+      :genres="choosingGenres.genres"
+      :pending="genresPending"
+      :error="genresError"
+      @save="saveGenres"
+      @closed="choosingGenres = null"
     />
   </div>
 </template>

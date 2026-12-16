@@ -2,18 +2,19 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, MAX_COUNT, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
+import { CHALLENGE_STATUSES, GAME_MODES, MAX_CHALLENGE_TEXT_LENGTH, MAX_COUNT, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, lookSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
-import { ADMIN_PAGE_SIZES, DEFAULT_ADMIN_PAGE_SIZE } from "../../shared/utils/admin-pages";
+import { ADMIN_PAGE_SIZES, DEFAULT_ADMIN_PAGE_SIZE, MAX_ADMIN_SEARCH_LENGTH } from "../../shared/utils/admin-pages";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
 import { MAX_SURPRISE_CHALLENGES, MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surprise";
+import { PROFILE_FILTER_STATES, PROFILE_SORTS } from "../../shared/utils/winnie-sorts";
 import { insertChallengeSchema, insertWinnieSchema, refuseGauntletSettingOnStandard } from "../db/schema";
 
 const INVALID_ID: FieldErrorCode = "invalid-id";
@@ -105,6 +106,23 @@ export const roleBodySchema = z.object({
 export const adminPageQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(2_147_483_647).default(1),
   size: z.coerce.number().pipe(z.literal(ADMIN_PAGE_SIZES)).default(DEFAULT_ADMIN_PAGE_SIZE),
+});
+
+// The admin panel's search of the Winnies or the Owners (#833): any text, as long as an email.
+const adminSearchSchema = z.string().max(MAX_ADMIN_SEARCH_LENGTH).default("");
+
+// The admin panel's list of Winnies (#584, #833): a search, the Winnie states whose chips are on (`state=running,paused`,
+// none for all), a Game Mode or all, one of the Profile's sorts, newest created first when none is asked for, and a page.
+export const adminWinniesQuerySchema = adminPageQuerySchema.extend({
+  text: adminSearchSchema,
+  state: z.string().default("").transform(text => text.split(",").filter(Boolean)).pipe(z.array(z.enum(PROFILE_FILTER_STATES))),
+  mode: z.enum(GAME_MODES).optional(),
+  sort: z.enum(PROFILE_SORTS).default("created-newest"),
+});
+
+// The admin panel's list of Owners (#586, #833): a search of their Display names and emails, and a page.
+export const adminOwnersQuerySchema = adminPageQuerySchema.extend({
+  text: adminSearchSchema,
 });
 
 // The admin panel's list of Games (spec #654, #702): a Review or all, or the Games that fit no Genre (#712), Unreviewed

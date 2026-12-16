@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import type { Role } from "#shared/constants";
 import type { AdminOwner } from "#shared/utils/admin-owner";
+import { readQueryText, SEARCH_KEY } from "~/utils/admin-list-view";
 
-// The admin panel's Owners (#586, spec #566 stories 44 to 49): every Owner, a page at a time (#832), the role switch and
-// the delete with its confirm, after which the page is read again. Hidden as the door is (`index.vue`): the middleware for everyone but an Admin, the API's own guard, and a
-// refused read is the 404 page here too.
+// The admin panel's Owners (#586, spec #566 stories 44 to 49): every Owner, a page at a time (#832), searched by Display
+// name or email on the server and in the address (#833), the role switch and the delete with its confirm, after which
+// the page is read again. Hidden as the door is (`index.vue`): the middleware for everyone but an Admin, the API's own
+// guard, and a refused read is the 404 page here too.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
 });
 
-const { rows: owners, paging, error, showPage, showSize, update, refresh } = await useAdminPages<AdminOwner>("/api/admin/owners");
+const route = useRoute();
+const searched = computed(() => readQueryText(route.query[SEARCH_KEY]) ?? "");
+const { rows: owners, paging, error, showPage, showSize, showView, update, refresh } = await useAdminPages<AdminOwner>(
+  "/api/admin/owners",
+  () => ({ text: searched.value }),
+);
+
+// The search as typed, into the address once the typing pauses
+const { search } = useAdminSearch(showView);
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
@@ -89,6 +99,7 @@ async function confirmDelete() {
 <template>
   <div>
     <AdminOwners
+      v-model:search="search"
       :owners="owners"
       :paging="paging"
       :admin-id="adminId"

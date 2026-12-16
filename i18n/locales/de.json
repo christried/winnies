@@ -1204,8 +1204,16 @@
     "tabTitle": "Admin · {brand}",
     "winnies": {
       "heading": "Winnies",
-      "summary": "Jede Winnie aller Owner, die neueste zuerst.",
+      "summary": "Jede Winnie aller Owner.",
       "empty": "Noch keine Winnies.",
+      "noMatch": "Keine Winnie passt.",
+      "search": "Winnies und Owner suchen",
+      "modeFilter": {
+        "label": "Spielmodus",
+        "all": "Alle",
+        "standard": "Standard",
+        "gauntlet": "Gauntlet"
+      },
       "columns": {
         "name": "Winnie",
         "owner": "Owner",
@@ -1238,6 +1246,8 @@
       "heading": "Owner",
       "summary": "Alle Owner, die neuesten zuerst. Namen, E-Mails und Konten ändern sie selbst.",
       "empty": "Noch keine Owner.",
+      "noMatch": "Kein Owner passt.",
+      "search": "Namen und E-Mails suchen",
       "you": "du",
       "columns": {
         "name": "Owner",
@@ -1284,6 +1294,11 @@
         "rejectLabel": "Ablehnen, {name}",
         "noGenres": "Keine",
         "fitsNoGenre": "Passt in kein Genre",
+        "fixNameLabel": "Namen korrigieren, {name}",
+        "nameLabel": "Name von {name}",
+        "saveName": "Namen speichern, {name}",
+        "cancelName": "Abbrechen, {name}",
+        "setGenresLabel": "Genres setzen, {name}",
         "pages": "Seiten der Spiele"
       },
       "game": {

@@ -335,7 +335,8 @@ function page(list: ReturnType<typeof h>, width = ADMIN_PAGE_WIDTH, sorting?: Re
 }
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole("row").slice(1);
-const namesOf = (canvasElement: HTMLElement) => rowsOf(canvasElement).map(row => row.querySelector("th")?.textContent?.trim());
+// A Game's name is its link's text: its row's Fix name (#837) sits beside it
+const namesOf = (canvasElement: HTMLElement) => rowsOf(canvasElement).map(row => row.querySelector("th a")?.textContent?.trim());
 
 /**
  * The part of the page with Sort into Genres.
@@ -425,7 +426,7 @@ describe("Admin/Catalog", {
     const rows = rowsOf(canvasElement);
     expect(rows).toHaveLength(5);
     const texts = (row: HTMLElement) => [
-      ...row.querySelectorAll("th, td"),
+      ...row.querySelectorAll("th a, td"),
     ].slice(0, 5).map(cell => cell.textContent?.trim());
     expect(texts(rows[0]!)).toEqual([
       "Elden Ring",

@@ -11,6 +11,9 @@ export type AdminPageSize = typeof ADMIN_PAGE_SIZES[number];
 /** The size a list shows at first. */
 export const DEFAULT_ADMIN_PAGE_SIZE: AdminPageSize = 10;
 
+/** How long a search of the Winnies or the Owners may be (#833): as long as an email may be. */
+export const MAX_ADMIN_SEARCH_LENGTH = 254;
+
 /** The page of an admin list asked for: its number, the first being 1, and its size. */
 export interface AdminPaging {
   page: number;
