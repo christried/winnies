@@ -2,9 +2,9 @@
 import type { Review } from "#shared/constants";
 import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "#shared/utils/genre-sorting";
+import type { Genre } from "#shared/utils/genres";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 import { readQueryText } from "~/utils/admin-list-view";
-import type { Genre } from "#shared/utils/genres";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a page at a
 // time (#832), the filter, the search and the page in the address, and the Review an Admin gives each with one click.

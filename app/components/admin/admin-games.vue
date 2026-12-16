@@ -2,8 +2,8 @@
 import type { Review } from "#shared/constants";
 import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
 import type { AdminPageSize } from "#shared/utils/admin-pages";
-import type { AdminPagesState } from "~/utils/admin-list-view";
 import type { Genre } from "#shared/utils/genres";
+import type { AdminPagesState } from "~/utils/admin-list-view";
 import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 
