@@ -6,7 +6,7 @@ import { and, eq, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { challenge, countedTime, game, timeCheck, winCondition, winnie } from "../schema";
-import { gameName, winConditionName } from "./catalog";
+import { gameName, realPlay, winConditionName } from "./catalog";
 
 // The Time checks and the Expected time (ADR 0012, spec #654, #705). Nothing here checks who asks: the admin routes that
 // read and give them are `defineAdminEventHandler`s, and no Owner's or Viewer's route reads anything of it.
@@ -22,12 +22,13 @@ import { gameName, winConditionName } from "./catalog";
 const challengeTime = sql<number>`greatest(${challenge.accumulatedSeconds} - ${challenge.runStartSeconds}, 0)`;
 
 /**
- * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, neither its Game nor its Variant
- * is Rejected, and it has no check given for its time in its Variant. The query joins the Challenge's
- * Game and Variant.
+ * Whether a Challenge waits for its Time check: it is Won, its time is more than 0, it is no dev Owner's (#831), neither
+ * its Game nor its Variant is Rejected, and it has no check given for its time in its Variant. The query joins the
+ * Challenge's Game and Variant.
  */
 const waits = and(
   eq(challenge.status, "won"),
+  realPlay,
   sql`${challengeTime} > 0`,
   ne(game.review, "rejected"),
   ne(winCondition.review, "rejected"),
@@ -75,6 +76,7 @@ export function countingTimes() {
         eq(challenge.status, "won"),
         eq(challengeTime, countedTime.seconds),
         eq(challenge.winConditionId, countedTime.winConditionId),
+        realPlay,
       ),
     ))
     .groupBy(countedTime.winConditionId)
@@ -157,6 +159,7 @@ function timeChecks(where: SQL | undefined, after?: Place) {
   })
     .from(challenge)
     .innerJoin(winnie, eq(winnie.id, challenge.winnieId))
+    .where(realPlay)
     .groupBy(challenge.gameId)
     .as("played");
   const counting = countingTimes();

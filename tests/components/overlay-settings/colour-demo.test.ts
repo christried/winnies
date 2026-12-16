@@ -38,6 +38,15 @@ async function colourAndPreview(winnie: PreviewWinnie, globals: Partial<Globals>
   const canvasElement = await mount(withOverlaySettings("OverlaySettingsColourDemo", args, ({ settings, onUpdate, onPreview }) => h("main", { class: "box-border flex w-full max-w-[1400px] items-start gap-6 p-4" }, [
     h("div", { class: "w-[440px] flex-none" }, [
       h(OverlaySettingsColours, { settings, onUpdate, onPreview }),
+      // Other settings' changes, written as the page's groups write them.
+      h("button", {
+        type: "button",
+        onClick: () => onUpdate({ font: "fredoka" }),
+      }, "other font"),
+      h("button", {
+        type: "button",
+        onClick: () => onUpdate({ width: 600 }),
+      }, "other width"),
     ]),
     h("div", { class: "min-w-0 flex-1" }, [
       h(OverlaySettingsPreview, {
@@ -139,5 +148,16 @@ describe("Overlay settings/Colour demo", {
 
     await waitFor(() => expect(shown(canvasElement)).toEqual({ running: [], total: "complete", complete: true }), DEMO_END);
     expect(performance.now() - picked).toBeGreaterThan(COLOUR_DEMO_MS - 500);
+  });
+
+  it("a change of another setting, a font or the width, starts no demo", async () => {
+    const { canvasElement } = await colourAndPreview(PAUSED);
+    await waitFor(() => expect(shown(canvasElement).total).toBe("paused"));
+
+    // Every change builds a new settings object, as the page's show and write do: only palette and colour start the demo.
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "other font" }));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "other width" }));
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(shown(canvasElement)).toEqual({ running: [], total: "paused", complete: false });
   });
 });
