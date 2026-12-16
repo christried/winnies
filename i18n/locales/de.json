@@ -11,6 +11,12 @@
     "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
     "givenUp": "Aufgegeben",
     "winners": "Sieger",
+    "pages": {
+      "back": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page}",
+      "position": "Seite {page} von {count}"
+    },
     "genres": {
       "action": "Action",
       "adventure": "Abenteuer",
@@ -59,6 +65,7 @@
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
     "profile": "Profil",
+    "overlaySettings": "Overlay-Einstellungen",
     "signOut": "Abmelden",
     "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
@@ -67,7 +74,7 @@
   "settings": {
     "name": "Einstellungen",
     "theme": {
-      "label": "Design",
+      "label": "Theme",
       "light": "Hell",
       "dark": "Dunkel",
       "system": "System"
@@ -625,7 +632,8 @@
       "title": "Läuft noch?",
       "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
       "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
-      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "hint": "Pausieren stoppt die Winnie ab {time} Uhr, die Zeit seitdem zählt dann nicht.",
+      "hintDay": "Pausieren stoppt die Winnie ab dem {date}, {time} Uhr, die Zeit seitdem zählt dann nicht.",
       "pause": "Pausieren",
       "keepRunning": "Weiterlaufen lassen"
     },
@@ -996,7 +1004,7 @@
   },
   "shared": {
     "header": {
-      "viewOnly": "Nur zuschauen"
+      "viewOnly": "Zuschauer"
     },
     "copyLink": {
       "copy": "Link kopieren",
@@ -1015,13 +1023,7 @@
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen",
-      "status": {
-        "running": "Läuft",
-        "paused": "Pausiert",
-        "won": "Gewonnen",
-        "notStarted": "Nicht gestartet"
-      }
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",
@@ -1486,6 +1488,7 @@
         "body": "Erstell eine, dann steht sie hier."
       },
       "count": "{shown} von {total} sichtbar",
+      "pages": "Seiten deiner Winnies",
       "filter": {
         "label": "Winnies nach Zustand zeigen",
         "all": "Alle"

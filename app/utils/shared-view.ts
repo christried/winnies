@@ -1,12 +1,10 @@
-import type { ChallengeStatus, GameMode, Look } from "../../shared/constants";
+import type { ChallengeStatus, GameMode } from "../../shared/constants";
 import type { TimerStatus } from "../../shared/utils/timer";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { GauntletLine } from "./lives";
-import type { MaterialIconName } from "./material-icons";
 import type { Placement, RowWinners, ShownPlayer, Winner } from "./players";
 import type { SharedReset, ViewerGauntlet } from "./shared-reset";
-import type { TimerState } from "./total-timer";
-import type { MessageKey, Translate } from "./translate";
+import type { Translate } from "./translate";
 import { DEFAULT_LIVES } from "../../shared/constants";
 import { CHALLENGE_RUN_AT_START, livesLeft, RUN_AT_START, runTimer } from "../../shared/utils/gauntlet";
 import { formatDuration } from "../../shared/utils/timer";
@@ -164,42 +162,6 @@ export function sharedCompleteLine(t: Translate, won: number, totalSeconds: numb
     count: won,
     time: formatDuration(totalSeconds),
   }, won);
-}
-
-/** The status chip of a Shared View row on a phone. */
-export interface StatusChip {
-  /** Its word */
-  word: MessageKey;
-  /** Its icon */
-  icon: MaterialIconName;
-  /** Its colours: the accent for running, the sunken well for paused and not started, Matcha for Won */
-  tone: "running" | "paused" | "won" | "not-started";
-}
-
-/**
- * The status chip a Shared View row leads its chips with on a phone (17b-phone, D52; #672): Running, Paused or Won,
- * each with its icon, read off the Challenge Timer's state as the row's look gives it. A Challenge never started has
- * none, as the desktop row has no word for it (#435). In Minimal (spec #653, frames 26e and 26e-phone) every row shows
- * its chip, on a desktop too, and a Challenge never started says Not started with the empty circle.
- * @param timer the row's Challenge Timer state, from `challengeRowLook`
- * @param look the Look in force; Kawaii when not given
- * @returns the chip, or null
- */
-export function statusChip(timer: TimerState, look: Look = "kawaii"): StatusChip | null {
-  switch (timer) {
-    case "notStarted":
-      return look === "minimal"
-        ? { word: "shared.list.status.notStarted", icon: "radio_button_unchecked", tone: "not-started" }
-        : null;
-    case "running":
-      return { word: "shared.list.status.running", icon: "timer", tone: "running" };
-    case "paused":
-      return { word: "shared.list.status.paused", icon: "pause", tone: "paused" };
-    case "complete":
-      return { word: "shared.list.status.won", icon: "check_circle", tone: "won" };
-    default:
-      return null;
-  }
 }
 
 /** A row's own Lives, Per Challenge: the Lives of a Run and the ones left (`UiLifePill`). */
