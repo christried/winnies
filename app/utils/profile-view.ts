@@ -1,5 +1,7 @@
+import type { ProfileSort } from "../../shared/utils/winnie-sorts";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { ProfileOrderWinnie, ProfileWinnie } from "./profile-winnies";
+import { PROFILE_FILTER_STATES, PROFILE_SORTS } from "../../shared/utils/winnie-sorts";
 import { PAGE_KEY, readPage } from "./pages";
 import { profileOrder, profileWinnieState } from "./profile-winnies";
 
@@ -7,26 +9,8 @@ import { profileOrder, profileWinnieState } from "./profile-winnies";
 // Winnie states that are on, and the page (#824). The choice lives in the address only, `?sort=…&state=…&page=…`, and
 // nothing stores it.
 
-/** The four sorts, the default first: Last played and Created, each newest or oldest first. */
-export const PROFILE_SORTS = [
-  "played-newest",
-  "played-oldest",
-  "created-newest",
-  "created-oldest",
-] as const;
-/** One of the Profile's sorts. */
-export type ProfileSort = (typeof PROFILE_SORTS)[number];
 /** Today's order, which an address without a sort shows. */
 export const DEFAULT_PROFILE_SORT: ProfileSort = "played-newest";
-
-/** The chips' Winnie states, in the chips' order: Given up before Complete (spec #165). */
-export const PROFILE_FILTER_STATES = [
-  "running",
-  "paused",
-  "not-started",
-  "given-up",
-  "complete",
-] as const satisfies readonly WinnieState[];
 
 /** What the Profile shows: its sort, the Winnie states whose chips are on (none on is All) and its page. */
 export interface ProfileView {

@@ -1,5 +1,10 @@
+import type { GameMode } from "../../shared/constants";
 import type { AdminPageSize, AdminPaging } from "../../shared/utils/admin-pages";
+import type { ProfileSort } from "../../shared/utils/winnie-sorts";
+import type { WinnieState } from "../../shared/utils/winnie-state";
+import { GAME_MODES } from "../../shared/constants";
 import { DEFAULT_ADMIN_PAGE_SIZE, isAdminPageSize } from "../../shared/utils/admin-pages";
+import { PROFILE_FILTER_STATES, PROFILE_SORTS } from "../../shared/utils/winnie-sorts";
 import { PAGE_KEY, readPage } from "./pages";
 
 // The address of one of the admin panel's lists in pages (spec #808 story 4, #832): the page and its size live in the
@@ -105,4 +110,97 @@ export function adminViewQuery(query: Record<string, QueryValue>, changes: Recor
       next[key] = value;
   }
   return next;
+}
+
+/** The address's key of a list's search, as typed. */
+export const SEARCH_KEY = "search";
+
+// The admin panel's Winnies (spec #808 stories 30 to 32, #833): beside the search, the Winnie states whose chips are on
+// (`state=running,paused`), the Game Mode and one of the Profile's sorts. All states, both Game Modes and the newest
+// created first, as the list was before it had sorts, are left out.
+const STATE_KEY = "state";
+const MODE_KEY = "mode";
+const SORT_KEY = "sort";
+
+/** The sort of the admin panel's Winnies when the address names none: the newest created first. */
+export const DEFAULT_ADMIN_WINNIE_SORT: ProfileSort = "created-newest";
+
+/** What the admin panel's list of Winnies shows, besides its page. */
+export interface AdminWinniesView {
+  /** The search as the address has it; empty for none. */
+  search: string;
+  /** The Winnie states whose chips are on, in the chips' order; none is All. */
+  states: readonly WinnieState[];
+  /** The Game Mode listed, or both. */
+  mode: GameMode | "all";
+  sort: ProfileSort;
+}
+
+/**
+ * The Winnies' view as the address says it. What it doesn't know falls back: an unknown state is left out, an unknown
+ * Game Mode is both, an unknown sort the newest created first.
+ * @param query the address's query
+ * @returns the search, the states on, the Game Mode and the sort
+ */
+export function readAdminWinniesView(query: Record<string, QueryValue>): AdminWinniesView {
+  const named = new Set((readQueryText(query[STATE_KEY]) ?? "").split(","));
+  const mode = readQueryText(query[MODE_KEY]);
+  const sort = readQueryText(query[SORT_KEY]);
+  return {
+    search: readQueryText(query[SEARCH_KEY]) ?? "",
+    states: PROFILE_FILTER_STATES.filter(state => named.has(state)),
+    mode: (GAME_MODES as readonly string[]).includes(mode ?? "")
+      ? mode as GameMode
+      : "all",
+    sort: (PROFILE_SORTS as readonly string[]).includes(sort ?? "")
+      ? sort as ProfileSort
+      : DEFAULT_ADMIN_WINNIE_SORT,
+  };
+}
+
+/**
+ * The address's keys for a change of the Winnies' states, Game Mode or sort, for `adminViewQuery`: each part given
+ * written, its default left out.
+ * @param view the parts that change
+ * @returns each key's new text, undefined to leave it out
+ */
+export function adminWinniesViewChanges(view: Partial<Omit<AdminWinniesView, "search">>): Record<string, string | undefined> {
+  const changes: Record<string, string | undefined> = {};
+  if (view.states) {
+    changes[STATE_KEY] = view.states.length === 0
+      ? undefined
+      : view.states.join(",");
+  }
+  if (view.mode) {
+    changes[MODE_KEY] = view.mode === "all"
+      ? undefined
+      : view.mode;
+  }
+  if (view.sort) {
+    changes[SORT_KEY] = view.sort === DEFAULT_ADMIN_WINNIE_SORT
+      ? undefined
+      : view.sort;
+  }
+  return changes;
+}
+
+/**
+ * What the admin API's list of Winnies is asked for, besides the page: the search, the states and the Game Mode when
+ * they narrow the list, and the sort.
+ * @param view what the address shows of the Winnies
+ * @returns the query of `GET /api/admin/winnies`, but its page
+ */
+export function adminWinniesApiQuery(view: AdminWinniesView): Record<string, string> {
+  return {
+    text: view.search,
+    ...(view.states.length === 0
+      ? {}
+      : {
+          state: view.states.join(","),
+        }),
+    ...(view.mode === "all"
+      ? {}
+      : { mode: view.mode }),
+    sort: view.sort,
+  };
 }

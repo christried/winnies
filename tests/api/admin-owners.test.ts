@@ -7,7 +7,7 @@ import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { createWinnie, expectAdminPages, expectError, expectValidationError, ISO, listAdminOwners, listAdminWinnies, postWinnie, winnieWith } from "./helpers";
+import { createWinnie, expectAdminPages, expectError, expectValidationError, ISO, listAdminOwners, listAdminWinnies, postWinnie, readAdminPage, uniqueWord, winnieWith } from "./helpers";
 
 // The admin panel's Owners (#586, spec #566 stories 44 to 48): every Owner with their name, email, join date, number of
 // Winnies and role; an Admin deletes an Owner with their Winnies and Challenges, and gives or takes the role `admin`,
@@ -88,6 +88,51 @@ describe("the admin panel's list of Owners", () => {
       await signInAsOwner();
 
     await expectAdminPages(admin, "/api/admin/owners");
+  });
+});
+
+// Spec #808 stories 5, 36 and 37 (#833): the search runs on the server, over every page, the newest Owner first.
+describe("searching the admin panel's Owners", () => {
+  it("finds Owners by a part of their Display name or email, whatever the case, the newest first, over every page", async () => {
+    const admin = await signInAsAdmin();
+    const word = uniqueWord();
+    const fans: SignedInOwner[] = [];
+    for (let i = 0; i < 11; i++) {
+      fans.push(await signInAsOwner(`Fan ${i} of ${word}`));
+      // Two Owners made in the same millisecond would have joined at the same moment.
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    await signInAsOwner("Nobody's word");
+
+    const searched = {
+      text: word.slice(2, 8).toUpperCase(),
+    };
+    const first = await readAdminPage<AdminOwner>(admin, "/api/admin/owners", searched);
+    expect(first).toMatchObject({ total: 11, page: 1 });
+    const second = await readAdminPage<AdminOwner>(admin, "/api/admin/owners", { ...searched, page: "2" });
+    expect(second).toMatchObject({ total: 11, page: 2 });
+    expect([
+      ...first.rows,
+      ...second.rows,
+    ].map(owner => owner.id)).toEqual(fans.map(fan => fan.user.id).reverse());
+
+    // By email: an Owner's own address, and a part of it
+    const [one] = fans;
+    const byEmail = await readAdminPage<AdminOwner>(admin, "/api/admin/owners", {
+      text: one!.user.email.toUpperCase(),
+    });
+    expect(byEmail.rows.map(owner => owner.id)).toEqual([one!.user.id]);
+    const part = one!.user.email.split("@")[0]!.slice(-10);
+    expect((await readAdminPage<AdminOwner>(admin, "/api/admin/owners", { text: part })).rows.map(owner => owner.id)).toEqual([one!.user.id]);
+    expect((await readAdminPage(admin, "/api/admin/owners", {
+      text: uniqueWord(),
+    })).total).toBe(0);
+  });
+
+  it("refuses a search longer than an email", async () => {
+    const admin = await signInAsAdmin();
+
+    await expectError(await api(`/api/admin/owners?text=${"a".repeat(255)}`, { as: admin }), 400, "invalid");
   });
 });
 

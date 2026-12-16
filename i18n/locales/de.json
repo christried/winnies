@@ -1200,8 +1200,16 @@
     "tabTitle": "Admin · {brand}",
     "winnies": {
       "heading": "Winnies",
-      "summary": "Jede Winnie aller Owner, die neueste zuerst.",
+      "summary": "Jede Winnie aller Owner.",
       "empty": "Noch keine Winnies.",
+      "noMatch": "Keine Winnie passt.",
+      "search": "Winnies und Owner suchen",
+      "modeFilter": {
+        "label": "Spielmodus",
+        "all": "Alle",
+        "standard": "Standard",
+        "gauntlet": "Gauntlet"
+      },
       "columns": {
         "name": "Winnie",
         "owner": "Owner",
@@ -1234,6 +1242,8 @@
       "heading": "Owner",
       "summary": "Alle Owner, die neuesten zuerst. Namen, E-Mails und Konten ändern sie selbst.",
       "empty": "Noch keine Owner.",
+      "noMatch": "Kein Owner passt.",
+      "search": "Namen und E-Mails suchen",
       "you": "du",
       "columns": {
         "name": "Owner",

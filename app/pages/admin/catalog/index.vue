@@ -4,7 +4,7 @@ import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "#shared/utils/genre-sorting";
 import type { Genre } from "#shared/utils/genres";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
-import { readQueryText } from "~/utils/admin-list-view";
+import { readQueryText, SEARCH_KEY } from "~/utils/admin-list-view";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a page at a
 // time (#832), the filter, the search and the page in the address, and the Review an Admin gives each with one click.
@@ -17,7 +17,6 @@ definePageMeta({
 
 // The filter and the search the list is asked for, as the address has them; Unreviewed and none are left out of it.
 const FILTER_KEY = "filter";
-const SEARCH_KEY = "search";
 const route = useRoute();
 const filter = computed<GameFilter>(() => {
   const named = readQueryText(route.query[FILTER_KEY]);
@@ -44,33 +43,8 @@ function showFilter(next: GameFilter) {
   });
 }
 
-// The search as typed: into the address once the typing pauses, over its entry, from page 1. An address changed
-// otherwise, by Back, brings its search into the field.
-const search = ref(searched.value);
-// The search last written into the address from here, so its arrival there leaves the field as it is typed now
-let written = searched.value;
-let typing: ReturnType<typeof setTimeout> | undefined;
-watch(search, (text) => {
-  clearTimeout(typing);
-  typing = setTimeout(() => {
-    if (text === written)
-      return;
-    written = text;
-    showView({
-      [SEARCH_KEY]: text === ""
-        ? undefined
-        : text,
-    }, "replace");
-  }, 250);
-});
-watch(searched, (text) => {
-  if (text === written)
-    return;
-  clearTimeout(typing);
-  written = text;
-  search.value = text;
-});
-onBeforeUnmount(() => clearTimeout(typing));
+// The search as typed, into the address once the typing pauses
+const { search } = useAdminSearch(showView);
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 

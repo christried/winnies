@@ -135,6 +135,20 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
   const html = await servedHtml(ownerPage, "/admin?size=50");
   expect(html).toContain(name);
   expect(servedMeta(html, "robots")).toBe("noindex, nofollow");
+
+  // The search, the state chips and the Game Mode (#833) ask the server and go into the address, from page 1.
+  const winnies = ownerPage.locator("[data-admin-winnie]");
+  await ownerPage.getByRole("searchbox", { name: "Search Winnies and Owners" }).fill(other.user.id.slice(0, 8));
+  await expect(ownerPage).toHaveURL(new RegExp(`/admin\\?size=50&search=${other.user.id.slice(0, 8)}$`));
+  await expect(winnies.getByRole("rowheader")).toHaveText([name]);
+  await ownerPage.getByRole("group", { name: "Show Winnies by state" }).getByRole("button", { name: "Not started" }).click();
+  await expect(ownerPage).toHaveURL(/&state=not-started$/);
+  await expect(winnies.getByRole("rowheader")).toHaveText([name]);
+  await ownerPage.getByRole("radiogroup", { name: "Game Mode" }).getByRole("radio", { name: "Gauntlet" }).click();
+  await expect(ownerPage).toHaveURL(/&state=not-started&mode=gauntlet$/);
+  await expect(ownerPage.getByText("No Winnies match.")).toBeVisible();
+  await visit(ownerPage, new URL(ownerPage.url()).pathname + new URL(ownerPage.url()).search);
+  await expect(ownerPage.getByText("No Winnies match.")).toBeVisible();
 });
 
 test("an Admin goes to the Owners, makes another Owner an Admin and deletes them after confirming", async ({ browser, clientAddress, owner, ownerPage }) => {
@@ -165,6 +179,10 @@ test("an Admin goes to the Owners, makes another Owner an Admin and deletes them
   // The Admin's own row offers neither.
   const own = ownerPage.getByRole("row").filter({ hasText: owner.user.email });
   await expect(own.getByRole("switch")).toBeDisabled();
+  // The search (#833) asks the server and goes into the address.
+  await ownerPage.getByRole("searchbox", { name: "Search names and emails" }).fill(name);
+  await expect(ownerPage).toHaveURL(/\/admin\/owners\?size=50&search=kitty/);
+  await expect(ownerPage.locator("[data-admin-owner]")).toHaveCount(1);
 
   const admin = row.getByRole("switch", { name: `Admin, ${name}` });
   await admin.click();

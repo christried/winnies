@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { ProfileSort } from "~/utils/profile-view";
-import { PROFILE_SORTS } from "~/utils/profile-view";
+import type { ProfileSort } from "#shared/utils/winnie-sorts";
+import { PROFILE_SORTS } from "#shared/utils/winnie-sorts";
 
 // The Profile's sort button (#725, the hand-off's `sort-button`, phone-part6.md): a 44px control-colour pill with
 // `swap_vert`, "Sort:" muted, the current sort and `expand_more` (`expand_less` and the focus ring while open). It opens
