@@ -1788,3 +1788,16 @@ The palette (`app/utils/overlay-look/own-palette.ts`) replaces 02-tokens.md's "O
 **Why.** Ticket #829 of spec #807 (2.0.0's Overlay settings, stories 16 to 20 and 25): the own accent seemed to do nothing on a paused preview, its hex field took a colour only on Enter or when it was left, and a colour of the Streamer's own should give a whole palette, as readable as the other six. A colour picker of our own is out of the spec's scope.
 
 **What the handoff needs to take it in.** In 29a and `03-components.md` Part 9 "Colours", the Own tile and, under the tiles, the swatches and the colour input in place of the switch and the hex field; in `02-tokens.md`, "Own" with its steps and contrast rules in place of "Own accent". Then this entry goes.
+## 2026-12-16 · #825 · Overlay settings: the full width, the preview taking the rest
+
+**What changed.** The Overlay settings page (frames 29a and 29a-phone) differs from the hand-off in these points:
+
+- The page uses the window's full width, not the Profile's 1080px column (`wide` in the page's meta, read by the Profile's layout); the nav and the footer span it too.
+- From `lg` on, the settings stand in a column of 440px and the preview takes the rest, where 29a draws the settings at 600px and the preview at about 380px. The preview sticks vertically centred in the viewport (24px from the top while it is taller than the viewport), and on a very wide window its width stops where its height would leave the viewport.
+- Below `lg` the preview comes first and sticks at the top, as 29a-phone draws it.
+
+This is a component change, not a token block.
+
+**Why.** Ticket #825 of spec #807 (2.0.0 – Showtime, stories 1–4): at 380px a streamer could not judge the Overlay as it looks on a 1920 × 1080 stream.
+
+**What the handoff needs to take it in.** 29a at the full width, the settings at 440px and the preview filling the rest, centred in the viewport. Then this entry goes.
