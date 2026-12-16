@@ -10,22 +10,21 @@ import { expectError, expectValidationError, NOT_SIGNED_IN, winnieWith } from ".
 
 const PATH = "/api/user/overlay-settings";
 
-// Every field with its default: today's look (spec #477 "Schema"), with Variants and the Pinned marker off as Chris
-// decided on the design (#744), since today's Overlay shows neither.
+// Every field with its default (spec #807 stories 26–28): the run shows, with Variants, the Pinned marker and
+// Winniebert; Losses, Faces and Players start off. No placement: the Overlay is always the corner card top left (#826).
 const DEFAULTS = {
   showName: true,
   showTotal: true,
   showProgress: true,
   showTimers: true,
-  showConditions: false,
+  showConditions: true,
   showCounters: true,
-  showLosses: true,
-  showFaces: true,
-  showPinned: false,
-  showPlayers: true,
-  showWinniebert: false,
+  showLosses: false,
+  showFaces: false,
+  showPinned: true,
+  showPlayers: false,
+  showWinniebert: true,
   won: "end",
-  placement: "bottom-right",
   width: "normal",
   font: "mochiy",
   size: "m",
@@ -64,7 +63,7 @@ async function settingsOf(owner: SignedInOwner): Promise<typeof DEFAULTS> {
 }
 
 describe("reading the Overlay settings", () => {
-  it("an Owner who never chose reads the defaults: today's look", async () => {
+  it("an Owner who never chose reads the defaults", async () => {
     const owner = await signInAsOwner();
 
     const response = await read(owner);
@@ -102,15 +101,14 @@ describe("writing the Overlay settings", () => {
       showTotal: false,
       showProgress: false,
       showTimers: false,
-      showConditions: true,
+      showConditions: false,
       showCounters: false,
-      showLosses: false,
-      showFaces: false,
-      showPinned: true,
-      showPlayers: false,
-      showWinniebert: true,
+      showLosses: true,
+      showFaces: true,
+      showPinned: false,
+      showPlayers: true,
+      showWinniebert: false,
       won: "hidden",
-      placement: "sidebar-left",
       width: "wide",
       font: "atkinson",
       size: "xl",
@@ -198,7 +196,6 @@ describe("writing the Overlay settings", () => {
     ["opacity", 49],
     ["opacity", 101],
     ["won", "first"],
-    ["placement", "middle"],
     ["width", "huge"],
     ["font", "comic-sans"],
     ["size", "xxl"],
@@ -219,6 +216,16 @@ describe("writing the Overlay settings", () => {
     await expectValidationError(await write(owner, { pageSeconds: 20, [field]: value }), field, "invalid");
 
     expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, perPage: 4 });
+  });
+
+  it("saves a write that still carries a placement, and drops the placement", async () => {
+    const owner = await signInAsOwner();
+
+    const response = await write(owner, { perPage: 4, placement: "sidebar-left" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, perPage: 4 });
+    expect(await settingsOf(owner)).not.toHaveProperty("placement");
   });
 
   it("refuses a field the settings do not have, and changes nothing", async () => {
@@ -285,6 +292,9 @@ describe("reset to default", () => {
   it("brings back every default", async () => {
     const owner = await signInAsOwner();
     await write(owner, {
+      showFaces: true,
+      showLosses: true,
+      showWinniebert: false,
       perPage: 3,
       pageSeconds: 25,
       won: "hidden",

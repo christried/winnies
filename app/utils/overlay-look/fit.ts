@@ -9,7 +9,7 @@ import { OVERLAY_SIZE_SCALE } from "../../../shared/schemas/overlay-settings";
 // taken on one line: a page of games long enough to wrap can still run past the top margin.
 //
 // The parts each later ticket builds are in it already, from the hand-off: the rows that tighten without their
-// Challenge Timers (#689), the Variant's line (#689), the sidebar's two-line rows (#690), the size (#690),
+// Challenge Timers (#689), the Variant's line (#689), the size (#690),
 // Winniebert in the header (#694) and the Players' chips under the game (#695).
 
 /** The source's height less the two 48 px safe margins. */
@@ -33,8 +33,8 @@ const M = {
   dots: 20,
   /** A row's least height, and with the Challenge Timers off (`.ov-row`, `.ov--tight`) */
   row: { min: 66, tight: 58 },
-  /** A row's padding, top and bottom: in a corner, tight, in the sidebar */
-  rowPad: { corner: 8, tight: 5, sidebar: 10 },
+  /** A row's padding, top and bottom, and with the Challenge Timers off */
+  rowPad: { corner: 8, tight: 5 },
   /** Between the rows, and with the Challenge Timers off */
   rowGap: { normal: 10, tight: 8 },
   /** The game on one line (`.ov-title`: 26 px at 1.4) */
@@ -43,8 +43,6 @@ const M = {
   condition: 2 + 17 * 1.35,
   /** The Players' chips and the 6 px above them (`.ov-players`: 34 px chips, 4 px margin, `.ov-game`'s gap) */
   players: 2 + 4 + 34,
-  /** The sidebar row's second line, its pills and its timer, and the 6 px above it */
-  sidebarLine: 6 + 40,
 };
 
 /** What of the Winnie on show changes the rows' height. */
@@ -60,16 +58,13 @@ export interface FitWinnie {
  * @returns the height in px
  */
 function rowHeight(settings: OverlaySettings, winnie: FitWinnie): number {
-  const sidebar = settings.placement.startsWith("sidebar");
-  const pad = sidebar
-    ? M.rowPad.sidebar
-    : settings.showTimers
-      ? M.rowPad.corner
-      : M.rowPad.tight;
+  const pad = settings.showTimers
+    ? M.rowPad.corner
+    : M.rowPad.tight;
   const game = M.game
     + (settings.showConditions ? M.condition : 0)
     + (winnie.players ? M.players : 0);
-  const content = 2 * pad + game + (sidebar ? M.sidebarLine : 0);
+  const content = 2 * pad + game;
   return Math.max(settings.showTimers ? M.row.min : M.row.tight, content);
 }
 

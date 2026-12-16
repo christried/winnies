@@ -869,7 +869,7 @@
     "preview": {
       "picker": "Vorschau: {winnie}",
       "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen.",
-      "description": "Dein Overlay in der Vorschau: Look {look}. {placement}, Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
+      "description": "Dein Overlay in der Vorschau: Look {look}. Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
     },
     "look": {
       "title": "Look",
@@ -898,16 +898,6 @@
       "won": "Gewonnene Challenges",
       "wonEnd": "Am Ende",
       "wonHidden": "Ausgeblendet"
-    },
-    "placement": {
-      "title": "Position",
-      "lead": "Wo das Overlay in deinem Stream sitzt. Dein Name steht nie darauf.",
-      "bottomRight": "Unten rechts",
-      "bottomLeft": "Unten links",
-      "topRight": "Oben rechts",
-      "topLeft": "Oben links",
-      "sidebarLeft": "Seitenleiste links",
-      "sidebarRight": "Seitenleiste rechts"
     },
     "width": {
       "label": "Breite",

@@ -6,7 +6,8 @@ import { finish, parkPointer } from "./component-checks";
 import { holdStill } from "./winniebert-picture";
 
 /**
- * The card on the page, light, at rest in its corner: its pose (#169) is gone once the surface is ready.
+ * The card on the page, light, at rest in its corner, top left (spec #807, #826): its pose (#169) is gone once the
+ * surface is ready.
  * @param canvasElement the part's container
  * @returns the card that entered
  */
@@ -14,13 +15,13 @@ export async function restingCard(canvasElement: HTMLElement) {
   const card = await enteredCard(canvasElement);
   const box = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
   expect(box.width).toBe(660);
-  expect(box.right).toBe(1920 - 48);
-  expect(box.bottom).toBe(1080 - 48);
+  expect(box.left).toBe(48);
+  expect(box.top).toBe(48);
   return card;
 }
 
 /**
- * The card on the page, light, once it has entered, wherever the Owner's Overlay settings put it (#690).
+ * The card on the page, light, once it has entered, at whatever width and size the Owner's Overlay settings give it (#690).
  * @param canvasElement the part's container
  * @returns the card that entered
  */

@@ -7,7 +7,7 @@ import { overlaySettingsColumn } from "../support/overlay-settings-column";
 import { t } from "../support/words";
 
 // What shows on the Overlay settings page (#689, spec #477 stories 15 to 23; frame 29a): a switch for each part of the
-// card, in the hand-off's order, every one on but the Variants and the Pinned marker (Chris on the design, #744).
+// card, in the hand-off's order, every one on but Losses and Faces (spec #807 stories 26 and 27, #826).
 // A press reports the change as the page gets it, and the switch shows it, as the page does once it is written.
 
 /** The card's parts, by their switch's name, and whether each is on by default. */
@@ -16,11 +16,11 @@ const PARTS = [
   ["total", true],
   ["progress", true],
   ["timers", true],
-  ["conditions", false],
+  ["conditions", true],
   ["counters", true],
-  ["losses", true],
-  ["faces", true],
-  ["pinned", false],
+  ["losses", false],
+  ["faces", false],
+  ["pinned", true],
 ] as const;
 
 /**
@@ -54,14 +54,14 @@ describe("Overlay settings/What shows", {
     for (const note of ["progressNote", "timersNote", "lossesNote"] as const)
       expect(canvas.getByText(t(`overlaySettings.shows.${note}`))).toBeVisible();
 
-    // Off: the Challenge Timers. On: the Variants.
+    // Off: the Challenge Timers. On: the Losses.
     await userEvent.click(switches[3]!);
     expect(onUpdate).toHaveBeenLastCalledWith({ showTimers: false });
-    await userEvent.click(switches[4]!);
-    expect(onUpdate).toHaveBeenLastCalledWith({ showConditions: true });
+    await userEvent.click(switches[6]!);
+    expect(onUpdate).toHaveBeenLastCalledWith({ showLosses: true });
     await waitFor(() => {
       expect(switches[3]).toHaveAttribute("aria-checked", "false");
-      expect(switches[4]).toHaveAttribute("aria-checked", "true");
+      expect(switches[6]).toHaveAttribute("aria-checked", "true");
     });
   });
 
@@ -72,7 +72,7 @@ describe("Overlay settings/What shows", {
     const canvasElement = await mount(showsColumn(args), { motion: {} });
     const onUpdate = args.onUpdate;
     const canvas = within(canvasElement);
-    // The Players (#695) after the card's parts, on by default, with its line.
+    // The Players (#695) after the card's parts, off by default (spec #807), with its line.
     const players = canvas.getByRole("switch", {
       name: t("overlaySettings.shows.players"),
     });
@@ -80,11 +80,11 @@ describe("Overlay settings/What shows", {
     expect(all.indexOf(players)).toBe(all.indexOf(canvas.getByRole("switch", {
       name: t("overlaySettings.shows.pinned"),
     })) + 1);
-    expect(players).toHaveAttribute("aria-checked", "true");
+    expect(players).toHaveAttribute("aria-checked", "false");
     expect(canvas.getByText(t("overlaySettings.shows.playersNote"))).toBeVisible();
 
     await userEvent.click(players);
-    expect(onUpdate).toHaveBeenLastCalledWith({ showPlayers: false });
-    await waitFor(() => expect(players).toHaveAttribute("aria-checked", "false"));
+    expect(onUpdate).toHaveBeenLastCalledWith({ showPlayers: true });
+    await waitFor(() => expect(players).toHaveAttribute("aria-checked", "true"));
   });
 });

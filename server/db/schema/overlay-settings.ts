@@ -7,7 +7,6 @@ import {
   OVERLAY_FONTS,
   OVERLAY_MOTIONS,
   OVERLAY_PALETTES,
-  OVERLAY_PLACEMENTS,
   OVERLAY_SIZES,
   OVERLAY_WIDTHS,
   OVERLAY_WON,
@@ -15,7 +14,7 @@ import {
 import { user } from "./auth";
 
 // An Owner's Overlay settings (spec #477, #688): one row per Owner, made with its defaults the first time it is read or
-// written, and deleted with its Owner. One column per field, each with the default of today's look
+// written, and deleted with its Owner. One column per field, each with its default
 // (`shared/schemas/overlay-settings.ts`, which also holds every field's keys and range: the API checks them, the table
 // does not). The Overlay's snapshot reads it by its Winnie's Owner, and names no Owner.
 export const overlaySettings = pgTable("overlay_settings", {
@@ -35,8 +34,7 @@ export const overlaySettings = pgTable("overlay_settings", {
   showWinniebert: boolean().notNull().default(DEFAULTS.showWinniebert),
   won: text({ enum: OVERLAY_WON }).notNull().default(DEFAULTS.won),
 
-  // Where it sits and how big it is (#690)
-  placement: text({ enum: OVERLAY_PLACEMENTS }).notNull().default(DEFAULTS.placement),
+  // How big it is (#690). The placement went with spec #807 (#826): the Overlay is always the corner card top left.
   width: text({ enum: OVERLAY_WIDTHS }).notNull().default(DEFAULTS.width),
   size: text({ enum: OVERLAY_SIZES }).notNull().default(DEFAULTS.size),
 

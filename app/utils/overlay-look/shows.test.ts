@@ -5,8 +5,8 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-setti
 import { overlayRowParts, showsLook } from "./shows";
 
 // What the Overlay shows by its Owner's settings (#689, spec #477 stories 15 to 23, 28, 29; frame 29e): each part on or
-// off, the Variants and the Pinned marker off by default (Chris on the design, #744), the rows tighter without
-// their Challenge Timers, and never a Note.
+// off, by default the run with its Variants and Pinned marker and without Losses and Faces (spec #807 stories 26, 27),
+// the rows tighter without their Challenge Timers, and never a Note.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
@@ -15,7 +15,7 @@ function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   };
 }
 
-const EVERYTHING_ON = settings({ showConditions: true, showPinned: true });
+const EVERYTHING_ON = settings({ showLosses: true, showFaces: true });
 
 const ELDEN_RING: OverlayRowChallenge = {
   id: "elden",
@@ -31,22 +31,28 @@ const ELDEN_RING: OverlayRowChallenge = {
 };
 
 describe("a row's parts", () => {
-  it("are today's by default: Face, Counter, Losses and Challenge Timer, no Variant and no Pinned marker", () => {
+  it("are the run's by default: Pinned marker, Variant, Counter and Challenge Timer, no Face and no Losses", () => {
     expect(overlayRowParts(ELDEN_RING, settings(), true)).toEqual({
-      face: true,
-      pin: false,
-      condition: null,
-      losses: true,
+      face: false,
+      pin: true,
+      condition: "No summons, no spirit ashes",
+      losses: false,
       counter: true,
       timer: true,
       tight: false,
     });
   });
 
-  it("show the Variant and the Pinned marker once they are on", () => {
+  it("leave out the Variant and the Pinned marker once they are off", () => {
+    const parts = overlayRowParts(ELDEN_RING, settings({ showConditions: false, showPinned: false }), true);
+    expect(parts.condition).toBeNull();
+    expect(parts.pin).toBe(false);
+  });
+
+  it("show the Face and the Losses once they are on", () => {
     const parts = overlayRowParts(ELDEN_RING, EVERYTHING_ON, true);
-    expect(parts.condition).toBe("No summons, no spirit ashes");
-    expect(parts.pin).toBe(true);
+    expect(parts.face).toBe(true);
+    expect(parts.losses).toBe(true);
   });
 
   it("have no Variant's line for a Challenge without one", () => {
@@ -60,7 +66,7 @@ describe("a row's parts", () => {
   });
 
   it("show the Losses only while the Winnie tracks them and the switch is on", () => {
-    expect(overlayRowParts(ELDEN_RING, settings(), false).losses).toBe(false);
+    expect(overlayRowParts(ELDEN_RING, EVERYTHING_ON, false).losses).toBe(false);
     expect(overlayRowParts(ELDEN_RING, settings({ showLosses: false }), true).losses).toBe(false);
   });
 
@@ -71,6 +77,7 @@ describe("a row's parts", () => {
 
   it("leave out the Face when Faces are off", () => {
     expect(overlayRowParts(ELDEN_RING, settings({ showFaces: false }), true).face).toBe(false);
+    expect(overlayRowParts(ELDEN_RING, EVERYTHING_ON, true).face).toBe(true);
   });
 
   it("tighten without the Challenge Timers", () => {
@@ -87,6 +94,8 @@ describe("a row's parts", () => {
       showCounters: false,
       showLosses: false,
       showFaces: false,
+      showConditions: false,
+      showPinned: false,
     });
     expect(overlayRowParts(ELDEN_RING, names, true)).toEqual({
       face: false,
@@ -101,11 +110,11 @@ describe("a row's parts", () => {
 });
 
 describe("the card's frame", () => {
-  it("is as today by default", () => {
+  it("is plain by default", () => {
     expect(showsLook(settings()).attrs).toEqual({});
   });
 
-  it("is marked tight without the Challenge Timers, for the placements that lay the rows out", () => {
+  it("is marked tight without the Challenge Timers", () => {
     expect(showsLook(settings({ showTimers: false })).attrs).toEqual({ "data-ov-tight": "" });
   });
 });

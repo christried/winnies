@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
 import type { Language } from "#shared/constants";
+import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { ExampleRunState } from "~/utils/example-run";
+import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { isWinnieComplete } from "#shared/utils/winnie-completion";
 import { exampleOverlayCard } from "~/utils/example-run";
 import { compareSnapshots } from "~/utils/snapshot-comparison";
@@ -21,6 +23,21 @@ const props = defineProps<{
 }>();
 
 // The Overlay's card speaks the visitor's language here, the page's, where on the Overlay it speaks its Owner's (#545).
+/**
+ * The example's Overlay as the Landing has always shown it, not a new Streamer's defaults (spec #807, #826): Faces,
+ * Losses and Players on, no Variants, no Pinned marker and no Winniebert. Its card sits at the bottom right
+ * (`data-example-corner`, `overlay-look.css`), clear of the stage's LIVE pill.
+ */
+const EXAMPLE_SETTINGS: OverlaySettings = {
+  ...OVERLAY_SETTINGS_DEFAULTS,
+  showConditions: false,
+  showLosses: true,
+  showFaces: true,
+  showPinned: false,
+  showPlayers: true,
+  showWinniebert: false,
+};
+
 const { locale } = useI18n();
 const language = computed(() => locale.value as Language);
 
@@ -65,6 +82,8 @@ defineExpose({
     :complete="complete"
     :entrance="entrance"
     :scale="scale"
+    :settings="EXAMPLE_SETTINGS"
+    data-example-corner
   >
     <template #above>
       <OverlayCompleteBanner

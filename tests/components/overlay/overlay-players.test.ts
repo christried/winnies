@@ -3,10 +3,9 @@ import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { OverlayFixtureWinnie } from "../support/overlay-frame";
 import { within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
-import { dots, enteredCard, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
+import { FRAME_SETTINGS, OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { discSlices, team, wonBy } from "../support/team";
 import { speaking } from "../support/words";
 
@@ -95,7 +94,7 @@ function FIRST_PAGE() {
  */
 function frame(winnie: OverlayFixtureWinnie, changes: Partial<OverlaySettings> = {}) {
   return overlayFrame(winnie, "busy", FIRST_PAGE, {}, "en", {
-    ...OVERLAY_SETTINGS_DEFAULTS,
+    ...FRAME_SETTINGS,
     ...changes,
   });
 }
@@ -267,22 +266,6 @@ describe("Overlay/Players", {
     const elden = rowOf(canvasElement, "Elden Ring");
     expect(elden.querySelector("[data-overlay-chip]")!.getBoundingClientRect().top)
       .toBeGreaterThanOrEqual(elden.querySelector("[data-condition]")!.getBoundingClientRect().bottom);
-    await picture(canvasElement);
-  });
-
-  it("chips and All in the sidebar", async () => {
-    const canvasElement = await mount(frame(WINNIE, { placement: "sidebar-right" }), { ...OVERLAY_MOUNT, motion: MOTION });
-    // The sidebar at the right (#690): docked 24px from the top, right and bottom, 520px wide.
-    await enteredCard(canvasElement);
-    expect(canvasElement.querySelector("[data-overlay-card]")!.getBoundingClientRect().width).toBe(520);
-    // The sidebar's two-line rows with their chips' line fit 4 at M: the five deal 3 and 2, the Won ones on page 2.
-    expect(dots(canvasElement).count).toBe(2);
-    expect(gamesOnShow(canvasElement)).toEqual([
-      "Elden Ring",
-      "Super Mario 64",
-      "Cuphead",
-    ]);
-    expectTeamOnRows(canvasElement);
     await picture(canvasElement);
   });
 

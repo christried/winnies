@@ -5,11 +5,10 @@ import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
 import { overlayMotion } from "../../../app/utils/overlay-look/motion";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, FRAME_SETTINGS, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
 import { step } from "../support/step";
 
 // How much the Overlay moves by its Owner's settings (#693, spec #477 stories 48 to 51; Part 9 of 04-motion-and-sound,
@@ -20,9 +19,9 @@ import { step } from "../support/step";
 // motion in the browser source still wins.
 
 /** Calm, with the confetti on. */
-const CALM: OverlaySettings = { ...OVERLAY_SETTINGS_DEFAULTS, motion: "calm" };
+const CALM: OverlaySettings = { ...FRAME_SETTINGS, motion: "calm" };
 /** Full, with the confetti off. */
-const CONFETTI_OFF: OverlaySettings = { ...OVERLAY_SETTINGS_DEFAULTS, confetti: false };
+const CONFETTI_OFF: OverlaySettings = { ...FRAME_SETTINGS, confetti: false };
 
 /**
  * The surface's parameters for some settings: the meta's, and their attributes on the surface's root.

@@ -5,23 +5,16 @@ import { DEFAULT_LOOK, LOOKS } from "../constants";
 // An Owner's Overlay settings (GLOSSARY.md, spec #477): how their Overlay looks on stream, one look for every Winnie they
 // put on it. Every field of the spec is here from #688 on, with its keys, its range and its default, so the table, the
 // API, the settings page and the Overlay read one list; the tickets after #688 build each group's control and its look
-// on the Overlay (#689 what shows, #690 placement, width and size, #691 the font, #692 background and colours, #693
-// motion, #694 Winniebert, #695 Players).
+// on the Overlay (#689 what shows, #690 width and size, #691 the font, #692 background and colours, #693 motion, #694
+// Winniebert, #695 Players).
 //
-// The defaults are today's look (spec #477): every part on but Winniebert, with the Variants and the Pinned marker
-// off too, since today's Overlay shows neither (Chris on the design, #744).
+// The Overlay is always the corner card, top left in its 1920 × 1080 stage (spec #807, #826): the settings have no
+// placement, and one stored before is dropped when settings are read and written. The defaults show the run and start
+// lean (spec #807 stories 26–28): the parts on but Losses, Faces and Players. Faces off is the Overlay's only; the app's
+// Faces follow the Look. Stored settings keep what they hold; Reset to default gives these.
 
 /** Won Challenges: at the end of the pages, as today, or hidden (spec #477 story 25). */
 export const OVERLAY_WON = ["end", "hidden"] as const;
-/** Where the Overlay sits: a corner, or the sidebar on the left or the right (story 30, 31). */
-export const OVERLAY_PLACEMENTS = [
-  "bottom-right",
-  "bottom-left",
-  "top-right",
-  "top-left",
-  "sidebar-left",
-  "sidebar-right",
-] as const;
 /** The Overlay's width (story 32). */
 export const OVERLAY_WIDTHS = ["narrow", "normal", "wide"] as const;
 /**
@@ -78,8 +71,6 @@ export const OVERLAY_SIZE_SCALE = { s: 0.8, m: 1, l: 1.2, xl: 1.4 } as const sat
 
 /** Where the Won Challenges go on the Overlay's pages: at the end, as today, or hidden (story 25). */
 export type OverlayWon = typeof OVERLAY_WON[number];
-/** Where the Overlay sits in the source: a corner or the sidebar on a side (stories 30, 31). */
-export type OverlayPlacement = typeof OVERLAY_PLACEMENTS[number];
 /** How wide the Overlay is (story 32). */
 export type OverlayWidth = typeof OVERLAY_WIDTHS[number];
 /** The Overlay's display face (story 34). */
@@ -109,8 +100,21 @@ function wholeIn(range: { min: number; max: number }) {
   return z.number().int().min(range.min).max(range.max);
 }
 
+/**
+ * Settings without the placement they may still carry (spec #807, #826): the Overlay has none any more, so a stored one,
+ * or one an open page of before still writes, is dropped rather than refused.
+ * @param value the settings, or a write of some of them
+ * @returns the same, without a placement
+ */
+function withoutPlacement(value: unknown): unknown {
+  if (typeof value !== "object" || value === null || !("placement" in value))
+    return value;
+  const { placement: _placement, ...rest } = value as Record<string, unknown>;
+  return rest;
+}
+
 /** Every field of the Overlay settings, as the table stores them and the API answers them. */
-export const overlaySettingsSchema = z.strictObject({
+const settingsFields = z.strictObject({
   // What shows (#689, #694, #695; the Won Challenges' place is #688's)
   showName: z.boolean(),
   showTotal: z.boolean(),
@@ -124,8 +128,7 @@ export const overlaySettingsSchema = z.strictObject({
   showPlayers: z.boolean(),
   showWinniebert: z.boolean(),
   won: z.enum(OVERLAY_WON),
-  // Where it sits and how big it is (#690)
-  placement: z.enum(OVERLAY_PLACEMENTS),
+  // How big it is (#690)
   width: z.enum(OVERLAY_WIDTHS),
   size: z.enum(OVERLAY_SIZES),
   // The font (#691)
@@ -147,34 +150,37 @@ export const overlaySettingsSchema = z.strictObject({
   look: z.enum(LOOKS),
 });
 
+/** Every field of the Overlay settings, as the table stores them and the API answers them; a placement is dropped. */
+export const overlaySettingsSchema = z.preprocess(withoutPlacement, settingsFields);
+
 /** An Owner's Overlay settings, every field. */
-export type OverlaySettings = z.output<typeof overlaySettingsSchema>;
+export type OverlaySettings = z.output<typeof settingsFields>;
 
 /**
  * A write of the Overlay settings: any of the fields, at least one. A field the settings do not have refuses the whole
- * write (spec #477 "API"), as does a value out of its range or not one of its keys.
+ * write (spec #477 "API"), as does a value out of its range or not one of its keys. A placement is dropped (#826): a
+ * write of only one has nothing to save.
  */
-export const overlaySettingsPatchSchema = overlaySettingsSchema.partial()
+export const overlaySettingsPatchSchema = z.preprocess(withoutPlacement, settingsFields.partial())
   .refine(patch => Object.values(patch).some(value => value !== undefined), NOTHING_TO_UPDATE);
 
 /** A write of some of the Overlay settings. */
-export type OverlaySettingsPatch = z.input<typeof overlaySettingsPatchSchema>;
+export type OverlaySettingsPatch = z.input<ReturnType<typeof settingsFields.partial>>;
 
-/** The Overlay settings of an Owner who never chose: today's look. */
+/** The Overlay settings of an Owner who never chose, and after Reset to default (spec #807 stories 26–28). */
 export const OVERLAY_SETTINGS_DEFAULTS: Readonly<OverlaySettings> = Object.freeze({
   showName: true,
   showTotal: true,
   showProgress: true,
   showTimers: true,
-  showConditions: false,
+  showConditions: true,
   showCounters: true,
-  showLosses: true,
-  showFaces: true,
-  showPinned: false,
-  showPlayers: true,
-  showWinniebert: false,
+  showLosses: false,
+  showFaces: false,
+  showPinned: true,
+  showPlayers: false,
+  showWinniebert: true,
   won: "end",
-  placement: "bottom-right",
   width: "normal",
   size: "m",
   font: "mochiy",

@@ -6,16 +6,15 @@ import { previewDescription, SIZE_NAMES } from "./describe";
 // What a screen reader hears of the Overlay settings' pictures (spec #477 story 58).
 
 describe("the preview's description", () => {
-  it("tells today's look", () => {
+  it("tells the default look", () => {
     expect(previewDescription(OVERLAY_SETTINGS_DEFAULTS, translatorFor("en"))).toBe(
-      "Your Overlay in the preview: Look Kawaii. Bottom right, width Normal. Size Medium. Font Mochiy Pop One. Background Light card, 100 percent. Motion Full.",
+      "Your Overlay in the preview: Look Kawaii. Width Normal. Size Medium. Font Mochiy Pop One. Background Light card, 100 percent. Motion Full.",
     );
   });
 
   it("follows the settings, in German too, with no opacity for a transparent card", () => {
     const settings = {
       ...OVERLAY_SETTINGS_DEFAULTS,
-      placement: "sidebar-left",
       width: "wide",
       size: "xl",
       font: "atkinson",
@@ -24,10 +23,10 @@ describe("the preview's description", () => {
       look: "minimal",
     } as const;
     expect(previewDescription(settings, translatorFor("en"))).toBe(
-      "Your Overlay in the preview: Look Minimal. Sidebar left, width Wide. Size Extra large. Font Atkinson Hyperlegible. Background Transparent. Motion Calm.",
+      "Your Overlay in the preview: Look Minimal. Width Wide. Size Extra large. Font Atkinson Hyperlegible. Background Transparent. Motion Calm.",
     );
     expect(previewDescription(settings, translatorFor("de"))).toBe(
-      "Dein Overlay in der Vorschau: Look Minimal. Seitenleiste links, Breite Breit. Größe Sehr groß. Schrift Atkinson Hyperlegible. Hintergrund Transparent. Bewegung Ruhig.",
+      "Dein Overlay in der Vorschau: Look Minimal. Breite Breit. Größe Sehr groß. Schrift Atkinson Hyperlegible. Hintergrund Transparent. Bewegung Ruhig.",
     );
   });
 
