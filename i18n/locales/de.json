@@ -15,7 +15,9 @@
       "back": "Zurück",
       "next": "Weiter",
       "page": "Seite {page}",
-      "position": "Seite {page} von {count}"
+      "position": "Seite {page} von {count}",
+      "positionTotal": "Seite {page} von {count} · {total} insgesamt",
+      "size": "Pro Seite"
     },
     "genres": {
       "action": "Action",
@@ -1239,7 +1241,8 @@
       "gameMode": {
         "standard": "Standard",
         "gauntlet": "Gauntlet · Run {run}"
-      }
+      },
+      "pages": "Seiten der Winnies"
     },
     "nav": {
       "label": "Admin-Bereich",
@@ -1262,13 +1265,13 @@
         "actions": "Aktionen"
       },
       "adminLabel": "Admin, {name}",
-      "delete": "{name} löschen"
+      "delete": "{name} löschen",
+      "pages": "Seiten der Owner"
     },
     "catalog": {
       "lists": "Listen des Katalogs",
       "games": "Spiele",
       "timeChecks": "Zeitprüfungen",
-      "showMore": "Mehr anzeigen",
       "review": {
         "unreviewed": "Ungeprüft",
         "approved": "Freigegeben",
@@ -1295,7 +1298,8 @@
         "reject": "Ablehnen",
         "rejectLabel": "Ablehnen, {name}",
         "noGenres": "Keine",
-        "fitsNoGenre": "Passt in kein Genre"
+        "fitsNoGenre": "Passt in kein Genre",
+        "pages": "Seiten der Spiele"
       },
       "game": {
         "back": "Alle Spiele",
@@ -1398,7 +1402,8 @@
         "counts": "Zählt",
         "countsLabel": "Zählt, {game}, {winCondition}",
         "doesntCount": "Zählt nicht",
-        "doesntCountLabel": "Zählt nicht, {game}, {winCondition}"
+        "doesntCountLabel": "Zählt nicht, {game}, {winCondition}",
+        "pages": "Seiten der Zeitprüfungen"
       },
       "genres": {
         "title": "Genres von {name}",

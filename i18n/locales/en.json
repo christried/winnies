@@ -15,7 +15,9 @@
       "back": "Back",
       "next": "Next",
       "page": "Page {page}",
-      "position": "Page {page} of {count}"
+      "position": "Page {page} of {count}",
+      "positionTotal": "Page {page} of {count} · {total} in all",
+      "size": "Per page"
     },
     "genres": {
       "action": "Action",
@@ -1239,7 +1241,8 @@
       "gameMode": {
         "standard": "Standard",
         "gauntlet": "Gauntlet · Run {run}"
-      }
+      },
+      "pages": "Pages of the Winnies"
     },
     "nav": {
       "label": "Admin panel",
@@ -1262,13 +1265,13 @@
         "actions": "Actions"
       },
       "adminLabel": "Admin, {name}",
-      "delete": "Delete {name}"
+      "delete": "Delete {name}",
+      "pages": "Pages of the Owners"
     },
     "catalog": {
       "lists": "The Catalog’s lists",
       "games": "Games",
       "timeChecks": "Time checks",
-      "showMore": "Show more",
       "review": {
         "unreviewed": "Unreviewed",
         "approved": "Approved",
@@ -1295,7 +1298,8 @@
         "reject": "Reject",
         "rejectLabel": "Reject, {name}",
         "noGenres": "None",
-        "fitsNoGenre": "Fits no Genre"
+        "fitsNoGenre": "Fits no Genre",
+        "pages": "Pages of the Games"
       },
       "game": {
         "back": "All Games",
@@ -1398,7 +1402,8 @@
         "counts": "Counts",
         "countsLabel": "Counts, {game}, {winCondition}",
         "doesntCount": "Doesn’t count",
-        "doesntCountLabel": "Doesn’t count, {game}, {winCondition}"
+        "doesntCountLabel": "Doesn’t count, {game}, {winCondition}",
+        "pages": "Pages of the Time checks"
       },
       "genres": {
         "title": "Genres of {name}",

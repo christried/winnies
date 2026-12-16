@@ -2,31 +2,74 @@
 import type { Review } from "#shared/constants";
 import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "#shared/utils/genre-sorting";
+import { GAME_FILTERS } from "#shared/utils/admin-catalog";
+import { readQueryText } from "~/utils/admin-list-view";
 
-// The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a part at a
-// time, and the Review an Admin gives each with one click. Above it, Sort into Genres (spec #655, #712). Hidden as the
-// rest of the panel: the middleware for everyone but an Admin, the API's own guard, and a refused read is the 404 page
-// here too.
+// The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a page at a
+// time (#832), the filter, the search and the page in the address, and the Review an Admin gives each with one click.
+// Above it, Sort into Genres (spec #655, #712). Hidden as the rest of the panel: the middleware for everyone but an
+// Admin, the API's own guard, and a refused read is the 404 page here too.
 definePageMeta({
   layout: "admin",
   middleware: "admin",
 });
 
-const filter = ref<GameFilter>("unreviewed");
-const search = ref("");
-// The search the list is asked for: what was typed, once the typing pauses
-const searched = ref("");
-let typing: ReturnType<typeof setTimeout> | undefined;
-watch(search, (text) => {
-  clearTimeout(typing);
-  typing = setTimeout(() => searched.value = text, 250);
+// The filter and the search the list is asked for, as the address has them; Unreviewed and none are left out of it.
+const FILTER_KEY = "filter";
+const SEARCH_KEY = "search";
+const route = useRoute();
+const filter = computed<GameFilter>(() => {
+  const named = readQueryText(route.query[FILTER_KEY]);
+  return (GAME_FILTERS as readonly string[]).includes(named ?? "")
+    ? named as GameFilter
+    : "unreviewed";
 });
-onBeforeUnmount(() => clearTimeout(typing));
+const searched = computed(() => readQueryText(route.query[SEARCH_KEY]) ?? "");
 
-const { rows: games, more, loadingMore, error, showMore, update, refresh } = await useAdminParts<AdminGame>(
+const { rows: games, paging, error, showPage, showSize, showView, update, refresh } = await useAdminPages<AdminGame>(
   "/api/admin/catalog/games",
   () => ({ review: filter.value, text: searched.value }),
 );
+
+/**
+ * Filters the list, from page 1.
+ * @param next the filter chosen
+ */
+function showFilter(next: GameFilter) {
+  showView({
+    [FILTER_KEY]: next === "unreviewed"
+      ? undefined
+      : next,
+  });
+}
+
+// The search as typed: into the address once the typing pauses, over its entry, from page 1. An address changed
+// otherwise, by Back, brings its search into the field.
+const search = ref(searched.value);
+// The search last written into the address from here, so its arrival there leaves the field as it is typed now
+let written = searched.value;
+let typing: ReturnType<typeof setTimeout> | undefined;
+watch(search, (text) => {
+  clearTimeout(typing);
+  typing = setTimeout(() => {
+    if (text === written)
+      return;
+    written = text;
+    showView({
+      [SEARCH_KEY]: text === ""
+        ? undefined
+        : text,
+    }, "replace");
+  }, 250);
+});
+watch(searched, (text) => {
+  if (text === written)
+    return;
+  clearTimeout(typing);
+  written = text;
+  search.value = text;
+});
+onBeforeUnmount(() => clearTimeout(typing));
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
@@ -105,14 +148,15 @@ async function setReview(game: AdminGame, review: Review) {
       @sort="sortIntoGenres"
     />
     <AdminGames
-      v-model:filter="filter"
       v-model:search="search"
+      :filter="filter"
       :games="games"
-      :more="more"
-      :loading-more="loadingMore"
+      :paging="paging"
       :pending="pending"
+      @update:filter="showFilter"
       @review="setReview"
-      @more="showMore"
+      @update:page="showPage"
+      @update:size="showSize"
     />
   </div>
 </template>
