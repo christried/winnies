@@ -62,7 +62,8 @@ export async function noteWon(tx: Tx, challengeId: string) {
  * The counted times that count of each Variant that has one (ADR 0012): how many, their median per Unit (ADR 0016,
  * `medianPerUnit`), the mean of the middle two for an even number, rounded to the second, and whether any came from a
  * Challenge with a Counter, which makes the Variant Countable until an Admin chooses (`isCountable`). A counted time
- * counts while its Challenge is deleted, or is Won with the time and in the Variant it was counted for.
+ * counts while its Challenge is deleted, or is Won with the time and in the Variant its Time check was given for: the
+ * time the Admin saw, which an Admin's correction (#839) leaves the counted time's seconds apart from.
  * @returns the subquery, by Variant
  */
 export function countingTimes() {
@@ -74,11 +75,12 @@ export function countingTimes() {
   })
     .from(countedTime)
     .leftJoin(challenge, eq(challenge.id, countedTime.challengeId))
+    .leftJoin(timeCheck, eq(timeCheck.challengeId, countedTime.challengeId))
     .where(or(
       isNull(countedTime.challengeId),
       and(
         eq(challenge.status, "won"),
-        eq(challengeTime, countedTime.seconds),
+        eq(challengeTime, timeCheck.seconds),
         eq(challenge.winConditionId, countedTime.winConditionId),
         realPlay,
       ),
@@ -207,16 +209,19 @@ export async function findTimeChecks(paging: AdminPaging): Promise<AdminListPage
 /**
  * Gives a Challenge its Time check (#705), for the time and in the Variant the Admin saw, if it waits with them:
  * Counts writes its counted time, replacing the one it had, with its Units and whether it has a Counter (ADR 0016);
- * Doesn't count removes it. An Admin never changes the Challenge.
+ * Doesn't count removes it. The time and the Units counted are the Admin's corrections where given (#839), else the
+ * Challenge's own; whether it has a Counter is always the Challenge's. An Admin never changes the Challenge.
  * @param challengeId the Won Challenge whose time is checked
  * @param check what the Admin gave and saw
  * @param check.result Counts or Doesn't count
  * @param check.seconds the time the Admin saw
  * @param check.winConditionId the Variant the Admin saw
+ * @param check.countedSeconds the time Counts counts, as the Admin corrected it; none counts the time seen
+ * @param check.units the Units Counts counts, as the Admin corrected them; none counts the Challenge's (`unitsOf`)
  * @returns the check given and what its Variant's counted times make now, or undefined when the Challenge does
  *   not wait with that time in that Variant: changed since the Admin saw it, checked already, or gone
  */
-export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId }: { result: TimeCheckResult; seconds: number; winConditionId: string }): Promise<AdminTimeCheckGiven | undefined> {
+export function giveTimeCheck(challengeId: string, { result, seconds, winConditionId, countedSeconds, units }: { result: TimeCheckResult; seconds: number; winConditionId: string; countedSeconds?: number; units?: number }): Promise<AdminTimeCheckGiven | undefined> {
   return db.transaction(async (tx) => {
     // Locked first, so no write changes the Challenge between the look below and the check
     await tx.select({ id: challenge.id }).from(challenge).where(eq(challenge.id, challengeId)).for("no key update");
@@ -238,11 +243,11 @@ export function giveTimeCheck(challengeId: string, { result, seconds, winConditi
       .values({ challengeId, ...given })
       .onConflictDoUpdate({ target: timeCheck.challengeId, set: given });
     if (result === "counts") {
-      // Its Units as its Counter stands now, and whether it has one (ADR 0016)
+      // The Admin's corrections, else its time and its Units as its Counter stands now, and whether it has one (ADR 0016)
       const counted = {
         winConditionId,
-        seconds,
-        units: unitsOf(waiting),
+        seconds: countedSeconds ?? seconds,
+        units: units ?? unitsOf(waiting),
         counter: waiting.target > 0,
       };
       await tx.insert(countedTime)
