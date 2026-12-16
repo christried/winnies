@@ -219,18 +219,24 @@ export const surpriseDrawBodySchema = z.object({
   genres: surpriseGenresSchema,
 });
 
-// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Variants and the one to replace.
+// Rerolling one Challenge of a Surprise: the draw's hours and Genres, the list's Variants, the one to replace and its
+// Target as the dialog shows it (#840), 1 for no Counter and without one.
 export const surpriseRerollBodySchema = z.object({
   hours: surpriseHoursSchema,
   genres: surpriseGenresSchema,
   listed: surpriseListSchema,
   replace: z.uuid(INVALID_ID),
+  target: targetSchema.default(1),
 });
 
-// Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, and its list in order.
+// Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, its list in order and
+// each one's Target as the dialog shows it (#840), in the list's order, 1 for no Counter; without them, none has one.
 export const surpriseCreateSchema = z.object({
   hours: surpriseHoursSchema,
   winConditionIds: surpriseListSchema,
+  targets: z.array(targetSchema).optional(),
+}).refine(surprise => !surprise.targets || surprise.targets.length === surprise.winConditionIds.length, {
+  path: ["targets"],
 });
 
 // A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation

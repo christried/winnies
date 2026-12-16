@@ -1825,3 +1825,11 @@ This is a component change, not a token block.
 **Why.** Ticket #827 of spec #807 (the Overlay settings, stories 8 to 12): everything about the Overlay's size in one place, with any width and size between the presets.
 
 **What the handoff needs to take it in.** Frame 29a's Size group with both parts, their tiles and sliders, and `02-tokens.md` "Overlay sizes" with the ranges and steps. Then this entry goes.
+
+## 2026-12-16 · #840 · Surprise me: a drawn Counter's Target on its row
+
+**What changed.** A Challenge the Surprise draws with a Counter (ADR 0016) says its Target on its row (`winnie/surprise-row.vue`): "Target 3" ("Ziel 3") after its Variant on the Variant's line, in the same muted ink and size at the heavier weight, never cut while the Variant before it is. A row without a Counter is as frames 27c and 27g draw it. Frames 27c to 27g draw no Counter on a drawn row. This is a component change, not a token block.
+
+**Why.** Ticket #840 of spec #808 (stories 26 to 29): the Surprise may stretch a Countable Variant with a Counter, and the Owner sees the Target before creating the Winnie, still never a time.
+
+**What the handoff needs to take it in.** Frame 27c with a row that has a Target after its Variant. Then this entry goes.

@@ -1,9 +1,9 @@
 import type { SQL } from "drizzle-orm";
-import type { SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../../shared/utils/surprise";
+import type { SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll, Targeted } from "../../../shared/utils/surprise";
 import type { Tx } from "./quota";
 import { and, eq, exists, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "..";
-import { drawSurprise, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
+import { drawSurprise, mostUnits, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
 import { challenge, game, gameGenre, winCondition, winConditionMerge, winnie } from "../schema";
 import { gameName, notDevOwnersAlone, realPlay, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
@@ -11,25 +11,26 @@ import { countingTimes, expectedTimeOf } from "./time-checks";
 
 // The Surprise (GLOSSARY.md, spec #655, #713): its pool, read for a draw, a reroll and Create Winnie. The Expected times
 // and the Owner counts are read here for the rule (`shared/utils/surprise.ts`) and never answered: an entry carries
-// names and Genres alone (`entryOf`). Nothing here counts against a Quota but Create Winnie's own claim.
+// names, Genres and the Target drawn (`entryOf`). Nothing here counts against a Quota but Create Winnie's own claim.
 
 /** A Variant of the pool, as the rule reads it, with the names an entry answers. */
 interface PoolRow extends SurpriseCandidate {
   game: string;
   winCondition: string;
+  countable: boolean;
 }
 
 /**
  * The pool's Variants (spec #655): Approved ones of Approved Games that have an Expected time. A Game or a Variant
- * merged away is no longer there, nor one only dev Owners' Challenges point to (#831), whose Owners count no Owner. Each with its Expected time, its distinct Owners, its Game's Genres and the
- * names the Catalog shows.
+ * merged away is no longer there, nor one only dev Owners' Challenges point to (#831), whose Owners count no Owner. Each with its Expected time (per Unit), whether it is Countable
+ * (ADR 0016), its distinct Owners, its Game's Genres and the names the Catalog shows.
  * @param within the transaction to read in, or the database
  * @param where which of the pool
  * @returns the rows, by id for a draw that is the same for the same source of randomness
  */
 async function readPool(within: Tx | typeof db, where?: SQL): Promise<PoolRow[]> {
   const counting = countingTimes();
-  const { expectedSeconds } = expectedTimeOf(counting);
+  const { expectedSeconds, countable } = expectedTimeOf(counting);
   const rows = await within.select({
     id: winCondition.id,
     gameId: winCondition.gameId,
@@ -37,6 +38,7 @@ async function readPool(within: Tx | typeof db, where?: SQL): Promise<PoolRow[]>
     winCondition: winConditionName,
     genres: genreKeys,
     expectedSeconds,
+    countable,
     owners: sql<number>`(
       select count(distinct ${winnie.ownerId})::int from ${challenge}
       inner join ${winnie} on ${winnie.id} = ${challenge.winnieId}
@@ -76,15 +78,16 @@ function poolOf(genres: readonly string[]): Promise<PoolRow[]> {
 
 /**
  * What the Owner gets of a Variant of the pool: never its time or its Owners.
- * @param row the pool's row
- * @returns its id, names and Genres
+ * @param row the pool's row, with the Target drawn for it
+ * @returns its id, names, Genres and Target
  */
-function entryOf(row: PoolRow): SurpriseEntry {
+function entryOf(row: Targeted<PoolRow>): SurpriseEntry {
   return {
     id: row.id,
     game: row.game,
     winCondition: row.winCondition,
     genres: [...row.genres],
+    target: row.target,
   };
 }
 
@@ -113,19 +116,22 @@ export async function drawFromPool(hours: number, genres: readonly string[], lis
  * Rerolls one Challenge of a Surprise (spec #655, Rerolling one): from the pool of the draw's Genres, without the Games
  * of the listed Variants and of the replaced one, near the replaced one's Expected time. One merged away since is
  * the one it went into. A replaced one without an Expected time now (or gone) stands for its share of the hours: the
- * hours split over the list.
- * @param reroll the draw's hours and Genres, the list and the one to replace
+ * hours split over the list. A Countable one stands for its Expected time times the Target the dialog showed, kept
+ * within two hours (#840); the new one draws its Target again.
+ * @param reroll the draw's hours and Genres, the list, the one to replace and its Target
  * @param reroll.hours the draw's hours
  * @param reroll.genres the draw's Genres' keys
  * @param reroll.listed the list's Variants
  * @param reroll.replace the one to replace
+ * @param reroll.target its Target, 1 for no Counter
  * @returns the new entry, or none when the pool has nothing left
  */
-export async function rerollFromPool({ hours, genres, listed, replace }: {
+export async function rerollFromPool({ hours, genres, listed, replace, target = 1 }: {
   hours: number;
   genres: readonly string[];
   listed: readonly string[];
   replace: string;
+  target?: number;
 }): Promise<SurpriseReroll> {
   const ids = [
     ...new Set([...listed, replace]),
@@ -137,16 +143,23 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
     .where(inArray(winConditionMerge.winConditionId, ids));
   const resolved = (id: string) => merges.find(merge => merge.id === id)?.intoId ?? id;
   const counting = countingTimes();
+  const { expectedSeconds, countable } = expectedTimeOf(counting);
   const known = await db.select({
     id: winCondition.id,
     gameId: winCondition.gameId,
-    expectedSeconds: expectedTimeOf(counting).expectedSeconds,
+    expectedSeconds,
+    countable,
   })
     .from(winCondition)
     .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
     .where(inArray(winCondition.id, ids.map(resolved)));
 
-  const replaced = known.find(one => one.id === resolved(replace))?.expectedSeconds ?? targetSeconds(hours) / ids.length;
+  const old = known.find(one => one.id === resolved(replace));
+  const replaced = old?.expectedSeconds == null
+    ? targetSeconds(hours) / ids.length
+    : old.expectedSeconds * (old.countable
+      ? Math.min(target, mostUnits(old.expectedSeconds))
+      : 1);
   const entry = rerollSurprise({
     pool: await poolOf(genres),
     listedGames: known.map(one => one.gameId),
@@ -158,13 +171,13 @@ export async function rerollFromPool({ hours, genres, listed, replace }: {
 
 /**
  * The listed Variants still in the pool, in the list's order, with their Games' and their own names as the
- * Catalog shows them: what Create Winnie makes Challenges of (spec #655, Creating). Ids no longer in the pool are left
- * out.
+ * Catalog shows them, their Expected times and whether they are Countable: what Create Winnie makes Challenges of
+ * (spec #655, Creating; #840). Ids no longer in the pool are left out.
  * @param tx the creation's transaction
  * @param winConditionIds the list, in order
  * @returns the ones still in the pool, in order
  */
-export async function stillInPool(tx: Tx, winConditionIds: readonly string[]): Promise<Pick<PoolRow, "id" | "gameId" | "game" | "winCondition">[]> {
+export async function stillInPool(tx: Tx, winConditionIds: readonly string[]): Promise<PoolRow[]> {
   const rows = await readPool(tx, inArray(winCondition.id, [...winConditionIds]));
   return winConditionIds.flatMap(id => rows.filter(row => row.id === id));
 }

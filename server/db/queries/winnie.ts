@@ -1,4 +1,5 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
+import type { SurpriseCandidate } from "../../../shared/utils/surprise";
 import type { InsertWinnie, SelectChallenge, SelectPlayer, SelectWinnie, UpdateWinnie } from "../schema";
 import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
@@ -6,6 +7,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
 import { DEFAULT_LANGUAGE } from "../../../shared/constants";
 import { CHALLENGE_RUN_AT_START, isGauntlet, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
+import { keptTarget } from "../../../shared/utils/surprise";
 import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, user, winnie } from "../schema";
 import { deletingChallengesOf, nameCatalog } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
@@ -13,6 +15,22 @@ import { assignmentsOf, playerView, TEAM_ORDER, winnersOf } from "./players";
 import { claimQuota, lockCreations } from "./quota";
 import { deleteRuns, findLastReset } from "./runs";
 import { stillInPool } from "./surprise";
+
+/**
+ * The Counter's Target a Surprise's Challenge is made with (#840): the Target the dialog showed for it, kept within the
+ * rule (`keptTarget`); 1 is no Counter, stored as a Target of 0.
+ * @param one the Variant as the pool has it now
+ * @param surprise the Surprise's list and its Targets, in the same order
+ * @param surprise.winConditionIds the list
+ * @param surprise.targets each one's Target; without them, none has a Counter
+ * @returns the Challenge's Target, 0 for no Counter
+ */
+function counterTargetOf(one: SurpriseCandidate & { id: string }, { winConditionIds, targets }: { winConditionIds: string[]; targets?: number[] }): number {
+  const kept = keptTarget(one, targets?.[winConditionIds.indexOf(one.id)] ?? 1);
+  return kept > 1
+    ? kept
+    : 0;
+}
 
 /**
  * Lists every Winnie owned by a specific user, each with its won and total Challenge counts (the Profile's list, #612).
@@ -119,12 +137,14 @@ async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string; br
 /**
  * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota. With a Surprise (spec #655, #713), each of
  * its Variants still in the pool becomes a Challenge, in the list's order: its Game's and its own name as the
- * Catalog shows them, pointing to them, with no Counter and no Note; the Challenges count into the Challenge Quota
- * with the Winnie. A Winnie without a name is named after the Surprise's hours, in the Owner's language.
+ * Catalog shows them, pointing to them, with no Note, and with a Counter where the dialog showed a Target above 1
+ * and the Variant is still Countable, its Target kept within two hours (`keptTarget`, #840); the Challenges count into
+ * the Challenge Quota with the Winnie. A Winnie without a name is named after the Surprise's hours, in the Owner's language.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
  * @param inputValues.name The Winnie's name; none only with a Surprise.
  * @param inputValues.discord The Discord notifications to store with it, if any (#623): the webhook and its switches.
- * @param inputValues.surprise The Surprise it is made from, if any: the hours it was drawn for and its list.
+ * @param inputValues.surprise The Surprise it is made from, if any: the hours it was drawn for, its list and each one's
+ *   Target, in the list's order, 1 for no Counter.
  * @returns The created row including all of the db-generated data such as the ID, with the summary of its Discord
  *   notifications; throws a 429 when the Quota is used up.
  */
@@ -133,7 +153,7 @@ export function createWinnie(
     name: string | null;
     ownerId: string;
     discord?: { webhook: DiscordWebhook } & DiscordSwitches;
-    surprise?: { hours: number; winConditionIds: string[] };
+    surprise?: { hours: number; winConditionIds: string[]; targets?: number[] };
   },
 ) {
   return db.transaction(async (tx) => {
@@ -162,6 +182,7 @@ export function createWinnie(
           gameId: one.gameId,
           spec: one.winCondition,
           winConditionId: one.id,
+          target: counterTargetOf(one, surprise!),
           position,
         })))
         .returning({ gameId: challenge.gameId, winConditionId: challenge.winConditionId });

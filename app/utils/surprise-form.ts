@@ -40,10 +40,12 @@ export interface SurpriseList {
   empty: boolean;
 }
 
-/** What Create Winnie sends of a Surprise: the hours it was drawn for and its list in order. */
+/** What Create Winnie sends of a Surprise: the hours it was drawn for, its list in order and each one's Target. */
 export interface SurpriseChoice {
   hours: number;
   winConditionIds: string[];
+  /** Each one's Target as the list shows it (#840), in the list's order; 1 for no Counter. */
+  targets: number[];
 }
 
 /** What the Surprise is built from. The product's are in `useCreateWinnie`. */
@@ -53,7 +55,7 @@ export interface SurpriseFormDeps {
   /** Draws for whole hours and the chosen Genres' keys (`POST /api/surprise/draw`). */
   draw: (hours: number, genres: string[]) => Promise<SurpriseDraw>;
   /** Rerolls one of the list (`POST /api/surprise/reroll`). */
-  reroll: (body: { hours: number; genres: string[]; listed: string[]; replace: string }) => Promise<SurpriseReroll>;
+  reroll: (body: { hours: number; genres: string[]; listed: string[]; replace: string; target: number }) => Promise<SurpriseReroll>;
   /** The sentence for a failure; the product's is `apiErrorMessage`. */
   failureMessage: (thrown: unknown) => string;
   t: Translate;
@@ -212,6 +214,7 @@ export function surpriseForm(deps: SurpriseFormDeps): SurpriseForm {
         genres: list.genres,
         listed: list.entries.map(one => one.id),
         replace: id,
+        target: old.target,
       });
       if (mine !== generation || !drawn.value)
         return;
@@ -268,6 +271,7 @@ export function surpriseForm(deps: SurpriseFormDeps): SurpriseForm {
       ? {
           hours: drawn.value!.hours,
           winConditionIds: listed.value.map(entry => entry.id),
+          targets: listed.value.map(entry => entry.target),
         }
       : null;
   }

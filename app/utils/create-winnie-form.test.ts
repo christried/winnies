@@ -357,6 +357,7 @@ describe("createWinnieForm", () => {
             game: "Elden Ring",
             winCondition: "No hits",
             genres: [],
+            target: 2,
           },
         ],
         short: false,
@@ -375,6 +376,7 @@ describe("createWinnieForm", () => {
     expect(create).toHaveBeenLastCalledWith("", expect.anything(), null, {
       hours: 10,
       winConditionIds: ["a1"],
+      targets: [2],
     });
 
     // A name typed goes with it.
@@ -383,6 +385,7 @@ describe("createWinnieForm", () => {
     expect(create).toHaveBeenLastCalledWith("Kitty", expect.anything(), null, {
       hours: 10,
       winConditionIds: ["a1"],
+      targets: [2],
     });
 
     // A name past the limit is still refused.
