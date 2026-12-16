@@ -16,24 +16,28 @@ const ELDEN: SurpriseEntry = {
   game: "Elden Ring",
   winCondition: "No hits",
   genres: ["soulslike"],
+  target: 1,
 };
 const TETRIS: SurpriseEntry = {
   id: "a2",
   game: "Tetris Effect: Connected",
   winCondition: "",
   genres: ["puzzle"],
+  target: 3,
 };
 const CELESTE: SurpriseEntry = {
   id: "a3",
   game: "Celeste",
   winCondition: "Every B-side",
   genres: ["platformer"],
+  target: 1,
 };
 const HADES: SurpriseEntry = {
   id: "a4",
   game: "Hades",
   winCondition: "32 Heat",
   genres: ["roguelike"],
+  target: 1,
 };
 
 function form(more: Partial<SurpriseFormDeps> = {}, language: "en" | "de" = "en") {
@@ -144,6 +148,7 @@ describe("surpriseForm", () => {
     expect(f.chosen()).toEqual({
       hours: 10,
       winConditionIds: ["a1", "a2", "a3"],
+      targets: [1, 3, 1],
     });
     expect(f.defaultName.value).toBe("Surprise · 10 h");
   });
@@ -184,6 +189,7 @@ describe("surpriseForm", () => {
     expect(f.chosen()).toEqual({
       hours: 24,
       winConditionIds: ["a1"],
+      targets: [1],
     });
   });
 
@@ -211,6 +217,7 @@ describe("surpriseForm", () => {
     expect(f.chosen()).toEqual({
       hours: 10,
       winConditionIds: ["a1", "a2", "a3"],
+      targets: [1, 3, 1],
     });
 
     draw.mockResolvedValueOnce({
@@ -222,6 +229,7 @@ describe("surpriseForm", () => {
     expect(f.chosen()).toEqual({
       hours: 8,
       winConditionIds: ["a4"],
+      targets: [1],
     });
   });
 
@@ -252,6 +260,7 @@ describe("surpriseForm", () => {
       genres: [],
       listed: ["a1", "a2", "a3"],
       replace: "a2",
+      target: 3,
     });
     answer.resolve({ entry: HADES });
     await rolling;
@@ -318,6 +327,7 @@ describe("surpriseForm", () => {
     expect(f.chosen()).toEqual({
       hours: 6,
       winConditionIds: ["a2", "a3"],
+      targets: [3, 1],
     });
 
     f.remove("a2");

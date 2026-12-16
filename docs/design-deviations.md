@@ -1833,3 +1833,10 @@ This is a component change, not a token block.
 **Why.** Ticket #834 of spec #808 (stories 7, 11, 33 to 35, 38 and 49): the panel read as bare words, and "Fits no Genre" („Passt in kein Genre“) broke out of its pill. The spec rules a new design out: the colour comes from the Look's own tokens.
 
 **What the handoff needs to take it in.** Nothing has to: the panel is the maintainer's tool. If it is designed, its lists with the mode chip, the state pill and the names in the accent ink, and `03-components.md`'s `seg` with a fit-to-words form. Then this entry goes.
+## 2026-12-16 · #840 · Surprise me: a drawn Counter's Target on its row
+
+**What changed.** A Challenge the Surprise draws with a Counter (ADR 0016) says its Target on its row (`winnie/surprise-row.vue`): "Target 3" ("Ziel 3") after its Variant on the Variant's line, in the same muted ink and size at the heavier weight, never cut while the Variant before it is. A row without a Counter is as frames 27c and 27g draw it. Frames 27c to 27g draw no Counter on a drawn row. This is a component change, not a token block.
+
+**Why.** Ticket #840 of spec #808 (stories 26 to 29): the Surprise may stretch a Countable Variant with a Counter, and the Owner sees the Target before creating the Winnie, still never a time.
+
+**What the handoff needs to take it in.** Frame 27c with a row that has a Target after its Variant. Then this entry goes.

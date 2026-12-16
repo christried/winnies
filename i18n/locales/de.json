@@ -398,6 +398,7 @@
         "head": "für etwa {hours} Std.",
         "rerollAll": "Alles neu würfeln",
         "challenge": "{game}, {winCondition}",
+        "target": "Ziel {target}",
         "reroll": "Neu würfeln, {challenge}",
         "remove": "Entfernen, {challenge}",
         "short": "Mehr hat der Katalog dafür noch nicht.",

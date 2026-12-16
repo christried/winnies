@@ -1269,6 +1269,9 @@ describe("Shell/Create Winnie", () => {
     }));
     await waitFor(() => expect(gamesOf(panel)[2]).toBe("Hades"));
     await waitFor(() => expect(said(panel)).toBe(t("workspace.createModal.surprise.announce.replaced", { challenge: "Hades, 32 Heat" })));
+    // It came with a Counter: its Target follows its Variant, and only its row shows one (#840).
+    expect(within(within(panel).getByRole("list")).getAllByRole("listitem")[2]).toHaveTextContent(t("workspace.createModal.surprise.target", { target: 3 }));
+    expect(panel.querySelectorAll("[data-surprise-target]")).toHaveLength(1);
     await userEvent.click(within(panel).getByRole("button", {
       name: sx.reroll("Elden Ring, No hits"),
     }));
@@ -1299,6 +1302,7 @@ describe("Shell/Create Winnie", () => {
           SIX[4]!.id,
           SIX[5]!.id,
         ],
+        targets: [1, 3, 1, 1, 1],
       },
     });
 
@@ -1452,6 +1456,7 @@ describe("Shell/Create Winnie", () => {
     expect(sentSurprise!.surprise).toEqual({
       hours: 24,
       winConditionIds: SIX.slice(0, 3).map(entry => entry.id),
+      targets: [1, 1, 1],
     });
 
     const again = await openSurprise(canvasElement);

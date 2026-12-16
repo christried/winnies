@@ -398,6 +398,7 @@
         "head": "for about {hours} h",
         "rerollAll": "Reroll all",
         "challenge": "{game}, {winCondition}",
+        "target": "Target {target}",
         "reroll": "Reroll, {challenge}",
         "remove": "Remove, {challenge}",
         "short": "That’s all the Catalog has for this so far.",
