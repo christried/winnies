@@ -959,21 +959,19 @@
     },
     "colours": {
       "title": "Colours",
-      "lead": "A palette for the card, and your own accent if you like.",
+      "lead": "A palette for the card, or one made from your own colour.",
       "palette": {
         "winnies": "Winnies (today)",
         "lilac": "Lilac",
         "sky": "Sky",
         "peach": "Peach",
         "cocoa": "Cocoa",
-        "graphite": "Graphite"
+        "graphite": "Graphite",
+        "own": "Own"
       },
-      "accent": "Own accent",
-      "accentNote": "For the running ring and the progress. We deepen it where text needs it.",
       "palettes": "Palette",
-      "swatches": "Accent colour",
-      "hex": "Hex colour",
-      "hexInvalid": "A colour as # and six digits or letters A to F, like #7C3AED.",
+      "swatches": "Your colour",
+      "picker": "Any colour",
       "swatch": {
         "pink": "Pink",
         "purple": "Purple",

@@ -5,14 +5,15 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-setti
 import { mount } from "../support/mount";
 import { picture, restingCard } from "../support/overlay-checks";
 import { LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
+import { ownPaletteRgb } from "../support/own-palette";
 
 /** The motion surface's parameters for every test here. */
 const MOTION = { rate: 0.000001, reducedIsCalm: true };
 
 // The Overlay's background and colours by its Owner's settings (#692, spec #477 stories 41–47; frames 29b and 29d): a
 // 1920 × 1080 browser source with the light card, the dark card with its outer ring over very dark footage,
-// transparent with outlined text over very bright footage, the light and the dark card at 60 %, an own accent, and the
-// light card on a page whose theme is dark. The card's colours come from its Background, never from the page's theme.
+// transparent with outlined text over very bright footage, the light and the dark card at 60 %, the Own palette from a
+// colour (#829) on each, and the light card on a page whose theme is dark. The card's colours come from its Background, never from the page's theme.
 // Frame 18b's Winnie with Losses: Elden Ring running, two Won, a Counter, the Losses' pill.
 
 /**
@@ -154,19 +155,48 @@ describe("Overlay/Background and colours", {
     await picture(canvasElement);
   });
 
-  it("an own accent, violet, in the Sky palette", async () => {
-    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ palette: "sky", accent: "#7C3AED" })), { ...OVERLAY_MOUNT, motion: MOTION });
+  it("own, from violet", async () => {
+    // Own (#829, spec #807): the whole card from the Streamer's colour, its light card's column.
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", settings({ palette: "own", colour: "#7C3AED" })), { ...OVERLAY_MOUNT, motion: MOTION });
     await restingCard(canvasElement);
-    const { frame, plate, running, progress } = parts(canvasElement);
-    expect(frame.dataset.ovPalette).toBe("sky");
-    expect(channels(getComputedStyle(plate).backgroundColor)).toEqual([245, 250, 255, 1]);
-    // The running ring as picked; the progress deepened until its white ink reads at 7:1.
-    expect(getComputedStyle(running).boxShadow).toContain("rgb(124, 58, 237) 0px 0px 0px 3px");
-    expect(channels(getComputedStyle(progress).backgroundColor)).toEqual([108, 50, 206, 1]);
-    expect(getComputedStyle(progress).color).toBe("rgb(255, 255, 255)");
-    // The Total Timer's disc and the running badge take the accent too.
-    expect(channels(getComputedStyle(frame.querySelector("[data-disc]")!).backgroundColor)).toEqual([124, 58, 237, 1]);
-    expect(channels(getComputedStyle(running.querySelector("[data-badge]")!).backgroundColor)).toEqual([124, 58, 237, 1]);
+    const { frame, plate, name, running, progress } = parts(canvasElement);
+    const own = ownPaletteRgb("#7C3AED", "light");
+    expect(frame.dataset.ovPalette).toBe("own");
+    expect(channels(getComputedStyle(plate).backgroundColor)).toEqual(channels(own.card));
+    expect(getComputedStyle(name).color).toBe(own.ink);
+    expect(getComputedStyle(plate).boxShadow).toContain(`${own.ink} 0px 0px 0px 5px`);
+    expect(getComputedStyle(plate).boxShadow).toContain(`${own.lip} 0px 13px 0px 1px`);
+    // The running row, its ring, its badge and the Total Timer's disc; the progress pill with its ink.
+    expect(getComputedStyle(running).backgroundColor).toBe(own.run);
+    expect(getComputedStyle(running).boxShadow).toContain(`${own.ring} 0px 0px 0px 3px`);
+    expect(getComputedStyle(running.querySelector("[data-badge]")!).backgroundColor).toBe(own.ring);
+    expect(getComputedStyle(frame.querySelector("[data-disc]")!).backgroundColor).toBe(own.ring);
+    expect(getComputedStyle(progress).backgroundColor).toBe(own.prog);
+    expect(getComputedStyle(progress).color).toBe(own.progInk);
+    await picture(canvasElement);
+  });
+
+  it("own, from turquoise, on the dark card", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "dark", undefined, {}, "en", settings({ palette: "own", colour: "#00D1E0", background: "dark" })), { ...OVERLAY_MOUNT, motion: MOTION });
+    await restingCard(canvasElement);
+    const { plate, name, running } = parts(canvasElement);
+    const own = ownPaletteRgb("#00D1E0", "dark");
+    expect(channels(getComputedStyle(plate).backgroundColor)).toEqual(channels(own.card));
+    expect(getComputedStyle(name).color).toBe(own.ink);
+    // Outside the black keyline, the outer ring in the palette's own colour (Q7).
+    expect(getComputedStyle(plate).boxShadow).toContain(`${own.outer} 0px 0px 0px 9px`);
+    expect(getComputedStyle(running).boxShadow).toContain(`${own.ring} 0px 0px 0px 3px`);
+    await picture(canvasElement);
+  });
+
+  it("own, transparent: white text over the footage, the ring in the colour", async () => {
+    const canvasElement = await mount(overlayFrame(LOSSES_OVERLAY_WINNIE, "bright", undefined, {}, "en", settings({ palette: "own", colour: "#FFC23D", background: "transparent" })), { ...OVERLAY_MOUNT, motion: MOTION });
+    await restingCard(canvasElement);
+    const { name, running, progress } = parts(canvasElement);
+    const own = ownPaletteRgb("#FFC23D", "dark");
+    expect(getComputedStyle(name).color).toBe("rgb(255, 255, 255)");
+    expect(getComputedStyle(running).boxShadow).toContain(`${own.ring} 0px 0px 0px 4px`);
+    expect(getComputedStyle(progress).backgroundColor).toBe(own.prog);
     await picture(canvasElement);
   });
 

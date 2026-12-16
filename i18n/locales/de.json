@@ -959,21 +959,19 @@
     },
     "colours": {
       "title": "Farben",
-      "lead": "Eine Palette für die Karte und, wenn du magst, deine eigene Akzentfarbe.",
+      "lead": "Eine Palette für die Karte oder eine aus deiner eigenen Farbe.",
       "palette": {
         "winnies": "Winnies (bisher)",
         "lilac": "Flieder",
         "sky": "Himmel",
         "peach": "Pfirsich",
         "cocoa": "Kakao",
-        "graphite": "Graphit"
+        "graphite": "Graphit",
+        "own": "Eigene"
       },
-      "accent": "Eigene Akzentfarbe",
-      "accentNote": "Für den laufenden Ring und den Fortschritt. Wo Text draufsteht, machen wir sie dunkler.",
       "palettes": "Palette",
-      "swatches": "Akzentfarbe",
-      "hex": "Hex-Farbe",
-      "hexInvalid": "Eine Farbe als # und sechs Ziffern oder Buchstaben A bis F, etwa #7C3AED.",
+      "swatches": "Deine Farbe",
+      "picker": "Beliebige Farbe",
       "swatch": {
         "pink": "Pink",
         "purple": "Lila",

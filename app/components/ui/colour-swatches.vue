@@ -2,12 +2,13 @@
 <script setup lang="ts">
 import { stepIndex } from "~/utils/radiogroup";
 
-// The kit's accent swatches and hex field (`accs`, `acc`, `hex`; frame 29a, `03-components.md` Part 9 "Colours"; #692):
-// a row of round swatches, one of a few colours, each named for a screen reader, then a field for any colour as `#RRGGBB` with a dot of it. The chosen
-// swatch wears a ring in the text's colour. The swatches are a radiogroup: the arrows move and choose, as in
-// `UiSegmented`. The field reports a colour when it is let go (Enter or leaving it) and is a whole hex colour; anything
-// else says how to write one and reports nothing. It holds no state but what is typed: the parent takes the value, and a
-// new value puts it in the field.
+// The kit's colour swatches (`accs`, `acc`; frame 29a, `03-components.md` Part 9 "Colours"; #692) and the browser's own
+// colour input (#829, spec #807): a row of round swatches, one of a few colours, each named for a screen reader, then
+// the colour input, a round control in the colour in force inside a ring of the wheel's hues, with its name beside it.
+// The chosen swatch wears a ring in the text's colour. The swatches are a radiogroup: the arrows move and choose, as in
+// `UiSegmented`. The colour input opens the browser's picker, which reports a colour while it moves (`input`, to show)
+// and where it is let go (to show and write); `openPicker` opens it from elsewhere, where the browser lets it. It holds no
+// state: the parent takes the value.
 
 const props = defineProps<{
   /** The colour in force, `#RRGGBB`. */
@@ -18,26 +19,19 @@ const props = defineProps<{
   names?: readonly string[];
   /** The swatches' accessible name. */
   label: string;
-  /** The field's accessible name. */
-  fieldLabel: string;
-  /** What the field says under it when what is typed is no colour. */
-  invalid: string;
+  /** The colour input's name, beside it. */
+  pickerLabel: string;
 }>();
 
 const emit = defineEmits<{
-  /** A colour chosen or typed, `#RRGGBB` in capitals. */
+  /** A colour chosen: a swatch, or the picker let go. `#RRGGBB` in capitals. */
   "update:modelValue": [value: string];
+  /** A colour while the picker moves, `#RRGGBB` in capitals. */
+  "input": [value: string];
 }>();
 
-const HEX = /^#?([0-9a-f]{6})$/i;
-
 const radios = useTemplateRef<HTMLElement[]>("radios");
-const typed = ref(props.modelValue);
-const error = ref<string>();
-watch(() => props.modelValue, (value) => {
-  typed.value = value;
-  error.value = undefined;
-});
+const picker = useTemplateRef<HTMLInputElement>("picker");
 
 const chosen = (colour: string) => colour.toUpperCase() === props.modelValue.toUpperCase();
 
@@ -67,17 +61,26 @@ function onKeydown(event: KeyboardEvent, index: number) {
   choose(props.colours[to]!);
 }
 
-/** The field let go: a whole colour is chosen, anything else says how to write one. */
-function letGo() {
-  const hex = HEX.exec(String(typed.value ?? "").trim())?.[1];
-  if (!hex) {
-    error.value = props.invalid;
-    return;
-  }
-  error.value = undefined;
-  typed.value = `#${hex.toUpperCase()}`;
-  choose(typed.value);
+/**
+ * The colour under the picker.
+ * @param event the colour input's `input` or `change`
+ * @returns `#RRGGBB` in capitals
+ */
+function picked(event: Event): string {
+  return (event.target as HTMLInputElement).value.toUpperCase();
 }
+
+/** Opens the browser's picker. A browser that lets no page open it (no press just before, or no picker) leaves it. */
+function openPicker() {
+  try {
+    picker.value?.showPicker();
+  }
+  catch {
+    // The colour input stays in the row, to press.
+  }
+}
+
+defineExpose({ openPicker });
 
 /** The first swatch takes the Tab stop when none is chosen. */
 const tabStop = computed(() => Math.max(0, props.colours.findIndex(chosen)));
@@ -109,26 +112,19 @@ const tabStop = computed(() => Math.max(0, props.colours.findIndex(chosen)));
         @keydown="onKeydown($event, index)"
       />
     </div>
-    <div class="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        data-swatch-dot
-        class="size-8 flex-none rounded-full [box-shadow:inset_0_0_0_2px_var(--color-border)]"
-        :style="{ background: modelValue }"
-      />
-      <UiTextInput
-        v-model="typed"
-        :label="fieldLabel"
-        hide-label
-        variant="inline"
-        :maxlength="7"
-        :error="error"
-        class="w-36 font-mono"
-        spellcheck="false"
-        autocomplete="off"
-        @keydown.enter.prevent="letGo"
-        @blur="letGo"
-      />
-    </div>
+    <label class="flex cursor-pointer items-center gap-2.5 text-sm [font-weight:var(--font-weight-heavy)] text-text">
+      <span class="flex size-9 flex-none rounded-full p-[3px] [background:conic-gradient(#FF6FAE,#FFC23D,#22C55E,#00D1E0,#2F86C6,#7C3AED,#FF6FAE)]">
+        <input
+          ref="picker"
+          type="color"
+          data-colour-picker
+          :value="modelValue.toLowerCase()"
+          class="size-full cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-2 [&::-moz-color-swatch]:border-solid [&::-moz-color-swatch]:border-(--color-surface-raised) [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-2 [&::-webkit-color-swatch]:border-solid [&::-webkit-color-swatch]:border-(--color-surface-raised) [&::-webkit-color-swatch-wrapper]:p-0"
+          @input="emit('input', picked($event))"
+          @change="emit('update:modelValue', picked($event))"
+        >
+      </span>
+      <span>{{ pickerLabel }}</span>
+    </label>
   </div>
 </template>
