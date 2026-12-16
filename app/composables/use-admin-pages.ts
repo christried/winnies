@@ -1,13 +1,13 @@
-import type { MaybeRefOrGetter, Ref } from "vue";
+import type { MaybeRefOrGetter } from "vue";
 import type { AdminListPage, AdminPageSize } from "#shared/utils/admin-pages";
-import type { AdminPagesState } from "~/utils/admin-list-view";
+import { adminListPages } from "~/utils/admin-list-pages";
 import { adminPagingQuery, adminViewQuery, readAdminPaging } from "~/utils/admin-list-view";
-import { listPageCount } from "~/utils/pages";
 
 /**
  * One of the admin panel's lists in pages (spec #808 stories 1 to 6, #832): the page and its size held in the address,
- * the page read with the page, and again whenever the address or the list's query changes. The Games, the Time checks,
- * the Winnies and the Owners use it.
+ * the page read with the page, and again whenever the address or the list's query changes. A read that fails after the
+ * first is a toast, and the rows shown stay (`adminListPages`). The Games, the Time checks, the Winnies and the Owners
+ * use it.
  * @param path the admin API's list
  * @param query what the list is asked for besides its page: its search, filters and sort
  * @returns the page's rows, where the list stands (`paging`), the first read's error, and the means to go to a page, to
@@ -25,31 +25,18 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
     })),
   });
 
-  const rows = ref([]) as Ref<Row[]>;
-  const total = ref(0);
-  const page = ref(1);
-  watch(data, (answer) => {
-    rows.value = answer?.rows ?? [];
-    total.value = answer?.total ?? 0;
-    page.value = answer?.page ?? 1;
-  }, { immediate: true });
-
-  const paging = computed<AdminPagesState>(() => ({
-    page: page.value,
-    pageCount: listPageCount(total.value, asked.value.size),
-    size: asked.value.size,
-    total: total.value,
-  }));
-
-  /**
-   * Shows another page, as a new history entry.
-   * @param next the page, the first being 1
-   */
-  function showPage(next: number) {
-    void router.push({
-      query: adminPagingQuery(route.query, { ...asked.value, page: next }),
-    });
-  }
+  const { rows, paging, showPage, update } = adminListPages<Row>({
+    data,
+    error,
+    asked,
+    refresh,
+    goTo: (page) => {
+      void router.push({
+        query: adminPagingQuery(route.query, { ...asked.value, page }),
+      });
+    },
+    failed: failure => toastApiError(failure),
+  });
 
   /**
    * Shows pages of another size, from page 1, as a new history entry.
@@ -73,21 +60,6 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
     void (how === "replace"
       ? router.replace(to)
       : router.push(to));
-  }
-
-  /**
-   * Shows a write's answer in its row, where it stands: a row the write takes out of the list's filter stays until the
-   * page is read again.
-   * @param id the row
-   * @param change what the write changed
-   */
-  function update(id: string, change: Partial<Row>) {
-    rows.value = rows.value.map(row => row.id === id
-      ? {
-          ...row,
-          ...change,
-        }
-      : row);
   }
 
   return {
