@@ -6,6 +6,10 @@
 // usable on a phone.
 useDialect(null);
 
+// A page whose meta says `wide` (the Overlay settings, #825) takes the window's full width, not the Profile's column.
+const route = useRoute();
+const wide = computed(() => route.meta.wide === true);
+
 const root = useTemplateRef<HTMLElement>("root");
 const clock = provideSurfaceClock();
 provideWinniesMotion({ root, interval: clock.interval });
@@ -26,7 +30,7 @@ useHead({
 
 <template>
   <div ref="root" class="min-h-dvh">
-    <div class="mx-auto flex max-w-270 flex-col gap-2 p-4">
+    <div class="mx-auto flex flex-col gap-2 p-4" :class="wide ? 'max-w-none' : 'max-w-270'">
       <header>
         <AppNav
           form="no-winnies"
