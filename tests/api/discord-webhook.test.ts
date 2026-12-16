@@ -597,7 +597,7 @@ describe("the webhook never leaves the server", () => {
       expectNoWebhookIn(text, webhook);
       expect(text).not.toContain(webhook.lastFour);
     }
-    expect(JSON.stringify(await listAdminWinnies(admin))).not.toContain(webhook.lastFour);
+    expect(JSON.stringify(await listAdminWinnies(admin, [winnie.id]))).not.toContain(webhook.lastFour);
   });
 
   it("a Duplicate carries no webhook, and none of its switches", async () => {

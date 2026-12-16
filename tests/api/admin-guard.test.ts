@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../support/db";
 import { setRole, signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, patchChallenge, timerAt, uniqueWord, winnieWith } from "./helpers";
+import { afterResponse, listAdminOwners, patchChallenge, timerAt, uniqueWord, winnieWith } from "./helpers";
 
 // The admin API's guard (#584, spec #566): every route under /api/admin answers an Admin and nobody else. Everyone
 // else, signed in or out, gets the 404 of an address that has no route, so nothing says a panel exists.
@@ -233,8 +233,8 @@ describe("the admin API's guard", () => {
     });
     await api(`/api/admin/owners/${target.user.id}`, { as: owner, method: "DELETE" });
 
-    const listed = await (await api("/api/admin/owners", { as: await signInAsAdmin() })).json();
-    const roleOf = (id: string) => listed.find((one: { id: string; role: string }) => one.id === id)?.role;
+    const listed = await listAdminOwners(await signInAsAdmin(), [target.user.id, owner.user.id]);
+    const roleOf = (id: string) => listed.find(one => one.id === id)?.role;
     expect(roleOf(target.user.id)).toBe("user");
     expect(roleOf(owner.user.id)).toBe("user");
   });

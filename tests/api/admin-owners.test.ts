@@ -7,21 +7,21 @@ import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { createWinnie, expectError, expectValidationError, ISO, listAdminWinnies, postWinnie, winnieWith } from "./helpers";
+import { createWinnie, expectAdminPages, expectError, expectValidationError, ISO, listAdminOwners, listAdminWinnies, postWinnie, winnieWith } from "./helpers";
 
 // The admin panel's Owners (#586, spec #566 stories 44 to 48): every Owner with their name, email, join date, number of
 // Winnies and role; an Admin deletes an Owner with their Winnies and Challenges, and gives or takes the role `admin`,
 // never on their own account.
 
-async function listAll(admin: SignedInOwner): Promise<AdminOwner[]> {
-  const response = await api("/api/admin/owners", { as: admin });
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
-/** The listed Owner with this id; the test database holds other tests' Owners too. */
-async function listed(admin: SignedInOwner, ownerId: string): Promise<AdminOwner | undefined> {
-  return (await listAll(admin)).find(owner => owner.id === ownerId);
+/**
+ * The listed Owner with this id; the test database holds other tests' Owners too.
+ * @param admin the Admin who reads the list
+ * @param ownerId the Owner
+ * @param through an Owner who joined before them, to read up to when they may be gone; none reads up to them
+ * @returns the Owner as listed, or undefined when they are not
+ */
+async function listed(admin: SignedInOwner, ownerId: string, through = ownerId): Promise<AdminOwner | undefined> {
+  return (await listAdminOwners(admin, [through])).find(owner => owner.id === ownerId);
 }
 
 /** Gives an Owner a role through the admin API. */
@@ -55,7 +55,7 @@ describe("the admin panel's list of Owners", () => {
     await createWinnie(kitty, "Two");
     const moth = await signInAsOwner("moth");
 
-    const all = await listAll(admin);
+    const all = await listAdminOwners(admin, [kitty.user.id, moth.user.id, admin.user.id]);
 
     expect(all.find(owner => owner.id === kitty.user.id)).toEqual({
       id: kitty.user.id,
@@ -76,9 +76,18 @@ describe("the admin panel's list of Owners", () => {
     await new Promise(resolve => setTimeout(resolve, 10));
     const newer = await signInAsOwner("Newer");
 
-    const ids = (await listAll(admin)).map(owner => owner.id);
+    const ids = (await listAdminOwners(admin, [older.user.id, newer.user.id])).map(owner => owner.id);
 
     expect(ids.indexOf(newer.user.id)).toBeLessThan(ids.indexOf(older.user.id));
+  });
+
+  // Spec #808 stories 1, 2 and 6 (#832)
+  it("comes in pages of 10, 25 or 50, with how many Owners there are", async () => {
+    const admin = await signInAsAdmin();
+    for (let owner = 0; owner < 26; owner++)
+      await signInAsOwner();
+
+    await expectAdminPages(admin, "/api/admin/owners");
   });
 });
 
@@ -131,20 +140,20 @@ describe("an Admin and another Owner's role", () => {
 describe("an Admin deleting an Owner", () => {
   it("removes them with their Winnies and Challenges, and their Share Links are gone", async () => {
     const admin = await signInAsAdmin();
+    // Another Owner's Winnie stays. Made first, the lists are read up to them, past where the deleted ones were.
+    const bystander = await signInAsOwner("moth");
+    const kept = await createWinnie(bystander, "Kept");
     const owner = await signInAsOwner("kittyspeedruns");
     const { winnie, challenges: [challenge] } = await winnieWith(owner, [
       { game: "Celeste" },
     ]);
     const other = await createWinnie(owner, "Second");
-    // Another Owner's Winnie stays.
-    const bystander = await signInAsOwner("moth");
-    const kept = await createWinnie(bystander, "Kept");
 
     const answer = await api(`/api/admin/owners/${owner.user.id}`, { as: admin, method: "DELETE" });
 
     expect(answer.status).toBe(200);
-    expect(await listed(admin, owner.user.id)).toBeUndefined();
-    const winnieIds = (await listAdminWinnies(admin)).map(listedWinnie => listedWinnie.id);
+    expect(await listed(admin, owner.user.id, bystander.user.id)).toBeUndefined();
+    const winnieIds = (await listAdminWinnies(admin, [kept.id])).map(listedWinnie => listedWinnie.id);
     expect(winnieIds).not.toContain(winnie.id);
     expect(winnieIds).not.toContain(other.id);
     expect(winnieIds).toContain(kept.id);
