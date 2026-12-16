@@ -14,7 +14,8 @@ import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 // (#832), and the filter and the search cover every page. A Game's name is fixed in its row, in a field in place of the
 // name with Save and Cancel, which keeps the page's refusal under it, and its Genres are set from its row in the Game
 // page's dialog (spec #808 stories 8 to 10, #837). The same card and table as the list of Owners (`admin-owners.vue`);
-// the hand-off has no admin panel (`docs/design-deviations.md`).
+// the hand-off has no admin panel (`docs/design-deviations.md`). The filter pills are as wide as their words, and a
+// Game's name stands out in the Look's accent ink and display font (spec #808 stories 7 and 11, #834).
 const props = defineProps<{
   /** The Games of the page, in the order to show. */
   games: readonly AdminGame[];
@@ -111,6 +112,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
         :model-value="filter"
         :options="filters"
         :label="$t('admin.catalog.gameList.filter')"
+        fit
         @update:model-value="emit('update:filter', $event)"
       />
       <UiTextInput
@@ -133,7 +135,8 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       {{ $t("admin.catalog.gameList.empty") }}
     </p>
 
-    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. -->
+    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. Positioned, as the
+         list of Owners', so the head's hidden "Actions" stays inside it (#834). -->
     <div
       v-else
       ref="table"
@@ -141,7 +144,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       role="group"
       tabindex="0"
       aria-labelledby="admin-games-heading"
-      class="overflow-auto rounded-[22px] focus-halo-outline"
+      class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
       <table class="w-full min-w-[1140px] border-collapse font-body">
         <thead>
@@ -236,7 +239,8 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               >
                 <NuxtLink
                   :to="`/admin/catalog/games/${game.id}`"
-                  class="min-w-0 rounded-sm text-text underline decoration-2 underline-offset-4 focus-halo-outline"
+                  :class="ADMIN_NAME"
+                  class="min-w-0 rounded-sm underline decoration-2 underline-offset-4 focus-halo-outline"
                 >
                   {{ game.name }}
                 </NuxtLink>

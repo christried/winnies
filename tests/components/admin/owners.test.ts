@@ -7,7 +7,7 @@ import { defineComponent, h, ref } from "vue";
 import AdminNav from "../../../app/components/admin/admin-nav.vue";
 import AdminOwners from "../../../app/components/admin/admin-owners.vue";
 import { ADMIN_PAGE_WIDTH, adminPage } from "../support/admin-page";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { mount } from "../support/mount";
 import { inLanguage, t } from "../support/words";
@@ -158,6 +158,9 @@ describe("Admin/Owners", {
 
     // The Admin's own row says so, and offers neither the switch nor the delete.
     expect(texts(rows[1]!)[0]).toBe(`The Admin (${t("admin.owners.you")})`);
+    // The name stands out in the Look's accent ink and display font (spec #808 story 38, #834)
+    for (const row of rows)
+      expectHighlightedName(row.querySelector("[data-admin-owner-name]")!);
     const ownSwitch = within(rows[1]!).getByRole("switch");
     expect(ownSwitch).toHaveAttribute("aria-checked", "true");
     expect(ownSwitch).toBeDisabled();
@@ -233,10 +236,13 @@ describe("Admin/Owners searched", {
     },
   });
 
-  // The panel's width, and a narrow one, below which the table scrolls inside its card (spec #566, story 51)
-  for (const width of [ADMIN_PAGE_WIDTH, "640px"]) {
-    it(`search at ${width}`, async () => {
-      const canvasElement = await mount(() => adminPage(h(Searched, { owners: OWNERS }), width), { motion: {} });
+  // The panel's width, and a phone's, where the table scrolls inside its card (spec #566, story 51)
+  for (const [width, viewport] of [
+    [ADMIN_PAGE_WIDTH, "desktop"],
+    ["100%", "phone"],
+  ] as const) {
+    it(`search on ${viewport}`, async () => {
+      const canvasElement = await mount(() => adminPage(h(Searched, { owners: OWNERS }), width), { motion: {}, viewport });
 
       const canvas = within(canvasElement);
       const search = canvas.getByRole("searchbox", {

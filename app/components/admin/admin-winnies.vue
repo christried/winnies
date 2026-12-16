@@ -15,7 +15,8 @@ import { winnieStateChips } from "~/utils/winnie-state-chips";
 // inside its cell, and a table wider than the card scrolls inside it, with the app's scrollbar. The page controls are
 // under the list (#832). Above it (#833, spec #808 stories 30 to 32) the search of the Winnies' and the Owners' names
 // and the Profile's sort button, under them the Game Mode and the Profile's state chips; the page asks the server, so
-// they cover every page.
+// they cover every page. The Game Mode is a chip from the Game Mode tokens, the Winnie state the app's state pill, and the
+// Winnie's and the Owner's names stand out in the Look's accent ink and display font (spec #808 stories 33 to 35, #834).
 const props = withDefaults(defineProps<{
   /** The Winnies of the page, in the order to show. */
   winnies: readonly AdminWinnie[];
@@ -106,6 +107,7 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
           :model-value="mode"
           :options="modes"
           :label="$t('admin.winnies.modeFilter.label')"
+          fit
           @update:model-value="emit('update:mode', $event)"
         />
         <UiFilterChips
@@ -135,7 +137,7 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
       role="group"
       tabindex="0"
       aria-labelledby="admin-winnies-heading"
-      class="overflow-auto rounded-[22px] focus-halo-outline"
+      class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
       <table class="w-full min-w-[720px] border-collapse font-body">
         <thead>
@@ -179,13 +181,14 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
               <!-- The way to the Winnie's page, where the Admin repairs it (#585). -->
               <NuxtLink
                 :to="`/admin/winnies/${winnie.id}`"
-                class="rounded-sm text-text underline decoration-2 underline-offset-4 focus-halo-outline"
+                :class="ADMIN_NAME"
+                class="rounded-sm underline decoration-2 underline-offset-4 focus-halo-outline"
               >
                 {{ winnie.name }}
               </NuxtLink>
             </th>
             <td class="max-w-[260px] [overflow-wrap:anywhere]" :class="[CELL]">
-              {{ winnie.owner.name }}
+              <span data-admin-owner-name :class="ADMIN_NAME">{{ winnie.owner.name }}</span>
             </td>
             <td class="whitespace-nowrap tabular-nums" :class="[CELL]">
               <time :datetime="adminDateIso(winnie.createdAt)">{{ adminDateLabel(winnie.createdAt, language) }}</time>
@@ -198,14 +201,26 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
               :class="[CELL]"
               :data-game-mode="winnie.gameMode"
             >
-              {{ adminGameModeLabel(winnie, t) }}
+              <span
+                class="inline-flex h-[30px] items-center gap-1.5 rounded-pill px-3 text-[13px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
+                :class="[ADMIN_MODE_CHIPS[winnie.gameMode].tone, ADMIN_MODE_CHIPS[winnie.gameMode].icon && 'pl-2']"
+              >
+                <UiIcon
+                  v-if="ADMIN_MODE_CHIPS[winnie.gameMode].icon"
+                  :name="ADMIN_MODE_CHIPS[winnie.gameMode].icon!"
+                  size="sm"
+                  fill
+                  :weight="600"
+                />
+                {{ adminGameModeLabel(winnie, t) }}
+              </span>
             </td>
             <td
               class="whitespace-nowrap"
               :class="[CELL]"
               :data-state="winnie.state"
             >
-              {{ $t(ADMIN_STATE_WORDS[winnie.state]) }}
+              <UiStatePill :variant="winnie.state" size="sm" />
             </td>
           </tr>
         </tbody>

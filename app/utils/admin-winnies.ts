@@ -1,6 +1,7 @@
-import type { Language } from "../../shared/constants";
+import type { GameMode, Language } from "../../shared/constants";
 import type { AdminGameMode } from "../../shared/utils/admin-winnie";
 import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { MaterialIconName } from "./material-icons";
 import type { MessageKey, Translate } from "./translate";
 import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 
@@ -50,3 +51,18 @@ export function adminGameModeLabel(winnie: AdminGameMode, t: Translate): string 
     ? t("admin.winnies.gameMode.gauntlet", { run: winnie.runNumber ?? 1 })
     : t("admin.winnies.gameMode.standard");
 }
+
+/**
+ * How the admin panel's names stand out (spec #808 stories 11, 35 and 38, #834): a Winnie's, an Owner's and a Game's, in
+ * the Look's accent ink and display font, so each Look and theme brings its own.
+ */
+export const ADMIN_NAME = "[font-family:var(--font-display)] [font-weight:var(--font-weight-display)] text-text-accent";
+
+/**
+ * Each Game Mode's chip in the admin panel (spec #808 story 33, #834): the Game Mode tokens the mode picker wears,
+ * Standard in pink and Gauntlet in cherry with its flame, as the Gauntlet chip of the Workspace has it.
+ */
+export const ADMIN_MODE_CHIPS: Record<GameMode, { tone: string; icon?: MaterialIconName }> = {
+  standard: { tone: "bg-(--mode-standard-disc) text-(--mode-standard-ink)" },
+  gauntlet: { tone: "bg-(--mode-gauntlet-disc) text-(--mode-gauntlet-ink)", icon: "local_fire_department" },
+};

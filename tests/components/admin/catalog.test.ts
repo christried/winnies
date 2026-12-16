@@ -16,7 +16,7 @@ import AdminTimeChecks from "../../../app/components/admin/admin-time-checks.vue
 import { secondsPerUnit, unitsOf } from "../../../shared/utils/expected-time";
 import { migratedGenreList } from "../../support/genres";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
@@ -638,6 +638,34 @@ describe("Admin/Catalog", {
     await parkPointer();
     await finish(canvasElement);
   });
+
+  // Spec #808 stories 7 and 11 (#834): each filter pill as wide as its words, in English and in German, at the panel's
+  // width and on a phone, and each Game's name in the Look's accent ink and display font.
+  for (const viewport of ["desktop", "phone"] as const) {
+    it(`filter pills and names ${viewport}`, async () => {
+      const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" }), viewport === "phone"
+        ? "100%"
+        : ADMIN_PAGE_WIDTH), { motion: {}, viewport });
+
+      const group = within(canvasElement).getByRole("radiogroup", {
+        name: t("admin.catalog.gameList.filter"),
+      });
+      const box = group.getBoundingClientRect();
+      for (const radio of within(group).getAllByRole("radio")) {
+        expect(radio.scrollWidth, radio.textContent ?? "").toBeLessThanOrEqual(radio.clientWidth);
+        expect(radio.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+      }
+      const widths = within(group).getAllByRole("radio").map(radio => radio.getBoundingClientRect().width);
+      expect(new Set(widths.map(Math.round)).size, "the pills are as wide as their words").toBeGreaterThan(1);
+      expect(rowsOf(canvasElement).length).toBeGreaterThan(0);
+      for (const row of rowsOf(canvasElement))
+        expectHighlightedName(row.querySelector("th a")!);
+
+      await expectInsideTheLayout(canvasElement);
+      await parkPointer();
+      await finish(canvasElement);
+    });
+  }
 
   it("empty", async () => {
     const canvasElement = await mount(() => page(h(Harness, {
