@@ -3,9 +3,8 @@ import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
-import { STATE_PILLS } from "../../../app/utils/state-pill";
 import { finish, parkPointer } from "../support/component-checks";
-import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
+import { expectMinimal, expectStateSpokenNotShown, MINIMAL_GLOBALS } from "../support/minimal";
 import { mount } from "../support/mount";
 import { expectPhoneWidth } from "../support/phone";
 import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
@@ -221,8 +220,8 @@ function expectPhoneCard(card: HTMLElement) {
   expect(box(well).height).toBe(84);
 }
 /**
- * Checks the cards in Minimal (33c): no Winniebert, the state's pill with the progress, and the Gauntlet line under the
- * name, the Lives with the chips.
+ * Checks the cards in Minimal (33c): no Winniebert, no state pill (#820), the timers saying the state, and the Gauntlet
+ * line under the name, the Lives with the chips.
  * @param canvasElement the part's container
  */
 function expectMinimalCards(canvasElement: HTMLElement) {
@@ -231,10 +230,8 @@ function expectMinimalCards(canvasElement: HTMLElement) {
   const [notStarted, threeOfFive] = [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-hero]"),
   ];
-  // The pill is drawn for a desktop and for a phone, and one of them shows
-  const pillShows = (card: HTMLElement, word: string) => within(card).getAllByText(word).some(pill => pill.checkVisibility());
-  expect(pillShows(notStarted!, t(STATE_PILLS["not-started"].word)), "the Not started pill").toBe(true);
-  expect(pillShows(threeOfFive!, t(STATE_PILLS.running.word)), "the Running pill").toBe(true);
+  expectStateSpokenNotShown(notStarted!, t("ui.timer.state.notStarted"));
+  expectStateSpokenNotShown(threeOfFive!, t("ui.timer.state.running"));
   const line = threeOfFive!.querySelector<HTMLElement>("[data-gauntlet-line]")!;
   expect(line).toContainElement(threeOfFive!.querySelector<HTMLElement>("[data-lives]"));
   const name = within(threeOfFive!).getByRole("heading", { level: 1 });

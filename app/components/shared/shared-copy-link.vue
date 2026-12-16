@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiClippedText from "~/components/ui/clipped-text.vue";
 // The Shared View's Copy link (#442; frames 17f and 17g, R31): the header's button that copies the Share Link. A copy
 // that worked turns the button Matcha with a check and "Copied!" for 2 s, its icon morphs and six sparks fly from it
 // (the engine plays no spark under Reduce motion, so the button only changes); it shows no toast. A copy the clipboard
@@ -16,7 +17,9 @@ const emit = defineEmits<{
   refused: [];
 }>();
 
-const field = useTemplateRef<HTMLElement>("field");
+// The line in the field, which the clipboard's refusal selects: the cut text's own (#823).
+const clip = useTemplateRef<InstanceType<typeof UiClippedText>>("field");
+const field = computed(() => clip.value?.el ?? null);
 // The behaviour is shared with the Changelog's link to a release (#466).
 const { copied: isCopied, refused: isRefused, copy } = useCopyLink(field);
 
@@ -35,10 +38,14 @@ async function copyLink(event: MouseEvent) {
   <div class="flex min-w-0 items-center gap-2">
     <span
       v-if="isRefused"
-      ref="field"
       data-share-link
-      class="block h-[50px] min-w-0 truncate rounded-pill bg-surface-sunken px-[22px] text-base leading-[50px] font-bold shadow-[var(--shadow-well),0_0_0_3px_var(--color-focus)] select-all"
-    >{{ url }}</span>
+      class="block h-[50px] min-w-0 rounded-pill bg-surface-sunken px-[22px] text-base leading-[50px] font-bold shadow-[var(--shadow-well),0_0_0_3px_var(--color-focus)] select-all"
+    ><UiClippedText
+      ref="field"
+      :text="url"
+      in-broadcast
+      copyable
+    /></span>
     <UiButton
       :variant="isCopied ? 'won' : 'primary'"
       :icon="isCopied ? 'check' : 'content_copy'"

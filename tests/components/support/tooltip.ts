@@ -4,6 +4,12 @@ import { userEvent } from "@testing-library/user-event";
 // as the control's description. The bubble is the trigger's next sibling (`UiTooltip` never teleports it).
 import { expect } from "vitest";
 
+/**
+ * A text query's option that skips the bubbles: a cut text keeps its whole in its hidden bubble (`UiClippedText`, #823),
+ * so the page holds it twice.
+ */
+export const OUTSIDE_BUBBLES = { ignore: "script, style, [data-tooltip] *" } as const;
+
 /** P, the popover beside the trigger, or null when the tooltip is off. */
 export function tooltipOf(trigger: HTMLElement) {
   const next = trigger.nextElementSibling as HTMLElement | null;

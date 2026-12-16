@@ -2,7 +2,7 @@ import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
-import { expectMinimal, MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
+import { expectMinimal, expectStateSpokenNotShown, MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
 import { mount } from "../support/mount";
 import { GIVEN_UP_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
@@ -133,8 +133,8 @@ async function checkGivenUp(canvasElement: HTMLElement) {
     expect(spy).not.toHaveBeenCalled();
 }
 /**
- * What Minimal draws of frame 04 (spec #653, frames 26b and 26b-phone): no Winniebert and no Face; the summary's state
- * pill says Running; each row's Face slot holds its state mark, a timer on the running row and a check on each Won one;
+ * What Minimal draws of frame 04 (spec #653, frames 26b and 26b-phone): no Winniebert and no Face; no state pill on the
+ * summary, whose Total Timer says Running to a screen reader (#820); each row's Face slot holds its state mark, a timer on the running row and a check on each Won one;
  * no glow round the running ring and no ★ sticker; the wordmark is live text. The rows keep their functions.
  * @param canvasElement the part's container
  * @param wordmarkSize the wordmark's font size, 26px on a desktop and 21px on a phone
@@ -142,8 +142,7 @@ async function checkGivenUp(canvasElement: HTMLElement) {
 async function checkMinimalMidRun(canvasElement: HTMLElement, wordmarkSize: string) {
   expectMinimal(canvasElement);
   await checkRows(canvasElement, "Elden Ring");
-  const summary = summaryOf(canvasElement);
-  expect(summary.getAllByText(t("profile.winnies.state.running")).filter(pill => pill.checkVisibility())).toHaveLength(1);
+  expectStateSpokenNotShown(canvasElement.querySelector<HTMLElement>("[data-hero]")!, t("ui.timer.state.running"));
   const marks = stateMarksOf(canvasElement);
   expect(marks).toHaveLength(SAMPLE_WINNIE.challenges.length);
   expect(marks.filter(mark => mark === "running")).toHaveLength(1);
@@ -517,11 +516,6 @@ describe("Run/Workspace frames", {
     const canvasElement = await mount(workspaceFrame(SAMPLE_WINNIE), { globals: MINIMAL_GLOBALS, motion: MOTION, viewport: "phone" });
     expect(document.documentElement.clientWidth).toBe(390);
     await checkMinimalMidRun(canvasElement, "21px");
-    // The pill has its own line under the progress line, inside the phone.
-    const pill = summaryOf(canvasElement).getAllByText(t("profile.winnies.state.running")).find(p => p.checkVisibility())!;
-    const bar = canvasElement.querySelector<HTMLElement>("[data-hero] [role=\"progressbar\"]")!;
-    expect(pill.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
-    expect(pill.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth);
     await parkPointer();
     await finish(canvasElement);
   });

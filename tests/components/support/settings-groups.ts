@@ -5,6 +5,7 @@ import type { MessageKey } from "../../../app/utils/translate";
 import { within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { expect } from "vitest";
+import { OUTSIDE_BUBBLES } from "./tooltip";
 import { escapeRegExp, t } from "./words";
 
 /** The groups' headings, in the order the dialogs show them. */
@@ -67,7 +68,7 @@ export function expectFolded(dialog: HTMLElement, summaries: Record<(typeof GROU
     expect(head, t(title)).toHaveAttribute("aria-expanded", "false");
     // Folded, its name is its title, a comma and its summary
     expect(head, t(title)).toHaveAccessibleName(new RegExp(`^${escapeRegExp(t(title))}\\s*, ${escapeRegExp(summaries[title])}$`));
-    expect(within(head).getByText(summaries[title])).toBeVisible();
+    expect(within(head).getByText(summaries[title], OUTSIDE_BUBBLES)).toBeVisible();
     // Folded, the group shows its head alone: no setting is in reach
     expect(within(region).queryByRole("switch"), t(title)).toBeNull();
     expect(within(region).queryByRole("radio"), t(title)).toBeNull();

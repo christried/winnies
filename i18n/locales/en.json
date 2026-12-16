@@ -11,6 +11,12 @@
     "tabTitleGivenUp": "⚑ Given up · {name}",
     "givenUp": "Given up",
     "winners": "Winners",
+    "pages": {
+      "back": "Back",
+      "next": "Next",
+      "page": "Page {page}",
+      "position": "Page {page} of {count}"
+    },
     "genres": {
       "action": "Action",
       "adventure": "Adventure",
@@ -59,6 +65,7 @@
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
     "profile": "Profile",
+    "overlaySettings": "Overlay settings",
     "signOut": "Sign out",
     "admin": "Admin",
     "signInFailedDiscord": "Couldn’t sign you in with Discord.",
@@ -625,7 +632,8 @@
       "title": "Still running?",
       "since": "Only the Total Timer has been running since {time}. No Challenge Timer is.",
       "sinceDay": "Only the Total Timer has been running since {date}, {time}. No Challenge Timer is.",
-      "hint": "Pause stops the Winnie as of then, so the time since doesn’t count.",
+      "hint": "Pause stops the Winnie as of {time}, so the time since doesn’t count.",
+      "hintDay": "Pause stops the Winnie as of {date}, {time}, so the time since doesn’t count.",
       "pause": "Pause",
       "keepRunning": "Keep running"
     },
@@ -1015,13 +1023,7 @@
       "pinned": "Pinned",
       "note": "Note: {note}",
       "noteWord": "Note",
-      "closeNote": "Close note",
-      "status": {
-        "running": "Running",
-        "paused": "Paused",
-        "won": "Won",
-        "notStarted": "Not started"
-      }
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",
@@ -1486,6 +1488,7 @@
         "body": "Create one and it shows up here."
       },
       "count": "{shown} of {total} shown",
+      "pages": "Pages of your Winnies",
       "filter": {
         "label": "Show Winnies by state",
         "all": "All"

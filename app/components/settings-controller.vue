@@ -95,12 +95,18 @@ defineExpose({
     </template>
 
     <div class="flex w-max max-w-full flex-col gap-4 p-4 max-sm:w-full max-sm:px-0 max-sm:pt-1">
-      <UiThemeSwitch
-        :model-value="shown"
-        :system-theme="systemTheme"
-        :swap="swap"
-        @update:model-value="value => picked = value"
-      />
+      <!-- The Theme's word over its three choices, as the Look's below: the two groups don't blur. -->
+      <div class="flex flex-col gap-2">
+        <span class="flex items-center px-1.5">
+          <span aria-hidden="true" class="text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">{{ $t("settings.theme.label") }}</span>
+        </span>
+        <UiThemeSwitch
+          :model-value="shown"
+          :system-theme="systemTheme"
+          :swap="swap"
+          @update:model-value="value => picked = value"
+        />
+      </div>
 
       <!-- The kit's `cog-group`: the Look's word over its two choices. On a Showcase page the `cog-note` is the ⓘ beside the
            word (#796), whose explanation describes the choices too. -->

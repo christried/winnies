@@ -18,8 +18,8 @@ test("Copy puts the Shared View address on the clipboard and announces it", asyn
 
   await ownerPage.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = ownerPage.getByRole("dialog", { name: "Share this Winnie" });
-  await expect(dialog.getByText(view, { exact: true })).toBeVisible();
-  await expect(dialog.getByText(`${view}/overlay`, { exact: true })).toBeVisible();
+  await expect(dialog.locator("[data-share-address=view]")).toHaveText(view, { useInnerText: true });
+  await expect(dialog.locator("[data-share-address=overlay]")).toHaveText(`${view}/overlay`, { useInnerText: true });
   const links = dialog.getByRole("link", { name: "Open in a new tab" });
   await expect(links.first()).toHaveAttribute("href", view);
   await expect(links.last()).toHaveAttribute("href", `${view}/overlay`);

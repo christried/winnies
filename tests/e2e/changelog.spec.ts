@@ -455,7 +455,7 @@ test("a clipboard that refuses leaves the release's link selected, with the Shar
 
   const message = "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.";
   await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
-  await expect(page.locator("[data-release-link]")).toHaveText(link);
+  await expect(page.locator("[data-release-link]")).toHaveText(link, { useInnerText: true });
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);
   await expect(page.getByRole("button", { name: "Copy link to 0.9.0" })).toBeVisible();
 });

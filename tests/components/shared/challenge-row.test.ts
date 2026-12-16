@@ -15,6 +15,7 @@ import { LONG_GAME, LONG_SPEC } from "../support/run-fixtures";
 import { expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, spokenStates } from "../support/run-rows";
 import { SHARED_COMPLETE, SHARED_NOTES, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { step } from "../support/step";
+import { expectHidden, expectShown, tooltipOf } from "../support/tooltip";
 import { page } from "../support/ui-kit";
 import { t } from "../support/words";
 
@@ -240,13 +241,29 @@ describe("Shared/Challenge row", () => {
       }
     });
 
-    await step("a text that fits is one line and not cut, and no text has a tooltip", () => {
+    await step("a text that fits is one line and not cut, and has no tooltip", () => {
       for (const selector of ["[data-name]", "[data-spec]"]) {
         const el = part(short, selector);
         expect(lines(el), selector).toBe(1);
         expect(el.scrollHeight, selector).toBe(el.clientHeight);
+        expect(tooltipOf(el), selector).toBeNull();
       }
-      expect(document.querySelectorAll("[role=tooltip]")).toHaveLength(0);
+    });
+
+    // #823 (spec #806 story 20): a cut text shows in full in its tooltip, which a Viewer points at.
+    await step("a cut text shows its whole on hover", async () => {
+      for (const [selector, text] of [
+        ["[data-name]", LONG_GAME],
+        ["[data-spec]", LONG_SPEC],
+      ] as const) {
+        const el = part(long, selector);
+        await waitFor(() => expect(tooltipOf(el), selector).not.toBeNull());
+        expect(tooltipOf(el)).toHaveTextContent(text);
+        await userEvent.hover(el);
+        await expectShown(el);
+        await userEvent.unhover(el);
+        await expectHidden(el);
+      }
     });
 
     await step("the Counter and the Challenge Timer never shrink", () => {
