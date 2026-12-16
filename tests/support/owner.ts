@@ -24,10 +24,36 @@ export interface SignedInOwner {
  * @returns the Owner with the session cookie as headers and as cookies
  */
 export async function signInAsOwner(name = "Test Owner"): Promise<SignedInOwner> {
+  return signInWithEmail(name, id => `owner-${id}@winnies.test`);
+}
+
+/**
+ * Creates a fresh dev Owner and signs them in, as the dev sign-in's Owners are (GLOSSARY.md): their email ends in
+ * `@dev.winnies.invalid`. The dev sign-in itself is not in the test server (WINNIES_STAGE is blank).
+ *
+ * @param name the dev Owner's display name
+ * @returns the dev Owner with the session cookie as headers and as cookies
+ */
+export async function signInAsDevOwner(name = "Dev Owner"): Promise<SignedInOwner> {
+  return signInWithEmail(name, id => `owner-${id}@dev.winnies.invalid`);
+}
+
+/**
+ * Creates a fresh Owner with the email made of their id, and signs them in.
+ *
+ * @param name the Owner's display name
+ * @param emailOf the email of the Owner's id
+ * @returns the Owner with the session cookie as headers and as cookies
+ */
+async function signInWithEmail(name: string, emailOf: (id: string) => string): Promise<SignedInOwner> {
   const test = (await testAuth.$context).test;
 
   const id = crypto.randomUUID();
-  const user = test.createUser({ id, email: `owner-${id}@winnies.test`, name });
+  const user = test.createUser({
+    id,
+    email: emailOf(id),
+    name,
+  });
   await test.saveUser(user);
 
   return {
