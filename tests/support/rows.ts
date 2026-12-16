@@ -13,7 +13,16 @@ export type ChallengeRow = Json<SelectChallenge>;
 export type DiscordSummaryRow = Json<DiscordSummary>;
 
 /** A Winnie as the Owner's read sends it, with its Challenges in position order and its Discord notifications */
-export type WinnieRow = Json<SelectWinnie> & { challenges: ChallengeRow[]; discord: DiscordSummaryRow | null };
+export type WinnieRow = Json<SelectWinnie> & {
+  challenges: ChallengeRow[];
+  discord: DiscordSummaryRow | null;
+  players: PlayerRow[];
+  assignments: AssignmentRow[];
+  /** Each Won Challenge's Winners (spec #791, #799), in the list's order and each record's; none while Players is off */
+  winners: WinnerRow[];
+  /** A Gauntlet's last Reset (#736): the Run it ended and the game that took the last Life; null before one and in Standard */
+  lastReset?: { endedRun: number; game: string; endedAt: string } | null;
+};
 
 /** What a timer endpoint answers */
 export interface TimerResponse {
@@ -28,4 +37,31 @@ export interface CompletionResult {
   firstCompletedAt: string | null;
   /** Whether this write set it */
   firstCompletedNow: boolean;
+}
+
+/** A Player as the API sends it (spec #481): its name, its colour index (0–11) and the initials its chip shows */
+export interface PlayerRow {
+  id: string;
+  name: string;
+  colour: number;
+  initials: string;
+  createdAt: string;
+}
+
+/** A Player on a Challenge (spec #481, #683): the Winnie's read lists them in the order they were put on */
+export interface AssignmentRow {
+  challengeId: string;
+  playerId: string;
+}
+
+/**
+ * One of a Won Challenge's Winners as the reads send them (spec #791, #799): the name they had at the Won and its
+ * initials, their Player while on the team (null once removed), and whether the Challenge was Won with All
+ */
+export interface WinnerRow {
+  challengeId: string;
+  playerId: string | null;
+  name: string;
+  initials: string;
+  all: boolean;
 }

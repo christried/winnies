@@ -38,10 +38,11 @@ const DISCS: Record<ToastKind, Disc> = {
 };
 const disc = computed(() => DISCS[props.kind]);
 
-// The Cherry ring is a second shadow beside the popover's: one declaration, so it is an inline style.
-const RING = "box-shadow: var(--shadow-popover), 0 0 0 var(--border-ring) var(--color-danger)";
+// The Cherry ring is a second shadow beside the popover's: one declaration, so it is an inline style. In Minimal (frame
+// 26g) it is a 1px line, and the toast's corners are 14px.
+const RING = "box-shadow: var(--shadow-popover), 0 0 0 var(--toast-ring, var(--border-ring)) var(--color-danger)";
 
-// The countdown's time and timers: the browser's, unless a story provides its own to move by hand (#453).
+// The countdown's time and timers: the browser's, unless a component test provides its own to move by hand (#453).
 const clock = inject(toastClockKey, realTimerClock);
 
 const root = useTemplateRef<HTMLElement>("root");
@@ -141,7 +142,7 @@ function onFocusOut(event: FocusEvent) {
     ref="root"
     :role="kind === 'error' ? 'alert' : 'status'"
     :data-kind="kind"
-    class="grid w-full items-center gap-3 rounded-xl bg-surface-raised py-2.5 ps-3 pe-2 text-sm leading-[1.4] font-strong text-text"
+    class="grid w-full items-center gap-3 rounded-xl bg-surface-raised py-2.5 ps-3 pe-2 text-sm leading-[1.4] font-strong text-text minimal:rounded-[14px] minimal:[--toast-ring:1px]"
     :class="[
       showAction ? 'grid-cols-[auto_minmax(0,1fr)_auto_auto]' : 'grid-cols-[auto_minmax(0,1fr)_auto]',
       kind !== 'error' && 'shadow-popover',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { returnPath } from "./return-path";
+import { RETURN_TO_QUERY, returnPath, signInFirst } from "./return-path";
 
 // Where a sign-in may land (#492): the one guard of a sign-in's return path and of the dev sign-in's `to`.
 // Each row is an address someone could put there; the answer is where the browser ends up.
@@ -87,5 +87,18 @@ describe("the return path of a sign-in", () => {
     ],
   ])("falls back to / for %s", (_what, path) => {
     expect(returnPath(path)).toBe("/");
+  });
+});
+
+describe("the Landing a visitor is sent to, to sign in first (spec #477 story 13)", () => {
+  it("names the page to come back to in its query, which reads back as the page", () => {
+    const address = new URL(signInFirst("/overlay"), "https://origin.invalid");
+    expect(address.pathname).toBe("/");
+    expect(address.searchParams.get(RETURN_TO_QUERY)).toBe("/overlay");
+    expect(returnPath(address.searchParams.get(RETURN_TO_QUERY))).toBe("/overlay");
+  });
+
+  it("comes back to / for a path the guard refuses", () => {
+    expect(new URL(signInFirst("//evil.com"), "https://origin.invalid").searchParams.get(RETURN_TO_QUERY)).toBe("/");
   });
 });

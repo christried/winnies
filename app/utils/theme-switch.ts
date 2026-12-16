@@ -53,29 +53,13 @@ export function resolveTheme(preference: ThemePreference, system: ResolvedTheme)
     : preference;
 }
 
-/**
- * The radio an arrow key moves to, wrapping at both ends. Home, End, Enter, Space and every other key are not steps:
- * Enter and Space are the button's own click, and the group handles no Home or End.
- * @param index the focused radio
- * @param key a `KeyboardEvent.key`
- * @param count how many radios there are
- * @returns the new index, or `null` when the key is not an arrow
- */
-export function stepIndex(index: number, key: string, count: number): number | null {
-  if (key === "ArrowRight" || key === "ArrowDown")
-    return (index + 1) % count;
-  if (key === "ArrowLeft" || key === "ArrowUp")
-    return (index - 1 + count) % count;
-  return null;
-}
-
 /** How long `themeShown` waits for the page at most: a reveal holds the page still meanwhile. */
 export const THEME_SHOWN_TIMEOUT_MS = 200;
 
 /**
  * Resolves once `<html data-theme>` shows a theme. The theme reveal takes its new picture of the page when the swap
  * is done, and the app writes the attribute a moment after the Preference changes (the head's writes are batched), so
- * the swap is only done when the attribute is there. Where nothing ever writes it (a story's stage) the wait gives up.
+ * the swap is only done when the attribute is there. Where nothing ever writes it (a component test's stage) the wait gives up.
  * @param html the document's root element
  * @param theme the theme the page is about to show
  * @param timeout how long to wait at most, in ms

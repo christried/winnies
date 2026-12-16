@@ -25,6 +25,8 @@ export interface Knobs {
   rate: number;
   particles: number;
   ambientPaused: boolean;
+  /** `--stagger-list` in ms: how far apart a list's rows move (Workspace 40, Minimal 20). */
+  staggerList: number;
 }
 
 /** Durations in milliseconds, easings as CSS strings and the knobs, as read from the tokens. */
@@ -35,8 +37,23 @@ export interface Tokens {
 }
 
 /**
+ * The Calm preset (`02-tokens.md`, B06): the Overlay's root carries `data-motion-preset="calm"` when its Owner chose
+ * Calm (#693). It is the one source of truth of Calm: the token file's preset block gives the surface Calm's knobs from
+ * it, and the engine plays its calm variants while its root sits at or below it.
+ */
+export const CALM_SELECTOR = "[data-motion-preset=\"calm\"]";
+
+/**
+ * The attributes of a surface's motion settings, which the engine's observer watches on any element (the Overlay's
+ * page and the preview of its settings put them on their surface's root, #693): the Calm preset, and the confetti
+ * off (`data-confetti="off"`), which the token file turns into `--particle-count: 0`.
+ */
+export const MOTION_SETTING_ATTRIBUTES = ["data-motion-preset", "data-confetti"] as const;
+
+/**
  * What the engine is told about the surface on every use. It is read fresh on each call, never cached: `interval`
- * changes under a fast clock. `amb`, `resp`, `cel` and `calm` are dormant in 1.0: nothing sets them.
+ * changes under a fast clock. `amb`, `resp` and `cel` are dormant: nothing sets them. Calm is no flag here: it is the
+ * preset on the surface's root (`CALM_SELECTOR`).
  */
 export interface MotionCfg {
   amb?: boolean;
@@ -44,7 +61,6 @@ export interface MotionCfg {
   cel?: boolean;
   reduced: boolean;
   dialect: MotionDialect;
-  calm?: boolean;
   /**
    * Reduced motion plays a recipe's calm variant instead of nothing, where the recipe has one (the Overlay, spec #432:
    * "Reduced motion uses the calm variants"): the pages' crossfade and the dot's fill (B04), the stamp's fade (B05), and
@@ -74,7 +90,10 @@ export interface MotionEnv {
   htmlMotion: () => string | null;
   /** Calls back whenever the reduced-motion media query changes; returns the function that stops listening. */
   onMediaChange: (cb: () => void) => () => void;
-  /** Calls back whenever `data-motion` or `data-theme` on `<html>`, or `data-dialect` on `<body>`, changes; returns the function that stops observing. */
+  /**
+   * Calls back whenever `data-motion` or `data-theme` on `<html>`, `data-dialect` on `<body>`, or a motion setting
+   * (`MOTION_SETTING_ATTRIBUTES`) on any element changes; returns the function that stops observing.
+   */
   onAttrChange: (cb: () => void) => () => void;
 }
 
@@ -102,7 +121,10 @@ export type ParticleShape = "circle" | "spark" | `text:${string}`;
 
 /** Options of `burst`. Every one is optional and falls back to the reference's default. */
 export interface BurstOptions {
-  /** Particle count; ignores `--particle-count`, which only sets the default. */
+  /**
+   * Particle count, the recipe's own; `--particle-count` sets the default, and at 0 (Calm, the Overlay's confetti off,
+   * reduced motion) turns this one off too.
+   */
   n?: number;
   /** Multiplies the count: 0 turns the burst off. */
   k?: number;
@@ -127,6 +149,7 @@ export interface BurstOptions {
 
 /** Options of `rain`. Every one is optional and falls back to the reference's default. */
 export interface RainOptions {
+  /** As a burst's `n`; twice `--particle-count` by default. */
   n?: number;
   k?: number;
   size?: number;
@@ -193,6 +216,12 @@ export interface WinniesMotion {
   // plumbing
   /** The current tokens: read from the surface's root on the first call that has one, and again by `refresh()`. */
   T: () => Tokens;
+  /**
+   * Whether the surface plays the Calm preset: its root sits at or below `[data-motion-preset="calm"]` (#693), the
+   * attribute the token file reads Calm's knobs from too. Read live. A component asks it for what only it moves
+   * (the Overlay's Complete entrance, Winniebert on the Overlay); every recipe with a calm variant asks it itself.
+   */
+  calm: () => boolean;
   refresh: (el?: HTMLElement | null) => void;
   on: (tier: Tier) => boolean;
   play: (tier: Tier, el: Element | null | undefined, kf: Keyframe[], opt: KeyframeAnimationOptions) => Animation | null;
@@ -228,6 +257,8 @@ export interface WinniesMotion {
   release: (el: MaybeEl) => Animation | null;
   menuIn: (el: MaybeEl) => void;
   menuOut: (el: MaybeEl) => Promise<unknown>;
+  suggestionsIn: (el: MaybeEl) => void;
+  suggestionsOut: (el: MaybeEl) => Promise<unknown>;
   modalIn: (scrim: MaybeEl, card: MaybeEl) => void;
   modalOut: (scrim: MaybeEl, card: MaybeEl) => Promise<unknown>;
   sheetIn: (scrim: MaybeEl, card: MaybeEl) => void;
@@ -255,6 +286,12 @@ export interface WinniesMotion {
   pick: (el: MaybeEl) => Animation | null;
   over: (el: MaybeEl, from: number, to: number) => Animation | null;
   drop: (el: MaybeEl) => Animation | null;
+  /** A Player's chip lifted into the drag (#683). */
+  chipPick: (el: MaybeEl) => Animation | null;
+  /** A Player's chip flown from `dx`, `dy` away to where it stands now (#683); none under 1px. */
+  chipFly: (el: MaybeEl, dx: number, dy: number, delay?: number) => Animation | null;
+  /** A Player's chip landing on a row: one squash-and-hop (#683). */
+  chipHop: (el: MaybeEl, delay?: number) => Animation | null;
   revert: (outer: MaybeEl, mid: MaybeEl, dy: number) => void;
   roll: (el: MaybeEl, dir: number) => Animation | null;
   full: (well: MaybeEl, ov?: boolean) => void;
@@ -276,6 +313,18 @@ export interface WinniesMotion {
   disclose: (el: MaybeEl, from: number, to: number) => Animation | null;
   /** A chevron turns into the place it now rests in, from `from` degrees away, with the disclosure's timing (#766). */
   chevronTurn: (el: MaybeEl, from: number) => Animation | null;
+  /** Surprise me's list rises in (Part 11, #714): the first ten rows 40 ms apart, the rest at once. */
+  surpriseEnter: (rows: HTMLElement[]) => void;
+  /** A rerolling row's die turns, looping, until the caller cancels it (Part 11, #714). */
+  surpriseRoll: (el: MaybeEl) => Animation | null;
+  /** A rerolled row's new Challenge pops in place (Part 11, #714). */
+  surpriseSwap: (el: MaybeEl) => Animation | null;
+  /** A removed row slides 16 px right, smaller, and fades (Part 11, #714); settles when it has gone. */
+  surpriseLeave: (el: MaybeEl) => Promise<unknown>;
+  /** A row below a removed one closes the gap, from `dy` px away (Part 11, #714). */
+  surpriseCloseGap: (el: MaybeEl, dy: number) => Animation | null;
+  /** The short or the nothing-found notice fades in (Part 11, #714). */
+  surpriseNotice: (el: MaybeEl) => Animation | null;
   /** Hold-to-confirm's fill, empty to full over `ms`; it plays under reduced motion too (#507). */
   holdFill: (el: MaybeEl, ms: number) => Animation | null;
   /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */
@@ -293,14 +342,26 @@ export interface WinniesMotion {
   highlight: (el: MaybeEl, opt?: { sound?: boolean }) => Animation | null;
   bannerIn: (el: MaybeEl) => Animation | null;
   bannerOut: (el: MaybeEl) => Promise<unknown>;
+  /** The Shared View's Reset banner drops in under the card (spec #698, #737; Part 10). */
+  resetBannerIn: (el: MaybeEl) => Animation | null;
+  /** The Reset banner folds away after its 20 s: its height and its fade. */
+  resetBannerOut: (el: MaybeEl) => Promise<unknown>;
   mute: (el: MaybeEl, on: boolean) => void;
   pageFlipOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
   pageFlipIn: (rows: Iterable<HTMLElement>) => void;
+  /** The Overlay's paging in Minimal (#720): the rows on show fade out together. */
+  pageRiseOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
+  /** The Overlay's paging in Minimal (#720): the next page's rows rise 12px and fade in, 20 ms apart; a fade under Calm. */
+  pageRiseIn: (rows: Iterable<HTMLElement>) => void;
   /** B04's active dot: its fill layer from `from` (0 to 1) to full over `ms`; `ms` 0 plays nothing (#448). */
   dotFill: (el: MaybeEl, from: number, ms: number) => Animation | null;
   cardEnter: (el: MaybeEl) => Animation | null;
   stampIn: (el: MaybeEl) => Animation | null;
   stampOut: (el: MaybeEl) => Promise<unknown>;
+  /** The Overlay's Reset card enters as the WON! stamp does, upright; it fades under Calm and reduced motion (#737). */
+  resetCardIn: (el: MaybeEl) => Animation | null;
+  /** The Reset card leaves after its 8 s. */
+  resetCardOut: (el: MaybeEl) => Promise<unknown>;
   cardHop: (el: MaybeEl) => void;
 
   // showcase (the Landing's hero)
@@ -352,6 +413,8 @@ export interface WinniesMotion {
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
   winniebertHop: (el: MaybeEl) => Animation | null;
   unfurl: (el: MaybeEl) => Animation | null;
+  /** Complete in Minimal (04-motion-and-sound.md Part 15, spec #653): the `done` card fades in and rises 8px. */
+  doneRise: (el: MaybeEl) => Animation | null;
   flash: (el: MaybeEl) => Animation | null;
   bannerDrop: (el: MaybeEl) => Animation | null;
 

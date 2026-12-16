@@ -235,7 +235,7 @@ export function canSubmit(state: PlayMyselfStep): boolean {
  * The Play this myself! prompt (#489, frames 04b, 04f, 04g, 04h): Create Winnie's name rule with "copy" for the
  * empty name, the locked copying step and the ready step. A signed-out Viewer gets the sign-in instead (#492, frames
  * 04c, 04d) and finds the form again once back (04e). A Quota's refusal is 04i, and a Gone or emptied Winnie or a
- * failed request says why no Copy was made (#491). It knows no Nuxt, so a story drives it with fixtures.
+ * failed request says why no Copy was made (#491). It knows no Nuxt, so a component test drives it with fixtures.
  * @param deps the request, the clock for a refusal's wait, and the sign-in
  * @returns the prompt's state and actions
  */

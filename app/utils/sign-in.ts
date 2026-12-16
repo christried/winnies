@@ -57,16 +57,18 @@ export async function startSignIn(provider: SignInProvider, returnTo: string = D
 }
 
 /**
- * Starts the sign-in that comes back to `/`: every sign-in of the app but the one in the Shared View's prompt
- * (`startSignIn`, #492). A start the server refuses leaves the browser where it is and shows the failed sign-in's toast.
+ * Starts the sign-in of a page's sign-in buttons (`useSignIn`): every sign-in of the app but the one in the Shared
+ * View's prompt (`startSignIn`, #492). A start the server refuses leaves the browser where it is and shows the failed
+ * sign-in's toast.
  *
  * @param provider Discord or Twitch
+ * @param returnTo the path to come back to, signed in: `/` but where the Landing was told another (`signInFirst`)
  * @returns whether the browser is on its way to the provider
  */
-export async function signInWith(provider: SignInProvider): Promise<boolean> {
-  if (await startSignIn(provider))
+export async function signInWith(provider: SignInProvider, returnTo: string = DEFAULT_RETURN_PATH): Promise<boolean> {
+  if (await startSignIn(provider, returnTo))
     return true;
-  showSignInFailed(provider);
+  showSignInFailed(provider, returnTo);
   return false;
 }
 
@@ -74,12 +76,13 @@ export async function signInWith(provider: SignInProvider): Promise<boolean> {
  * The sticky toast of a sign-in that failed (#185, #326 decision 14), whose Try again starts the same sign-in again.
  *
  * @param provider the provider the sign-in was with: the one this tab last left for, unless the caller knows it
+ * @param returnTo the path its Try again comes back to, signed in
  */
-export function showSignInFailed(provider: SignInProvider = lastSignInProvider()) {
+export function showSignInFailed(provider: SignInProvider = lastSignInProvider(), returnTo: string = DEFAULT_RETURN_PATH) {
   const t = useTranslate();
   useToast().error(t(SIGN_IN_WORDS[provider].failed), {
     label: t("common.tryAgain"),
-    run: () => signInWith(provider),
+    run: () => signInWith(provider, returnTo),
   });
 }
 

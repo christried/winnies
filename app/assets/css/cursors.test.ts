@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 // The Kawaii clay cursors (#630): `cursors.css` gives the arrow, the pointer, the text bar, the open and closed hand
 // (#642), the pencil over a Challenge's game (#665), and help, not-allowed and progress (#726) the Claude Design export's
 // pictures, each at its hotspot with the system's cursor last, as the export's `cursors.md` writes them. Wait stays the
-// system's (the export has none), and the Overlay, which sets `data-cursor="system"`, keeps the system's cursor everywhere. The look itself is Chris's to check (ADR 0006).
+// system's (the export has none), and the Overlay, which sets `data-cursor="system"`, keeps the system's cursor everywhere, as
+// does Minimal (spec #653). The look itself is Chris's to check (ADR 0006).
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -157,10 +158,19 @@ describe("the clay cursors", () => {
     ]);
   });
 
+  it("are not-allowed on the whole page while a Player's chip is carried where nothing takes it (#683), after the closed hand", () => {
+    const none = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging=\"nowhere\"] *")));
+    expect(rules[none]?.declarations).toEqual([
+      "cursor: var(--clay-cursor-not-allowed)",
+    ]);
+    const dragging = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
+    expect(none).toBeGreaterThan(dragging);
+  });
+
   it("are the pencil over a Challenge's game on the Workspace, which the closed hand still beats while dragging", () => {
     const pencil = rules.findIndex(rule => rule.declarations.includes("cursor: var(--clay-cursor-pencil)"));
     expect(rules[pencil]?.selectors).toEqual([
-      ":root:not([data-cursor=\"system\"]) [data-edit]",
+      ":root:not([data-cursor=\"system\"], [data-look=\"minimal\"]) [data-edit]",
     ]);
     // As specific as the page's closed hand while dragging, so it must come before it.
     const dragging = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
@@ -169,7 +179,7 @@ describe("the clay cursors", () => {
 
   it("are help, not-allowed and progress on the utilities of the same name, which the controls carry", () => {
     for (const name of ["help", "not-allowed", "progress"]) {
-      const rule = rules.find(({ selectors }) => selectors.includes(`:root:not([data-cursor="system"]) .cursor-${name}`));
+      const rule = rules.find(({ selectors }) => selectors.includes(`:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-${name}`));
       expect(rule?.declarations).toEqual([`cursor: var(--clay-cursor-${name})`]);
     }
   });
@@ -183,7 +193,15 @@ describe("the clay cursors", () => {
     const selectors = rules.flatMap(rule => rule.selectors);
     expect(selectors.length).toBeGreaterThan(0);
     for (const selector of selectors)
-      expect(selector).toMatch(/^:root:not\(\[data-cursor="system"\]\)/);
+      expect(selector).toMatch(/^:root:not\(\[data-cursor="system"\][,)]/);
     expect(read("app/pages/s/[segment]/overlay.vue")).toMatch(/"data-cursor": "system"/);
+  });
+
+  // Spec #653: the clay cursors are Kawaii's. Under Minimal (`data-look="minimal"` on <html>) the system's cursor shows.
+  it("stop at Minimal, where the system's cursor shows", () => {
+    const selectors = rules.flatMap(rule => rule.selectors);
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const selector of selectors)
+      expect(selector).toMatch(/^:root:not\(\[data-cursor="system"\], ?\[data-look="minimal"\]\)/);
   });
 });

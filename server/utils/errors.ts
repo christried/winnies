@@ -1,5 +1,5 @@
 import type { ZodError } from "zod";
-import type { InvalidStatus } from "../../shared/utils/api-error";
+import type { FieldErrorCode, InvalidStatus } from "../../shared/utils/api-error";
 import { z } from "zod";
 import { fieldErrorCode } from "../../shared/utils/api-error";
 
@@ -14,4 +14,20 @@ export function throwValidationError(error: ZodError, statusCode?: InvalidStatus
   const { formErrors, fieldErrors } = z.flattenError(error, issue => fieldErrorCode(issue.message));
 
   throw apiError("invalid", { formErrors, fieldErrors }, statusCode);
+}
+
+/**
+ * The refusal `invalid` of one field, as a schema's would read, for a check only the write can make: one that reads
+ * the database, such as the floor of a Gauntlet's Lives (spec #698).
+ * @param field the field's name in the request's body
+ * @param code what it is refused with
+ * @returns the error to throw
+ */
+export function fieldError(field: string, code: FieldErrorCode) {
+  return apiError("invalid", {
+    formErrors: [],
+    fieldErrors: {
+      [field]: [code],
+    },
+  });
 }

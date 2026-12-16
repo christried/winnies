@@ -66,3 +66,15 @@ export function returnPath(path: unknown): string {
   // Still changing after every round: nothing a real path does.
   return DEFAULT_RETURN_PATH;
 }
+
+/** The Landing's query that names where its sign-in returns to (spec #477 story 13): `/?returnTo=%2Foverlay`. */
+export const RETURN_TO_QUERY = "returnTo";
+
+/**
+ * The Landing, where the sign-in is, for a visitor sent there from a page that brings them back once signed in.
+ * @param path the page to come back to; a path the guard refuses comes back to `/`
+ * @returns the Landing's address, with the return path in its query
+ */
+export function signInFirst(path: string): string {
+  return `${DEFAULT_RETURN_PATH}?${RETURN_TO_QUERY}=${encodeURIComponent(returnPath(path))}`;
+}

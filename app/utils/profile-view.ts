@@ -1,36 +1,36 @@
+import type { ProfileSort } from "../../shared/utils/winnie-sorts";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { ProfileOrderWinnie, ProfileWinnie } from "./profile-winnies";
+import { PROFILE_FILTER_STATES, PROFILE_SORTS } from "../../shared/utils/winnie-sorts";
+import { PAGE_KEY, readPage } from "./pages";
 import { profileOrder, profileWinnieState } from "./profile-winnies";
 
 // How the Profile shows the Owner's Winnies (#725, spec #165 stories 108 to 116): one of four sorts and the chips of the
-// Winnie states that are on. The choice lives in the address only, `?sort=…&state=…`, and nothing stores it.
+// Winnie states that are on, and the page (#824). The choice lives in the address only, `?sort=…&state=…&page=…`, and
+// nothing stores it.
 
-/** The four sorts, the default first: Last played and Created, each newest or oldest first. */
-export const PROFILE_SORTS = [
-  "played-newest",
-  "played-oldest",
-  "created-newest",
-  "created-oldest",
-] as const;
-/** One of the Profile's sorts. */
-export type ProfileSort = (typeof PROFILE_SORTS)[number];
 /** Today's order, which an address without a sort shows. */
 export const DEFAULT_PROFILE_SORT: ProfileSort = "played-newest";
 
-/** The chips' Winnie states, in the chips' order: Given up before Complete (spec #165). */
-export const PROFILE_FILTER_STATES = [
-  "running",
-  "paused",
-  "not-started",
-  "given-up",
-  "complete",
-] as const satisfies readonly WinnieState[];
-
-/** What the Profile shows: its sort, and the Winnie states whose chips are on (none on is All). */
+/** What the Profile shows: its sort, the Winnie states whose chips are on (none on is All) and its page. */
 export interface ProfileView {
   sort: ProfileSort;
   /** In the chips' order, each once. */
   states: readonly WinnieState[];
+  /** The page of the Winnies the sort and the chips let through, the first being 1 (#824). */
+  page: number;
+}
+
+/** How many rows of Winnies a page of the Profile shows (#824, spec #806 story 23). */
+const PROFILE_ROWS_PER_PAGE = 4;
+
+/**
+ * How many Winnies a page of the Profile shows: four rows of the grid's columns, 12 at three, 8 at two, 4 at one.
+ * @param columns how many columns the grid lays out now
+ * @returns how many Winnies a page shows
+ */
+export function profilePageSize(columns: number): number {
+  return PROFILE_ROWS_PER_PAGE * Math.max(1, columns);
 }
 
 /** The address's two keys. */
@@ -132,18 +132,19 @@ export function readProfileView(query: Record<string, QueryValue>): ProfileView 
   return {
     sort,
     states: PROFILE_FILTER_STATES.filter(s => named.has(s)),
+    page: readPage(query[PAGE_KEY]),
   };
 }
 
 /**
- * The address's query for a view: the rest of the query as it was, the sort and the states written, the default sort
- * and no state left out.
+ * The address's query for a view: the rest of the query as it was, the sort, the states and the page written, the
+ * default sort, no state and the first page left out.
  * @param query the address's query now
  * @param view the view to write
  * @returns the new query
  */
 export function profileViewQuery<Q extends Record<string, QueryValue>>(query: Q, view: ProfileView): Record<string, QueryValue> {
-  const { [SORT_KEY]: _sort, [STATE_KEY]: _state, ...rest } = query;
+  const { [SORT_KEY]: _sort, [STATE_KEY]: _state, [PAGE_KEY]: _page, ...rest } = query;
   return {
     ...rest,
     ...(view.sort === DEFAULT_PROFILE_SORT
@@ -153,6 +154,11 @@ export function profileViewQuery<Q extends Record<string, QueryValue>>(query: Q,
       ? {}
       : {
           [STATE_KEY]: view.states.join(","),
+        }),
+    ...(view.page === 1
+      ? {}
+      : {
+          [PAGE_KEY]: String(view.page),
         }),
   };
 }

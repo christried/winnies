@@ -1,0 +1,1 @@
+ALTER TABLE "win_condition" ADD COLUMN "review" "review" DEFAULT 'unreviewed' NOT NULL;

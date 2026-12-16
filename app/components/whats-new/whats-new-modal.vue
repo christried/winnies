@@ -8,7 +8,7 @@ import { releaseDateLabel } from "~/utils/changelog";
 // above one card per Release, newest first, each with its version, name and date and its notes, then "Full changelog"
 // and "Got it". The list scrolls on its own, so the two actions stay in view. Presentational: the container (`WhatsNew`)
 // decides when it opens, passes each Release's notes in through the slot, and marks the Releases as seen however the
-// dialog closes, so the stories render it without the content store. On a phone it is a sheet, Got it lowest (20e-phone,
+// dialog closes, so the component tests render it without the content store. On a phone it is a sheet, Got it lowest (20e-phone,
 // #674).
 
 /** What the notes' slot gets. */
@@ -35,6 +35,7 @@ defineSlots<{
 }>();
 
 const { t, locale } = useI18n();
+const look = useLook();
 const modal = useTemplateRef("modal");
 const listId = useId();
 
@@ -68,10 +69,16 @@ defineExpose({
     :busy-label="t('whatsNew.gotIt')"
     wide
     sheet
+    :disc-icon="look === 'kawaii' ? undefined : 'campaign'"
     @closed="emit('closed')"
   >
+    <!-- In Minimal (frame 26g) no Winniebert: the head's disc carries the campaign icon. -->
     <div class="flex flex-col items-center gap-3">
-      <UiWinniebert mood="cheer" :size="96" />
+      <UiWinniebert
+        v-if="look === 'kawaii'"
+        mood="cheer"
+        :size="96"
+      />
 
       <!-- Its own scroll, so Got it stays in view under three long Releases: a stop of its own for the keyboard. -->
       <div

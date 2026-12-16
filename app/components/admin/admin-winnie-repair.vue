@@ -9,10 +9,10 @@ import { deleteCompletes } from "~/utils/delete-challenge";
 import { renameOutcome } from "~/utils/winnie-name";
 
 // The admin panel's Winnie (#585, spec #566 stories 35 to 43): any Owner's Winnie with its Challenges in the Owner's
-// order, each with its game, Win Condition, Note, Counter and Target and whether it is Won. The Admin renames the Winnie
+// order, each with its game, Variant, Note, Counter and Target and whether it is Won. The Admin renames the Winnie
 // and deletes it, edits a Challenge in a dialog and deletes it. Each delete asks first, in the Workspace's own dialogs:
 // Delete Winnie names the Winnie and how many Challenges go with it, Delete Challenge the game and what goes with it.
-// It draws and asks: the writes are the page's (`actions`), so a story renders it with its own. A plain table on a
+// It draws and asks: the writes are the page's (`actions`), so a component test renders it with its own. A plain table on a
 // raised card in the Workspace's look, as the list of Winnies; the hand-off has no admin panel
 // (`docs/design-deviations.md`).
 const props = defineProps<{
@@ -244,6 +244,7 @@ function counterText(challenge: AdminChallenge) {
       <p class="m-0 flex flex-wrap gap-x-5 gap-y-1 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
         <span data-admin-owner class="[overflow-wrap:anywhere]">{{ $t("admin.winnie.owner", { name: winnie.owner.name }) }}</span>
         <span :data-state="winnie.state">{{ $t("admin.winnie.state", { state: $t(ADMIN_STATE_WORDS[winnie.state]) }) }}</span>
+        <span :data-game-mode="winnie.gameMode">{{ $t("admin.winnie.gameMode", { mode: adminGameModeLabel(winnie, t) }) }}</span>
       </p>
     </div>
 

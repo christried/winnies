@@ -2,13 +2,17 @@ import type { z } from "zod";
 import type { FieldErrorCode } from "../../../shared/utils/api-error";
 import { relations, sql } from "drizzle-orm";
 
-import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { briefingSchema, winnieNameSchema } from "../../../shared/schemas/winnie";
+import { DEFAULT_LIVES, GAME_MODES } from "../../../shared/constants";
+import { briefingSchema, livesSchema, winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
 import { challenge } from "./challenge";
 import { winnieDiscord } from "./discord";
+import { player } from "./player";
+
+export const gameMode = pgEnum("game_mode", GAME_MODES);
 
 export const winnie = pgTable("winnie", {
   id: uuid().primaryKey().defaultRandom(),
@@ -23,8 +27,13 @@ export const winnie = pgTable("winnie", {
   // The Share Link's key before 1.5.0: read only to lead an old `/shared/<uuid>` address to the new one.
   shareSlug: uuid().notNull().defaultRandom(),
 
-  // for players feature (out of scope in version 1)
+  // Winnie settings (GLOSSARY.md, spec #481): whether the Winnie has Players, with the Bench in the Workspace. Off hides
+  // the team and keeps it. A Duplicate carries it; Play this myself! starts with it off.
   playersOn: boolean().notNull().default(false),
+  // Winnie settings (spec #481, #684): whether a Player can be on several Challenges at once. Off, putting a Player on a
+  // Challenge takes them off the one they were on; switching it off moves nobody. A Duplicate carries it; Play this
+  // myself! starts with it off.
+  severalAtOnce: boolean().notNull().default(false),
 
   // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
   trackLosses: boolean().notNull().default(false),
@@ -32,6 +41,25 @@ export const winnie = pgTable("winnie", {
   // Its Briefing (GLOSSARY.md, #740): the Owner's plain text for everyone who plays or watches it; no Briefing is null.
   // Written like a rename, in every Winnie state. A Copy carries it.
   briefing: text(),
+
+  // The Game Mode (GLOSSARY.md, spec #698): Standard, as every Winnie before 2.0, or Gauntlet. A Standard Winnie holds the
+  // Gauntlet's settings and Run at their defaults and reads none of them; switching to Standard puts them back. A Copy
+  // carries the mode and its settings, at Run 1.
+  gameMode: gameMode().notNull().default("standard"),
+  // A Gauntlet's Lives: how many Losses a Run can take, 1 to 99, and whether each Challenge has them on its own (Per
+  // Challenge) or the Winnie has one pool (Shared, the default)
+  lives: integer().notNull().default(DEFAULT_LIVES),
+  livesPerChallenge: boolean().notNull().default(false),
+  // In order (#739): a Gauntlet's Challenges are won top to bottom. Switching it on unpins every Challenge; a Standard
+  // Winnie holds it off.
+  inOrder: boolean().notNull().default(false),
+  // The current Run of a Gauntlet: its number, from 1; the Total Timer's time when it began, so the Run's time is the
+  // Total Timer's less it; whether it has been played (In order's lock, #739); and the Run in which the Complete moment
+  // was last celebrated, none before the first (#735). Switching the Game Mode either way puts them back to their start.
+  runNumber: integer().notNull().default(1),
+  runStartSeconds: integer().notNull().default(0),
+  runPlayed: boolean().notNull().default(false),
+  celebratedRun: integer(),
 
   // Timer
   totalAccumulatedSeconds: integer().notNull().default(0),
@@ -66,6 +94,8 @@ tableColumns => [
 
 export const winnieRelations = relations(winnie, ({ many, one }) => ({
   challenges: many(challenge),
+  // Its team (spec #481), kept while Players is off
+  players: many(player),
   // Its Discord notifications (#623): a row of their own, read only through an allow list of columns.
   discord: one(winnieDiscord),
   // The Owner, for what a public read may know of them: their language, which the Overlay speaks (#545).
@@ -76,17 +106,63 @@ export const winnieRelations = relations(winnie, ({ many, one }) => ({
 }));
 
 const NAME_REQUIRED: FieldErrorCode = "name-required";
+const INVALID: FieldErrorCode = "invalid";
+
+/**
+ * Which of a Gauntlet's settings a body sets on a Winnie that plays Standard, which holds them at their defaults (spec
+ * #698): Lives other than the default, Per Challenge, or In order (#739). Create checks it in its schema, the Winnie settings once they
+ * know the Game Mode the Winnie is to play by.
+ * @param body the body's Lives and Per Challenge, either left out
+ * @param body.lives the Lives it sets
+ * @param body.livesPerChallenge the Per Challenge it sets
+ * @param body.inOrder the In order it sets
+ * @returns the field to refuse, or null when it sets none
+ */
+export function gauntletSettingOnStandard(body: { lives?: number; livesPerChallenge?: boolean; inOrder?: boolean }): "lives" | "livesPerChallenge" | "inOrder" | null {
+  if (body.lives !== undefined && body.lives !== DEFAULT_LIVES)
+    return "lives";
+  if (body.livesPerChallenge)
+    return "livesPerChallenge";
+  if (body.inOrder)
+    return "inOrder";
+  return null;
+}
+
+/**
+ * Refuses, in a schema, a Gauntlet's setting on a body for a Standard Winnie (`gauntletSettingOnStandard`).
+ * @param body the validated body
+ * @param body.gameMode the Game Mode it names; Standard when left out
+ * @param body.lives the Lives it sets
+ * @param body.livesPerChallenge the Per Challenge it sets
+ * @param body.inOrder the In order it sets
+ * @param context zod's refinement context
+ */
+export function refuseGauntletSettingOnStandard(
+  body: { gameMode?: string; lives?: number; livesPerChallenge?: boolean; inOrder?: boolean },
+  context: z.RefinementCtx,
+): void {
+  const field = (body.gameMode ?? "standard") === "standard"
+    ? gauntletSettingOnStandard(body)
+    : null;
+  if (field) {
+    context.addIssue({
+      code: "custom",
+      path: [field],
+      message: INVALID,
+    });
+  }
+}
 
 export const insertWinnieSchema = createInsertSchema(winnie,
   // this is just refinement of not-omitted columns
   {
     name: () => winnieNameSchema,
+    lives: () => livesSchema,
   }).omit({
   id: true,
   ownerId: true,
   shareCode: true,
   shareSlug: true,
-  playersOn: true,
   // Written through the Winnie's update only (`updateWinnieSchema`), never with Create
   briefing: true,
   totalAccumulatedSeconds: true,
@@ -96,17 +172,34 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   givenUpAt: true,
   totalAloneSince: true,
   keepRunningUntil: true,
+  // A Run's state is the server's (spec #698): a new Winnie starts at Run 1, and only the Reset moves it on
+  runNumber: true,
+  runStartSeconds: true,
+  runPlayed: true,
+  celebratedRun: true,
   createdAt: true,
   updatedAt: true,
 });
 
 /**
- * The Winnie's own update (#618, #740): a rename, Track losses, its Briefing, or any of them together. Each part may
- * come alone, as the Winnie settings dialog saves each change on its own; a Briefing that is empty or null removes it.
- * A body with none of them is refused on the name, as a rename without one always was.
+ * The Winnie's own update (#618): a rename, Track losses, Players (#682), "several at once" (#684), the Game Mode, the
+ * Lives, Per Challenge and In order (spec #698), its Briefing (#740), or any of them together. Each part may come alone,
+ * as the Winnie settings dialog saves each change on its own; a Briefing that is empty or null removes it. A body with
+ * none is refused on the name, as a rename without one always was. Whether Lives fit the Game Mode and the Run is the
+ * update's to check (`updateWinnie`).
  */
 export const updateWinnieSchema = insertWinnieSchema.extend({ briefing: briefingSchema }).partial().superRefine((body, context) => {
-  if (body.name === undefined && body.trackLosses === undefined && body.briefing === undefined) {
+  const settings = [
+    body.trackLosses,
+    body.playersOn,
+    body.severalAtOnce,
+    body.gameMode,
+    body.lives,
+    body.livesPerChallenge,
+    body.inOrder,
+    body.briefing,
+  ];
+  if (body.name === undefined && settings.every(setting => setting === undefined)) {
     context.addIssue({
       code: "custom",
       path: ["name"],

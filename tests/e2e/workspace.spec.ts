@@ -134,7 +134,7 @@ test("the account menu says who is signed in, and Sign out signs out", async ({ 
   await avatar.click();
   const menu = ownerPage.getByRole("menu", { name: "Account, Test Owner" });
   await expect(menu.getByText("Signed in as Test Owner")).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Sign out"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Overlay settings", "Sign out"]);
 
   // Esc gives the focus back to the avatar.
   await ownerPage.keyboard.press("Escape");

@@ -4,7 +4,7 @@ import { railAnchors } from "~/utils/changelog";
 
 // The Changelog's page under its header (#465, frame CL-a): the hero, then the rail beside the
 // release cards, newest first. Only a drawing: the page loads the content and passes each body in through the slots
-// (`notes` and `actions`), so a story renders the frame from fixtures without Nuxt Content. It follows the section
+// (`notes` and `actions`), so a component test renders the frame from fixtures without Nuxt Content. It follows the section
 // in view for the rail's current mark (#466).
 
 /** What a release's slot gets. */

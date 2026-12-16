@@ -9,7 +9,7 @@ import { hasStarted } from "#shared/utils/timer";
 export interface SnapshotChallenge {
   id: string;
   game: string;
-  /** The Win Condition. */
+  /** The Variant. */
   spec: string;
   /** The Owner's Note, null for none (#581). */
   note: string | null;
@@ -30,13 +30,15 @@ export interface Snapshot {
   firstCompletedAt: string | Date | null;
   /** When the Owner gave it up, null unless it is Given up (spec #165); a payload without it reads as not Given up. */
   givenUpAt?: string | Date | null;
+  /** A Gauntlet's current Run (spec #698); a Standard Winnie's snapshot carries none. */
+  runNumber?: number;
   /** Its Briefing (#740), null for none; a payload without it (the Overlay's) reads as none. */
   briefing?: string | null;
   challenges: SnapshotChallenge[];
 }
 
 /**
- * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Win Condition,
+ * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Variant,
  * the Target or the Note (#582): it gets the highlight and no chip.
  */
 export type SnapshotChange
@@ -54,9 +56,10 @@ export type SnapshotChip = Exclude<SnapshotChange, { kind: "edited" }> | { kind:
 
 /**
  * The Shared View's chip on its summary (spec #165, #723; frame 23d): "Given up" when the Owner gave the Winnie up, and
- * "Paused" when they picked it up again, which leaves it Paused. The summary's other changes get no chip.
+ * "Paused" when they picked it up again, which leaves it Paused; a Gauntlet's Reset (spec #698, #737; frame 25h) the
+ * new Run, "Run 5". The summary's other changes get no chip.
  */
-export type SummaryChip = { kind: "givenUp" } | { kind: "paused" };
+export type SummaryChip = { kind: "givenUp" } | { kind: "paused" } | { kind: "run"; run: number };
 
 /**
  * What happened to the Winnie's Briefing (#766, spec #763): changed and new get the Briefing card's highlight with the
@@ -84,7 +87,7 @@ export interface SnapshotComparison {
   wons: string[];
   /** Whether *first completed at* went from empty to set: the Winnie is Complete for the first time. */
   firstCompletion: boolean;
-  /** The summary's chip: the Winnie was given up or picked up again; null for neither. */
+  /** The summary's chip: the Winnie was given up or picked up again, or a Gauntlet's Run was reset; null for none. */
   summary: SummaryChip | null;
   /** What happened to the Briefing, or null when it stayed as it was. */
   briefing: BriefingChange | null;
@@ -106,11 +109,23 @@ function givenUp(winnie: Snapshot): boolean {
  * @returns the chip, or null when the Winnie stayed as it was
  */
 function summaryChip(before: Snapshot, after: Snapshot): SummaryChip | null {
+  if (wasRunReset(before, after))
+    return { kind: "run", run: after.runNumber! };
   if (givenUp(before) === givenUp(after))
     return null;
   return givenUp(after)
     ? { kind: "givenUp" }
     : { kind: "paused" };
+}
+
+/**
+ * Whether a Gauntlet's Run was reset between two snapshots: its Run number went up (spec #698).
+ * @param before the snapshot before
+ * @param after the snapshot now
+ * @returns true for a Reset
+ */
+function wasRunReset(before: Snapshot, after: Snapshot): boolean {
+  return before.runNumber !== undefined && after.runNumber !== undefined && after.runNumber > before.runNumber;
 }
 
 /**
@@ -198,7 +213,9 @@ function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChan
 
 /**
  * Compares two snapshots of one Winnie: its Challenges, its Wons, its first completion, whether it was given up or
- * picked up again, and its Briefing.
+ * picked up again, and its Briefing. A Gauntlet's Reset (spec #698, #737) is one change, the summary's: the rows it
+ * opened, set back and paused change with it and are no change of their own, while a Challenge added or deleted
+ * meanwhile still is.
  *
  * @param before the snapshot before
  * @param after the snapshot now
@@ -209,6 +226,7 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
   const stays = new Set(after.challenges.map(challenge => challenge.id));
   const challenges: ChallengeChange[] = [];
   const wons: string[] = [];
+  const reset = wasRunReset(before, after);
 
   for (const now of sortChallenges(after.challenges)) {
     const old = was.get(now.id);
@@ -224,7 +242,9 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
       continue;
     }
 
-    const changes = changesOf(old, now);
+    const changes = reset
+      ? []
+      : changesOf(old, now);
     if (changes.length === 0)
       continue;
 

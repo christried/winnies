@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Today's tabler icon, moved from `UiIcon` (#308). R3 deletes it with `ICONS`, `@nuxt/icon`, `@iconify-json/tabler`
-// and `.storybook/nuxt/icons.ts`. A new icon is a `UiIcon` (Material), never one of these.
+// and `tests/components/nuxt/icons.ts`. A new icon is a `UiIcon` (Material), never one of these.
 import type { IconName } from "~/utils/icons";
 import { Icon as NuxtIcon } from "#components";
 import { ICONS } from "~/utils/icons";

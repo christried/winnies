@@ -4,7 +4,7 @@ import { expect, test, visit } from "./fixtures";
 
 // The Workspace in German (#542, spec #483): the Winnie card, the list and the rows read German for an Owner who chose
 // Deutsch. What the Owner typed stays as typed. The dialogs, toasts and announcements (#543) read German too: a Won's
-// announcement and a Quota refusal stand for them here; the rest is pinned in the unit tests and the stories.
+// announcement and a Quota refusal stand for them here; the rest is pinned in the unit tests and the component tests.
 
 const NAME = "Kitty vs. the world";
 
@@ -22,18 +22,19 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await chooseGerman(ownerPage);
   await visit(ownerPage, "/");
 
-  // The welcome, which creates the first Winnie.
+  // The welcome, which opens Create Winnie for the first Winnie (#793).
   const welcome = ownerPage.getByRole("region", { name: "Willkommen, Test Owner!" });
-  await expect(welcome).toContainText("Eine Winnie ist deine Liste von Gaming-Challenges");
-  await expect(welcome.getByRole("listitem")).toHaveText([
-    "1Benenn deine Winnie",
-    "2Füg deine Challenges hinzu",
-    "3Teil deine Winnie",
-  ]);
+  await expect(welcome.getByText("Eine Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst.", { exact: true })).toBeVisible();
+  await expect(welcome.getByRole("button", { name: "Winniebert anstupsen" })).toBeVisible();
   const field = welcome.getByRole("textbox", { name: "Name der Winnie" });
   await expect(field).toHaveAttribute("placeholder", "Benenn deine Winnie, z. B. Kitty vs. the world");
   await field.fill(NAME);
   await welcome.getByRole("button", { name: "Winnie erstellen" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: "Winnie erstellen" });
+  await expect(dialog.getByRole("textbox", { name: "Name der Winnie" })).toHaveValue(NAME);
+  await dialog.getByRole("button", { name: "Winnie erstellen" }).click();
+  // Until its leave has played the dialog is still modal and the page under it inert: a fill there types nowhere.
+  await expect(dialog).toBeHidden();
 
   // The Winnie card and the empty list, the name as typed.
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
@@ -45,9 +46,9 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
 
   // The add row.
   const add = ownerPage.getByRole("form", { name: "Challenge hinzufügen" });
-  await add.getByRole("textbox", { name: "Spiel" }).fill("Elden Ring");
-  await add.getByRole("textbox", { name: "Siegbedingung" }).fill("Malenia, no summons");
-  await expect(add.getByRole("textbox", { name: "Siegbedingung" })).toHaveAttribute("placeholder", "Siegbedingung (optional)");
+  await add.getByRole("combobox", { name: "Spiel" }).fill("Elden Ring");
+  await add.getByRole("combobox", { name: "Variante" }).fill("Malenia, no summons");
+  await expect(add.getByRole("combobox", { name: "Variante" })).toHaveAttribute("placeholder", "Variante (optional)");
   await expect(add.getByRole("switch", { name: "Zähler" })).toBeVisible();
   await add.getByRole("button", { name: "Challenge hinzufügen" }).click();
 

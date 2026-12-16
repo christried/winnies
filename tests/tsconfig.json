@@ -13,5 +13,7 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["./**/*", "../playwright.config.ts", "../vitest.api.config.ts", "../vitest.build.config.ts"]
+  "include": ["./**/*", "../playwright.config.ts", "../vitest.api.config.ts", "../vitest.build.config.ts"],
+  // The component tests run in the browser, with Vite's types and the Nuxt shims' globals: their own tsconfig.
+  "exclude": ["./components/**"]
 }

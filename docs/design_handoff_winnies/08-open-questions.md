@@ -40,9 +40,72 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 
 ## December 2026 additions
 - **Profile sort and filter, remembered?** Whether the chosen states and the order are kept between visits (per browser, like the theme) is not decided. The frames (21d, 21d-phone) work either way.
-- **Players group in Winnie settings.** 20a keeps a place for it under Discord notifications as one more group, not a tab. Its content is not designed.
+- **Players group in Winnie settings.** Designed in 30f (Players, #481).
 - **Discord post for giving up.** The setting is designed (20a); the message it posts is not written yet.
 - **Given up and the daily quota.** Assumed: a Given up Winnie still counts as one of the Owner's Winnies and can be duplicated, renamed and deleted like any other.
+
+## Players (30a–30g, #481)
+What the frames assume where the spec and tickets leave it open:
+
+- **The palette changes.** The twelve colours replace v1.2's eight (`--player-1` … `--player-8` change value) and the per-colour ink tokens become one `--player-ink` (white). Nothing in the app uses them yet.
+- **The Bench's count** “{n} / 12 Players” counts the whole team, not the seats, so the limit is visible before + Player goes. Not in the spec.
+- **“Everyone is on a Challenge.”** on a Bench whose Players all stand on Challenges (All still shown). Not in the spec.
+- **Desktop rows overlap chips from the sixth** (step 16 px) instead of a “+n” chip, so no name is ever hidden behind a count; a phone row wraps. Twelve chips take 206 px on a desktop row.
+- **Where the chips sit:** desktop before Losses / the Counter; phone a line of their own between game and timer; Shared View desktop before the status pill, phone under the game.
+- **Put on… marks:** radios under the one-Challenge rule, check boxes with “several at once”; with several, Bench means “off every Challenge” and unticks all. The spec says Put on… adds with several; unticking a Challenge to take a Player off it is the design's addition.
+- **A tap on a phone chip opens its menu; a move of 6 px drags it.** Because chips take `touch-action: none`, a swipe that starts on a chip drags instead of scrolling the page. The Bench and the chip line are short, so the page still scrolls from anywhere else; if that proves awkward, a long-press to pick up is the fallback.
+- **The rename field on a phone** sits on its own line at the top of the Bench rather than in the seat (a 56 px seat is too narrow to type in).
+- **+ Player** opens the same field, empty, with the next free colour on its chip; the frames assume Enter adds the Player and closes the field (it does not stay open for the next name).
+- **The legend** lists the whole team in the order added, also Players on no Challenge, and never All.
+- **All's menu** holds Put on… only; taking All off a row is Put on… → Bench, or dragging it off the list.
+
+
+## Overlay settings (29a–29e, #477)
+What the frames assume where the spec and tickets leave it open (the spec wins; Chris decides):
+
+- **Defaults vs today's look.** The spec says every part is on by default *and* the default looks exactly like today. Today's Overlay shows no Win Condition and no Pinned marker (overlay-row.vue). The frames draw both on by default as the spec lists them; if the default must equal today, Win Conditions and Pinned marker should default to off. Recommended: off.
+- **Rows per page vs screen height.** At L and XL (and with Win Conditions on), 8 rows a page do not fit in 1080 px. Assumed: a page holds the chosen count or as many as fit, whichever is less (XL with Win Conditions: 4; M: 7). The page doesn't warn about it.
+- **Sidebar rows take two lines** (game, then pills and timer), at every sidebar width; corners keep one line.
+- **Opacity is the plate's only.** Rows, wells and pills stay solid, so 7:1 holds over any footage; the name gets a halo below 100 %. Transparent has no opacity.
+- **Transparent's text** is white with a dark outline, for every palette; the palette then colours only the ring, the progress and the running row's glow.
+- **Own accent safety.** The ring takes the colour as picked; the progress pill's fill is deepened automatically for 7:1 and the Owner sees the deepened pill in the preview (no warning text).
+- **Players' chips on the Overlay** are deepened copies of 30a's colours (7:1 for initials, 02-tokens). Overlap from the sixth chip and no chips on Won rows follow #743 (30c); if #743 changes, the Overlay follows.
+- **Fonts change the display face only.** Win Conditions, the Losses word for screen readers and other small text stay in M PLUS Rounded 1c.
+- **Winniebert's Ready** drawing: the artifact has no Ready Winniebert, the frames show run-0 as a stand-in; the build uses the Workspace's Ready.
+- **Preview's Winnie** is a device-local choice (the Workspace's last open Winnie), not saved with the settings.
+- **The “Live in OBS” chip** is static: it says the settings are live, not that an OBS source is connected (the app can't know).
+
+## The Gauntlet (25a–25j, #698)
+What the frames assume where the spec and tickets leave it open (the spec wins; Chris decides):
+
+- **Hold to confirm the Reset.** The frames make the last-Life confirm a Cocoa button held for a second, as Give up's (23b), to be “weightier than a Loss”. If a plain press is wanted, drop the hold; the Cocoa button stays.
+- **The Gauntlet chip's colour** is the planned `--mode-gauntlet-*` pair (cherry-100 / cherry-700), close to the Losses chip. It sits only on the card, the Shared View and the Overlay, never on a row, so the frames keep it; a calmer pair is a token change.
+- **Icons:** Gauntlet `local_fire_department` (crossed `swords` read as an X at 17 px), Lives as drawn shields (hearts are Losses), the Reset `restart_alt`, Runs `history`.
+- **This Run's time on the Shared View and the Overlay.** The spec names it for the card; the Shared View shows it too (same card), the Overlay does not (rows show this Run's time; totals stay off the Overlay).
+- **The Loss toast's text** names the Lives left (“Loss on Elden Ring. 2 of 5 Lives left.”); today's wording otherwise.
+- **The note after a Reset** stays until dismissed or until the new Run is played; the spec only asks for “a clear moment”.
+- **The Shared View's line** after the banner stays until the next Run's first Loss or Won.
+- **Run chip and Runs:** Runs opens from the Run chip on the card and from the Winnie menu (…); the menu item is not drawn.
+- **Per Challenge on the card** shows no pool (“3 Lives · Per Challenge”); the danger ring marks only the rows on their last Life.
+- **Runs' dates** are short (“Dec 10, 21:14”); “how far it got” is shown as “2 / 4 won”, read from the outcomes.
+- **Discord Reset post:** title “Run 4 is over!”, fields Run length, Won in the Run, Total Timer; cherry bar. The Celebration's line for a Gauntlet reads “Once per Run, when every Challenge is Won within it.”
+- **In order's “Up now” sticker** takes the Pinned tape's place (nothing is Pinned in order). Locked rows keep More (edit, Notes, delete).
+- **Kit in `next` vs the artifact.** `next`'s kit lacks the 27/28 blocks (#745, #746 into staging); the Gauntlet block is appended at the end of both, so the files differ only by those blocks.
+
+## Surprise me (27a–27g, #710)
+- **Heading in lower case.** The prompt's “for about 10 h” is drawn as the list's heading as written. If it reads too bare, “Your Surprise, for about 10 h” is the alternative.
+- **Quick picks show their hours** (“A day · 10 h”). They are the Owner's own hours, not a Challenge's time, so the frames assume the “no time anywhere” rule doesn't cover them.
+- **Hours start at 3** (An evening) when the Surprise opens. The spec gives no default.
+- **Changing hours or Genres keeps the drawn list** until Surprise me is pressed again; the heading keeps the hours it was drawn for. The spec says pressing again draws anew, not whether a change clears the list.
+- **Placeholder shows the default name.** Once a list is drawn the name field's placeholder reads “Surprise · 10 h”, so the default isn't a surprise. The spec only says what an empty name becomes.
+- **Phone footer pins** as one row (Cancel, Create Winnie) once the Surprise is open, where 13a-phone stacks the two buttons at the end of the content. Needed so Create Winnie is always reachable with 50 rows.
+- **The list header sticks** while the rows scroll, so Reroll all stays in reach. Not in the spec.
+- **While a row rerolls** its remove is off too, and Surprise me, Reroll all, the quick picks and the Genres are off while a whole draw is on its way. The spec doesn't say.
+- **Nothing to swap on a reroll** gets no visible notice, only an announcement; the row stays. The spec says “nothing to swap, said so”; a toast or inline line under the row are the alternatives.
+- **Nothing found's hint** says “Try more hours or other Genres.” for every case; with no Genres picked “other Genres” is moot. A second line without Genres is possible.
+- **German Genre names** (Abenteuer, Jump ’n’ Run, Kampfspiel, Rennspiel, Sport, Strategie, Rollenspiel, Rhythmus; the rest unchanged) are proposals; #711 confirms the list.
+- **“Katalog”** is used for the Catalog in German; the glossary has no German entry for it yet.
+- **Icons:** `auto_awesome` for the disclosure, `casino` for Surprise me, Reroll all and a row's reroll, `close` for remove.
 
 ## Focus ring (28a–28c, #696)
 - **Which candidate.** Chris picks one on the PR. The frames assume the same ring on every control and surface; the build makes only that one.
@@ -69,3 +132,22 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **A give up from another device** plays after the Workspace's own change highlight (04c), 300 ms in. The spec says it plays “as the Complete celebration does”; Complete does not wait for the highlight, so the build may start both at 0 if that is simpler.
 - **Several Shared View tabs, or a Viewer who joins mid-moment:** a page that loads while the moment plays elsewhere shows Glum at rest; nothing is replayed.
 - **No new UI strings.** The chip “Given up” and the pill are 23d's.
+
+## The Minimal Look (26a–26j, #716)
+- **Q · The Overlay's default font under Minimal.** The 26 frames set the Overlay to Lexend to show it at home in Minimal; the Overlay's default font stays Mochiy (29d) unless the Streamer picks another. Should the default follow the Overlay's Look (Minimal → Lexend) while the Streamer hasn't picked a font?
+- **A · The Overlay has its own Look.** It follows the Overlay settings, not the Streamer's Look in the app, as its theme does today; Reset to default makes it Kawaii.
+- **A · The Shared View's header** shows the settings (cog, now with the Look) where Kawaii frames showed the theme button. If the Shared View keeps a lone theme button, the Look goes into the same menu as on the Workspace.
+- **A · Won row timer** is green (`--color-won-text`, 7.79 / 9.69 on the Won surface) in Minimal, where Kawaii keeps the ink colour; it carries the state with the `smark` and the pill.
+- **A · Won and Complete moments** in Minimal: no stamp, banner, confetti or Face; the Complete card (`done`) fades in, the Overlay's Won row gets a 2.2 s green ring. Celebratory and Calm switches still apply on top.
+- **A · Calm's note** on Overlay settings says “no floating, no flips, no confetti”; under Minimal there is nothing to float or flip, so the note stays as it is. A Minimal-only wording was not drawn.
+- **A · Snooze** takes Complete's Butter in Minimal (no separate yellow), and Glum (#767) its own grey; neither shows as a Face in Minimal, only in Kawaii.
+- **A · Admin pages** follow the Look through tokens only; no frames.
+- **A · Landing, Changelog, legal pages** stay Kawaii whatever the Look; only the cog's note on the Landing says so.
+
+## The compact Gauntlet card (33a–33c, #791 story 43, #801)
+- **The Total Timer becomes the small one** on a Gauntlet's card only. The Shared View's summary (25h) and the Overlay keep 25c's arrangement, as they are out of scope; if they should follow, that is a new request.
+- **Not started reads 00:00 / “Total 00:00”**, the Standard card's format; a running Run reads h:mm:ss as the rows do. After a Reset the big clock shows 0:00 running (spec story 42).
+- **The phone card is one line taller than a Standard card** (the Lives' own line) and about 60 px shorter than 25c-phone. Putting the Lives beside Winniebert too did not fit at 390 with 5 shields and the number.
+- **A two-line name on a phone** pushes the chips down beside Winniebert; nothing wraps under him. A long name in a narrow desktop card wraps as on a Standard card.
+- **The Minimal phone well** stays content-wide as 26b-phone draws it; Kawaii's is full width as 04-phone's.
+- **No new UI strings and no new tokens.** “Total {time}” is the rows' `workspace.row.timeTotal` (“Gesamt {time}”).

@@ -115,7 +115,7 @@ describe("the Copy dialog in German", () => {
       ],
     });
     expect(contents.keeps.map(line => `${line.label}: ${line.sub}`)).toEqual([
-      "2 Challenges: Spiele und Siegbedingungen",
+      "2 Challenges: Spiele und Varianten",
       "Ihre Reihenfolge: Genau wie hier",
       "1 Pin: Bleiben oben",
       "1 Zähler-Ziel: Wie 0 / 120",

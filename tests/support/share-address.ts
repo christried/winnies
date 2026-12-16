@@ -19,12 +19,30 @@ export function shareApiPath(winnie: Shared): string {
 }
 
 /**
+ * The Overlay's own snapshot of a Winnie (#688): the share API's, with its Owner's Overlay settings.
+ * @param winnie the Winnie, or anything with its share code
+ * @returns the path the Overlay loads and polls
+ */
+export function overlayApiPath(winnie: Shared): string {
+  return `${shareApiPath(winnie)}/overlay`;
+}
+
+/**
  * The address Play this myself! posts to, for a Copy of the Winnie behind a Share Link.
  * @param winnie the Winnie, or anything with its share code
  * @returns the path of its copy route
  */
 export function copyApiPath(winnie: Shared): string {
   return `${shareApiPath(winnie)}/copy`;
+}
+
+/**
+ * The public read of a Gauntlet's Runs (#736): what the Shared View loads when Runs opens.
+ * @param winnie the Winnie, or anything with its share code
+ * @returns the path of its Runs
+ */
+export function runsApiPath(winnie: Shared): string {
+  return `${shareApiPath(winnie)}/runs`;
 }
 
 /** A share code no Winnie has: "0" is not in the codes' alphabet, so the API refuses it before it looks. */

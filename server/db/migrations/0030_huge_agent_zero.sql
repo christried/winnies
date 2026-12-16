@@ -1,0 +1,1 @@
+ALTER TABLE "winnie_discord" ADD COLUMN "notify_reset" boolean DEFAULT false NOT NULL;

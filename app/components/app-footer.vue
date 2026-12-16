@@ -3,7 +3,7 @@
 // "beta" (spec #384). Report an issue moved here from the nav and the GitHub link went (#497): a plain link like the
 // others, to the new-issue page in a new tab. The Imprint and the Privacy Policy are Winnies' own pages (#534), opened in
 // the same tab. Home comes first (#533) and leads to the Landing for the person on the page. Every link goes to a page that exists, so none is left out. The layout hands it the version, so a
-// story renders it without the Nuxt app.
+// component test renders it without the Nuxt app.
 defineProps<{
   /** The app's version. */
   version: string;

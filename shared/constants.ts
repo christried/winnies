@@ -18,6 +18,8 @@ export const MAX_CHALLENGES_PER_DAY = 200;
 export const MAX_AVATAR_UPLOADS_PER_DAY = 3;
 // The limit of Challenges on one Winnie
 export const MAX_CHALLENGES_PER_WINNIE = 50;
+// The most Players one Winnie's team holds (spec #481): one for each Player colour. Players count against no Quota.
+export const MAX_PLAYERS_PER_WINNIE = 12;
 
 // What the record of creations counts
 export const CREATION_KINDS = ["winnie", "challenge", "avatar"] as const;
@@ -26,9 +28,13 @@ export const CREATION_KINDS = ["winnie", "challenge", "avatar"] as const;
  */
 export type CreationKind = typeof CREATION_KINDS[number];
 
-// Field limits: Game and Win Condition share one, the Winnie name has its own
+// Field limits: Game and Variant share one, the Winnie name has its own
 export const MAX_CHALLENGE_TEXT_LENGTH = 80;
 export const MAX_WINNIE_NAME_LENGTH = 30;
+// A Player's name (spec #481): short, so the chips' tooltips and the legend stay readable
+export const MAX_PLAYER_NAME_LENGTH = 20;
+// The most suggestions the Catalog answers for a field (spec #213)
+export const MAX_SUGGESTIONS = 8;
 // An Owner's Display name (#613)
 export const MAX_DISPLAY_NAME_LENGTH = 30;
 // A Challenge's Note (#581)
@@ -44,6 +50,27 @@ export const MAX_COUNT = MAX_TARGET;
 export const MAX_LOSSES = MAX_COUNT;
 // The Target's well: two digits wide, growing to the largest Target's
 export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
+
+// The Game Modes a Winnie plays by (spec #698): Standard, as every Winnie played before 2.0, and the Gauntlet
+export const GAME_MODES = ["standard", "gauntlet"] as const;
+/**
+ * A Game Mode (GLOSSARY.md).
+ */
+export type GameMode = typeof GAME_MODES[number];
+// A Gauntlet's Lives (spec #698): how many Losses a Run can take, one by default
+export const MIN_LIVES = 1;
+export const MAX_LIVES = 99;
+export const DEFAULT_LIVES = 1;
+// How a Challenge ended a Run (spec #698, #736): Won in it, the one whose Loss took the last Life, or still Open
+export const RUN_OUTCOMES = ["won", "ended", "open"] as const;
+/**
+ * How a Challenge ended a Run, in Runs.
+ */
+export type RunOutcome = typeof RUN_OUTCOMES[number];
+
+// An Admin's Expected time for a Variant (spec #654, #706): whole minutes, from 1 minute to 999 hours
+export const MIN_EXPECTED_SECONDS = 60;
+export const MAX_EXPECTED_SECONDS = 999 * 3600;
 
 // Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
 // long Keep running holds the question
@@ -61,6 +88,34 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  * Theme the user picked
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
+
+// The Look (GLOSSARY, spec #653): how loud Winnies looks. Kawaii is today's look and the default.
+export const LOOKS = ["kawaii", "minimal"] as const;
+
+/**
+ * A Look: Kawaii or Minimal.
+ */
+export type Look = typeof LOOKS[number];
+
+export const DEFAULT_LOOK: Look = "kawaii";
+
+// A Review (GLOSSARY.md, spec #654, #702): an Admin's verdict on a Game of the Catalog, and later on a Variant.
+// Unreviewed until an Admin approves or rejects it; a Rejected one is never suggested again.
+export const REVIEWS = ["unreviewed", "approved", "rejected"] as const;
+
+/**
+ * A Review of a Game or a Variant.
+ */
+export type Review = typeof REVIEWS[number];
+
+// A Time check's result (GLOSSARY.md, spec #654, #705): an Admin's verdict on the time of one Won Challenge, which
+// Counts towards its Variant's Expected time or Doesn't count
+export const TIME_CHECK_RESULTS = ["counts", "doesnt-count"] as const;
+
+/**
+ * The result of a Time check.
+ */
+export type TimeCheckResult = typeof TIME_CHECK_RESULTS[number];
 
 // An Owner's role (#584): everyone is a `user`, an Admin is an Owner with the role `admin`
 export const ROLES = ["user", "admin"] as const;
@@ -103,6 +158,11 @@ export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const MOTION_COOKIE = "winnies-reduce-motion";
 // 1 year
 export const MOTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+// The Look (#715)
+export const LOOK_COOKIE = "winnies-look";
+// 1 year
+export const LOOK_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 // The languages Winnies speaks (ADR 0008). English is the fallback.
 export const LANGUAGES = ["en", "de"] as const;

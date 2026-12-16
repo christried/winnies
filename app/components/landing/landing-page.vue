@@ -7,7 +7,7 @@ import { LANDING_SECTIONS, LANDING_TOP } from "~/utils/landing-sections";
 // the sign-in, and lays the sections out in the spec's order, one component each. For an Owner the nav, the hero and
 // the final call show "My Winnies" where a visitor has the sign-ins, and the nav the avatar with Sign out. A section's own motion and state live in its component, so a ticket that builds one adds
 // it at its place below and edits no other section.
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motionReduced, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motionReduced, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 const { appVersion } = useRuntimeConfig().public;
 const { brand } = useAppConfig();
 const user = useCurrentUser();
@@ -45,6 +45,7 @@ useLandingEntrance(() => root.value);
       :reduce-motion
       :device-reduces-motion
       :language
+      :look
       :signing-in-with
       :path="route.path"
       :current
@@ -52,6 +53,7 @@ useLandingEntrance(() => root.value);
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
+      @look="setLook"
       @sign-in="signIn"
       @section="goToSection"
       @sign-out="signOutToLanding()"

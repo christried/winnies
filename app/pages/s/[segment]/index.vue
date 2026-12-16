@@ -12,6 +12,7 @@ import { freshnessAfter } from "~/utils/freshness-line";
 import { sharedSentence } from "~/utils/live-sentences";
 import { PLAY_MARKER } from "~/utils/play-myself-prompt";
 import { reconnectBanner } from "~/utils/reconnect-banner";
+import { resetBannerWords } from "~/utils/shared-reset";
 import { snapshotComparison } from "~/utils/snapshot-comparison";
 
 // The Shared View's address is `/s/<name>-<code>` (ADR 0009, #610). The alias is the address from before 1.5.0: the
@@ -41,14 +42,14 @@ watch(shared, (value) => {
 }, { immediate: true });
 
 const { now } = useSurfaceClock();
-const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
+const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, language, look, setTheme, setReduceMotion, setLanguage, setLook } = usePreference();
 useRefreshOnReturn();
 
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
 // Poll the same endpoint the initial load used. Gone asks by nothing.
-const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(code ?? "", shared, error);
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(shareSnapshotPath(code ?? "", "view"), shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
@@ -113,6 +114,7 @@ const banner = computed(() => phase.value && reconnectBanner(t, phase.value, sho
 // Play this myself! (#489): the header's button opens the prompt, which copies by this page's Share Link. The prompt
 // keeps the last snapshot shown, so a poll that finds the Winnie Gone does not pull it from under an open prompt.
 const playMyself = useTemplateRef("playMyself");
+const runsDialog = useTemplateRef("runsDialog");
 const playSource = ref<SharedWinnie>();
 watch(shown, (value) => {
   if (value)
@@ -169,8 +171,13 @@ watch(shown, (after, before) => {
     // A changed, new or removed Briefing (#766)
     briefing: comparison.briefing !== null,
   });
-  if (sentence)
-    announce(sentence);
+  // A Gauntlet's Reset (#737) is said once, with its banner: which Run ended, who took the last Life, the next Run
+  const reset = comparison.summary?.kind === "run" && after.lastReset
+    ? resetBannerWords(after.lastReset, t).announced
+    : null;
+  const said = [sentence, reset].filter(Boolean).join(" ");
+  if (said)
+    announce(said);
   if (comparison.firstCompletion)
     view.value?.celebrate();
   // A give up while the Viewer watches (C07, spec #763); a load of a Given up Winnie shows only Glum.
@@ -203,10 +210,12 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
         :reduce-motion="reduceMotion"
         :device-reduces-motion="deviceReducesMotion"
         :language="language"
+        :look="look"
         :view-only="false"
         @theme="setTheme"
         @motion="setReduceMotion"
         @language="setLanguage"
+        @look="setLook"
         @copy-refused="onCopyRefused"
       />
       <SharedGone :url="shareUrl" />
@@ -221,9 +230,11 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
+      @look="setLook"
       @copy-refused="onCopyRefused"
     >
       <template v-if="banner" #banner>
@@ -246,12 +257,15 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
+      :look="look"
       playable
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
+      @look="setLook"
       @copy-refused="onCopyRefused"
       @play="playMyself?.open()"
+      @runs="runsDialog?.open()"
     >
       <template v-if="banner" #banner>
         <SharedReconnectBanner
@@ -266,6 +280,14 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
         <SharedFreshnessLine data-entrance="rise" :look="freshness" />
       </template>
     </SharedView>
+
+    <!-- A Gauntlet's Runs, read-only (#736, #737): the summary's Run chip opens them. -->
+    <SharedRunsModal
+      v-if="code && shown?.gameMode === 'gauntlet'"
+      ref="runsDialog"
+      :code="code"
+      :name="shown.name"
+    />
 
     <SharedPlayMyselfModal
       v-if="playSource"

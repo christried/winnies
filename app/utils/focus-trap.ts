@@ -25,7 +25,8 @@ const TABBABLE = "a[href], button:not([disabled]), input:not([disabled]):not([ty
   + "textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
 
 /**
- * The stops of a trapped dialog's card in document order: the tabbable elements that are rendered and visible. A
+ * The stops of a trapped dialog's card in document order: the tabbable elements that are rendered and visible, less
+ * those taken out of the Tab order (`tabindex="-1"`), such as the radios of a group but the checked one (spec #698). A
  * modal's (`UiModal`) and a sheet's (`UiSheet`) close button is last in their DOM, so it is last here too.
  * @param root the card, or nothing before it is mounted
  * @returns the tabbable elements
@@ -34,5 +35,5 @@ export function tabbablesIn(root: HTMLElement | null | undefined): HTMLElement[]
   return [
     ...root?.querySelectorAll<HTMLElement>(TABBABLE) ?? [],
   ]
-    .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+    .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
 }

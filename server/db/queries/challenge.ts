@@ -5,12 +5,14 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { MAX_COUNT } from "../../../shared/constants";
 import { challenge } from "../schema";
-import { completeIfAllWon, winChallengeIn, winWhenReached } from "./completion";
+import { nameCatalog, pointersFor } from "./catalog";
+import { completeIfAllWon, forgetWinnersIfReopened, winChallengeIn, winWhenReached } from "./completion";
 import { claimChallengeOn } from "./quota";
 import { followAloneSince } from "./timer";
 
 /**
- * Appends a Challenge to the end of a Winnie's Challenge list and takes it out of the Owner's Challenge Quota.
+ * Appends a Challenge to the end of a Winnie's Challenge list, pointed to the Game of its game's text and that Game's
+ * Variant of its Variant's text, and takes it out of the Owner's Challenge Quota.
  * @param tx The open transaction of the write (`writeToRun`).
  * @param ownerId The Winnie's Owner, whose Quota it counts into.
  * @param winnieId The Winnie it belongs to.
@@ -20,28 +22,35 @@ import { followAloneSince } from "./timer";
 export async function createChallenge(tx: Tx, ownerId: string, winnieId: string, inputValues: InsertChallenge) {
   await claimChallengeOn(tx, ownerId, winnieId);
 
+  const pointers = await pointersFor(tx, inputValues.game, inputValues.spec ?? "");
   const [createdChallenge] = await tx.insert(challenge)
     .values(
-      { ...inputValues, winnieId, position:
-        sql`(select coalesce(max(${challenge.position}), -1) + 1 from ${challenge} where ${challenge.winnieId} = ${winnieId})` },
+      {
+        ...inputValues,
+        winnieId,
+        ...pointers,
+        position: sql`(select coalesce(max(${challenge.position}), -1) + 1 from ${challenge} where ${challenge.winnieId} = ${winnieId})`,
+      },
     )
     .returning();
 
   if (!createdChallenge)
     throw apiError("challenge-not-created");
 
+  await nameCatalog(tx, [createdChallenge]);
   return createdChallenge;
 }
 
-/** What an edit of a Challenge sets: its game, Win Condition, Note and pin, and its Target (null removes the Counter). */
+/** What an edit of a Challenge sets: its game, Variant, Note and pin, and its Target (null removes the Counter). */
 export type ChallengeEdit = Partial<Pick<InsertChallenge, "game" | "spec" | "note">> & { pinned?: boolean; target?: number | null };
 
 /**
- * Edits a Challenge in one write: its game, Win Condition, Note and pin, and its Target with the rule the
+ * Edits a Challenge in one write: its game, Variant, Note and pin, and its Target with the rule the
  * Counter's target change has. A Target that is the stored one changes nothing, so an edit that sends
  * a Won Challenge's fields back as they are leaves it Won. A win made here is a Won like any other
  * and may complete the Winnie. Inside a write that is already open: the Owner's (`writeToRun`), or the admin edit (#585),
- * which sets Won in the same transaction.
+ * which sets Won in the same transaction. A changed game or Variant points the Challenge to the Game and the Variant
+ * of its new texts, and names the ones it left and the ones it points to again (#701).
  * @param tx The open transaction.
  * @param challengeId The Challenge being edited.
  * @param inputValues The validated body; a `target` of null removes the Counter, one left out keeps it.
@@ -64,9 +73,21 @@ export async function updateChallengeIn(tx: Tx, challengeId: string, inputValues
   if (!targetChanges && Object.keys(descriptive).length === 0)
     return stored;
 
+  // A changed text points to the records of the new texts, which may be the ones it had. A Variant is its Game's,
+  // so a changed game points to one of the new Game's also when the Variant's text stays.
+  const texts = {
+    game: descriptive.game ?? stored.game,
+    spec: descriptive.spec ?? stored.spec,
+  };
+  const repointed = texts.game !== stored.game || texts.spec !== stored.spec;
+  const pointers = repointed
+    ? await pointersFor(tx, texts.game, texts.spec)
+    : { gameId: stored.gameId, winConditionId: stored.winConditionId };
+
   const [updatedChallenge] = await tx.update(challenge)
     .set({
       ...descriptive,
+      ...pointers,
       ...(targetChanges
         ? targetChange(target)
         : {}),
@@ -74,9 +95,16 @@ export async function updateChallengeIn(tx: Tx, challengeId: string, inputValues
     .where(eq(challenge.id, challengeId))
     .returning();
 
+  if (repointed)
+    await nameCatalog(tx, [stored, pointers]);
+
   // Reaching the new Target wins the Challenge (and maybe the Winnie), in this same write
   if (targetChanges && updatedChallenge?.status === "won")
     return await winChallengeIn(tx, challengeId, stored.status === "won") ?? updatedChallenge;
+
+  // A Target over the count reopens a Won Challenge: who won it is forgotten
+  if (targetChanges && updatedChallenge)
+    await forgetWinnersIfReopened(tx, challengeId, stored.status === "won");
 
   return updatedChallenge;
 }
@@ -132,10 +160,19 @@ export function deleteChallenge(challengeId: string) {
 export async function deleteChallengeIn(tx: Tx, challengeId: string) {
   const [deletedChallengeData] = await tx.delete(challenge)
     .where(eq(challenge.id, challengeId))
-    .returning({ id: challenge.id, winnieId: challenge.winnieId, status: challenge.status });
+    .returning({
+      id: challenge.id,
+      winnieId: challenge.winnieId,
+      status: challenge.status,
+      gameId: challenge.gameId,
+      winConditionId: challenge.winConditionId,
+    });
 
   if (!deletedChallengeData)
     return undefined;
+
+  // Its Game and its Variant count one Challenge less
+  await nameCatalog(tx, [deletedChallengeData]);
 
   // deleting the last unwon challenge completes Winnie
   // deleting the last challenge must not
@@ -148,8 +185,8 @@ export async function deleteChallengeIn(tx: Tx, challengeId: string) {
 }
 
 /**
- * Copies a Challenge's definition and drops the copy directly below the original. The copy is a creation:
- * it counts into the Owner's Challenge Quota.
+ * Copies a Challenge's definition and drops the copy directly below the original, pointed to the original's Game and
+ * Variant. The copy is a creation: it counts into the Owner's Challenge Quota.
  * @param tx The open transaction of the write (`writeToRun`).
  * @param ownerId The Challenge's Owner, whose Quota the copy counts into.
  * @param challengeId The Challenge being duplicated.
@@ -178,7 +215,10 @@ export async function duplicateChallenge(tx: Tx, ownerId: string, challengeId: s
     .values({
       winnieId: originalChallenge.winnieId,
       game: originalChallenge.game,
+      // The same texts, the same Game and Variant
+      gameId: originalChallenge.gameId,
       spec: originalChallenge.spec,
+      winConditionId: originalChallenge.winConditionId,
       note: originalChallenge.note,
       target: originalChallenge.target,
       position: originalChallenge.position + 1,
@@ -189,6 +229,7 @@ export async function duplicateChallenge(tx: Tx, ownerId: string, challengeId: s
   if (!duplicatedChallenge)
     throw apiError("challenge-not-duplicated");
 
+  await nameCatalog(tx, [duplicatedChallenge]);
   return duplicatedChallenge;
 }
 

@@ -23,6 +23,10 @@ import { winniebertLook } from "~/utils/winniebert";
 //   the face he had, breathes in, turns Glum, sighs three Mist puffs, wells his tear and settles; then the Glum loop and
 //   the tear's welling start.
 // Any other change of Mood draws the new one with no motion of its own.
+//
+// Under Calm (#693, `m.calm()`: a Calm Overlay) he stands still in his Mood (#694, `04-motion-and-sound.md` Part 9): the
+// engine stops his breathing (`CALM_OFF`) and his hop and jump; he plays no beat and no stage change. His face still
+// changes.
 const props = withDefaults(defineProps<{
   /** The Mood to draw, from `winniebertMood`; Cheer too, for a caller that holds it itself */
   mood: WinniebertFace;
@@ -76,12 +80,12 @@ const hold = useGlumHold(() => props.mood, () => {
 
 watch(() => props.mood, (next, prev) => {
   const isStage = (mood: WinniebertFace) => (FATIGUE_STAGES as readonly string[]).includes(mood);
-  if (isStage(next) && isStage(prev))
+  if (!m.calm() && isStage(next) && isStage(prev))
     m.stageChange(inner.value);
 }, { flush: "post" });
 
 useBeat((tick) => {
-  if (props.beat && stage.value >= 0)
+  if (props.beat && !m.calm() && stage.value >= 0)
     m.beat(inner.value, stage.value as FatigueStage, tick !== "sec");
 });
 

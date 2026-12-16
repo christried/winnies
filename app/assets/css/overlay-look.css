@@ -1,0 +1,161 @@
+/* The Overlay's look by its Owner's settings (#688, spec #477). `app/utils/overlay-look/` works out, one module per group
+   of the settings page, the `data-ov-*` attributes and the `--ov-*` custom properties that the card's frame carries
+   (`overlay-card.vue`); the rules that read them are here, one section a group, each written by its group's ticket. A
+   section holds only selectors under the frame's own attributes, so a rule never reaches the app outside the Overlay.
+
+   The colours the card and its rows read are the `--ov-*` names of `winnies-tokens.css` (layer 3), which its
+   `[data-ov-palette]` blocks set on the frame (#692). The size is no rule: the frame takes `--ov-scale` as its `zoom`. */
+
+/* What shows (#689, #694, #695): a part that is off is left out of the templates; a rule here only for what they cannot. */
+
+/* Where it sits (spec #807, #826): always the corner card, top left in its 1920 × 1080 stage, growing downward. The
+   frame keeps the 48 px safe margin to the source's edges; its `zoom` (the size) would scale the margin too, so the
+   margin is divided by it. The width is `--overlay-card-w`, which `width.ts` sets on the frame (#690). The Landing's
+   example run (`data-example-corner`) keeps its card at the bottom right, as before, clear of its LIVE pill at the top
+   left. */
+[data-overlay-card][data-ov-width] {
+  --ov-edge: calc(var(--overlay-safe) / var(--ov-scale, 1));
+}
+[data-overlay-card][data-ov-width]:not([data-example-corner]) {
+  left: var(--ov-edge);
+  top: var(--ov-edge);
+}
+[data-overlay-card][data-ov-width][data-example-corner] {
+  right: var(--ov-edge);
+  bottom: var(--ov-edge);
+}
+/* The Complete banner drops onto the card from above; at the top of the source there is no room above it, so it hangs
+   below the card. */
+[data-overlay-card][data-ov-width]:not([data-example-corner]) > :has(> [data-complete-banner]) {
+  top: calc(100% + 24px);
+  bottom: auto;
+}
+/* The WON! stamp stays inside the card's width. */
+[data-overlay-card] > [data-won-stamp] {
+  max-width: min(620px, 100%);
+}
+
+/* The font of the display face (#691, frame 29d). No rule: `font.ts` sets `--font-display` and `--font-weight-display` on
+   the frame, which its names, games, pills, timers, WON! stamp and Complete banner read; the Variants keep the body
+   face. Mochiy Pop One, the default, leaves today's stack. */
+
+/* The background, its opacity, the palette and the accent (#692): each sets the card's `--ov-*` colours. */
+/* The frame carries the Background's theme, the palette and the accent (`colours.ts`, the palettes in
+   `winnies-tokens.css`). The plate is the card itself (`[data-ov-plate]`): the light card's keyline and lip by default,
+   its colour let through at the chosen opacity; the keyline, lip and rings stay solid so the edge holds. */
+[data-overlay-card] {
+  --ov-plate: color-mix(in srgb, var(--ov-card) var(--ov-opacity, 100%), transparent);
+  --ov-plate-shadow:
+    0 0 0 var(--border-keyline) var(--ov-keyline), 0 13px 0 1px var(--ov-lip), 0 30px 50px rgba(74, 43, 58, 0.5);
+}
+/* The timers and the empty line read the palette's inks, not the app's: the colons and a Not started timer in its soft
+   ink, a running Challenge's digits in its running ink, so every one of them reads at 7:1. */
+[data-overlay-card] [role="timer"] {
+  --color-text: var(--ov-ink);
+  --color-text-muted: var(--ov-soft);
+  --color-running-text: var(--ov-run-ink);
+}
+[data-overlay-card] [data-empty] {
+  --color-text-muted: var(--ov-soft);
+}
+/* The light card's timer gloss, also in the preview of a page in dark (the `dark:` variant reads the page's theme). */
+[data-overlay-card][data-theme="light"] [data-variant="overlay"] {
+  --timer-gloss: rgb(255 255 255 / 0.75);
+}
+/* The dark card: the black keyline and, outside it, a 5px ring and the lip in the palette's outer colour, which holds on
+   very dark footage (Q7). */
+[data-overlay-card][data-ov-background="dark"] {
+  --ov-plate-shadow:
+    0 0 0 4px var(--ov-keyline), 0 0 0 9px var(--ov-outer), 0 14px 0 5px var(--ov-outer), 0 30px 50px rgba(0, 0, 0, 0.6);
+}
+/* Below 100 %: the name, which sits on the plate, gets a 6px halo in the plate's own colour, so it keeps 7:1. */
+[data-overlay-card][data-ov-see-through] [data-ov-plate] h1 {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px var(--ov-card);
+}
+/* Transparent: no plates on the card, the rows or the Total Timer's well; the text white with a 7px cocoa outline; the
+   pills, the Faces, the badges and the running ring keep their fills. */
+[data-overlay-card][data-ov-background="transparent"] {
+  --ov-ink: #ffffff;
+  --ov-soft: #ffffff;
+  --ov-run-ink: #ffffff;
+  --ov-dot: rgba(255, 255, 255, 0.55);
+  --ov-plate: transparent;
+  --ov-plate-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-ov-plate] {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 7px #1a0f17;
+  text-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+[data-overlay-card][data-ov-background="transparent"]
+  :is([data-won-pill], [data-counter], [data-losses-pill], [data-badge], [data-disc], [data-pin]) {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-condition] {
+  -webkit-text-stroke-width: 5px;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-row] {
+  background: transparent;
+  box-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-row][data-state="running"] {
+  box-shadow:
+    0 0 0 4px var(--ov-ring),
+    0 0 0 7px #1a0f17;
+}
+[data-overlay-card][data-ov-background="transparent"] [role="timer"] {
+  --color-won-text: #ffffff;
+  --color-gone-text: #ffffff;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-variant="overlay"] {
+  padding-left: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-dot] {
+  box-shadow: 0 0 0 3px #1a0f17;
+}
+
+/* Full or Calm, and the confetti (#693). Motion is the surface's, not the frame's: the host puts the Calm preset and the
+   confetti off on the element that holds the Overlay (`overlayMotion`), where the token file sets their knobs and the
+   engine reads them, so these rules read it from there, and reach only into the card. Under Calm (Part 9, frame 29e)
+   the WON! stamp stands upright at .92, and the resting Complete has no sparkles; its keyline stands, and the sweep
+   never runs (the engine's Calm-off loops). */
+[data-motion-preset="calm"] [data-overlay-card] [data-won-stamp] {
+  transform: translate(-50%, -50%);
+  opacity: 0.92;
+}
+[data-motion-preset="calm"] [data-overlay-card] [data-sparkle] {
+  display: none;
+}
+
+/* The Overlay in Minimal (spec #653, #720; frame 26j, the kit's "Minimal" `.ov` rules). The Overlay's Look is
+   `data-look` on <html> on the Overlay and on the part that holds the settings page's preview; a part that keeps Kawaii
+   inside a Minimal page stops it (`[data-look="kawaii"]`, #719). The card: a 2px keyline, no lip, 20px corners; the dark
+   card adds the 3px outer ring in its palette's outer colour, outside the keyline. Transparent keeps no plate. The
+   templates' `minimal:` classes draw the rows and pills. */
+[data-look="minimal"] [data-overlay-card]:not(:where([data-look="kawaii"] *)) {
+  --overlay-radius: 20px;
+  --ov-plate-shadow: 0 0 0 2px var(--ov-keyline), 0 16px 32px rgba(31, 28, 27, 0.3);
+}
+[data-look="minimal"] [data-overlay-card][data-ov-background="dark"]:not(:where([data-look="kawaii"] *)) {
+  --ov-plate-shadow: 0 0 0 2px #000000, 0 0 0 5px var(--ov-outer), 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+/* Transparent keeps its white text over Minimal's Winnies palette, which sets its inks on the same frame. */
+[data-look="minimal"]
+  [data-overlay-card][data-ov-palette][data-ov-background="transparent"]:not(:where([data-look="kawaii"] *)) {
+  --ov-ink: #ffffff;
+  --ov-soft: #ffffff;
+  --ov-run-ink: #ffffff;
+  --ov-dot: rgba(255, 255, 255, 0.55);
+  --ov-plate-shadow: none;
+}
+/* A Won row, for the stamp's time after its Won: the 3px green ring, which fades as it leaves (Part 15). */
+[data-look="minimal"] [data-overlay-card]:not(:where([data-look="kawaii"] *)) [data-row] {
+  transition: box-shadow var(--dur-toast) ease-out;
+}
+[data-look="minimal"] [data-overlay-card]:not(:where([data-look="kawaii"] *)) [data-row][data-just-won] {
+  box-shadow: 0 0 0 3px var(--color-won-lip);
+}

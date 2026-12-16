@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest } from "../support/owner-api";
-import { goneSharePath, overlayPath, shareApiPath } from "../support/share-address";
+import { goneSharePath, overlayApiPath, overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { navigateInBrowser } from "./support/navigate";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -9,7 +9,7 @@ import { seedSpeedrunWinnie } from "./support/winnies";
 // card's header shows the offline chip and nothing else, and the timers keep counting; an Overlay link whose Winnie is
 // deleted, or that no Winnie ever had, shows the Gone card, on load and when a poll answers 404, and never the 404 or
 // the 500 page. The Owner acts through the API (`ownerPage.request`); the default `page` is a signed-out Streamer's
-// browser source. The look of each state is the stories' (`stories/overlay/overlay-connection.stories.ts`).
+// browser source. The look of each state is the component test's (`tests/components/overlay/overlay-connection.test.ts`).
 
 const NAME = "Overlay connection test Winnie";
 
@@ -97,7 +97,7 @@ test("with the polls blocked the chip shows after the second failure while the t
   await expect(offlineChip(page)).toHaveCount(0);
 
   let failures = 0;
-  await page.route(`**${shareApiPath(winnie)}`, (route) => {
+  await page.route(`**${overlayApiPath(winnie)}`, (route) => {
     failures++;
     return route.abort();
   });
@@ -118,7 +118,7 @@ test("with the polls blocked the chip shows after the second failure while the t
   await expect.poll(() => totalTime(page), { timeout: 5_000 }).not.toBe(before);
   await expect(offlineChip(page)).toBeVisible();
 
-  await page.unroute(`**${shareApiPath(winnie)}`);
+  await page.unroute(`**${overlayApiPath(winnie)}`);
 
   await expect(offlineChip(page)).toHaveCount(0, { timeout: BACK_LIVE_WAIT_MS });
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
@@ -131,7 +131,7 @@ test("a first load that fails with a 500 shows the skeleton, then the offline ch
   test.setTimeout(90_000);
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await visit(page, "/");
-  const url = `**${shareApiPath(winnie)}`;
+  const url = `**${overlayApiPath(winnie)}`;
   await page.route(url, route => route.fulfill({
     status: 500,
     json: { statusCode: 500 },

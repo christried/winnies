@@ -1,0 +1,1 @@
+ALTER TABLE "overlay_settings" ADD COLUMN "look" text DEFAULT 'kawaii' NOT NULL;

@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import type { SnapshotChip } from "~/utils/snapshot-comparison";
+import { livesLeft, lossesTracked, orderLocked, outOfOrder, upNow } from "#shared/utils/gauntlet";
 import { winnieState } from "#shared/utils/winnie-state";
 import { chipWords } from "~/utils/change-highlight";
 import { holdDigits } from "~/utils/changed-digits";
+import { ALL } from "~/utils/players";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
 // shows while the Winnie tracks Losses (#619), the Counter is the handoff's (#417), the menu the Workspace's (#418), the
 // editor the edit card (#419), which a click on the game opens. On a Given up Winnie (spec #165) the slots' controls are
 // off as the row's own are: the Loss counter, the Counter and the menu's items.
+//
+// Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`), or the one
+// All chip (#684). A chip's menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which
+// the page provides), and while a carried chip would land here the row shows its dashed outline and the chips their slot.
+// A Won row shows its Winners in their place (#799, `PlayerWinners`): greyed, with no menu and no drag.
+//
+// In order (#739): the row of the Challenge Up now says so, every other Open row is locked behind it by the Gauntlet
+// rule, with its Losses and Counter off, and once the Run is played the order is locked.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -25,7 +35,28 @@ const row = useTemplateRef("row");
 const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
-const still = computed(() => state.value === "given-up");
+const givenUp = computed(() => state.value === "given-up");
+// A Gauntlet's row reads the Run (spec #698, #735); with Lives Per Challenge it shows its own
+const gauntlet = computed(() => currentWinnie.value?.gameMode === "gauntlet");
+const lives = computed(() => {
+  const winnie = currentWinnie.value;
+  return gauntlet.value && winnie?.livesPerChallenge
+    ? {
+        lives: winnie.lives,
+        left: livesLeft(winnie, winnie.challenges, props.challenge.id),
+      }
+    : undefined;
+});
+// IN ORDER (#739)
+// The Challenge Up now, the only Open one that plays; every other Open row is locked behind it
+const upNowChallenge = computed(() => currentWinnie.value
+  ? upNow(currentWinnie.value, currentWinnie.value.challenges)
+  : null);
+const lockedBy = computed(() => currentWinnie.value && upNowChallenge.value && outOfOrder(currentWinnie.value, currentWinnie.value.challenges, props.challenge.id)
+  ? upNowChallenge.value.game
+  : undefined);
+// Once the Run is played the order is locked until the Reset
+const orderIsLocked = computed(() => currentWinnie.value !== null && orderLocked(currentWinnie.value));
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -49,6 +80,27 @@ async function hopName() {
 }
 
 const holdRow = useRowHold();
+
+// WHO PLAYS IT (#683)
+
+const team = useTeam();
+const drag = usePlayerDrag();
+const chips = computed(() => currentWinnie.value?.playersOn
+  ? team.chipsOf(props.challenge.id)
+  : []);
+const all = computed(() => currentWinnie.value?.playersOn === true && team.allOn(props.challenge.id));
+const winners = computed(() => currentWinnie.value?.playersOn
+  ? team.winnersOf(props.challenge.id)
+  : null);
+const landing = computed(() => drag?.landing.value?.kind === "row" && drag.landing.value.challengeId === props.challenge.id);
+// A chip's press may carry its Player, or All
+const { ghost, press: pressChip } = useChipPress(
+  () => props.challenge.id,
+  who => who === ALL
+    ? (all.value ? ALL : undefined)
+    : chips.value.find(p => p.id === who),
+  () => givenUp.value,
+);
 
 /**
  * C01 on the row, which its list holds in its Group meanwhile: it travels once the jelly has squashed (#420). Mark Won
@@ -132,22 +184,50 @@ function win(next: boolean) {
     :winnie-state="state"
     :busy="isTogglingTimer"
     :class="chip && 'mt-3 max-sm:mt-3.5'"
+    :drop-target="landing"
+    :in-run="gauntlet"
+    :lives="lives"
+    :up-now="upNowChallenge?.id === challenge.id"
+    :locked-by="lockedBy"
+    :order-locked="orderIsLocked"
     @play="winnieStore.toggleChallengeTimer(challenge.id)"
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
   >
-    <template v-if="currentWinnie?.trackLosses" #losses>
-      <ChallengeLosses :challenge="challenge" :disabled="still" />
+    <template v-if="winners" #players>
+      <PlayerWinners :winners="winners" />
+    </template>
+    <template v-else-if="chips.length || all || landing" #players>
+      <PlayerChips
+        :lands="landing"
+        :players="chips"
+        :all="all"
+        :all-colours="team.colours.value"
+        :at="challenge.id"
+        :places="team.places.value"
+        :places-of="team.placesOf"
+        :several="team.several.value"
+        :disabled="givenUp"
+        :ghost="ghost"
+        @put="team.put"
+        @rename="(playerId, name) => winnieStore.renamePlayer(playerId, name)"
+        @remove="playerId => winnieStore.removePlayer(playerId)"
+        @press="pressChip"
+      />
+    </template>
+    <!-- A Gauntlet always tracks Losses (spec #698) -->
+    <template v-if="currentWinnie && lossesTracked(currentWinnie)" #losses>
+      <ChallengeLosses :challenge="challenge" :disabled="givenUp || lockedBy !== undefined" />
     </template>
     <template v-if="challenge.target > 0" #counter>
       <ChallengeCounter
         :challenge="challenge"
-        :disabled="still"
+        :disabled="givenUp || lockedBy !== undefined"
         @won="playWonMoment"
       />
     </template>
     <template #menu>
-      <WorkspaceChallengeMenu :challenge="challenge" :disabled="still" />
+      <WorkspaceChallengeMenu :challenge="challenge" :disabled="givenUp" />
     </template>
     <template v-if="highlight" #highlight>
       <WorkspaceHighlight

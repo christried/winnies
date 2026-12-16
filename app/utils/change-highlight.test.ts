@@ -142,7 +142,7 @@ describe("rowHighlights", () => {
     ]);
   });
 
-  it("rings an edit of the game, the Win Condition or the Target with no chip", () => {
+  it("rings an edit of the game, the Variant or the Target with no chip", () => {
     expect(highlights([
       challenge("a", 0),
     ], [
@@ -241,5 +241,11 @@ describe("chipWords for the summary (spec #165, #723)", () => {
     ["de", "paused", "Pausiert"],
   ] as const)("in %s words %s as %s", (language, kind, words) => {
     expect(chipWords(translatorFor(language), { kind })).toBe(words);
+  });
+});
+
+describe("chipWords for a Gauntlet's Reset (spec #698, #737)", () => {
+  it.each(["en", "de"] as const)("in %s names the new Run", (language) => {
+    expect(chipWords(translatorFor(language), { kind: "run", run: 5 })).toBe("Run 5");
   });
 });

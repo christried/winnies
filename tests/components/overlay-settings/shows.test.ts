@@ -1,0 +1,90 @@
+import { waitFor, within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
+import { mount } from "../support/mount";
+import { overlaySettingsColumn } from "../support/overlay-settings-column";
+import { t } from "../support/words";
+
+// What shows on the Overlay settings page (#689, spec #477 stories 15 to 23; frame 29a): a switch for each part of the
+// card, in the hand-off's order, every one on but Losses and Faces (spec #807 stories 26 and 27, #826).
+// A press reports the change as the page gets it, and the switch shows it, as the page does once it is written.
+
+/** The card's parts, by their switch's name, and whether each is on by default. */
+const PARTS = [
+  ["name", true],
+  ["total", true],
+  ["progress", true],
+  ["timers", true],
+  ["conditions", true],
+  ["counters", true],
+  ["losses", false],
+  ["faces", false],
+  ["pinned", true],
+] as const;
+
+/**
+ * The group in the page's column.
+ * @param args the test's spies
+ * @param args.onUpdate what a change calls
+ * @returns the render function
+ */
+function showsColumn(args: { onUpdate: () => void }) {
+  return overlaySettingsColumn("OverlaySettingsShowsColumn", [OverlaySettingsShows], args);
+}
+
+describe("Overlay settings/What shows", {
+  tags: ["frame:workspace", "look:minimal"],
+}, () => {
+  it("switches", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(showsColumn(args), { motion: {} });
+    const onUpdate = args.onUpdate;
+    const canvas = within(canvasElement);
+    const switches = PARTS.map(([part]) => canvas.getByRole("switch", {
+      name: t(`overlaySettings.shows.${part}`),
+    }));
+    // In the hand-off's order, each on or off as by default.
+    const all = canvas.getAllByRole("switch");
+    expect(switches.map(s => all.indexOf(s))).toEqual(switches.map((_, i) => i));
+    PARTS.forEach(([, on], i) => expect(switches[i]).toHaveAttribute("aria-checked", String(on)));
+    // The lines under Progress, Challenge Timers and Losses.
+    for (const note of ["progressNote", "timersNote", "lossesNote"] as const)
+      expect(canvas.getByText(t(`overlaySettings.shows.${note}`))).toBeVisible();
+
+    // Off: the Challenge Timers. On: the Losses.
+    await userEvent.click(switches[3]!);
+    expect(onUpdate).toHaveBeenLastCalledWith({ showTimers: false });
+    await userEvent.click(switches[6]!);
+    expect(onUpdate).toHaveBeenLastCalledWith({ showLosses: true });
+    await waitFor(() => {
+      expect(switches[3]).toHaveAttribute("aria-checked", "false");
+      expect(switches[6]).toHaveAttribute("aria-checked", "true");
+    });
+  });
+
+  it("players switch", async () => {
+    const args = {
+      onUpdate: vi.fn(),
+    };
+    const canvasElement = await mount(showsColumn(args), { motion: {} });
+    const onUpdate = args.onUpdate;
+    const canvas = within(canvasElement);
+    // The Players (#695) after the card's parts, off by default (spec #807), with its line.
+    const players = canvas.getByRole("switch", {
+      name: t("overlaySettings.shows.players"),
+    });
+    const all = canvas.getAllByRole("switch");
+    expect(all.indexOf(players)).toBe(all.indexOf(canvas.getByRole("switch", {
+      name: t("overlaySettings.shows.pinned"),
+    })) + 1);
+    expect(players).toHaveAttribute("aria-checked", "false");
+    expect(canvas.getByText(t("overlaySettings.shows.playersNote"))).toBeVisible();
+
+    await userEvent.click(players);
+    expect(onUpdate).toHaveBeenLastCalledWith({ showPlayers: true });
+    await waitFor(() => expect(players).toHaveAttribute("aria-checked", "true"));
+  });
+});

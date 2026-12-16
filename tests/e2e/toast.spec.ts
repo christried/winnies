@@ -4,7 +4,7 @@ import { expect, test, visit } from "./fixtures";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
 // Where a toast shows up and that it can be sent away, in the built app (#315). The two layouts that render the stack are
-// only wired here: the component's own behaviour is pinned by its stories. The stack sits `--space-4` (16px) from the corner;
+// only wired here: the component's own behaviour is pinned by its component tests. The stack sits `--space-4` (16px) from the corner;
 // 40px leaves room for a scrollbar and for the enter's jelly, which is still a few pixels off when the box is read.
 const CORNER_MAX_PX = 40;
 

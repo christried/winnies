@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 import type { SharedWinnie } from "../utils/shared-view";
 import type { SnapshotChip, SummaryChip } from "../utils/snapshot-comparison";
-// Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a story can import this file.
+// Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a component test can import this file.
 import { nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { chipWords, rowHighlights } from "../utils/change-highlight";

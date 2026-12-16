@@ -1,8 +1,9 @@
-import type { Language, ThemePreference } from "~~/shared/constants";
+import type { Language, Look, ThemePreference } from "~~/shared/constants";
 import { and, eq, ne } from "drizzle-orm";
 import { releaseSeenAfter } from "~~/shared/utils/release-seen";
 import { db } from "..";
 import { user } from "../schema";
+import { deletingChallengesOf } from "./catalog";
 
 /**
  * Stores a user's theme preference.
@@ -65,6 +66,26 @@ export async function updateUserLanguage(userId: string, language: Language) {
 }
 
 /**
+ * Stores a user's Look (#715).
+ * @param userId The signed in user.
+ * @param look The Look the user chose.
+ * @returns The successfully stored preference.
+ */
+export async function updateUserLook(userId: string, look: Look) {
+  const [updatedLookPreference] = await db
+    .update(user)
+    .set({ look })
+    .where(eq(user.id, userId))
+    .returning({ look: user.look });
+
+  // The account was deleted while its session was still alive
+  if (!updatedLookPreference)
+    throw apiError("account-not-found");
+
+  return updatedLookPreference;
+}
+
+/**
  * Marks a Release as seen (What's new, #631): the account remembers the higher of the two versions, never one above the
  * current version (`releaseSeenAfter`). Read and written in one transaction, the row locked, so two devices that mark
  * at once never lower it.
@@ -118,17 +139,22 @@ export async function updateUserName(userId: string, name: string) {
 
 /**
  * Deletes an Owner's own account (#616). Their Winnies, Challenges, Quota records, sessions, sign-in accounts and
- * Avatar go with them, by the cascading foreign keys on `user.id`, as with the admin panel's `deleteOwner`. Never an
- * Admin's: the role is read in the same statement, so a role given a moment ago counts and the panel never loses its
- * last Admin.
+ * Avatar go with them, by the cascading foreign keys on `user.id`, as with the admin panel's `deleteOwner`, and their
+ * Challenges' Games are named again without them. Never an Admin's: the role is read in the same statement, so a role
+ * given a moment ago counts and the panel never loses its last Admin.
  * @param userId the signed-in Owner
  * @throws `admin-account` when the Owner is an Admin, `account-not-found` when the account is gone already
  */
 export async function deleteOwnAccount(userId: string): Promise<void> {
-  const [deleted] = await db
-    .delete(user)
-    .where(and(eq(user.id, userId), ne(user.role, "admin")))
-    .returning({ id: user.id });
+  const deleted = await db.transaction(async (tx) => {
+    return deletingChallengesOf(tx, { ownerId: userId }, async () => {
+      const [row] = await tx
+        .delete(user)
+        .where(and(eq(user.id, userId), ne(user.role, "admin")))
+        .returning({ id: user.id });
+      return row;
+    });
+  });
   if (deleted)
     return;
 

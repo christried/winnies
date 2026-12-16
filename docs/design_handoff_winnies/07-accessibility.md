@@ -51,14 +51,18 @@ Ratios are WCAG 2.x relative-luminance ratios, foreground / background hex shown
 
 | Player | Fill | Ink | Ratio |
 |---|---|---|---|
-| P1 | #FF7A1A | #4A2B3A | **4.74** |
-| P2 | #0A7F86 | #FFFFFF | **4.78** |
-| P3 | #3B5BFF | #FFFFFF | **5.09** |
-| P4 | #8A3FFC | #FFFFFF | **5.00** |
-| P5 | #9C5A22 | #FFFFFF | **5.39** |
-| P6 | #5C7A12 | #FFFFFF | **4.94** |
-| P7 | #4E5D7A | #FFFFFF | **6.62** |
-| P8 | #C2298A | #FFFFFF | **5.28** |
+| P1 blue | #4568EA | #FFFFFF | **4.75** |
+| P2 orange | #BD5401 | #FFFFFF | **4.74** |
+| P3 green | #026C2F | #FFFFFF | **6.59** |
+| P4 violet | #8037BD | #FFFFFF | **6.56** |
+| P5 red | #B81924 | #FFFFFF | **6.56** |
+| P6 teal | #09817C | #FFFFFF | **4.73** |
+| P7 ochre | #926E07 | #FFFFFF | **4.71** |
+| P8 plum | #904079 | #FFFFFF | **6.57** |
+| P9 azure | #09749C | #FFFFFF | **5.26** |
+| P10 olive | #646706 | #FFFFFF | **6.03** |
+| P11 brown | #7E4312 | #FFFFFF | **7.78** |
+| P12 slate | #4B516F | #FFFFFF | **7.76** |
 
 
 Notes:
@@ -66,7 +70,7 @@ Notes:
 - Muted text is only used ≥ 13px/800 or ≥ 15px/500.
 - Disabled controls (opacity .45) are exempt from contrast per WCAG, but every disabled control that needs explaining uses `aria-disabled` + a visible reason instead (add row at 50, Twitch “Soon”, locked event switches).
 - **Overlay over gameplay:** the card is opaque, so all text pairs above apply. The light card (default) separates from any footage: Cocoa keyline vs white footage 12.4:1, Milk card vs black footage 20.07:1. **Dark card caveat:** on very dark footage the Night card (#352230) vs black is only 1.42:1, and the black keyline doesn’t help. Content still reads (AAA text), but the card edge doesn’t. Proposed fix (not in the prototypes): in dark, add an outer 2px ring in `--color-control-lip` (#A07890, 5.58:1 on black). See Q7.
-- Players: always colour + number/initial; over gameplay a 3px surface ring + 1px keyline.
+- Players: always colour + initials, the full name as accessible name and (desktop) tooltip; a 2 px ring (`--color-player-ring`) gives the chip its edge in dark (30a). Over gameplay (Overlay, #687) a 3px surface ring + 1px keyline.
 
 ## Focus ring: Halo (#696, #697 · frames 28a–28c)
 The rule: at least 4.5:1 against every surface the ring can sit on, light and dark; no layout shift; never reads as selected or running. Ratios computed as above; the lowest figure is in bold.
@@ -79,6 +83,42 @@ The rule: at least 4.5:1 against every surface the ring can sit on, light and da
 Ring on its halo (`--focus-halo`), which fills the gap whatever is behind it: light 12.37 (#4A2B3A / #FFFFFF), dark 17.39 (#FFEEF5 / #140A11).
 
 Notes: Cocoa / Night ink everywhere, far from the running Bubblegum and the Lilac Pinned colour. The ring is drawn outside the flow (an `::after`, or the outline with the halo as a shadow), so focus moves nothing; in a forced-colors mode the halo goes and the ring stays.
+
+## Contrast · Minimal (#716 · frames 26a–26j)
+Computed as above from the 26 pages' `minimal-tokens` block. All pairs pass.
+
+| Foreground on background | Target | Light | Dark |
+|---|---|---|---|
+| `color-text` on surface / page / sunken / raised | 4.5 | **16.93 / 15.54 / 14.62 / 16.93** | **14.17 / 15.36 / 15.88 / 12.56** |
+| `color-text-muted` on surface / page / sunken / raised | 4.5 | **6.68 / 6.13 / 5.77 / 6.68** | **6.91 / 7.49 / 7.74 / 6.12** |
+| `color-text-muted` on running / Won surface | 4.5 | **5.96 / 6.02** | **6.07 / 6.08** |
+| `color-text-accent` (links) on surface / page | 4.5 | **7.08 / 6.49** (#9C2F5A) | **8.72 / 9.45** (#EFA6C0) |
+| `color-running-text` on running surface (AAA rule) | 7 | **8.74** | **9.12** |
+| `color-won-text` on Won surface (AAA rule) | 7 | **7.79** | **9.69** |
+| `color-text` on running / Won / Complete surface | 7 | **15.11 / 15.25 / 15.41** | **12.45 / 12.48 / 12.37** |
+| `color-pinned-text` on surface | 4.5 | **6.82** | **9.72** |
+| `color-danger-text` on danger surface / surface | 4.5 | **7.09 / 8.05** | **7.91 / 8.64** |
+| `color-gone-text` on gone surface | 4.5 | **6.11** | **7.07** |
+| `color-on-accent` (#1F1C1B) on accent / Won / Pinned / Complete / Ready / gold / Glum | 4.5 | **8.38 / 10.36 / 9.78 / 12.07 / 10.49 / 7.81 / 11.51** | same (accents don't change) |
+| `color-control-lip` (control edge) on surface / page | 3 | **3.63 / 3.33** | **3.61 / 3.91** |
+| `color-running-ring` on surface / page | 3 | **5.06 / 4.65** | **8.33 / 9.03** |
+| `color-gone-border` on gone surface | 3 | **3.22** | **4.32** |
+| `color-danger` (ring, icon) on surface | 3 | **5.72** | **4.72** |
+| `focus-ring` (Halo) on surface / page | 4.5 | **16.93 / 15.54** | **14.17 / 15.36** |
+| `color-focus` (drop slot) on page / running / Won | 3 | **6.26 / 6.09 / 6.14** | **9.01 / 7.30 / 7.32** |
+
+**Overlay, Winnies palette in Minimal** (text ≥ 7):
+
+| Pair | Light card | Dark card |
+|---|---|---|
+| `ov-ink` on card / row | **16.93 / 16.93** | **15.07 / 13.35** |
+| `ov-soft` on card / row / running row | **9.45 / 9.45 / 8.44** | **11.11 / 9.84 / 9.76** |
+| `ov-run-ink` on `ov-run` | **9.75** | **10.53** |
+| `ov-prog-ink` on `ov-prog` | **10.36** | **10.36** |
+| `ov-accent-ink` on `ov-accent` (icons in `ov-smark`, `ov-disc`; no text) | **5.06** (3 for graphics) | **8.38** |
+| Card edge over footage | keyline #1F1C1B vs white footage **16.93** | outer ring #7A736E vs black footage **4.50** |
+
+The other palettes and an own accent keep 29d's rule and figures. Notes: accents are never text colours on light surfaces (the accent fills reach 1.4–2.0 against white); they are fills with `--color-on-accent` on them, and every state also has its icon and word (`smark`, pills), so Minimal never tells a state by colour alone. Phone targets stay 44 px.
 
 ## Non-colour cues (every state has a shape/icon/word)
 Idle: raised pill, Ready/Snooze face, `play_arrow`, word “Idle” for screen readers · Running: pink ring + `timer` badge + Running pill + pink timer · Won: Matcha, `check_circle`, filled check, ★ sticker, sorted last, word “Won” · Pinned: tape + `push_pin` + sorted first + “Pinned” · Complete: Butter banner, `emoji_events`, “Complete” · Gone: dashed outline, no lip, `link_off` · Error: Cherry ring + `error` + message · Offline: `cloud_off` + freshness line · Loading: spinner + `aria-busy` + “Loading…”.

@@ -388,6 +388,47 @@ Nothing moves differently on the Profile.
 
 - Nothing new: the modal and sheet open with today's motion, switches flip with today's switch motion, and Advanced settings expands with the disclosure's height ease.
 
+### Part 8 · Players
+
+- **Pick up:** a chip follows the pointer or finger once it has moved 6 px (less is a click or tap and opens the menu): it scales to 1.18 and tilts −8° with `--spring-snappy` over `--dur-fast`, like the row reorder's lift (07). On touch it rides 24 px above the finger. The ghost fades in where it was.
+- **Over a target:** the row's dashed outline and slot appear at once (no animation, so the target is always certain); the Bench's ring the same.
+- **Land:** the chip flies to its slot with `--spring-snappy` (FLIP), then hops once with the row's hop (`--hop-row`, squash and stretch, R-hop timings). Other chips in the row slide aside with the FLIP. A chip sent back to the Bench (by drop, Put on…, or a Won) flies to its seat and lands without a hop.
+- **Won:** the row's chips fly back to the Bench after the Won moment has started (stagger 60 ms, in order); the Bench seats make room with the FLIP.
+- **Cancel** (Escape, or a drop on nothing that takes it): the chip flies back to where it came from, no hop.
+- **Menu, sheet, rename field:** today's menu and sheet motion (R04/R05); the field swaps in for the seat without motion.
+- **Reduced motion:** no lift scale or tilt (the dragged chip just follows with its drop shadow), no flight, no hop: chips appear in their new place. The outline and slot stay.
+- **Sound:** none new; a landing uses no cue.
+
+### Part 9 · Overlay settings
+
+- **The page:** no motion of its own. A control's change shows in the preview at once with the Overlay's own motion (a size or placement change jumps, no tween); switches, tiles and segments use today's switch and press motion.
+- **OBS:** the Overlay takes the new settings with its next poll and re-renders in place, no card entrance, no flip. A change of rows per page or seconds starts the next page with the new values.
+- **Motion Full** (default): today's broadcast dialect, unchanged.
+- **Motion Calm** (#693): the 18g preset on the Overlay: no ambient float, no row ticks, pages fade (`--dur-base`) instead of flipping, the WON! stamp fades in upright with no card hop, the Complete entrance fades in and its sustained glow stays still, no sparkles, no particles. Winniebert stands still in his Mood (no Cheer bounce; his face still changes).
+- **Confetti off:** Full motion without any burst or rain on Won or Complete; the stamp, hop and Complete entrance still play. Both Calm and confetti off mean `--particle-count: 0`.
+- **Winniebert on the Overlay** (#694): his Mood follows the Winnie as in the Workspace; Cheer for the length of the Won stamp, then back; Party while Complete. No Boop (nothing on the Overlay is touched).
+- **Reduced motion** in the browser source still wins over Full.
+- **Sound:** none; the Overlay is silent.
+
+### Part 10 · The Gauntlet
+
+- **A Life drains** (a Loss with Lives left): the lost shield grows and tilts (scale 1.25, −8°) and empties, `--dur-base`, `--ease-in`; Undo fills it again with the fill below. The last remaining shield then pulses gently (scale 1.12, 1.6 s loop) while it is the last.
+- **The Reset moment** (Workspace, about 1.5 s): a Cocoa stamp “Run N over” lands over the list (the WON! stamp's land, −6°) with the Challenge that ended it, and leaves; the rows turn Open and Ready top to bottom with the change highlight's gold ring passing (`--stagger-list`); the shields fill one after another (`--ease-spring`, 60 ms apart); the Run chip counts up as a digit hop. Then the `reset-note` slides in under the card. Other devices of the Owner play the same moment through the live Workspace.
+- **Shared View:** the banner drops in (`--dur-page`), stays about 20 s, folds away (height and fade, `--dur-base`) into the summary's line; the summary gets the change highlight once with the chip “Run 5”.
+- **Overlay:** the Reset card enters as the WON! stamp does (Full), fades in and out under Calm, about 8 s; its last two shields fill while it shows.
+- **Reduced motion** (and Calm on the Overlay where named): no drain, no pulse, no stamp, no wave, no fill; states change at once, the note, banner and card appear and go without movement.
+- **Sound:** none.
+
+### Part 11 · Surprise me (27a–27g)
+- **Opening the Surprise:** the panel grows open like Advanced settings (height, `--dur-base`, `--ease-out`); the modal grows with it, or the phone sheet rises to the top (`--dur-modal`, `--ease-out`).
+- **List entrance** (Surprise me, Reroll all): rows rise 10 px and fade in, scale .98 → 1, `--dur-base`, `--ease-out`, 40 ms apart for the first ten that are in view; the rest appear at once. A new draw replaces the old list without an exit.
+- **Reroll one:** while waiting, the row sinks into a well and its die turns (`--dur-tick` per turn, `--ease-in-out`, looping). The answer swaps the row's text in place with a small pop (scale .97 → 1, `--ease-spring`, `--dur-base`) and the gold ring of the change highlight, fading over `--dur-highlight`. Nothing to swap: the row comes back as it was.
+- **Row exit** (remove): the row slides 16 px right, shrinks to .98 and fades (`--dur-fast`, `--ease-in`), then the rows below close the gap (`--dur-base`, `--ease-out`).
+- **Notices** fade in (`--dur-fast`).
+- **Reduced motion:** no rise, pop, slide or turning die; the list and rows simply change; the rolling row still sinks and dims (a state, not motion) and the gold ring shows without fading, then goes after 3 s.
+- **Announcements** (polite live region): “Drawn for about 10 h.”, “Now Hades, 32 Heat.”, “Removed Elden Ring, No hits.”, the short and empty notices. No count in any of them.
+- **Sound:** none.
+
 ### Part 13 · The Briefing
 
 - **Open and fold:** the body's height eases open or shut with the disclosure's height ease (Part 7's Advanced settings), the chevron turns 180°, the pill's word swaps at the midpoint. Reduced motion: at once.
@@ -418,3 +459,19 @@ The moment is Celebratory: it is on wherever Complete's is, and the same switche
 - **Picking up again:** no moment; Snooze comes back with today's state change.
 - **Sound:** `giveup.sigh` (cue list), planned and muted by default like every cue; Complete's moment has `complete.fanfare`, so this one gets a cue too.
 - **Performance:** at most 3 puffs, well under the Overlay's 28 and the Workspace's 24 particles. Only transform and opacity move.
+
+### Part 15 · The Minimal Look (26a–26j)
+Minimal moves like the Overlay's Calm, only shorter: things fade and slide a little, nothing squashes, bounces, hops or floats. The knobs (02-tokens.md, "Minimal"): `--motion-gain` .6, `--tick-hop` −2 px, no squash, `--particle-count` 0, ambient loops paused, every spring an ease-out `cubic-bezier(.2, 0, 0, 1)`, durations 120–280 ms (`--dur-celebrate` and `--dur-hour` 400 ms), `--stagger-list` 20 ms.
+
+| Moment | Kawaii | Minimal |
+|---|---|---|
+| Won (Workspace, Shared View) | Stamp, confetti, Face cheer | The row's colours cross-fade to Won over `--dur-land` (240 ms), the `smark` turns to `check_circle`. No stamp, no confetti, no Face |
+| Complete (Workspace, Shared View) | Wobbling banner, confetti, Winniebert party | The `done` card fades in and rises 8 px, 240 ms, ease-out; the summary's timer stops. Nothing loops at rest |
+| Ticks, hover, menus, dialogs | Hops, lifts, springs | Plain fades and 4–8 px slides; hover changes colour only (`--lift-hover` 0) |
+| Overlay paging | Full: slide + flip; Calm: fade | Full: next page rises 12 px and fades in, 240 ms, rows 20 ms apart; Calm: fade only, 240 ms |
+| Overlay Won | Stamp, confetti (if on) | Row turns green, a 3 px green ring for 2.2 s then fades (200 ms), the count steps up |
+| Overlay Complete | Ribbon, wobble | The pill becomes Complete!, the `ov-done` line fades in under the name, 240 ms |
+
+- **Reduce motion** and Calm work as today on top of Minimal: no slides, fades only.
+- **Cursors:** the system's own cursors; the clay cursors are Kawaii's.
+- **Sound:** unchanged (out of scope).

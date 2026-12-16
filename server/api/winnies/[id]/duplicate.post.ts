@@ -1,5 +1,5 @@
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
-import { copyWinnie, findWinnieWithChallenges } from "~~/server/db/queries/winnie";
+import { copyWinnie, findStoredWinnie } from "~~/server/db/queries/winnie";
 import { INVALID_BAD_REQUEST } from "~~/shared/utils/api-error";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -21,7 +21,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   // The Winnie is read and the Quotas are checked in the Copy's own transaction: another tab that deleted the
   // Winnie midway gets the 404 from there
   return copyWinnie({
-    readSource: tx => findWinnieWithChallenges(winnieId, tx),
+    readSource: tx => findStoredWinnie(winnieId, tx),
     ownerId,
     name: body.data.name ?? (original => winnieCopyName(original.name)),
   });

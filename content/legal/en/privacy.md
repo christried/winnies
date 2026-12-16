@@ -39,7 +39,7 @@ On your Profile you can upload a picture of your own as your Avatar instead, or 
 
 To keep you signed in, we set technically necessary session cookies (Better Auth): a cookie holding the session token (“\_\_Secure-better-auth.session_token”, lifetime 7 days, extended with use) and a cookie that caches the session and account data for 5 minutes at a time (“\_\_Secure-better-auth.session_data”). While you sign in with Discord or Twitch, a cookie that secures the sign-in process is also set for 5 minutes (“\_\_Secure-better-auth.state”). These cookies are strictly necessary for the function you expressly requested (signing in and staying signed in) and therefore do not require consent (§ 25(2) no. 2 TDDDG). In addition, we store your IP address and browser identifier (user agent) with each session for security purposes (Art. 6(1)(f) GDPR). This session data is deleted when the session expires or ends.
 
-We also set four cookies that store your settings, each with a lifetime of one year: the chosen colour scheme (“winnies-color-theme”), the “Reduce motion” setting for less motion (“winnies-reduce-motion”), the chosen language (“winnies-language”) and the last selected Winnie (“winnies:current-id”). The first three are set as soon as you change the respective setting or are signed in, the language only if you have chosen one; the fourth only in the signed-in area. They contain nothing but the respective setting. If you are signed in, your colour scheme, “Reduce motion” and your chosen language are also stored in your account.
+We also set five cookies that store your settings, each with a lifetime of one year: the chosen colour scheme (“winnies-color-theme”), the “Reduce motion” setting for less motion (“winnies-reduce-motion”), the chosen language (“winnies-language”), the chosen Look (“winnies-look”) and the last selected Winnie (“winnies:current-id”). The first four are set as soon as you change the respective setting or are signed in, the language only if you have chosen one; the fifth only in the signed-in area. They contain nothing but the respective setting. If you are signed in, your colour scheme, “Reduce motion” and your chosen language are also stored in your account, as is your Look.
 
 If you switch to the Changelog, the Imprint or this Privacy Policy within the application, your browser stores the texts of these pages in its local storage (localStorage, entries with the prefix “content_”) so that they do not have to be loaded again. These entries contain no personal data and remain stored until a new version replaces them or you delete them in your browser.
 
@@ -47,13 +47,13 @@ When you start a sign-in, your browser notes the provider you chose in its sessi
 
 ## 8. Content you create
 
-Within the application you create content: “Winnies” (named challenge lists) with individual challenges (game name and win condition), their timer times and counters. This content is stored linked to your account (Art. 6(1)(b) GDPR) and remains until you delete it or your account.
+Within the application you create content: “Winnies” (named challenge lists) with individual challenges (game name and variant), their timer times and counters. This content is stored linked to your account (Art. 6(1)(b) GDPR) and remains until you delete it or your account.
 
 ## 9. Share links
 
 You can create a permanent, read-only share link for a Winnie. Anyone who knows this link can view the content of that Winnie (challenges, times, counters). Your identity, in particular your name and email address, is not disclosed through the share link. The legal basis is Art. 6(1)(f) GDPR; the publication happens at your request.
 
-Signed-in people who know the link can also create their own copy of the Winnie in their account. What is copied is the challenges (game name, win condition, counter target, order and pinning) and, unless the person copying changes it, the Winnie’s name; times, counter values and information about you are not copied. The copy belongs to the account that created it and remains even if you delete your Winnie or your account.
+Signed-in people who know the link can also create their own copy of the Winnie in their account. What is copied is the challenges (game name, variant, counter target, order and pinning) and, unless the person copying changes it, the Winnie’s name; times, counter values and information about you are not copied. The copy belongs to the account that created it and remains even if you delete your Winnie or your account.
 
 ## 10. Fonts, icons and tracking
 

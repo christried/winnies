@@ -4,9 +4,9 @@ import type { ChallengeField } from "~/utils/challenge-fields";
 import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
-// The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Win Condition, the Counter
+// The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Variant, the Counter
 // switch with Target to its left, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
-// draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a story
+// draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a component test
 // renders every state from fixtures. Hiding it on Complete is #424's.
 //
 // Full (#415, frame 09, WW "locked"): at 50 Challenges the row is locked. Its fields are disabled, `aria-disabled` and
@@ -16,21 +16,28 @@ import { softCounter } from "~/utils/winnie-name";
 // none. The Challenge Quota never locks the row: its refusal is the row's message under the fields, and the typed text
 // stays.
 //
-// Target (#502, #638): it is there only while the Counter is on, so with the Counter off Game and Win Condition fill the
-// row up to the switch. Switching the Counter on brings the Target in between Win Condition and the switch, taking its room
+// Target (#502, #638): it is there only while the Counter is on, so with the Counter off Game and Variant fill the
+// row up to the switch. Switching the Counter on brings the Target in between Variant and the switch, taking its room
 // from them: its well is two digits wide and grows with the number, its gaps on both sides stay the row's, and the switch
 // stays put either way. The gap above the row clears the Winnie card's lip (12px).
 //
 // Given up (spec #165, frame 23c, `phone-part5.md` `add-challenge-row`): the row is locked and draws no field, only
 // `lock` and the line that says how to add Challenges again. What was typed before stays in the form.
 //
-// On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Win Condition stand one
+// The entrance (#729, #821): on the Workspace's first paint the row, locked or not, comes in with the page's parts, after
+// the summary and before the rows, in both Looks (`useWorkspaceEntrance`).
+//
+// On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Variant stand one
 // under the other, the Counter switch with its Target on the next line, and Add Challenge on its own line at the full
-// width. The keyboard's Next in Game goes to the Win Condition and its Done adds; with the keyboard up the page scrolls
+// width. The keyboard's Next in Game goes to the Variant and its Done adds; with the keyboard up the page scrolls
 // the row to the top of what is left.
+//
+// Game is a combobox (spec #213, #679, board 24a): the Catalog's games for what is typed open under it. Enter with an
+// option highlighted picks it; with none it adds, as before. Variant is one too (#680, board 24b): once the game
+// matches a Game, that Game's Variants open as the field takes the focus, and typing filters them.
 
 const props = withDefaults(defineProps<{
-  /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
+  /** The form's state and actions: the product's from `ChallengeList`, a component test's from fixtures. */
   form: AddChallengeForm;
   /** The Winnie holds 50 Challenges: the row is locked. */
   full?: boolean;
@@ -53,9 +60,10 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 const phone = usePhone();
+const catalog = useCatalog(game);
 
 /**
- * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Win Condition instead of adding.
+ * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Variant instead of adding.
  * @param event the key pressed in Game
  */
 function onGameKeydown(event: KeyboardEvent) {
@@ -144,6 +152,7 @@ defineExpose({ focus });
   <p
     v-if="givenUp"
     data-stag
+    data-entrance="rise"
     data-add-locked
     class="relative z-2 m-0 mt-3 flex items-center gap-3 rounded-(--row-radius) bg-surface px-5.5 py-4 font-body text-base leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-text shadow-raised"
   >
@@ -159,6 +168,7 @@ defineExpose({ focus });
     v-else
     ref="bar"
     data-stag
+    data-entrance="rise"
     :aria-label="t('workspace.add.label')"
     novalidate
     class="relative z-2 mt-3 flex scroll-mt-4 flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised max-sm:rounded-[30px] max-sm:pb-4"
@@ -167,10 +177,12 @@ defineExpose({ focus });
     @focusin="onFocusin"
   >
     <div class="flex flex-wrap items-start gap-3 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-[7px]">
-      <UiTextInput
+      <UiCombobox
         ref="gameField"
         :model-value="game"
         class="min-w-[140px] flex-[1.1] max-sm:col-span-2 max-sm:min-w-0"
+        :list-label="t('workspace.fields.gameSuggestions')"
+        :suggest="catalog.games"
         :enterkeyhint="phone ? 'next' : undefined"
         :label="t('workspace.fields.game')"
         hide-label
@@ -184,10 +196,14 @@ defineExpose({ focus });
         @update:model-value="form.input('game', String($event ?? ''))"
         @keydown="onGameKeydown"
       />
-      <UiTextInput
+      <UiCombobox
         ref="specField"
         :model-value="spec"
         class="min-w-[140px] flex-[1.5] max-sm:col-span-2 max-sm:min-w-0"
+        kind="winCondition"
+        open-on-focus
+        :list-label="t('workspace.fields.winConditionSuggestions')"
+        :suggest="catalog.winConditions"
         :enterkeyhint="phone ? 'done' : undefined"
         :label="t('workspace.fields.winCondition')"
         hide-label

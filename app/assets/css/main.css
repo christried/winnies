@@ -8,6 +8,8 @@
 @import "./winnies-tokens.css";
 @import "./dialect-parts.css";
 @import "./cursors.css";
+@import "./overlay-look.css";
+@import "./shields.css";
 @import "../fonts/fonts.css";
 
 /* Tailwind generates a utility only for a class name it finds in a scanned file, and Nuxt 4 serves Vite from app/.
@@ -21,8 +23,15 @@
    Dialect, so "inside Showcase and not inside another Dialect" is the nearest one. */
 @custom-variant showcase (&:where([data-dialect="showcase"], [data-dialect="showcase"] *):not(:where([data-dialect]:not([data-dialect="showcase"]), [data-dialect]:not([data-dialect="showcase"]) *)));
 @custom-variant reduced (&:where([data-motion="reduce"], [data-motion="reduce"] *));
+/* The Minimal Look (spec #653): what a component draws differently there, beside its Kawaii classes, as the kit's
+   "Minimal" block has it (`[data-look="minimal"] .x`). `data-look` sits on <html> (winnies-tokens.css, "MINIMAL"). It
+   stops at a part that keeps Kawaii inside a Minimal page, `data-look="kawaii"` (the Overlay settings' preview, #719). */
+@custom-variant minimal (&:where([data-look="minimal"], [data-look="minimal"] *):not(:where([data-look="kawaii"], [data-look="kawaii"] *)));
+/* Kawaii, the Look without the attribute or inside such a part: for a Kawaii look a `minimal:` class cannot outweigh,
+   such as a hover's or a press's (the clay's lift and sink). It adds no specificity. */
+@custom-variant kawaii (&:not(:where([data-look="minimal"], [data-look="minimal"] *):not(:where([data-look="kawaii"], [data-look="kawaii"] *))));
 /* A hover look for a device that can hover: a tap on a phone leaves `:hover` on the button until the next tap, so the
-   lift would stick. `.is-hover` is the stories' hook class and draws the look on any device. */
+   lift would stick. `.is-hover` is the component tests' hook class and draws the look on any device. */
 @custom-variant hovering {
   &:is(.is-hover) {
     @slot;
@@ -164,7 +173,7 @@
 
 /* Halo (#697, frames 28a–28c, 02-tokens.md): the keyboard focus ring of every control. A ring of --focus-width in
    --focus-ring, --focus-offset outside the control, the gap filled with --focus-halo, so the ring is measured against the
-   halo and holds on any surface. It is drawn outside the flow, so focus moves nothing. `.is-focus` is the stories' hook;
+   halo and holds on any surface. It is drawn outside the flow, so focus moves nothing. `.is-focus` is the component tests' hook;
    `[data-halo]` holds the ring on a control that keeps it without the focus (the Profile's sort trigger while its menu is
    open).
    `focus-halo` is the ring of its own, an `::after` that goes round the whole shape, lip included: the control is

@@ -41,4 +41,30 @@ describe("the admin write's log line", () => {
 
     expect(lines).toEqual([`[admin] ${ADMIN_ID} ${action} ${TARGET_ID}`]);
   });
+
+  it.each([
+    "game.merge",
+    "winCondition.merge",
+  ] as const)("names the one kept beside the one merged away: %s (#707)", (action) => {
+    const lines: string[] = [];
+    const MERGED_ID = "00000000-0000-4000-8000-0000000000c1";
+    const KEPT_ID = "00000000-0000-4000-8000-0000000000c2";
+
+    logAdminWrite({
+      adminId: ADMIN_ID,
+      action,
+      targetId: MERGED_ID,
+      intoId: KEPT_ID,
+    }, line => lines.push(line));
+
+    expect(lines).toEqual([`[admin] ${ADMIN_ID} ${action} ${MERGED_ID} into ${KEPT_ID}`]);
+  });
+
+  it("names a write of the whole Catalog without a target: Sort into Genres (#712)", () => {
+    const lines: string[] = [];
+
+    logAdminWrite({ adminId: ADMIN_ID, action: "catalog.genres.sort" }, line => lines.push(line));
+
+    expect(lines).toEqual([`[admin] ${ADMIN_ID} catalog.genres.sort`]);
+  });
 });

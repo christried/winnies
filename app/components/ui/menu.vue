@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<{
   align?: "start" | "end";
   /** 340px wide instead of 260px (the picker, as the prototype has it). */
   wide?: boolean;
+  /** As wide as its longest item, never under 260px: items that must read in full (the Profile's sort, #823). */
+  fit?: boolean;
   /** A first line that is text, not an item: every key skips it. */
   heading?: string;
   /** `false` forces the placement fallback; absent means the browser's support for anchor positioning decides. */
@@ -31,6 +33,7 @@ const props = withDefaults(defineProps<{
   sheetSubtitle: undefined,
   align: "end",
   wide: false,
+  fit: false,
   heading: undefined,
   anchored: undefined,
   holdSide: false,
@@ -45,8 +48,9 @@ const popover = useTemplateRef<HTMLElement>("popover");
 const panel = useTemplateRef<HTMLElement>("panel");
 const sheetMenu = useTemplateRef<HTMLElement>("sheetMenu");
 
-// An item is a `menuitem`, or a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725).
-const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"]";
+// An item is a `menuitem`, a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725), or a
+// `menuitemcheckbox` of one that ticks any number (Put on… with "several at once", #684).
+const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"], [role=\"menuitemcheckbox\"]";
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
 // the marked item, else the first, else the panel itself.
@@ -117,13 +121,29 @@ function focusItem(list: HTMLElement[], index: number) {
 
 /**
  * A choice. In the capture phase, so it runs before the item's own handler and the trigger has the focus when that
- * handler starts. A press on the heading, a separator or the padding is no choice.
+ * handler starts. A press on the heading, a separator or the padding is no choice, nor is an item that changes what the
+ * menu shows (`data-menu-stay`: Put on… and its Back, #683).
  * @param event the click, at its target
  */
 function onChoose(event: MouseEvent) {
-  if ((event.target as Element | null)?.closest(MENU_ITEMS))
+  const item = (event.target as Element | null)?.closest(MENU_ITEMS);
+  if (item && !item.hasAttribute("data-menu-stay"))
     close({ focusTrigger: true });
 }
+
+/**
+ * Gives the focus to the menu's first focus again, once the caller has changed its items (Put on…'s own list, #683).
+ * The caller awaits its own `nextTick` first, so the new items are in the DOM.
+ */
+function refocus() {
+  const root = sheetOpen.value
+    ? sheetMenu.value
+    : panel.value;
+  if (root)
+    focusInitialItem(root);
+}
+
+defineExpose({ refocus });
 
 /**
  * The keys of a menu: arrows, Home, End and a letter move the focus, Tab leaves. Enter and Space are the item's own click.
@@ -205,7 +225,7 @@ const trigger = computed(() => ({
           :aria-labelledby="triggerId"
           tabindex="-1"
           class="flex max-h-[min(70vh,26rem)] max-w-[calc(100vw-2rem)] flex-col rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none"
-          :class="wide ? 'w-[340px]' : 'w-[260px]'"
+          :class="fit ? 'w-max min-w-[260px]' : wide ? 'w-[340px]' : 'w-[260px]'"
           :style="{ transformOrigin: origin }"
           @keydown="onKeydown"
           @click.capture="onChoose"

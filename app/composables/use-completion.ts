@@ -16,6 +16,7 @@ export interface CompletionParts {
 export function useCompletion(parts: CompletionParts) {
   const winnieStore = useWinnieStore();
   const m = useWinniesMotion();
+  const look = useLook();
 
   watch(
     () => [winnieStore.currentWinnieId, winnieStore.isComplete] as const,
@@ -40,6 +41,7 @@ export function useCompletion(parts: CompletionParts) {
       // A switch begun during the wait stops it, already while its exit plays (#428).
       shown: () => winnieStore.currentWinnieId === id && winnieStore.isComplete && !winnieStore.switching,
       phone: isPhoneWidth(),
+      minimal: look.value === "minimal",
     });
   }, { flush: "post" });
 }

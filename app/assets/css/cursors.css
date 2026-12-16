@@ -13,7 +13,7 @@
    it reads them as a cursor, which is the same question the dropped declaration answered.
 
    The Overlay keeps the system's cursor: its page sets `data-cursor="system"` on <html>, and every rule here stops
-   there (cursors.test.ts).
+   there (cursors.test.ts). So does Minimal (`data-look="minimal"` on <html>, spec #653): the clay cursors are Kawaii's.
 
    Three parts after the values. The page's own, in @layer base: the arrow everywhere, the pointer on links and
    enabled buttons, the text bar in text fields and the arrow on disabled ones. Tailwind's utilities sit above the base layer, so a control's
@@ -27,9 +27,10 @@
    `data-no-drag` (its controls' boxes, #663) takes the arrow, as `cursor-default` would. A Challenge's game on the
    Workspace, whose click opens the edit card, takes the pencil (`data-edit`, which `ChallengeClippedText` sets on a line with a hint, #665): over the row's open hand, and before
    the page's closed hand, which is as specific and so wins while a Challenge is dragged (`data-dragging` on <html>,
-   `useReorder`), since the pointer leaves the handle. */
+   `useReorder`), since the pointer leaves the handle. A Player's chip carried (#683) shows the same closed hand, and
+   not-allowed where nothing takes it (`data-dragging="nowhere"`, `usePlayerDrag`). */
 
-:root:not([data-cursor="system"]) {
+:root:not([data-cursor="system"], [data-look="minimal"]) {
   --clay-cursor-arrow: url("/cursors/cursor-arrow.png") 3 2, auto;
   --clay-cursor-pointer: url("/cursors/cursor-pointer.png") 13 2, pointer;
   --clay-cursor-text: url("/cursors/cursor-text.png") 16 16, text;
@@ -42,7 +43,7 @@
 }
 
 @supports (cursor: -webkit-image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
-  :root:not([data-cursor="system"]) {
+  :root:not([data-cursor="system"], [data-look="minimal"]) {
     --clay-cursor-arrow:
       -webkit-image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
     --clay-cursor-pointer:
@@ -67,7 +68,7 @@
 }
 
 @supports (cursor: image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
-  :root:not([data-cursor="system"]) {
+  :root:not([data-cursor="system"], [data-look="minimal"]) {
     --clay-cursor-arrow:
       image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
     --clay-cursor-pointer:
@@ -91,8 +92,8 @@
 
 @layer base {
   /* The arrow, inherited by the whole page. A form control the browser gives a cursor of its own takes it too. */
-  :root:not([data-cursor="system"]),
-  :root:not([data-cursor="system"])
+  :root:not([data-cursor="system"], [data-look="minimal"]),
+  :root:not([data-cursor="system"], [data-look="minimal"])
     :where(
       button,
       select,
@@ -111,14 +112,14 @@
     cursor: var(--clay-cursor-arrow);
   }
 
-  :root:not([data-cursor="system"]) :where(a[href]) {
+  :root:not([data-cursor="system"], [data-look="minimal"]) :where(a[href]) {
     cursor: var(--clay-cursor-pointer);
   }
 
   /* The pointing hand over buttons too, as over links (#630, cursors.md "links and buttons"): every enabled button and
      control that acts like one, with or without the app's `cursor-pointer`. A disabled one keeps the arrow, or the
      not-allowed its own class sets. */
-  :root:not([data-cursor="system"])
+  :root:not([data-cursor="system"], [data-look="minimal"])
     :where(
       button,
       select,
@@ -147,7 +148,7 @@
   }
 
   /* The text bar in an enabled field. */
-  :root:not([data-cursor="system"])
+  :root:not([data-cursor="system"], [data-look="minimal"])
     :where(
       input:not(
         [type="checkbox"],
@@ -169,7 +170,7 @@
 
   /* A disabled field takes the arrow, where the browser's own sheet would give it the system's (#726). One that says why
      it is off takes the not-allowed of its own class (`UiTextInput` with an `aria-disabled` of its own). */
-  :root:not([data-cursor="system"])
+  :root:not([data-cursor="system"], [data-look="minimal"])
     :where(
       input:not(
         [type="checkbox"],
@@ -189,41 +190,47 @@
   }
 }
 
-:root:not([data-cursor="system"]) .cursor-default,
-:root:not([data-cursor="system"]) [data-no-drag] {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-default,
+:root:not([data-cursor="system"], [data-look="minimal"]) [data-no-drag] {
   cursor: var(--clay-cursor-arrow);
 }
 
-:root:not([data-cursor="system"]) .cursor-pointer {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-pointer {
   cursor: var(--clay-cursor-pointer);
 }
 
-:root:not([data-cursor="system"]) .cursor-text {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-text {
   cursor: var(--clay-cursor-text);
 }
 
-:root:not([data-cursor="system"]) .cursor-help {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-help {
   cursor: var(--clay-cursor-help);
 }
 
-:root:not([data-cursor="system"]) .cursor-not-allowed {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-not-allowed {
   cursor: var(--clay-cursor-not-allowed);
 }
 
-:root:not([data-cursor="system"]) .cursor-progress {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-progress {
   cursor: var(--clay-cursor-progress);
 }
 
-:root:not([data-cursor="system"]) .cursor-grab {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-grab {
   cursor: var(--clay-cursor-grab);
 }
 
-:root:not([data-cursor="system"]) [data-edit] {
+:root:not([data-cursor="system"], [data-look="minimal"]) [data-edit] {
   cursor: var(--clay-cursor-pencil);
 }
 
-:root:not([data-cursor="system"]) .cursor-grabbing,
-:root:not([data-cursor="system"])[data-dragging],
-:root:not([data-cursor="system"])[data-dragging] * {
+:root:not([data-cursor="system"], [data-look="minimal"]) .cursor-grabbing,
+:root:not([data-cursor="system"], [data-look="minimal"])[data-dragging],
+:root:not([data-cursor="system"], [data-look="minimal"])[data-dragging] * {
   cursor: var(--clay-cursor-grabbing);
+}
+
+/* A Player's chip carried over a Won row or the add form, which take nothing (#683, frame 30e): not-allowed instead. */
+:root:not([data-cursor="system"], [data-look="minimal"])[data-dragging="nowhere"],
+:root:not([data-cursor="system"], [data-look="minimal"])[data-dragging="nowhere"] * {
+  cursor: var(--clay-cursor-not-allowed);
 }

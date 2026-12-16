@@ -16,6 +16,7 @@ const EXPECTED = [
       variant: "default",
       running: false,
       locked: false,
+      outOfOrder: false,
       tooltip: { text: "Start timer", describes: false },
     },
   ],
@@ -28,6 +29,7 @@ const EXPECTED = [
       variant: "primary",
       running: true,
       locked: false,
+      outOfOrder: false,
       tooltip: { text: "Pause timer", describes: false },
     },
   ],
@@ -40,6 +42,7 @@ const EXPECTED = [
       variant: "default",
       running: false,
       locked: true,
+      outOfOrder: false,
       tooltip: { text: "Won. Un-win to run it again", describes: true },
     },
   ],
@@ -52,6 +55,7 @@ const EXPECTED = [
       variant: "default",
       running: false,
       locked: true,
+      outOfOrder: false,
       tooltip: { text: "Won. Un-win to run it again", describes: true },
     },
   ],
@@ -96,5 +100,25 @@ describe("play toggle view", () => {
   ] as const)("reads German: running %s, won %s", (running, won, label, tooltip) => {
     const view = playToggleView(translatorFor("de"), running, won);
     expect([view.label, view.tooltip.text]).toEqual([label, tooltip]);
+  });
+
+  describe("in order (#739, frame 25e)", () => {
+    it("locks an Open Challenge's start behind the one Up now, named for it", () => {
+      expect(playToggleView(en, false, false, "Super Mario 64")).toEqual({
+        label: "Locked: win Super Mario 64 first",
+        icon: "lock",
+        variant: "default",
+        running: false,
+        locked: true,
+        outOfOrder: true,
+        tooltip: { text: "Locked: win Super Mario 64 first", describes: false },
+      });
+      expect(playToggleView(translatorFor("de"), false, false, "Super Mario 64").label).toBe("Gesperrt: erst Super Mario 64 gewinnen");
+    });
+
+    it("always lets a running timer pause, and a Won Challenge stays Won", () => {
+      expect(playToggleView(en, true, false, "Super Mario 64")).toEqual(playToggleView(en, true, false));
+      expect(playToggleView(en, false, true, "Super Mario 64")).toEqual(playToggleView(en, false, true));
+    });
   });
 });

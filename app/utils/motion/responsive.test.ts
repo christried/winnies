@@ -44,6 +44,35 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement, e2: FakeEleme
     ],
   ],
   [
+    "suggestionsIn",
+    (h, e) => void h.m.suggestionsIn(e),
+    e => [
+      [
+        e,
+        [
+          { transform: "scale(.6) translateY(-8px)", opacity: 0 },
+          { transform: "none", opacity: 1, offset: 0.4 },
+          { transform: "none", opacity: 1 },
+        ],
+        { duration: 360, easing: EASE.bouncy },
+      ],
+    ],
+  ],
+  [
+    "suggestionsOut",
+    (h, e) => void h.m.suggestionsOut(e),
+    e => [
+      [
+        e,
+        [
+          { transform: "none", opacity: 1 },
+          { transform: "scale(.9) translateY(-4px)", opacity: 0 },
+        ],
+        { duration: 160, easing: EASE.in, fill: "forwards" },
+      ],
+    ],
+  ],
+  [
     "menuOut",
     (h, e) => void h.m.menuOut(e),
     e => [
@@ -687,6 +716,24 @@ describe("dialect-sensitive recipes", () => {
   });
 });
 
+describe("suggestionsIn", () => {
+  // R36: the options appear with the panel, never one by one, and the list makes no sound
+  it("moves the list alone and cues nothing, in or out", () => {
+    const h = motionHarness({ cue: true });
+    const list = h.el({
+      children: [
+        h.el(),
+        h.el(),
+      ],
+    });
+    h.m.suggestionsIn(list);
+    void h.m.suggestionsOut(list);
+    vi.runAllTimers();
+    expect(h.log.map(c => c.target)).toEqual([list, list]);
+    expect(h.cues).toEqual([]);
+  });
+});
+
 describe("menuIn", () => {
   it.each([0, 1, 3])("staggers %d children by 40 + i * 30 ms", (count) => {
     const h = motionHarness({ cue: true });
@@ -1193,13 +1240,12 @@ describe("full", () => {
     expect(h.layer.children).toHaveLength(0);
   });
 
-  it("under calm the jelly is half amplitude and the page well still bursts", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+  // Calm's particle count is 0 (#693): the page well's sparks are gone too, where they once still burst.
+  it("under calm the jelly is half amplitude at Calm's gain and there are no sparks", () => {
+    const h = motionHarness({ calm: true });
     h.m.full(h.el());
-    expect(h.log[0]?.keyframes).toEqual(jellyKf(0.5));
-    expect(h.layer.children).toHaveLength(8);
+    expect(h.log[0]?.keyframes).toEqual(jellyKf(0.5 * 0.6));
+    expect(h.layer.children).toHaveLength(0);
   });
 });
 

@@ -1,6 +1,6 @@
 import type { FakeElement, MotionHarness } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EASE, motionHarness, NONE, SHOWCASE } from "../../../tests/support/fake-motion";
+import { EASE, motionHarness, NONE, SHOWCASE, withTokens, WORKSPACE } from "../../../tests/support/fake-motion";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -100,10 +100,94 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement) => void, norm
       ],
       { duration: 240, easing: EASE.in, fill: "forwards" },
     ],
+    // Calm's stamp stands upright (29e), so it leaves by fading, not turned as B05's exit has it (#693).
     [
       [
-        { transform: `${STAMP} rotate(-8deg)`, opacity: 1 },
-        { transform: `${STAMP} scale(1.2) rotate(-8deg)`, opacity: 0 },
+        { opacity: 1 },
+        { opacity: 0 },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+  ],
+  // The Gauntlet's Reset (Part 10, #737): the Overlay's card lands as the stamp does, upright; the Shared View's banner
+  // drops in and folds away.
+  [
+    "resetCardIn",
+    (h, e) => void h.m.resetCardIn(e),
+    [
+      [
+        { transform: `${STAMP} scale(2.4)`, opacity: 0 },
+        { transform: `${STAMP} scale(.9)`, opacity: 1, offset: 0.55 },
+        { transform: `${STAMP} scale(1.05)`, offset: 0.75 },
+        { transform: STAMP },
+      ],
+      { duration: 900, easing: EASE.out },
+    ],
+    [
+      FADE_IN,
+      { duration: 240, fill: "backwards" },
+    ],
+  ],
+  [
+    "resetCardOut",
+    (h, e) => void h.m.resetCardOut(e),
+    [
+      [
+        { transform: STAMP, opacity: 1 },
+        { transform: `${STAMP} scale(1.2)`, opacity: 0 },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+    [
+      [
+        { opacity: 1 },
+        { opacity: 0 },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+  ],
+  [
+    "resetBannerIn",
+    (h, e) => void h.m.resetBannerIn(e),
+    [
+      [
+        { transform: "translateY(-28px) scale(.96)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 460, easing: EASE.out },
+    ],
+    [
+      [
+        { transform: "translateY(-28px) scale(.96)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 460, easing: EASE.out },
+    ],
+  ],
+  [
+    "resetBannerOut",
+    (h, e) => void h.m.resetBannerOut(e),
+    [
+      [
+        { height: "0px", opacity: 1 },
+        {
+          height: "0px",
+          paddingTop: "0px",
+          paddingBottom: "0px",
+          opacity: 0,
+        },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+    [
+      [
+        { height: "0px", opacity: 1 },
+        {
+          height: "0px",
+          paddingTop: "0px",
+          paddingBottom: "0px",
+          opacity: 0,
+        },
       ],
       { duration: 240, easing: EASE.in, fill: "forwards" },
     ],
@@ -135,9 +219,7 @@ describe("every Broadcast recipe with one element", () => {
   });
 
   it.each(ROWS)("%s under calm", (_name, run, _normal, calm) => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     const e = h.el();
     run(h, e);
     expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual(calm
@@ -363,9 +445,7 @@ describe("pageFlipOut and pageFlipIn", () => {
   });
 
   it("fades rows out together under calm", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     void h.m.pageFlipOut([
       h.el(),
       h.el(),
@@ -414,9 +494,7 @@ describe("pageFlipOut and pageFlipIn", () => {
   });
 
   it("fades rows in together under calm", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     h.m.pageFlipIn([
       h.el(),
       h.el(),
@@ -444,6 +522,90 @@ describe("pageFlipOut and pageFlipIn", () => {
       h.el(),
     ]);
     expect(h.log).toEqual([]);
+  });
+});
+
+// The Overlay's paging in Minimal (spec #653, #720; 04-motion-and-sound.md Part 15): Full, the rows on show fade out and
+// the next page rises 12px and fades in over --dur-land (Minimal's 240 ms), rows 20 ms apart; Calm, a fade only.
+describe("pageRiseOut and pageRiseIn", () => {
+  it("fades the rows out together", async () => {
+    const h = motionHarness();
+    const rows = [
+      h.el(),
+      h.el(),
+    ];
+    const done = h.m.pageRiseOut(rows);
+    expect(h.log.map(c => [c.target, c.keyframes, c.options])).toEqual(rows.map(r => [
+      r,
+      [
+        { opacity: 1 },
+        { opacity: 0 },
+      ],
+      { duration: 240, fill: "forwards" },
+    ]));
+    h.log.forEach(c => c.animation.finish());
+    await expect(done).resolves.toHaveLength(2);
+  });
+
+  it("raises the rows in 12px over --dur-land, --stagger-list (Minimal's 20 ms) apart, eased out", () => {
+    const h = motionHarness({
+      tokens: withTokens(WORKSPACE, { "--dur-land": "240ms", "--stagger-list": "20ms" }),
+    });
+    const rows = [
+      h.el(),
+      h.el(),
+    ];
+    h.m.pageRiseIn(rows);
+    expect(h.log.map(c => [c.target, c.keyframes, c.options])).toEqual(rows.map((r, i) => [
+      r,
+      [
+        { transform: "translateY(12px)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      {
+        duration: 240,
+        delay: i * 20,
+        easing: EASE.out,
+        fill: "backwards",
+      },
+    ]));
+  });
+
+  it("reads the rows' stagger from the token", () => {
+    const h = motionHarness({
+      tokens: withTokens(WORKSPACE, { "--stagger-list": "35ms" }),
+    });
+    h.m.pageRiseIn([
+      h.el(),
+      h.el(),
+    ]);
+    expect(h.log.map(c => c.options.delay)).toEqual([0, 35]);
+  });
+
+  it("still plays while the ambient loops are paused, as Minimal pauses them", () => {
+    const h = motionHarness({
+      tokens: withTokens(WORKSPACE, { "--ambient-motion": "paused" }),
+    });
+    h.m.pageRiseIn([
+      h.el(),
+    ]);
+    void h.m.pageRiseOut([
+      h.el(),
+    ]);
+    expect(h.log).toHaveLength(2);
+  });
+
+  it("only fades the rows in under calm", () => {
+    const h = motionHarness({ calm: true });
+    h.m.pageRiseIn([
+      h.el(),
+    ]);
+    expect(h.log.map(c => [c.keyframes, c.options])).toEqual([
+      [
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
   });
 });
 
@@ -618,6 +780,36 @@ describe("stampIn on a surface whose reduced motion takes the calm variants (the
       cfg: { reduced: true },
     });
     h.m.stampIn(h.el());
+    expect(h.log).toEqual([]);
+  });
+});
+
+describe("the Reset card under reduced motion (#737)", () => {
+  // Not one of the Overlay's calm variants (CODING_STANDARDS.md § Motion): the card shows at once, as it rests
+  it.each([
+    [
+      "on the Overlay",
+      { reduced: true, reducedIsCalm: true },
+      false,
+    ],
+    [
+      "on the Overlay under Calm",
+      { reduced: true, reducedIsCalm: true },
+      true,
+    ],
+    [
+      "on any other surface",
+      { reduced: true },
+      false,
+    ],
+  ])("enters and leaves with no animation %s", async (_, cfg, calm) => {
+    const h = motionHarness({
+      cfg,
+      calm,
+      tokens: { "--dur-base": "0ms" },
+    });
+    h.m.resetCardIn(h.el());
+    await h.m.resetCardOut(h.el());
     expect(h.log).toEqual([]);
   });
 });

@@ -3,9 +3,9 @@ import type { AdminChallengeForm } from "~/utils/admin-challenge-form";
 import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
-// The admin panel's edit of a Challenge (#585, spec #566 story 37): its game, Win Condition, Note, Target and Won in one
+// The admin panel's edit of a Challenge (#585, spec #566 story 37): its game, Variant, Note, Target and Won in one
 // dialog, built from the kit on the app's modal. The hand-off has no admin panel (`docs/design-deviations.md`). It only
-// draws: the form comes in as one prop, an `adminChallengeForm`, so a story renders it from fixtures. Save sends the
+// draws: the form comes in as one prop, an `adminChallengeForm`, so a component test renders it from fixtures. Save sends the
 // form; once it saved, or had nothing to save, the caller closes the dialog.
 const props = defineProps<{
   /** The form's state and actions. */

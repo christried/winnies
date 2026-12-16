@@ -1,6 +1,6 @@
 import type { InjectionKey } from "vue";
 import type { GiveUpFace, GiveUpMotion, GiveUpPart } from "../utils/give-up-moment";
-// Vue is imported explicitly and the module by relative path: a story imports this file without Nuxt's auto-imports.
+// Vue is imported explicitly and the module by relative path: a component test imports this file without Nuxt's auto-imports.
 import { inject, onBeforeUnmount, onMounted, provide } from "vue";
 import { facesInView, playGiveUpMoment } from "../utils/give-up-moment";
 

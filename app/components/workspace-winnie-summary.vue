@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
+import { runTimer } from "#shared/utils/gauntlet";
 import { winnieStateSentence } from "~/utils/live-sentences";
+import { gauntletLine } from "~/utils/lives";
 import { isWonNews } from "~/utils/won-news";
 
 // The container of the Winnie's summary (#412): the store and the clock in, the rename (the store's, shown at once,
@@ -18,6 +20,7 @@ const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
 const { t } = useI18n();
 const summary = useTemplateRef<InstanceType<typeof WinnieSummary>>("summary");
+const openRuns = useOpenRuns();
 const briefingModal = useTemplateRef("briefingModal");
 
 const state = computed(() => currentWinnie.value
@@ -26,10 +29,18 @@ const state = computed(() => currentWinnie.value
 const mood = computed(() => currentWinnie.value
   ? winniebertMood(currentWinnie.value, clock.now.value)
   : "ready");
+// A Gauntlet's line under the name (spec #698): its Run and the Lives left of the pool
+const gauntlet = computed(() => currentWinnie.value?.gameMode === "gauntlet"
+  ? gauntletLine(currentWinnie.value)
+  : undefined);
 const total = computed(() => ({
   accumulatedSeconds: currentWinnie.value?.totalAccumulatedSeconds ?? 0,
   runningSince: currentWinnie.value?.totalRunningSince ?? null,
 }));
+// A Gauntlet's Run by the Total Timer, from the Run's start (#735)
+const run = computed(() => currentWinnie.value?.gameMode === "gauntlet"
+  ? runTimer(total.value, currentWinnie.value.runStartSeconds)
+  : undefined);
 
 const briefing = useBriefingFold(() => state.value);
 watch(() => currentWinnie.value?.id, () => briefing.forget());
@@ -98,12 +109,15 @@ defineExpose({
     :total="total"
     :won="wonCount"
     :challenge-count="totalCount"
+    :gauntlet="gauntlet"
+    :run="run"
     :rename-error="renameError"
     :rename-draft="renameDraft"
     :toggling="timerInFlight"
     @rename="winnieStore.rename($event)"
     @toggle="winnieStore.toggleTotalTimer()"
     @pick-up="winnieStore.pickUp()"
+    @runs="openRuns()"
   >
     <template #menu>
       <WorkspaceWinnieMenu @briefing="briefingModal?.open()" />

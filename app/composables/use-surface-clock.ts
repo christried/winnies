@@ -13,7 +13,7 @@ export type ClockBeat = "sec" | "min" | "hour";
 export interface ClockSource {
   /** Milliseconds since the epoch, server-corrected; the product's is `useServerClock().now`. */
   now: () => number;
-  /** Source seconds per real second, above 0, default 1. A story runs a clock fast with it. */
+  /** Source seconds per real second, above 0, default 1. A component test runs a clock fast with it. */
   rate?: number;
 }
 
@@ -194,7 +194,7 @@ export const WINNIES_CLOCK_KEY: InjectionKey<SurfaceClock> = Symbol("winnies-clo
  * Creates the surface's one clock and provides it to everything below the layout. Call it in the layout's
  * `<script setup>`, before any `await`: a provide after an await is lost.
  *
- * @param options a source and a ref to write, for stories and tests; the product passes none
+ * @param options a source and a ref to write, for the component tests and the unit tests; the product passes none
  * @param options.source the time source; the server-corrected clock by default
  * @param options.now the ref the reading goes into; `useState("surface:now")` by default, so the server's value rides
  * the payload and a consumer hydrates without a mismatch
