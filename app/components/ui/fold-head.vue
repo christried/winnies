@@ -39,8 +39,8 @@ const emit = defineEmits<{
     <span
       v-show="!open"
       data-fold-summary
-      class="ml-auto min-w-0 truncate text-[15px] leading-[1.4] font-extrabold text-text-muted"
-    ><span class="sr-only">, </span><span>{{ summary }}</span></span>
+      class="ml-auto flex min-w-0 text-[15px] leading-[1.4] font-extrabold text-text-muted"
+    ><span class="sr-only">, </span><UiClippedText :text="summary" /></span>
     <span
       aria-hidden="true"
       class="flex size-10 flex-none items-center justify-center rounded-full bg-control shadow-[0_4px_0_-1px_var(--color-control-lip)]"

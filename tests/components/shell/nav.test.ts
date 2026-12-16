@@ -9,6 +9,7 @@ import { pictureAddress } from "../support/files";
 import { withDialect, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { OUTSIDE_BUBBLES } from "../support/tooltip";
 import { t } from "../support/words";
 
 // The Workspace's nav (#394, 03-components.md `site-nav`, the prototype's header): one component in three forms, fed by
@@ -582,7 +583,7 @@ describe("Shell/Nav", () => {
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
 
     // The picker draws the name, cut; Share draws no word and has its name as its tooltip.
-    const name = within(picker).getByText(LONG_NAME_WINNIE.name);
+    const name = within(picker).getByText(LONG_NAME_WINNIE.name, OUTSIDE_BUBBLES);
     expect(name).toBeVisible();
     expect(name.scrollWidth, "the name is cut").toBeGreaterThan(name.clientWidth);
     expect(share).toHaveTextContent(/^$/);
@@ -664,7 +665,7 @@ describe("Shell/Nav", () => {
     await expectOneRow(nav, Object.values(controls));
     expect(controls.create).toHaveTextContent("Winnie erstellen");
     expect(controls.share).toHaveTextContent("Teilen");
-    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).toBeVisible();
+    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name, OUTSIDE_BUBBLES)).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
   });

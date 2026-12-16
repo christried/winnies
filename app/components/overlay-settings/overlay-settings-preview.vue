@@ -88,8 +88,8 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
             :aria-label="t('overlaySettings.preview.picker', { winnie: name })"
             class="h-11! max-w-full gap-1.5! rounded-pill! bg-surface-sunken! pr-3! pl-4! [font-family:var(--font-body)]! text-[15px]! font-bold! text-text!"
           >
-            <span class="min-w-0 truncate max-sm:hidden">{{ t("overlaySettings.preview.picker", { winnie: name }) }}</span>
-            <span class="hidden min-w-0 truncate max-sm:inline">{{ name }}</span>
+            <UiClippedText :text="t('overlaySettings.preview.picker', { winnie: name })" class="max-sm:hidden" />
+            <UiClippedText :text="name" class="sm:hidden" />
           </UiButton>
         </template>
         <UiMenuItem
@@ -106,10 +106,10 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
       <span
         v-else
         data-preview-picker
-        class="flex h-11 min-w-0 items-center truncate rounded-pill bg-surface-sunken px-4 text-[15px] font-bold text-text"
+        class="flex h-11 min-w-0 items-center rounded-pill bg-surface-sunken px-4 text-[15px] font-bold text-text"
       >
-        <span class="min-w-0 truncate max-sm:hidden">{{ t("overlaySettings.preview.picker", { winnie: name }) }}</span>
-        <span class="hidden min-w-0 truncate max-sm:inline">{{ name }}</span>
+        <UiClippedText :text="t('overlaySettings.preview.picker', { winnie: name })" class="max-sm:hidden" />
+        <UiClippedText :text="name" class="sm:hidden" />
       </span>
     </div>
 

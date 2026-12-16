@@ -4,7 +4,7 @@ import type { CSSProperties } from "vue";
 import type { TooltipTrigger } from "~/utils/tooltip";
 import { anchorPositioningSupported, fallbackPlacement } from "~/utils/anchored-popover";
 import { bodyDialect } from "~/utils/motion/surface";
-import { TOOLTIP_DELAY_MS, TOOLTIP_GAP, TOOLTIPS_OFF } from "~/utils/tooltip";
+import { LONG_PRESS_MS, TOOLTIP_DELAY_MS, TOOLTIP_GAP, TOOLTIPS_OFF } from "~/utils/tooltip";
 
 // The handoff's tooltip (#311, 03-components.md `tooltip`, R10): a cocoa bubble over its trigger that a resting mouse or
 // the keyboard's focus brings up. It has no wrapper: the default slot hands the caller a `trigger` to `v-bind` onto the
@@ -37,6 +37,12 @@ const props = withDefaults(defineProps<{
    */
   pressToggles?: boolean;
   /**
+   * A finger held on the trigger shows the bubble too (#823): a touch screen has no hover, and a cut text's whole is
+   * there for it as well. The bubble stays up when the finger lifts, and the click that would follow is swallowed; a
+   * press anywhere, the trigger too, closes it. A finger that moves off to scroll shows nothing.
+   */
+  longPress?: boolean;
+  /**
    * The bubble's id, for a caller whose other control the bubble describes too: the Look's choice on a Showcase page,
    * beside its info popover (#796). A fresh one otherwise.
    */
@@ -46,6 +52,7 @@ const props = withDefaults(defineProps<{
   enabled: true,
   inBroadcast: false,
   pressToggles: false,
+  longPress: false,
 });
 
 defineSlots<{
@@ -58,6 +65,8 @@ defineSlots<{
   bubble?: (props: {
     /** Whether the keyboard's focus brought the bubble up, not a resting mouse */
     focused: boolean;
+    /** Whether a long press brought the bubble up (#823), not a resting mouse */
+    pressed: boolean;
   }) => unknown;
 }>();
 
@@ -95,6 +104,9 @@ let pressPointer: string | undefined;
 // Whether the keyboard's focus brought the shown bubble up: the `bubble` slot may say less to the keyboard than to a
 // mouse ("Click to edit" is for a mouse, #665).
 const focused = ref(false);
+// With `longPress`: the finger's timer while it is held, and whether a long press brought the shown bubble up.
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+const pressed = ref(false);
 
 const isOpen = () => !!popover.value?.matches(":popover-open");
 
@@ -121,13 +133,15 @@ function place() {
  * Shows the bubble and plays R10. Nothing under Broadcast, unless `inBroadcast`: the Overlay has no tooltip.
  * @param trigger the element the event came to
  * @param byFocus whether the keyboard's focus brings it up
+ * @param byPress whether a held finger brings it up (`longPress`)
  */
-function show(trigger: HTMLElement, byFocus = false) {
+function show(trigger: HTMLElement, byFocus = false, byPress = false) {
   const el = popover.value;
   if (!el || !bubble.value || isOpen() || off?.value || (bodyDialect() === "broadcast" && !props.inBroadcast))
     return;
   triggerEl = trigger;
   focused.value = byFocus;
+  pressed.value = byPress;
   placement.value = anchorPositioningSupported()
     ? "anchored"
     : "fixed";
@@ -138,6 +152,8 @@ function show(trigger: HTMLElement, byFocus = false) {
   document.addEventListener("keydown", onKeydown, true);
   if (props.pressToggles)
     document.addEventListener("pointerdown", onOutsidePress, true);
+  if (byPress)
+    document.addEventListener("pointerdown", onPressAfterHold, true);
   window.addEventListener("scroll", hide, true);
   window.addEventListener("resize", hide);
   // `tipIn` returns null under reduced motion, and the component then starts nothing of its own.
@@ -148,12 +164,16 @@ function show(trigger: HTMLElement, byFocus = false) {
 function hide() {
   clearTimeout(timer);
   timer = undefined;
+  clearTimeout(holdTimer);
+  holdTimer = undefined;
+  pressed.value = false;
   triggerEl = null;
   pressPointer = undefined;
   animation?.cancel();
   animation = null;
   document.removeEventListener("keydown", onKeydown, true);
   document.removeEventListener("pointerdown", onOutsidePress, true);
+  document.removeEventListener("pointerdown", onPressAfterHold, true);
   window.removeEventListener("scroll", hide, true);
   window.removeEventListener("resize", hide);
   if (isOpen())
@@ -194,7 +214,8 @@ function onPointerenter(event: PointerEvent) {
  * @param event the pointer's exit
  */
 function onPointerleave(event: PointerEvent) {
-  if (props.pressToggles && event.pointerType !== "mouse" && event.pointerType !== "pen")
+  const finger = event.pointerType !== "mouse" && event.pointerType !== "pen";
+  if (finger && (props.pressToggles || pressed.value))
     return;
   hide();
 }
@@ -208,6 +229,57 @@ function onPointerdown(event: PointerEvent) {
     pressPointer = event.pointerType;
     return;
   }
+  const wasOpen = isOpen();
+  hide();
+  if (props.longPress && event.pointerType === "touch" && !wasOpen) {
+    const trigger = event.currentTarget as HTMLElement;
+    holdTimer = setTimeout(onHeld, LONG_PRESS_MS, trigger);
+  }
+}
+
+/**
+ * With `longPress`: the finger stayed down long enough. The bubble shows, and the click the lift would make is not the
+ * trigger's: a held finger asked to read, not to press.
+ * @param trigger the element the finger is on
+ */
+function onHeld(trigger: HTMLElement) {
+  holdTimer = undefined;
+  show(trigger, false, true);
+  if (pressed.value)
+    window.addEventListener("click", swallowClick, { capture: true, once: true });
+}
+
+/**
+ * With `longPress`: the finger lifted, or the browser took it to scroll, before it was held long enough.
+ */
+function onPressEnd() {
+  clearTimeout(holdTimer);
+  holdTimer = undefined;
+}
+
+/**
+ * Swallows the one click that ends a long press, before any listener of the page sees it.
+ * @param event the click the lifted finger makes
+ */
+function swallowClick(event: MouseEvent) {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+/**
+ * With `longPress`: a held finger's own menu (copy, select) would cover the bubble, so the trigger keeps it.
+ * @param event the browser's context menu
+ */
+function onContextmenu(event: MouseEvent) {
+  if (holdTimer !== undefined || pressed.value)
+    event.preventDefault();
+}
+
+/**
+ * After a long press, the next press anywhere closes the bubble; a click that never came is not waited for any more.
+ */
+function onPressAfterHold() {
+  window.removeEventListener("click", swallowClick, { capture: true });
   hide();
 }
 
@@ -264,6 +336,9 @@ const triggerBinding = computed((): TooltipTrigger => ({
   ...props.pressToggles
     ? { onClick }
     : {},
+  ...props.longPress
+    ? { onPointerup: onPressEnd, onPointercancel: onPressEnd, onContextmenu }
+    : {},
 }));
 
 // A label that changes while the bubble is up (Start timer, Pause timer) changes its size: the fixed path measures again.
@@ -279,7 +354,10 @@ watch(() => props.enabled && !off?.value, (on) => {
     hide();
 });
 
-onBeforeUnmount(hide);
+onBeforeUnmount(() => {
+  hide();
+  window.removeEventListener("click", swallowClick, { capture: true });
+});
 
 // For a caller that shows the bubble itself, not on hover or focus: the hold button's "Hold to confirm" after a press too
 // short (#507). Nothing else calls them, so every other tooltip behaves as before.
@@ -336,7 +414,11 @@ const style = computed((): CSSProperties => fixed.value && placement.value === "
       data-bubble
       class="block w-max max-w-full [transform:translate(-50%,-100%)] rounded-[12px] bg-(--tooltip-bg) px-3 py-1.5 text-center font-body text-xs leading-[1.4] [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-(--tooltip-text)"
     >
-      <slot name="bubble" :focused="focused">{{ text }}</slot>
+      <slot
+        name="bubble"
+        :focused="focused"
+        :pressed="pressed"
+      >{{ text }}</slot>
     </span>
   </div>
 </template>

@@ -2,7 +2,7 @@
 import type { SurpriseEntry } from "#shared/utils/surprise";
 
 // A drawn Challenge of Surprise me (`sx-row`, frames 27c and 27g, 03-components.md Part 11; #714): a 64px pill row
-// with its game in the display face (two lines, then an ellipsis, the whole name as its tooltip) and its Variant
+// with its game in the display face (two lines, then an ellipsis; cut, the whole of it in its tooltip, `UiClippedText`) and its Variant
 // under it on one line, then reroll (`casino`, clay) and remove (`close`, ghost), both 44px and named with the
 // Challenge. No number, time, count or person, and nothing to edit. Rolling, it sinks into a well, its text dims to
 // the muted ink (the frame's 40 % opacity fails the contrast check), its die turns (`m.surpriseRoll`) and both buttons are off. Just brought by a reroll (`fresh`), it pops in
@@ -88,15 +88,17 @@ onBeforeUnmount(() => {
       class="pointer-events-none absolute inset-0 rounded-[inherit] [box-shadow:0_0_0_3px_var(--color-highlight-gold),0_0_16px_3px_color-mix(in_srgb,var(--color-highlight-gold)_50%,transparent)]"
     />
     <span class="flex min-w-0 flex-col gap-px pr-1.5" :class="rolling ? 'text-text-muted' : 'text-text'">
-      <span
-        class="line-clamp-2 [font-family:var(--font-display)] text-[17px] leading-[1.35] [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] max-sm:text-[16px]"
-        :title="entry.game"
-      >{{ entry.game }}</span>
-      <span
+      <UiClippedText
+        :text="entry.game"
+        :lines="2"
+        data-surprise-game
+        class="[font-family:var(--font-display)] text-[17px] leading-[1.35] [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] max-sm:text-[16px]"
+      />
+      <UiClippedText
         v-if="entry.winCondition"
-        class="truncate font-body text-[14px] leading-[1.35] font-medium text-text-muted max-sm:text-[13.5px] max-sm:font-semibold"
-        :title="entry.winCondition"
-      >{{ entry.winCondition }}</span>
+        :text="entry.winCondition"
+        class="font-body text-[14px] leading-[1.35] font-medium text-text-muted max-sm:text-[13.5px] max-sm:font-semibold"
+      />
     </span>
     <UiIconButton
       data-reroll

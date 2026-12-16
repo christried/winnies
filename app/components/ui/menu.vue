@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<{
   align?: "start" | "end";
   /** 340px wide instead of 260px (the picker, as the prototype has it). */
   wide?: boolean;
+  /** As wide as its longest item, never under 260px: items that must read in full (the Profile's sort, #823). */
+  fit?: boolean;
   /** A first line that is text, not an item: every key skips it. */
   heading?: string;
   /** `false` forces the placement fallback; absent means the browser's support for anchor positioning decides. */
@@ -31,6 +33,7 @@ const props = withDefaults(defineProps<{
   sheetSubtitle: undefined,
   align: "end",
   wide: false,
+  fit: false,
   heading: undefined,
   anchored: undefined,
   holdSide: false,
@@ -222,7 +225,7 @@ const trigger = computed(() => ({
           :aria-labelledby="triggerId"
           tabindex="-1"
           class="flex max-h-[min(70vh,26rem)] max-w-[calc(100vw-2rem)] flex-col rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none"
-          :class="wide ? 'w-[340px]' : 'w-[260px]'"
+          :class="fit ? 'w-max min-w-[260px]' : wide ? 'w-[340px]' : 'w-[260px]'"
           :style="{ transformOrigin: origin }"
           @keydown="onKeydown"
           @click.capture="onChoose"

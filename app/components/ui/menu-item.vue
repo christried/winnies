@@ -17,7 +17,8 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // An item can lead to more items inside the same menu (`submenu`, a Player's Put on…, #683): it says so with
 // `aria-haspopup` and a trailing chevron, and its click leaves the menu open (`stay`, which a Back item has too). A
 // `detail` is a second, muted line under the label: a Challenge's Variant in Put on…; the item grows to hold it.
-// The label alone names the item, and the detail describes it. A check box item (`checkbox`, Put on… with "several at
+// The label alone names the item, and the detail describes it. A label or a detail too long for the item is cut, and
+// shows in full in its tooltip (`UiClippedText`, #823). A check box item (`checkbox`, Put on… with "several at
 // once", #684) looks as a radio item does: ticked, the sunken fill and the trailing check.
 const props = withDefaults(defineProps<{
   /** Where the item leads: it is a link then, not a button. */
@@ -119,23 +120,24 @@ function onSpace(event: KeyboardEvent) {
       size="md"
     />
     <span v-if="detail" class="flex min-w-0 flex-1 flex-col gap-1">
-      <span data-menu-label class="truncate text-left">
+      <UiClippedText data-menu-label class="text-left">
         <slot />
-      </span>
-      <span
+      </UiClippedText>
+      <UiClippedText
         :id="detailId"
+        :text="detail"
         data-menu-detail
         aria-hidden="true"
-        class="truncate text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted"
-      >{{ detail }}</span>
+        class="text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted"
+      />
     </span>
-    <span
+    <UiClippedText
       v-else
       data-menu-label
-      class="min-w-0 flex-1 truncate text-left"
+      class="flex-1 text-left"
     >
       <slot />
-    </span>
+    </UiClippedText>
     <span
       v-if="meta"
       class="flex-none text-2xs [font-weight:var(--font-weight-heavy)] text-text-muted"
