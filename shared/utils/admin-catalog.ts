@@ -147,6 +147,17 @@ export interface AdminTimeCheck {
   countable: boolean;
 }
 
+/**
+ * The time and Units a Time check that Counts counts with (ADR 0016, #839): the Challenge's own unless the Admin corrected
+ * them in its row. The Challenge keeps its own either way.
+ */
+export interface TimeCheckCounted {
+  /** The time counted, in seconds. */
+  seconds: number;
+  /** Its Units, a whole number from 1. */
+  units: number;
+}
+
 /** What giving a Time check answers (#705): the check, and what its Variant's counted times make now. */
 export interface AdminTimeCheckGiven {
   /** The Challenge's id. */

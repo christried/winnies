@@ -12,7 +12,8 @@ import { servedHtml } from "./support/served-html";
 // every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
 // each Winnie's page (#585), where they rename and delete it, and the Catalog (spec #654, #702), whose Games and
 // their Variants (#703) they review, whose Won Challenges' times they check (#705) into an Expected time (#706),
-// and whose Games that are one they merge (#707): the Catalog's journey, end to end (#708).
+// and whose Games that are one they merge (#707): the Catalog's journey, end to end (#708); a Time check corrected in its
+// row (#839).
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
 // The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
@@ -315,15 +316,16 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   const check = ownerPage.getByRole("row").filter({ hasText: kept });
   await expect(check).toHaveCount(1);
   const cells = check.getByRole("cell");
-  // In the Catalog, Time, Counter, Expected time, Counted times
-  await expect(cells.nth(3)).toHaveText("None");
-  await expect(cells.nth(4)).toHaveText("0");
-  const time = (await cells.nth(1).textContent())!.trim();
+  // In the Catalog, Time, Counter, Units, Per Unit, Expected time, Counted times (#839)
+  const expected = check.locator("[data-admin-expected]");
+  await expect(expected).toHaveText("None");
+  await expect(cells.nth(6)).toHaveText("0");
+  const time = (await check.locator("[data-admin-loaded]").textContent())!.trim();
   expect(time).toMatch(/^0:00:0[1-9]$/);
   await check.getByRole("button", { name: `Counts, ${kept}, Global Elite` }).click();
   await expect(check.getByRole("status")).toHaveText("Counts");
-  await expect(cells.nth(3)).toHaveText(time);
-  await expect(cells.nth(4)).toHaveText("1");
+  await expect(expected).toHaveText(time);
+  await expect(cells.nth(6)).toHaveText("1");
 
   // Back on the Game's page, the counted time is Global Elite's Expected time, the median of one.
   await visit(ownerPage, new URL(keptPage).pathname);
@@ -386,6 +388,50 @@ test("an Admin approves a Variant, counts a time, sees the Expected time and mer
   await addRow.getByRole("combobox", { name: "Variant" }).click();
   await expect(otherPage.getByRole("listbox", { name: "Variant suggestions" }).getByRole("option")).toHaveText(["Global Elite", "Faceit level 10"]);
   await otherContext.close();
+});
+
+// Spec #808 stories 12 to 18 (#839): in a Time check's row an Admin corrects the time and the Units and sets the
+// Variant's Expected time; Counts saves them all, and the Game's page shows the Expected time per Unit.
+test("an Admin corrects a Time check in its row, sets the Expected time and Counts it, and the Game's page shows it per Unit", async ({ browser, clientAddress, owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  const word = owner.user.id.slice(0, 8);
+  const game = `Mystery Heroes ${word}`;
+  const other = await signInAsOwner("unitkitty");
+  const otherContext = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await otherContext.addCookies(other.cookies);
+  // 3 Wins, Won with a time of at least a second: its Time check waits, with 3 Units
+  const { challengeIds: [wins] } = await seedWinnie(otherContext.request, {
+    name: "Arena",
+    challenges: [
+      { game, spec: "Wins", target: 3 },
+    ],
+  });
+  await ownerRequest(otherContext.request, "POST", `/api/challenges/${wins}/timer`, { action: "start" });
+  await ownerPage.waitForTimeout(1500);
+  await ownerRequest(otherContext.request, "PATCH", `/api/challenges/${wins}/counter`, { op: "set", count: 3 });
+  await otherContext.close();
+
+  await visit(ownerPage, "/admin/catalog/time-checks?size=50");
+  const row = ownerPage.getByRole("row").filter({ hasText: word });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("spinbutton", { name: `Units, ${game}, Wins` })).toHaveValue("3");
+
+  // The timer ran 1 hour 30 for its 3 Wins: 30 minutes a Unit; the Expected time is set to 40 minutes a Unit.
+  await row.getByRole("spinbutton", { name: `Hours of the time, ${game}, Wins` }).fill("1");
+  await row.getByRole("spinbutton", { name: `Minutes of the time, ${game}, Wins` }).fill("30");
+  await expect(row.locator("[data-admin-per-unit]")).toHaveText("0:30:00");
+  await row.getByRole("spinbutton", { name: `Minutes of the Expected time, ${game}, Wins` }).fill("40");
+  await row.getByRole("button", { name: `Counts, ${game}, Wins` }).click();
+  await expect(row.getByRole("status")).toHaveText("Counts");
+  await expect(row.locator("[data-admin-expected]")).toHaveText("0:40:00 per Unit");
+
+  // The Game's page: the Admin's Expected time per Unit, beside the median of the corrected time per Unit.
+  await visit(ownerPage, `/admin/catalog?search=${encodeURIComponent(word)}`);
+  await ownerPage.getByRole("row").filter({ hasText: word }).getByRole("link", { name: game }).click();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: game })).toBeVisible();
+  const variant = ownerPage.getByRole("row").filter({ hasText: "Wins" });
+  await expect(variant.locator("[data-admin-expected]")).toContainText("0:40:00 per Unit");
+  await expect(variant.locator("[data-admin-expected]")).toContainText("Set by an Admin, median 0:30:00 per Unit");
 });
 
 test("an Admin whose role is taken away gets the 404 page at once", async ({ owner, ownerPage }) => {

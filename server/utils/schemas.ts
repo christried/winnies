@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, GAME_MODES, MAX_CHALLENGE_TEXT_LENGTH, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
+import { CHALLENGE_STATUSES, GAME_MODES, MAX_CHALLENGE_TEXT_LENGTH, MAX_COUNT, MAX_EXPECTED_SECONDS, MAX_WINNIE_NAME_LENGTH, MIN_EXPECTED_SECONDS, REVIEWS, ROLES, TIME_CHECK_RESULTS } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, lookSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
@@ -138,11 +138,15 @@ export const adminCatalogCountsQuerySchema = z.object({
 });
 
 // An Admin's Time check (#705): Counts or Doesn't count, for the time (whole seconds, more than 0, as a database integer)
-// and the Variant the Admin saw.
+// and the Variant the Admin saw. Beside them, Counts may carry the time and the Units it counts with as the Admin
+// corrected them (ADR 0016, #839): a time like the one seen, and Units a whole number from 1 to a Counter's most. Either
+// left out is the Challenge's own; Doesn't count counts nothing and takes no notice of them.
 export const timeCheckBodySchema = z.object({
   result: z.enum(TIME_CHECK_RESULTS),
   seconds: z.number().int().min(1).max(2_147_483_647),
   winConditionId: z.uuid(INVALID_ID),
+  countedSeconds: z.number().int().min(1).max(2_147_483_647).optional(),
+  units: z.number().int().min(1).max(MAX_COUNT).optional(),
 });
 
 // An Admin's Review of a Game (#702) or of a Variant (#703): any of them, back to Unreviewed too.

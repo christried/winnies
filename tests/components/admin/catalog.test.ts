@@ -1,5 +1,6 @@
 import type { Ref } from "vue";
 import type { AdminPagesState } from "../../../app/utils/admin-list-view";
+import type { TimeCheckCorrection } from "../../../app/utils/admin-time-check";
 import type { Review, TimeCheckResult } from "../../../shared/constants";
 import type { AdminGame, AdminTimeCheck, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "../../../shared/utils/genre-sorting";
@@ -19,6 +20,7 @@ import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
+import { expectPhoneWidth } from "../support/phone";
 import { t } from "../support/words";
 
 // The admin panel's Catalog (spec #654, #702, #703, #705): the nav with the count of what waits, the switch between the
@@ -234,23 +236,28 @@ const TimeChecksHarness = defineComponent({
   props: {
     timeChecks: { type: Array as () => AdminTimeCheck[], required: true },
     paging: { type: Object as () => AdminPagesState, default: undefined },
+    onChecked: { type: Function as unknown as () => (id: string, result: TimeCheckResult, correction?: TimeCheckCorrection) => void, default: undefined },
   },
   setup(props) {
     const timeChecks = ref(props.timeChecks.map(timeCheck => ({ ...timeCheck })));
     const given = ref<Record<string, TimeCheckResult>>({});
     const paging = ref(props.paging);
 
-    // As the server: Counts adds the time to its Variant's counted times, the first one its Expected time per Unit, and
-    // one with a Counter makes the Variant Countable (#838)
-    function check(timeCheck: AdminTimeCheck, result: TimeCheckResult) {
+    // As the server and the page: Counts adds the time, as the row corrected it, to its Variant's counted times, the
+    // first one its Expected time per Unit, and one with a Counter makes the Variant Countable (#838); an Expected time
+    // set in the row is the Variant's from then on (#839). What the row handed over is kept for the test to read.
+    function check(timeCheck: AdminTimeCheck, result: TimeCheckResult, correction?: TimeCheckCorrection) {
       given.value = { ...given.value, [timeCheck.id]: result };
+      props.onChecked?.(timeCheck.id, result, correction);
       if (result === "counts") {
         timeCheck = timeChecks.value.find(one => one.id === timeCheck.id)!;
+        const seconds = correction?.seconds ?? timeCheck.seconds;
+        const units = correction?.units ?? unitsOf(timeCheck);
         timeChecks.value = timeChecks.value.map(one => one.winConditionId === timeCheck.winConditionId
           ? {
               ...one,
               countedTimeCount: one.countedTimeCount + 1,
-              expectedSeconds: one.expectedSeconds ?? secondsPerUnit(timeCheck.seconds, unitsOf(timeCheck)),
+              expectedSeconds: correction?.expectedSeconds ?? one.expectedSeconds ?? secondsPerUnit(seconds, units),
               countable: one.countable || timeCheck.target > 0,
             }
           : one);
@@ -347,14 +354,21 @@ function sortingPart(canvasElement: HTMLElement) {
 }
 
 /**
- * A Time check's cells as the list shows them, each line of a cell after the other.
+ * A Time check's cells as the list shows them, each line of a cell after the other, then what its fields hold (#839).
  * @param row the Time check's row
- * @returns the texts of its first six cells
+ * @returns the texts of every cell but the buttons'
  */
 function lines(row: HTMLElement) {
   return [
     ...row.querySelectorAll("th, td"),
-  ].slice(0, 6).map(cell => [...cell.childNodes].map(node => node.textContent?.trim()).filter(Boolean).join(" · "));
+  ].slice(0, 8).map(cell => [
+    ...[...cell.childNodes]
+      .filter(node => node.nodeType !== Node.COMMENT_NODE && !(node instanceof Element && node.hasAttribute("data-admin-fields")))
+      .map(node => node.textContent?.trim()),
+    ...[
+      ...cell.querySelectorAll("input"),
+    ].map(input => input.value),
+  ].filter(Boolean).join(" · "));
 }
 
 describe("Admin/Catalog", {
@@ -675,37 +689,46 @@ describe("Admin/Catalog", {
       }),
     })).toHaveAttribute("aria-current", "page");
 
+    // Time and Units open with the Challenge's own, the Expected time's fields empty; the time per Unit beside them.
     const rows = rowsOf(canvasElement);
     expect(rows.map(lines)).toEqual([
       [
         "Elden Ring · hitless",
         "Elden Ring · Hitless",
-        "1:30:00",
+        "1:30:00 · 1 · 30",
         t("admin.catalog.timeCheckList.noCounter"),
+        "1",
+        "1:30:00",
         "1:23:00",
         "2",
       ],
       [
         "elden ring · Hitless",
         "Elden Ring · Hitless",
-        "0:00:03",
+        "0:00:03 · 0 · 0",
         t("admin.catalog.timeCheckList.noCounter"),
+        "1",
+        "0:00:03",
         "1:23:00",
         "2",
       ],
       [
         `Elden Rign · ${t("admin.catalog.timeCheckList.noWinCondition")}`,
         `Elden Ring · ${t("admin.catalog.timeCheckList.noWinCondition")}`,
-        "48:00:00",
+        "48:00:00 · 48 · 0",
         t("admin.catalog.timeCheckList.counter", { count: 12, target: 10 }),
+        "12",
+        "4:00:00",
         t("admin.catalog.timeCheckList.noExpectedTime"),
         "0",
       ],
       [
         "Celeste · Golden strawberry",
         "Celeste · Golden Strawberry",
-        "0:45:00",
+        "0:45:00 · 0 · 45",
         t("admin.catalog.timeCheckList.counter", { count: 1, target: 1 }),
+        "1",
+        "0:45:00",
         t("admin.catalog.timeCheckList.noExpectedTime"),
         "0",
       ],
@@ -728,6 +751,8 @@ describe("Admin/Catalog", {
     expect(within(rows[2]!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
     expect(within(rows[2]!).queryAllByRole("button")).toEqual([]);
     expect(lines(rowsOf(canvasElement)[2]!).slice(4)).toEqual([
+      "12",
+      "4:00:00",
       t("admin.catalog.perUnit", { time: "4:00:00" }),
       "1",
     ]);
@@ -745,6 +770,99 @@ describe("Admin/Catalog", {
     expect(within(pages).getByRole("radio", { name: "25" })).toHaveAttribute("aria-checked", "true");
     expect(within(pages).getByText(t("common.pages.positionTotal", { page: 1, count: 3, total: 57 }))).toBeVisible();
 
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // Spec #808 stories 12 to 17 (#839): a row corrects the time and the Units and sets the Expected time, showing the time
+  // per Unit that would count; Counts hands them all over, Doesn't count discards them, and a field out of range is
+  // refused under it.
+  it("time checks corrected", async () => {
+    const checked: [string, TimeCheckResult, TimeCheckCorrection?][] = [];
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, {
+      timeChecks: TIME_CHECKS,
+      onChecked: (id: string, result: TimeCheckResult, correction?: TimeCheckCorrection) => checked.push([id, result, correction]),
+    })), { motion: {} });
+    const canvas = within(canvasElement);
+    const [first, second, , fourth] = rowsOf(canvasElement);
+    const field = (row: HTMLElement, label: string, named = { game: "Elden Ring", winCondition: "hitless" }) => within(row).getByRole("spinbutton", {
+      name: t(`admin.catalog.timeCheckList.${label}` as Parameters<typeof t>[0], named),
+    });
+
+    // 1:30:00 was a timer left running: 1:00 for 2 Units, 0:30:00 a Unit; the Variant's Expected time 0:40.
+    await userEvent.clear(field(first!, "minutesLabel"));
+    await userEvent.type(field(first!, "minutesLabel"), "0");
+    await userEvent.clear(field(first!, "unitsLabel"));
+    await userEvent.type(field(first!, "unitsLabel"), "2");
+    expect(first!.querySelector("[data-admin-per-unit]")).toHaveTextContent("0:30:00");
+    await userEvent.type(field(first!, "expectedMinutesLabel"), "40");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", { game: "Elden Ring", winCondition: "hitless" }),
+    }));
+    expect(checked).toEqual([
+      [
+        TIME_CHECKS[0]!.id,
+        "counts",
+        { seconds: 3600, units: 2, expectedSeconds: 2400 },
+      ],
+    ]);
+    expect(within(first!).getByRole("status")).toHaveTextContent(t("admin.catalog.timeCheckList.counts"));
+    expect(within(first!).queryAllByRole("spinbutton")).toEqual([]);
+    expect(lines(first!).slice(2, 7)).toEqual([
+      "1:30:00 · 1:00:00",
+      t("admin.catalog.timeCheckList.noCounter"),
+      "2",
+      "0:30:00",
+      "0:40:00",
+    ]);
+    // The Variant's other row shows its new Expected time, its own fields as they were.
+    expect(lines(second!)[6]).toBe("0:40:00");
+
+    // Doesn't count discards what was typed.
+    const secondNamed = { game: "elden ring", winCondition: "Hitless" };
+    await userEvent.clear(field(second!, "unitsLabel", secondNamed));
+    await userEvent.type(field(second!, "unitsLabel", secondNamed), "3");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.doesntCountLabel", secondNamed),
+    }));
+    expect(checked.at(-1)).toEqual([TIME_CHECKS[1]!.id, "doesnt-count", undefined]);
+    expect(lines(second!).slice(4, 6)).toEqual(["1", "0:00:03"]);
+
+    // No Units, no time, or an Expected time out of range: refused under the fields, nothing handed over.
+    const fourthNamed = { game: "Celeste", winCondition: "Golden strawberry" };
+    await userEvent.clear(field(fourth!, "unitsLabel", fourthNamed));
+    await userEvent.clear(field(fourth!, "minutesLabel", fourthNamed));
+    await userEvent.type(field(fourth!, "expectedMinutesLabel", fourthNamed), "75");
+    expect(fourth!.querySelector("[data-admin-per-unit]")).toHaveTextContent(t("admin.catalog.timeCheckList.noTimePerUnit"));
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", fourthNamed),
+    }));
+    expect(checked).toHaveLength(2);
+    expect(within(fourth!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeVisible();
+    expect(within(fourth!).getByText(t("admin.catalog.timeCheckList.timeOutOfRange"))).toBeVisible();
+    expect(within(fourth!).getByText(t("errors.fields.expectedTimeOutOfRange"))).toBeVisible();
+    expect(field(fourth!, "unitsLabel", fourthNamed)).toHaveAttribute("aria-invalid", "true");
+
+    await expectInsideTheLayout(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // On a phone the row's fields scroll with the table inside its card, and a refusal stays in its cell's reach.
+  it("time checks phone", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS }), "100%"), { motion: {}, viewport: "phone" });
+    const [first] = rowsOf(canvasElement);
+    const named = { game: "Elden Ring", winCondition: "hitless" };
+    await userEvent.clear(within(first!).getByRole("spinbutton", {
+      name: t("admin.catalog.timeCheckList.unitsLabel", named),
+    }));
+    await userEvent.click(within(first!).getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", named),
+    }));
+    expect(within(first!).getByText(t("admin.catalog.timeCheckList.unitsOutOfRange", { max: 9999 }))).toBeInTheDocument();
+
+    expectPhoneWidth();
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
     await finish(canvasElement);

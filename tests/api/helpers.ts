@@ -1,5 +1,5 @@
 import type { Review, TimeCheckResult } from "../../shared/constants";
-import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminTimeCheck, AdminTimeCheckGiven, AdminWinCondition } from "../../shared/utils/admin-catalog";
+import type { AdminCatalogCounts, AdminGame, AdminGameDetail, AdminTimeCheck, AdminTimeCheckGiven, AdminWinCondition, TimeCheckCounted } from "../../shared/utils/admin-catalog";
 import type { AdminOwner } from "../../shared/utils/admin-owner";
 import type { AdminListPage } from "../../shared/utils/admin-pages";
 import type { AdminWinnie } from "../../shared/utils/admin-winnie";
@@ -1080,17 +1080,25 @@ export async function timeChecksOf(admin: SignedInOwner, word: string): Promise<
 }
 
 /**
- * Gives a Time check, for the time and Variant the Admin saw.
+ * Gives a Time check, for the time and Variant the Admin saw, with the Admin's corrections if any (#839).
  * @param admin the Admin
  * @param seen the Time check as the list showed it
  * @param result Counts or Doesn't count
+ * @param counted the corrected time and Units it counts with; none sends none
+ * @param counted.seconds the time counted, sent as `countedSeconds`
+ * @param counted.units the Units counted
  * @returns the answer
  */
-export function checkTime(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: unknown): Promise<Response> {
+export function checkTime(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: unknown, counted?: { seconds?: unknown; units?: unknown }): Promise<Response> {
   return api(`/api/admin/catalog/time-checks/${seen.id}`, {
     as: admin,
     method: "PATCH",
-    json: { result, seconds: seen.seconds, winConditionId: seen.winConditionId },
+    json: {
+      result,
+      seconds: seen.seconds,
+      winConditionId: seen.winConditionId,
+      ...(counted && { countedSeconds: counted.seconds, units: counted.units }),
+    },
   });
 }
 
@@ -1099,10 +1107,11 @@ export function checkTime(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" 
  * @param admin the Admin
  * @param seen the Time check as the list showed it
  * @param result Counts or Doesn't count
+ * @param counted the corrected time and Units it counts with (#839); none sends none
  * @returns the answer
  */
-export async function giveTimeCheck(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: TimeCheckResult): Promise<AdminTimeCheckGiven> {
-  const response = await checkTime(admin, seen, result);
+export async function giveTimeCheck(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: TimeCheckResult, counted?: TimeCheckCounted): Promise<AdminTimeCheckGiven> {
+  const response = await checkTime(admin, seen, result, counted);
   expect(response.status).toBe(200);
   return response.json();
 }
