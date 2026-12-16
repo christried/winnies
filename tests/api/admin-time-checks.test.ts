@@ -408,7 +408,12 @@ describe("a Time check with corrections", () => {
     expect(await expectedOf(admin, wins)).toEqual({ countedTimeCount: 2, expectedSeconds: 1650 });
 
     const challenge = (await readWinnie(owner, winnie.id)).challenges.find(one => one.id === wins.id)!;
-    expect(challenge).toMatchObject({ status: "won", accumulatedSeconds: 7200, count: wins.count, target: wins.target });
+    expect(challenge).toMatchObject({
+      status: "won",
+      accumulatedSeconds: 7200,
+      count: wins.count,
+      target: wins.target,
+    });
   });
 
   it("keeps counting while its Challenge stays Won with the time it was checked for, and stops once it is Won with another", async () => {
@@ -428,7 +433,9 @@ describe("a Time check with corrections", () => {
 
     await unwin(owner, wins.id);
     await winWith(db, owner, wins.id, 3600);
-    expect(await timeChecksOf(admin, word)).toMatchObject([{ id: wins.id, seconds: 3600 }]);
+    expect(await timeChecksOf(admin, word)).toMatchObject([
+      { id: wins.id, seconds: 3600 },
+    ]);
     expect(await expectedOf(admin, wins)).toEqual({ countedTimeCount: 0, expectedSeconds: null });
   });
 

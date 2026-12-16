@@ -1085,6 +1085,8 @@ export async function timeChecksOf(admin: SignedInOwner, word: string): Promise<
  * @param seen the Time check as the list showed it
  * @param result Counts or Doesn't count
  * @param counted the corrected time and Units it counts with; none sends none
+ * @param counted.seconds the time counted, sent as `countedSeconds`
+ * @param counted.units the Units counted
  * @returns the answer
  */
 export function checkTime(admin: SignedInOwner, seen: Pick<AdminTimeCheck, "id" | "seconds" | "winConditionId">, result: unknown, counted?: { seconds?: unknown; units?: unknown }): Promise<Response> {
