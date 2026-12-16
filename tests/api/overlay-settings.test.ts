@@ -131,6 +131,23 @@ describe("writing the Overlay settings", () => {
     expect(await response.json()).toEqual(everyField);
   });
 
+  it.each([
+    "inter",
+    "poppins",
+    "montserrat",
+    "rubik",
+    "outfit",
+    "spacegrotesk",
+  ])("saves the font %s and reads it back", async (font) => {
+    const owner = await signInAsOwner();
+
+    const response = await write(owner, { font });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, font });
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, font });
+  });
+
   it("an own accent is kept in capitals, and null takes it away", async () => {
     const owner = await signInAsOwner();
 

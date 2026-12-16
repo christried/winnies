@@ -925,7 +925,13 @@
         "baloo": "bold and friendly",
         "nunito": "rounded, calm",
         "lexend": "clear, made for reading",
-        "atkinson": "most sober, most legible"
+        "atkinson": "most sober, most legible",
+        "inter": "neutral, crisp",
+        "poppins": "geometric, friendly",
+        "montserrat": "urban, wide",
+        "rubik": "soft corners, sturdy",
+        "outfit": "clean, modern",
+        "spacegrotesk": "techy, quirky"
       }
     },
     "size": {

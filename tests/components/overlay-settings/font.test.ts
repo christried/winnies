@@ -12,7 +12,7 @@ import { expectPhoneWidth } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
 
-// Font of the Overlay settings (#691, spec #477 stories 34 and 35; frames 29a and 29a-phone): six tiles, each "Bär 1:24"
+// Font of the Overlay settings (#691, spec #477 stories 34 and 35; frames 29a and 29a-phone): twelve tiles, each "Bär 1:24"
 // in its font over the font's name and a line on its character, Mochiy Pop One chosen by default. A radiogroup; a press
 // or an arrow key chooses, the change is reported as the page gets it and the group shows it, as the page does once it
 // is written. Each tile's sample is drawn in its own font, which the browser downloads as the tile is shown.
@@ -40,10 +40,10 @@ async function controls(canvasElement: HTMLElement, args: Record<string, Mock>) 
     name: t("overlaySettings.font.title"),
   });
 
-  // Six fonts in the hand-off's order, each with its line and its sample in its own face; Mochiy Pop One chosen.
+  // Twelve fonts, the hand-off's six and then the six of #828 (Inter, Poppins, Montserrat, Rubik, Outfit, Space Grotesk), each with its line and its sample in its own face; Mochiy Pop One chosen.
   const tiles = within(fonts).getAllByRole("radio");
-  expect(tiles).toHaveLength(6);
-  // A sample takes its face once its tile is in view, as all six are here.
+  expect(tiles).toHaveLength(12);
+  // A sample takes its face once its tile is in view, as all twelve are here.
   for (const [i, font] of OVERLAY_FONTS.entries()) {
     const { family, weight } = OVERLAY_FONT_FACES[font];
     expect(tiles[i]).toHaveTextContent(family);
