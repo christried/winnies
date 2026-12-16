@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
 import type { Genre } from "#shared/utils/genres";
-import { GENRES, inGenreOrder, MAX_GENRES, MIN_GENRES } from "#shared/utils/genres";
+import { inGenreOrder, MAX_GENRES, MIN_GENRES } from "#shared/utils/genres";
 
-// The admin panel's Genres of a Game (spec #655 stories 9 and 14, #711): every Genre of Winnies' list as a toggle, one
-// to three on, opening with the Game's Genres now. Built from the kit on the app's modal, as the Expected time
+// The admin panel's Genres of a Game (spec #655 stories 9 and 14, #711): every Genre of Winnies' list (the database's,
+// ADR 0014) as a toggle, named in the page's language, one to three on, opening with the Game's Genres now. Built from the kit on the app's modal, as the Expected time
 // (`admin-expected-time-modal.vue`): the toggles are small secondary `UiButton`s that hold their press-down look while on
 // (`aria-pressed`), with `check` before the name, and once three are on the others wait. The hand-off has no admin
 // panel (`docs/design-deviations.md`). Presentational: saving with none is refused here, under the toggles, and the page
@@ -11,8 +12,10 @@ import { GENRES, inGenreOrder, MAX_GENRES, MIN_GENRES } from "#shared/utils/genr
 const props = defineProps<{
   /** The Game's name, in the title. */
   name: string;
-  /** The Game's Genres now, what the toggles open with. */
-  genres: readonly Genre[];
+  /** The list of Genres, a toggle each, in its order. */
+  list: readonly Genre[];
+  /** The Game's Genres' keys now, what the toggles open with. */
+  genres: readonly string[];
   /** The write is in flight: "Saving…", and the toggles wait. */
   pending?: boolean;
   /** The last write's refusal, worded, under the toggles. */
@@ -20,15 +23,17 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** Save was pressed with one to three on: them, in the list's order. The page closes the dialog once it is written. */
-  save: [genres: Genre[]];
+  /** Save was pressed with one to three on: their keys, in the list's order. The page closes it once it is written. */
+  save: [genres: string[]];
   /** The dialog has played its leave and given the focus back. */
   closed: [];
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const language = computed(() => locale.value as Language);
 const modal = useTemplateRef("modal");
-const chosen = ref<Genre[]>([]);
+const keys = computed(() => props.list.map(genre => genre.key));
+const chosen = ref<string[]>([]);
 /** The refusal of none, before anything is written. */
 const refused = ref(false);
 
@@ -40,21 +45,21 @@ function fill() {
 
 /**
  * Turns a Genre on or off; with three on, another stays off.
- * @param genre the Genre whose toggle was pressed
+ * @param genre the key of the Genre whose toggle was pressed
  */
-function toggle(genre: Genre) {
+function toggle(genre: string) {
   refused.value = false;
   if (chosen.value.includes(genre))
     chosen.value = chosen.value.filter(one => one !== genre);
   else if (chosen.value.length < MAX_GENRES)
-    chosen.value = inGenreOrder([...chosen.value, genre]);
+    chosen.value = inGenreOrder(keys.value, [...chosen.value, genre]);
 }
 
 /** Saves one to three, and refuses none under the toggles. */
 function save() {
   refused.value = chosen.value.length < MIN_GENRES;
   if (!refused.value)
-    emit("save", inGenreOrder(chosen.value));
+    emit("save", inGenreOrder(keys.value, chosen.value));
 }
 
 const message = computed(() => refused.value
@@ -95,17 +100,17 @@ defineExpose({
           class="flex flex-wrap gap-2"
         >
           <UiButton
-            v-for="genre in GENRES"
-            :key="genre"
+            v-for="genre in list"
+            :key="genre.key"
             size="sm"
             variant="secondary"
-            :data-genre="genre"
-            :icon="chosen.includes(genre) ? 'check' : undefined"
-            :aria-pressed="chosen.includes(genre) ? 'true' : 'false'"
-            :disabled="pending || (!chosen.includes(genre) && chosen.length >= MAX_GENRES)"
-            @click="toggle(genre)"
+            :data-genre="genre.key"
+            :icon="chosen.includes(genre.key) ? 'check' : undefined"
+            :aria-pressed="chosen.includes(genre.key) ? 'true' : 'false'"
+            :disabled="pending || (!chosen.includes(genre.key) && chosen.length >= MAX_GENRES)"
+            @click="toggle(genre.key)"
           >
-            {{ t(GENRE_WORDS[genre]) }}
+            {{ genre.name[language] }}
           </UiButton>
         </div>
         <UiFieldMessage

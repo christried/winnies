@@ -6,14 +6,16 @@ import type { ModalApi } from "../support/modal-frame";
 import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import CreateWinnieModal from "../../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../../app/utils/create-winnie-form";
 import { surpriseForm } from "../../../app/utils/surprise-form";
+import { migratedGenreList } from "../../support/genres";
 import { expectDialogClosed, finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { WEBHOOK } from "../support/discord-fixtures";
+import { genreName } from "../support/genres";
 import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
@@ -52,6 +54,7 @@ function harness(create: Create, answers: Partial<SurpriseAnswers>) {
       let modal: ModalApi | null = null;
       const { t: translate } = useI18n();
       const surprise = surpriseForm({
+        list: ref(migratedGenreList()),
         draw: answers.draw ?? draws(SIX),
         reroll: answers.reroll ?? rerolls(HADES),
         failureMessage: () => FAILURE,
@@ -1123,7 +1126,7 @@ describe("Shell/Create Winnie", () => {
     expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresMix"));
     expect(within(panel).getByText(t("workspace.createModal.surprise.genresMix"))).toBeVisible();
     expect(within(panel).queryByRole("button", {
-      name: t("common.genres.rpg"),
+      name: genreName("rpg"),
     })).toBeNull();
 
     // The three picks over one row.
@@ -1188,21 +1191,21 @@ describe("Shell/Create Winnie", () => {
     expect(document.getElementById(genres.getAttribute("aria-controls")!)).toBeVisible();
     for (const genre of ["platformer", "roguelike", "rpg"] as const) {
       await userEvent.click(within(panel).getByRole("button", {
-        name: t(`common.genres.${genre}`),
+        name: genreName(genre),
       }));
     }
     expect(within(panel).getByRole("button", {
-      name: t("common.genres.rpg"),
+      name: genreName("rpg"),
     })).toHaveAttribute("aria-pressed", "true");
     expect(within(panel).getByRole("button", {
-      name: t("common.genres.action"),
+      name: genreName("action"),
     })).toHaveAttribute("aria-pressed", "false");
     expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresChosen", { n: 3 }));
     genres.focus();
     await userEvent.keyboard("{Enter}");
     expect(genres).toHaveAttribute("aria-expanded", "false");
     expect(within(panel).queryByRole("button", {
-      name: t("common.genres.rpg"),
+      name: genreName("rpg"),
     })).toBeNull();
     expect(within(panel).getByText(t("workspace.createModal.surprise.genresChosen", { n: 3 }))).toBeVisible();
 
@@ -1220,7 +1223,7 @@ describe("Shell/Create Winnie", () => {
     await openGenres(again.panel);
     for (const genre of ["platformer", "roguelike", "rpg"] as const) {
       await userEvent.click(within(again.panel).getByRole("button", {
-        name: t(`common.genres.${genre}`),
+        name: genreName(genre),
       }));
     }
     await settled();
@@ -1469,7 +1472,7 @@ describe("Shell/Create Winnie", () => {
     const { dialog, panel } = await openSurprise(canvasElement);
     await openGenres(panel);
     await userEvent.click(within(panel).getByRole("button", {
-      name: t("common.genres.rhythm"),
+      name: genreName("rhythm"),
     }));
     await surpriseMe(panel);
     // No list, no header, no Reroll all: the notice in their place.
@@ -1546,7 +1549,7 @@ describe("Shell/Create Winnie", () => {
     }));
     await openGenres(panel);
     await userEvent.click(within(panel).getByRole("button", {
-      name: t("common.genres.puzzle"),
+      name: genreName("puzzle"),
     }));
     await settled();
     expectPhoneSurprise(panel);

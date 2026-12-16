@@ -7,5 +7,6 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!body.success)
     throwValidationError(body.error);
 
+  await genreListNaming(body.data.genres);
   return rerollFromPool(body.data);
 });

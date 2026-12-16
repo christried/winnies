@@ -1,4 +1,3 @@
-import type { Genre } from "./genres";
 import { inGenreOrder } from "./genres";
 
 // The Surprise (GLOSSARY.md, spec #655, #713): how Winnies draws Challenges from the Catalog for the hours an Owner has,
@@ -34,8 +33,8 @@ const REROLL_SPREAD = 0.25;
 export interface SurpriseCandidate {
   id: string;
   gameId: string;
-  /** Its Game's Genres, in the list's order; none for a Game not sorted into any. */
-  genres: readonly Genre[];
+  /** Its Game's Genres' keys, in the list's order; none for a Game not sorted into any. */
+  genres: readonly string[];
   expectedSeconds: number;
   /** How many distinct Owners have a Challenge on it: the popular ones come more often. */
   owners: number;
@@ -50,7 +49,7 @@ export interface SurpriseEntry {
   id: string;
   game: string;
   winCondition: string;
-  genres: Genre[];
+  genres: string[];
 }
 
 /** What a draw answers: the drawn Challenges in order, and whether they fall short of 90 % of the hours. */
@@ -85,8 +84,8 @@ function pickWeighted<T extends SurpriseCandidate>(candidates: readonly T[], ran
   return candidates.at(-1)!;
 }
 
-/** A Genre's turn, or the turn of the Games without Genres. */
-type Turn = Genre | null;
+/** A Genre's turn, by its key, or the turn of the Games without Genres. */
+type Turn = string | null;
 
 /**
  * Whether a candidate's Game has the Genre of a turn: the turn of no Genre takes the Games without Genres.
@@ -102,28 +101,30 @@ function fitsTurn(candidate: SurpriseCandidate, turn: Turn): boolean {
 
 /**
  * Draws a Surprise (spec #655, Drawing a Surprise). The target is the hours in seconds. In turn over the chosen Genres,
- * or every Genre in the pool and the Games without Genres as one more turn, it picks at random, weighted by distinct
+ * or every Genre in the pool and the Games without Genres as one more turn, in the list's order, it picks at random, weighted by distinct
  * Owners, a Variant whose Game is not in the list yet, has the turn's Genre, and keeps the sum at or under 110 %
  * of the target. A turn with nothing to pick is skipped, for good: the sum only grows and Games only leave. It stops at
  * 90 % of the target or more, at `MAX_SURPRISE_CHALLENGES`, or when no turn can pick.
  * @param draw what to draw from and for
  * @param draw.pool the pool: with Genres chosen, those whose Game has one of them
  * @param draw.hours the hours, whole, `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`
- * @param draw.genres the chosen Genres; none for a mix of all
+ * @param draw.genres the chosen Genres' keys; none for a mix of all
+ * @param draw.list today's list of Genres' keys (ADR 0014), whose order the turns take
  * @param draw.random the source of randomness
  * @returns the drawn candidates in the order drawn, and whether they fall short of 90 % of the target
  */
-export function drawSurprise<T extends SurpriseCandidate>({ pool, hours, genres, random }: {
+export function drawSurprise<T extends SurpriseCandidate>({ pool, hours, genres, list, random }: {
   pool: readonly T[];
   hours: number;
-  genres: readonly Genre[];
+  genres: readonly string[];
+  list: readonly string[];
   random: Random;
 }): { picked: T[]; short: boolean } {
   const target = targetSeconds(hours);
   let turns: Turn[] = genres.length > 0
-    ? inGenreOrder(genres)
+    ? inGenreOrder(list, genres)
     : [
-        ...inGenreOrder(pool.flatMap(one => one.genres)),
+        ...inGenreOrder(list, pool.flatMap(one => one.genres)),
         ...pool.some(one => one.genres.length === 0)
           ? [null]
           : [],

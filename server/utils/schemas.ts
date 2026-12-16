@@ -10,7 +10,7 @@ import { GAME_FILTERS } from "../../shared/utils/admin-catalog";
 import { ADMIN_PAGE_SIZES, DEFAULT_ADMIN_PAGE_SIZE } from "../../shared/utils/admin-pages";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
-import { GENRES, MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
+import { MAX_GENRES, MIN_GENRES } from "../../shared/utils/genres";
 import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
 import { MAX_SURPRISE_CHALLENGES, MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surprise";
@@ -154,10 +154,14 @@ export const expectedTimeBodySchema = z.object({
     .nullable(),
 });
 
+// A Genre's key as a request names it. Whether the list has it is the route's to check (`genreListNaming`): the list is
+// in the database (ADR 0014, #835).
+const genreKeySchema = z.string();
+
 // An Admin's Genres of a Game (spec #655, #711): one to three keys of the list, each once; null hands the Game back to
 // Winnies.
 export const genresBodySchema = z.object({
-  genres: z.array(z.enum(GENRES))
+  genres: z.array(genreKeySchema)
     .min(MIN_GENRES, GENRES_OUT_OF_RANGE)
     .max(MAX_GENRES, GENRES_OUT_OF_RANGE)
     .refine(eachOnce, LISTED_TWICE)
@@ -169,7 +173,7 @@ export const genresBodySchema = z.object({
 const surpriseHoursSchema = z.number().int().min(MIN_SURPRISE_HOURS).max(MAX_SURPRISE_HOURS);
 
 // The Genres chosen for a Surprise: keys of the list, each once; none for a mix of all.
-const surpriseGenresSchema = z.array(z.enum(GENRES))
+const surpriseGenresSchema = z.array(genreKeySchema)
   .refine(eachOnce, LISTED_TWICE)
   .default([]);
 

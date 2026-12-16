@@ -7,9 +7,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import AdminGame from "../../../app/components/admin/admin-game.vue";
+import { migratedGenreList } from "../../support/genres";
 import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
+import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
 import { t } from "../support/words";
 
@@ -213,6 +215,7 @@ const Harness = defineComponent({
 
     return () => h(AdminGame, {
       game: game.value,
+      genreList: migratedGenreList(),
       onClearName: clearName,
       onRemoveExpectedTime: removeExpectedTime,
       onSetExpectedTime: (target: ExpectedTimeTarget) => emitted.push(target),
@@ -505,9 +508,9 @@ describe("Admin/Game", {
     const canvas = within(canvasElement);
     const { part, names } = genresPart(canvasElement);
     expect(names).toEqual([
-      t("common.genres.action"),
-      t("common.genres.rpg"),
-      t("common.genres.soulslike"),
+      genreName("action"),
+      genreName("rpg"),
+      genreName("soulslike"),
     ]);
     expect(part).toHaveTextContent(t("admin.catalog.game.genresByWinnies"));
     expect(canvas.getByRole("button", {
@@ -528,7 +531,7 @@ describe("Admin/Game", {
 
     const canvas = within(canvasElement);
     expect(genresPart(canvasElement).names).toEqual([
-      t("common.genres.soulslike"),
+      genreName("soulslike"),
     ]);
     expect(genresPart(canvasElement).part).toHaveTextContent(t("admin.catalog.game.genresByAdmin"));
 

@@ -18,27 +18,6 @@
       "position": "Page {page} of {count}",
       "positionTotal": "Page {page} of {count} · {total} in all",
       "size": "Per page"
-    },
-    "genres": {
-      "action": "Action",
-      "adventure": "Adventure",
-      "platformer": "Platformer",
-      "metroidvania": "Metroidvania",
-      "shooter": "Shooter",
-      "fighting": "Fighting",
-      "racing": "Racing",
-      "sports": "Sports",
-      "puzzle": "Puzzle",
-      "strategy": "Strategy",
-      "rpg": "RPG",
-      "roguelike": "Roguelike",
-      "soulslike": "Soulslike",
-      "horror": "Horror",
-      "survival": "Survival",
-      "simulation": "Simulation",
-      "sandbox": "Sandbox",
-      "rhythm": "Rhythm",
-      "party": "Party"
     }
   },
   "clipboard": {

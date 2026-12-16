@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { Review } from "#shared/constants";
 import type { AdminGameDetail, AdminWinCondition } from "#shared/utils/admin-catalog";
+import type { Genre } from "#shared/utils/genres";
 import type { CatalogTarget } from "~/utils/admin-catalog-target";
 import type { ExpectedTimeTarget } from "~/utils/admin-expected-time";
 import { REVIEWS } from "#shared/constants";
@@ -23,6 +24,8 @@ import { mergeableWinCondition } from "~/utils/admin-catalog-merge";
 const props = defineProps<{
   /** The Game as the admin API answered it. */
   game: AdminGameDetail;
+  /** The list of Genres (ADR 0014), which names the Game's. */
+  genreList: readonly Genre[];
   /** The Game's id or Variants' ids whose Review or name is being written: their controls wait. */
   pending?: readonly string[];
 }>();
@@ -204,7 +207,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
         </h2>
         <AdminGenreList
           v-if="game.genres.length > 0"
-          :genres="game.genres"
+          :genres="namedGenres(genreList, game.genres)"
         />
         <p :class="SUMMARY">
           {{ $t(game.fitsNoGenre ? "admin.catalog.game.fitsNoGenre" : GENRES_SET_BY_WORDS[game.genresSetBy]) }}

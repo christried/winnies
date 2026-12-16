@@ -3,6 +3,7 @@ import type { Review } from "#shared/constants";
 import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
 import type { AdminPageSize } from "#shared/utils/admin-pages";
 import type { AdminPagesState } from "~/utils/admin-list-view";
+import type { Genre } from "#shared/utils/genres";
 import { MAX_CHALLENGE_TEXT_LENGTH } from "#shared/constants";
 import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 
@@ -15,6 +16,8 @@ import { GAME_FILTERS } from "#shared/utils/admin-catalog";
 defineProps<{
   /** The Games of the page, in the order to show. */
   games: readonly AdminGame[];
+  /** The list of Genres (ADR 0014), which names each Game's. */
+  genreList: readonly Genre[];
   /** The Review the list is filtered by, or all, or the Games that fit no Genre. */
   filter: GameFilter;
   /** The search as typed. */
@@ -179,7 +182,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               class="min-w-[180px]"
               :class="[CELL]"
             >
-              <AdminGenreList :genres="game.genres" :none="$t(game.fitsNoGenre ? 'admin.catalog.gameList.fitsNoGenre' : 'admin.catalog.gameList.noGenres')" />
+              <AdminGenreList :genres="namedGenres(genreList, game.genres)" :none="$t(game.fitsNoGenre ? 'admin.catalog.gameList.fitsNoGenre' : 'admin.catalog.gameList.noGenres')" />
             </td>
             <td :class="[CELL]">
               <div class="flex justify-end gap-2">

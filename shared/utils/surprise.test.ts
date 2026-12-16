@@ -4,6 +4,9 @@ import { drawSurprise, rerollSurprise } from "./surprise";
 
 const HOUR = 3600;
 
+/** A list of Genres' keys, as the server reads today's from the database (ADR 0014): Action comes before RPG. */
+const LIST = ["action", "rpg", "horror"];
+
 /**
  * A Variant of the pool, its own Game unless given one.
  * @param id its id
@@ -60,6 +63,7 @@ describe("drawSurprise", () => {
         pool,
         hours: 5,
         genres: [],
+        list: LIST,
         random: seeded(seed),
       });
 
@@ -78,6 +82,7 @@ describe("drawSurprise", () => {
         pool,
         hours: 11,
         genres: [],
+        list: LIST,
         random: seeded(seed),
       });
       const games = drawn.picked.map(one => one.gameId);
@@ -116,15 +121,48 @@ describe("drawSurprise", () => {
       pool,
       hours: 4,
       genres: ["rpg", "action"],
+      list: LIST,
       random: FIRST,
     });
 
-    // Action comes before RPG in Winnies' list
+    // Action comes before RPG in the list
     expect(drawn.picked.map(one => one.id)).toEqual([
       "action-1",
       "rpg-1",
       "action-2",
       "rpg-2",
+    ]);
+  });
+
+  it("takes the turns in the order of the list it is given, whatever order the Genres were chosen in", () => {
+    const pool = [
+      wc("action-1", HOUR, {
+        genres: ["action"],
+      }),
+      wc("action-2", HOUR, {
+        genres: ["action"],
+      }),
+      wc("rpg-1", HOUR, {
+        genres: ["rpg"],
+      }),
+      wc("rpg-2", HOUR, {
+        genres: ["rpg"],
+      }),
+    ];
+
+    const drawn = drawSurprise({
+      pool,
+      hours: 4,
+      genres: ["action", "rpg"],
+      list: ["rpg", "action"],
+      random: FIRST,
+    });
+
+    expect(drawn.picked.map(one => one.id)).toEqual([
+      "rpg-1",
+      "action-1",
+      "rpg-2",
+      "action-2",
     ]);
   });
 
@@ -148,6 +186,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 4,
       genres: ["action", "rpg"],
+      list: LIST,
       random: FIRST,
     });
 
@@ -177,6 +216,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 6,
       genres: [],
+      list: LIST,
       random: FIRST,
     });
 
@@ -201,17 +241,25 @@ describe("drawSurprise", () => {
       pool,
       hours: 1,
       genres: [],
+      list: LIST,
       random: () => 0.89,
     }).picked.map(one => one.id)).toEqual(["popular"]);
     expect(drawSurprise({
       pool,
       hours: 1,
       genres: [],
+      list: LIST,
       random: () => 0.91,
     }).picked.map(one => one.id)).toEqual(["rare"]);
 
     const random = seeded(5);
-    const popular = Array.from({ length: 1000 }, () => drawSurprise({ pool, hours: 1, genres: [], random }).picked[0]!.id)
+    const popular = Array.from({ length: 1000 }, () => drawSurprise({
+      pool,
+      hours: 1,
+      genres: [],
+      list: LIST,
+      random,
+    }).picked[0]!.id)
       .filter(id => id === "popular")
       .length;
     expect(popular).toBeGreaterThan(850);
@@ -228,6 +276,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 1,
       genres: [],
+      list: LIST,
       random: FIRST,
     });
 
@@ -242,6 +291,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 24,
       genres: [],
+      list: LIST,
       random: seeded(3),
     });
 
@@ -259,6 +309,7 @@ describe("drawSurprise", () => {
       pool,
       hours: 10,
       genres: [],
+      list: LIST,
       random: FIRST,
     });
 
@@ -271,6 +322,7 @@ describe("drawSurprise", () => {
       pool: [],
       hours: 3,
       genres: ["rpg"],
+      list: LIST,
       random: FIRST,
     })).toEqual({ picked: [], short: true });
   });

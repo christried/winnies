@@ -1,13 +1,15 @@
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
 import type { SurpriseFormDeps } from "./surprise-form";
 import { describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import { deferred } from "../../tests/support/deferred";
+import { migratedGenreList } from "../../tests/support/genres";
 import { translatorFor } from "../../tests/support/translator";
 import { SURPRISE_PICK_WORDS, SURPRISE_PICKS, surpriseForm } from "./surprise-form";
 
 // The Surprise in Create Winnie (spec #655 stories 16–24, 30–32, 35–37, 42, 51; #714): what an Owner chooses, what
-// Winnies drew for it and what a screen reader hears. The draw and the reroll are the test's own, in the shapes
-// `/api/surprise/draw` and `/api/surprise/reroll` answer (`shared/utils/surprise.ts`).
+// Winnies drew for it and what a screen reader hears. The list of Genres, the draw and the reroll are the test's own, in
+// the shapes `/api/catalog/genres`, `/api/surprise/draw` and `/api/surprise/reroll` answer.
 
 const ELDEN: SurpriseEntry = {
   id: "a1",
@@ -41,6 +43,7 @@ function form(more: Partial<SurpriseFormDeps> = {}, language: "en" | "de" = "en"
   }));
   const reroll = vi.fn(async (): Promise<SurpriseReroll> => ({ entry: HADES }));
   const f = surpriseForm({
+    list: ref(migratedGenreList()),
     draw,
     reroll,
     failureMessage: () => "Something went wrong.",
@@ -102,6 +105,25 @@ describe("surpriseForm", () => {
     expect(f.genres.value).toEqual(["action", "rpg"]);
     f.toggleGenre("rpg");
     expect(f.genres.value).toEqual(["action"]);
+  });
+
+  it("offers the list it is given, and keeps the chosen in that list's order", () => {
+    const list = ref([
+      {
+        key: "rpg",
+        name: { en: "RPG", de: "Rollenspiel" },
+      },
+      {
+        key: "action",
+        name: { en: "Action", de: "Action" },
+      },
+    ]);
+    const { f } = form({ list });
+
+    expect(f.list.value.map(genre => genre.key)).toEqual(["rpg", "action"]);
+    f.toggleGenre("action");
+    f.toggleGenre("rpg");
+    expect(f.genres.value).toEqual(["rpg", "action"]);
   });
 
   it("draws for the hours and Genres chosen, and announces it without a count", async () => {

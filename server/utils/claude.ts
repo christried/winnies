@@ -1,10 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { GENRE_DESCRIPTIONS, GENRES } from "../../shared/utils/genres";
 
 // Winnies' one way to Claude (spec #655, #712): sorting Games into Genres through the official SDK. It sends the list of
-// Genres and the Games' ids and names, nothing else: only Approved Games' names leave Winnies.
+// Genres, today's of the database (ADR 0014), and the Games' ids and names, nothing else: only Approved Games' names
+// leave Winnies.
 //
 // The key goes only where `baseURL` points: Anthropic's API, set here so no environment variable of the SDK's moves it.
 // Only the test build points it elsewhere: `tests/support/test-build.ts` has its build replace
@@ -25,28 +25,49 @@ const MAX_RETRIES = 1;
 // Room for the answer of a full request and the model's thinking at low effort
 const MAX_TOKENS = 8_000;
 
-/** The answer's shape, sent as its JSON schema (structured outputs): each Game's id and zero or more keys of the list. */
-const sortingAnswer = z.object({
-  games: z.array(z.object({
-    id: z.string(),
-    genres: z.array(z.enum(GENRES)),
-  })),
-});
+/** A Genre as Claude is told it: its key and the line of what it covers. */
+export interface SortingGenre {
+  key: string;
+  description: string;
+}
+
+/**
+ * The answer's shape, sent as its JSON schema (structured outputs): each Game's id and zero or more keys of the list.
+ * @param keys the list's keys, at least one
+ * @returns the schema
+ */
+function sortingAnswer(keys: readonly [string, ...string[]]) {
+  return z.object({
+    games: z.array(z.object({
+      id: z.string(),
+      genres: z.array(z.enum(keys)),
+    })),
+  });
+}
 
 /** Claude's answer, as the schema reads it: how many keys and which ids are for the caller to check. */
-export type SortingAnswer = z.infer<typeof sortingAnswer>;
+export interface SortingAnswer {
+  games: { id: string; genres: string[] }[];
+}
 
-const SYSTEM = [
-  "You sort video games into genres for Winnies, an app for tracking gaming challenges.",
-  "",
-  "The genres, each as its key and what it covers:",
-  ...GENRES.map(genre => `- ${genre}: ${GENRE_DESCRIPTIONS[genre]}`),
-  "",
-  "You are given games as JSON, each with an id and the name players know it by.",
-  "For each game, answer the keys of the one to three genres that fit it best, only keys from the list above.",
-  "Answer no keys for a game when no genre of the list fits it, or when you do not know the game.",
-  "Answer every game once, with its id exactly as given.",
-].join("\n");
+/**
+ * What Claude is told of the task, with the list of Genres to sort into.
+ * @param genres the list, in its order
+ * @returns the instructions, each Genre with its key and line among them
+ */
+function systemPrompt(genres: readonly SortingGenre[]): string {
+  return [
+    "You sort video games into genres for Winnies, an app for tracking gaming challenges.",
+    "",
+    "The genres, each as its key and what it covers:",
+    ...genres.map(genre => `- ${genre.key}: ${genre.description}`),
+    "",
+    "You are given games as JSON, each with an id and the name players know it by.",
+    "For each game, answer the keys of the one to three genres that fit it best, only keys from the list above.",
+    "Answer no keys for a game when no genre of the list fits it, or when you do not know the game.",
+    "Answer every game once, with its id exactly as given.",
+  ].join("\n");
+}
 
 /**
  * A client for the Claude API with this key.
@@ -66,14 +87,16 @@ export function claudeClient(apiKey: string): Anthropic {
  * Asks Claude for the Genres of these Games, in one request at low effort.
  * @param client the client `claudeClient` made
  * @param games each Game's id and name
+ * @param genres today's list of Genres (ADR 0014), in its order, at least one
  * @returns the answer, or null when Claude declined or stopped before it was whole
  * @throws {Anthropic.AnthropicError} when the request failed, or the answer was no JSON of the schema
  */
-export async function askForGenres(client: Anthropic, games: readonly { id: string; name: string }[]): Promise<SortingAnswer | null> {
+export async function askForGenres(client: Anthropic, games: readonly { id: string; name: string }[], genres: readonly SortingGenre[]): Promise<SortingAnswer | null> {
+  const keys = genres.map(genre => genre.key) as [string, ...string[]];
   const message = await client.messages.parse({
     model: CLAUDE_MODEL,
     max_tokens: MAX_TOKENS,
-    system: SYSTEM,
+    system: systemPrompt(genres),
     messages: [
       {
         role: "user",
@@ -82,7 +105,7 @@ export async function askForGenres(client: Anthropic, games: readonly { id: stri
     ],
     output_config: {
       effort: "low",
-      format: zodOutputFormat(sortingAnswer),
+      format: zodOutputFormat(sortingAnswer(keys)),
     },
   });
   // A refusal (Haiku has no fallback model) or an answer cut short is no answer
