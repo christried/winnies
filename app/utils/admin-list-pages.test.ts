@@ -4,7 +4,8 @@ import { effectScope, nextTick, ref } from "vue";
 import { adminListPages } from "./admin-list-pages";
 
 // One of the admin panel's lists in pages (spec #808 stories 1 to 6, #832), as its page holds it between reads: what a
-// failed read leaves. The read, the address and the toast are the test's.
+// failed read leaves, and where a page change goes once rows left the page shown. The read, the address and the toast
+// are the test's.
 
 interface Row {
   id: string;
@@ -45,7 +46,7 @@ function setup(first: AdminListPage<Row>, asked: AdminPaging = { page: 1, size: 
     refresh,
     goTo,
     failed,
-  }))!;
+  }, row => !row.given))!;
   return {
     list,
     data,
@@ -99,5 +100,40 @@ describe("a read of the list that fails", () => {
     expect(failed).toHaveBeenCalledTimes(2);
     expect(list.rows.value.map(row => row.id)).toEqual(["k", "l"]);
     expect(list.paging.value.page).toBe(2);
+  });
+});
+
+describe("a page change once rows left the page shown", () => {
+  it("goes to the page asked for while every row shown is still in the list", () => {
+    const { list, goTo, refresh } = setup(answer(PAGE_ONE));
+
+    list.showPage(2);
+
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(2);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("reads the page shown again in place of the next one, which now starts on it, so no row is skipped", () => {
+    const { list, goTo, refresh } = setup(answer(PAGE_ONE));
+
+    for (const id of PAGE_ONE)
+      list.update(id, { given: true });
+    list.showPage(2);
+
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
+  it("goes one page back for a later page, and as asked for an earlier one", () => {
+    const { list, goTo } = setup(answer(PAGE_ONE.map(id => `${id}3`), 3), { page: 3, size: 10 });
+
+    list.update("a3", { given: true });
+    list.showPage(5);
+    list.showPage(2);
+
+    expect(goTo.mock.calls).toEqual([
+      [4],
+      [2],
+    ]);
   });
 });

@@ -94,6 +94,21 @@ export function adminPagingQuery(query: Record<string, QueryValue>, { page, size
 }
 
 /**
+ * The page to show for a page asked for once rows left the page shown: a check or a Review given takes its row out of
+ * the list while the page keeps showing it (#832), and the rows after it move up as many places. A later page now starts
+ * on the page before it, as at most a page of rows left; an earlier one stays where it was.
+ * @param asked the page asked for, the first being 1
+ * @param shown the page whose rows the list shows now
+ * @param left how many of the rows shown the list no longer has
+ * @returns the page holding the first row the page asked for showed before
+ */
+export function adminPageAfterLeaving(asked: number, shown: number, left: number): number {
+  return asked > shown && left > 0
+    ? asked - 1
+    : asked;
+}
+
+/**
  * The address's query for a change of what the list shows, such as its search or a filter: those keys written, one
  * without a value left out, the size kept, and back to page 1.
  * @param query the address's query now

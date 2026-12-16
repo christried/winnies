@@ -176,6 +176,23 @@ export const GAME_FILTERS = [...REVIEWS, "all", "fits-no-genre"] as const;
 export type GameFilter = typeof GAME_FILTERS[number];
 
 /**
+ * Whether the list's filter keeps a Game, as the API's filter does: a Game an Admin gave another Review, or Genres,
+ * may have left it (#832).
+ * @param game the Game as its row shows it now
+ * @param game.review its Review
+ * @param game.fitsNoGenre whether it fits no Genre of today's list
+ * @param filter the list's filter
+ * @returns true when the list has it
+ */
+export function gameInFilter({ review, fitsNoGenre }: Pick<AdminGame, "review" | "fitsNoGenre">, filter: GameFilter): boolean {
+  if (filter === "all")
+    return true;
+  if (filter === "fits-no-genre")
+    return fitsNoGenre;
+  return review === filter;
+}
+
+/**
  * What waits for an Admin in the Catalog (spec #654), each count by its name: the Unreviewed Games (#702), the
  * Unreviewed Variants of Games that are not Rejected (#703) and the open Time checks (#705), of the whole Catalog
  * or of one Game. The nav shows the whole Catalog's sum (`waitingInCatalog`).

@@ -13,16 +13,19 @@ definePageMeta({
   middleware: "admin",
 });
 
+/** The checks given since the list was read: their rows show the result, and the list no longer has them. */
+const given = ref<Record<string, TimeCheckResult>>({});
+
 const { rows: timeChecks, paging, error, showPage, showSize, update, refresh } = await useAdminPages<AdminTimeCheck>(
   "/api/admin/catalog/time-checks",
+  {},
+  timeCheck => given.value[timeCheck.id] === undefined,
 );
 if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
 const { data: counts } = useAdminCatalogCounts();
 
-/** The checks given since the list was read: their rows show the result. */
-const given = ref<Record<string, TimeCheckResult>>({});
 /** The Challenges whose check is being given. */
 const pending = ref<string[]>([]);
 

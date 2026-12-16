@@ -3,7 +3,7 @@ import type { Review } from "#shared/constants";
 import type { AdminGame, AdminGenres, AdminNameFix, GameFilter } from "#shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "#shared/utils/genre-sorting";
 import type { Genre } from "#shared/utils/genres";
-import { GAME_FILTERS } from "#shared/utils/admin-catalog";
+import { GAME_FILTERS, gameInFilter } from "#shared/utils/admin-catalog";
 import { readQueryText, SEARCH_KEY } from "~/utils/admin-list-view";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a page at a
@@ -30,6 +30,7 @@ const searched = computed(() => readQueryText(route.query[SEARCH_KEY]) ?? "");
 const { rows: games, paging, error, showPage, showSize, showView, update, refresh } = await useAdminPages<AdminGame>(
   "/api/admin/catalog/games",
   () => ({ review: filter.value, text: searched.value }),
+  game => gameInFilter(game, filter.value),
 );
 
 /**

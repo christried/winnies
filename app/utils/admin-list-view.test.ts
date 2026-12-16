@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adminPageWindow } from "../../shared/utils/admin-pages";
-import { adminPagingQuery, adminViewQuery, adminWinniesApiQuery, adminWinniesViewChanges, readAdminPaging, readAdminWinniesView, readPageSize } from "./admin-list-view";
+import { adminPageAfterLeaving, adminPagingQuery, adminViewQuery, adminWinniesApiQuery, adminWinniesViewChanges, readAdminPaging, readAdminWinniesView, readPageSize } from "./admin-list-view";
 
 // The address of the admin panel's lists in pages (spec #808 stories 2 to 5, #832), and where a page starts.
 
@@ -33,6 +33,27 @@ describe("the address of a list's page", () => {
   it("goes back to page 1 when what the list shows changes, and keeps the size", () => {
     expect(adminViewQuery({ page: "3", size: "25", search: "ring" }, { filter: "approved", search: undefined }))
       .toEqual({ size: "25", filter: "approved" });
+  });
+});
+
+describe("the page to go to once rows left the page shown", () => {
+  // A check or a Review given takes its row out of the list while the page keeps showing it (#832): the rows after it
+  // move up, a row of the next page onto this one
+
+  it("is the page asked for when no row left", () => {
+    expect(adminPageAfterLeaving(2, 1, 0)).toBe(2);
+    expect(adminPageAfterLeaving(5, 2, 0)).toBe(5);
+  });
+
+  it("is one page back for a later page, the page now holding its first row, however many left", () => {
+    expect(adminPageAfterLeaving(2, 1, 1)).toBe(1);
+    expect(adminPageAfterLeaving(2, 1, 10)).toBe(1);
+    expect(adminPageAfterLeaving(5, 2, 3)).toBe(4);
+  });
+
+  it("is the page asked for before the page shown: the rows before it stay where they were", () => {
+    expect(adminPageAfterLeaving(1, 3, 4)).toBe(1);
+    expect(adminPageAfterLeaving(2, 3, 10)).toBe(2);
   });
 });
 

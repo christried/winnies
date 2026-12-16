@@ -2,6 +2,7 @@ import type { Ref } from "vue";
 import type { AdminListPage, AdminPaging } from "../../shared/utils/admin-pages";
 import type { AdminPagesState } from "./admin-list-view";
 import { computed, ref, watch } from "vue";
+import { adminPageAfterLeaving } from "./admin-list-view";
 import { listPageCount } from "./pages";
 
 // One of the admin panel's lists in pages (spec #808 stories 1 to 6, #832) as its page holds it between reads, without
@@ -25,11 +26,14 @@ export interface AdminListSource<Row> {
 
 /**
  * The rows a list shows and where it stands. A read that fails after the first leaves both as they were, and says so:
- * the page never empties for a failure (the first read's failure is the page's, which shows the error page).
+ * the page never empties for a failure (the first read's failure is the page's, which shows the error page). A row a
+ * write takes out of the list stays until the page is read again; a later page asked for meanwhile is the page now
+ * holding its first row, so the rows that moved up are not skipped (`adminPageAfterLeaving`).
  * @param source what the list reads, and its address
+ * @param inList whether the list still has a row as it shows now; every row by default
  * @returns the rows, where the list stands, and the means to go to a page and to show a row's change
  */
-export function adminListPages<Row extends { id: string }>(source: AdminListSource<Row>) {
+export function adminListPages<Row extends { id: string }>(source: AdminListSource<Row>, inList: (row: Row) => boolean = () => true) {
   const rows = ref([]) as Ref<Row[]>;
   const total = ref(0);
   const page = ref(1);
@@ -53,11 +57,15 @@ export function adminListPages<Row extends { id: string }>(source: AdminListSour
   }));
 
   /**
-   * Shows another page, as a new history entry.
+   * Shows another page, as a new history entry; the page the address has already is read again.
    * @param next the page, the first being 1
    */
   function showPage(next: number) {
-    source.goTo(next);
+    const to = adminPageAfterLeaving(next, page.value, rows.value.filter(row => !inList(row)).length);
+    if (to === source.asked.value.page)
+      void source.refresh();
+    else
+      source.goTo(to);
   }
 
   /**

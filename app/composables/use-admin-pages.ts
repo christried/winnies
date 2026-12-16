@@ -10,10 +10,12 @@ import { adminPagingQuery, adminViewQuery, readAdminPaging } from "~/utils/admin
  * use it.
  * @param path the admin API's list
  * @param query what the list is asked for besides its page: its search, filters and sort
+ * @param inList whether the list still has a row as it shows now, after a write: a row it no longer has moves the page
+ *   asked for next (`adminPageAfterLeaving`); every row by default
  * @returns the page's rows, where the list stands (`paging`), the first read's error, and the means to go to a page, to
  *   choose a size, to change what the list shows, to show a row's change and to read the page again
  */
-export async function useAdminPages<Row extends { id: string }>(path: string, query: MaybeRefOrGetter<Record<string, string>> = {}) {
+export async function useAdminPages<Row extends { id: string }>(path: string, query: MaybeRefOrGetter<Record<string, string>> = {}, inList?: (row: Row) => boolean) {
   const route = useRoute();
   const router = useRouter();
   const asked = computed(() => readAdminPaging(route.query));
@@ -36,7 +38,7 @@ export async function useAdminPages<Row extends { id: string }>(path: string, qu
       });
     },
     failed: failure => toastApiError(failure),
-  });
+  }, inList);
 
   /**
    * Shows pages of another size, from page 1, as a new history entry.
