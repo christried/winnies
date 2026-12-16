@@ -401,9 +401,13 @@ defineExpose({ open, close, focusAction });
               <!-- The prototype's subtitle (SharedViewP6.dc.html, `pSub`): 700 15px/1.4, muted, one line; on a phone it wraps, so a long name is not lost. -->
               <p
                 v-if="subtitle"
-                class="m-0 font-body text-[15px] leading-[1.4] font-bold [overflow-wrap:anywhere] text-text-muted sm:truncate"
+                class="m-0 font-body text-[15px] leading-[1.4] font-bold [overflow-wrap:anywhere] text-text-muted"
               >
-                {{ subtitle }}
+                <UiClippedText
+                  :text="subtitle"
+                  in-broadcast
+                  class="max-sm:whitespace-normal"
+                />
               </p>
             </div>
           </div>

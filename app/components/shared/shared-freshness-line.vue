@@ -97,7 +97,12 @@ watch(() => props.look.tone, (tone, before) => {
       </span>
       <div class="flex min-w-0 flex-col gap-0.5 max-sm:gap-px">
         <span data-fresh-text class="font-display text-[19px]/[1.4] whitespace-nowrap max-sm:text-[17px]/[1.3] max-sm:whitespace-normal minimal:[font-weight:var(--font-weight-display)]">{{ look.text }}</span>
-        <span data-fresh-detail class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted max-sm:text-[14px]/[1.5] max-sm:font-semibold max-sm:text-pretty max-sm:whitespace-normal minimal:[font-weight:var(--font-weight-strong)] max-sm:minimal:[font-weight:var(--font-weight-strong)]">{{ look.detail }}</span>
+        <UiClippedText
+          :text="look.detail"
+          in-broadcast
+          data-fresh-detail
+          class="font-body text-[15px]/[1.4] font-bold text-text-muted max-sm:text-[14px]/[1.5] max-sm:font-semibold max-sm:text-pretty max-sm:whitespace-normal minimal:[font-weight:var(--font-weight-strong)] max-sm:minimal:[font-weight:var(--font-weight-strong)]"
+        />
       </div>
     </div>
   </div>

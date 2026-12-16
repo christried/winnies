@@ -10,7 +10,7 @@ import WinnieCompleteArea from "../../../app/components/winnie/winnie-complete-a
 import { shareLinks } from "../../../shared/utils/share-links";
 import { sortChallenges } from "../../../shared/utils/sort-challenge";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
+import { expectMinimal, expectStateSpokenNotShown, MINIMAL_GLOBALS } from "../support/minimal";
 import { mount } from "../support/mount";
 import { expectPhoneWidth } from "../support/phone";
 import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
@@ -65,8 +65,8 @@ function frame(args: unknown) {
 }
 /**
  * What Minimal draws of frame 10 (spec #653, frames 26b and 26b-phone): the `done` card in the Complete area's place,
- * with the trophy's disc, the same title, line and actions and a 1px line in the Complete colour, no lip; the summary's
- * pill says Complete; no Winniebert and no Face.
+ * with the trophy's disc, the same title, line and actions and a 1px line in the Complete colour, no lip; the summary shows
+ * no pill and its Total Timer says Complete; no Winniebert and no Face.
  * @param canvasElement the part's container
  * @param args the test's props, whose spies record the card's two buttons
  * @returns the card's two buttons, once their press jellies have ended: a jelly scales its button, and a box read
@@ -91,8 +91,8 @@ async function checkMinimalComplete(canvasElement: HTMLElement, args: unknown) {
   const disc = region.querySelector<HTMLElement>("[aria-hidden=\"true\"]")!;
   expect(disc.getBoundingClientRect().width).toBe(52);
   expect(disc.querySelector("svg")).not.toBeNull();
-  const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
-  expect(summary.getAllByText(t("profile.winnies.state.complete")).filter(pill => pill.checkVisibility())).toHaveLength(1);
+  // No pill in Minimal (#820): the Total Timer says Complete.
+  expectStateSpokenNotShown(canvasElement.querySelector<HTMLElement>("[data-hero]")!, t("ui.timer.state.complete"));
   const share = card.getByRole("button", {
     name: t("workspace.complete.share"),
   });

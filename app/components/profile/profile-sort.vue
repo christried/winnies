@@ -6,7 +6,8 @@ import { PROFILE_SORTS } from "~/utils/profile-view";
 // `swap_vert`, "Sort:" muted, the current sort and `expand_more` (`expand_less` and the focus ring while open). It opens
 // the kit's menu under its right edge, which below 640px is a sheet titled "Sort by" (#673). The menu has one
 // `menuitemradio` per sort, the current one ticked; choosing one closes it. The spec's four sorts, not the export's
-// (D1, `docs/design-deviations.md`).
+// (D1, `docs/design-deviations.md`). The button and the menu are as wide as the longest sort in the language, so none is
+// cut (#823); where a phone's full width is narrower still, the sort wraps.
 defineProps<{
   /** The sort in force. The parent holds it. */
   modelValue: ProfileSort;
@@ -35,7 +36,11 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
 </script>
 
 <template>
-  <UiMenu class="min-w-0 max-sm:w-full" :sheet-title="t('profile.winnies.sort.title')">
+  <UiMenu
+    class="min-w-0 max-sm:w-full"
+    fit
+    :sheet-title="t('profile.winnies.sort.title')"
+  >
     <template #trigger="{ trigger }">
       <UiButton
         v-bind="trigger"
@@ -47,7 +52,16 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
         :data-halo="isOpen(trigger) ? '' : undefined"
       >
         <span class="text-text-muted">{{ t("profile.winnies.sort.button") }}</span>
-        <span class="min-w-0 flex-1 truncate text-left">{{ t(SORT_WORDS[modelValue]) }}</span>
+        <!-- Every sort in one cell, all but the current one invisible: the button is as wide as the longest. -->
+        <span data-profile-sort-words class="grid min-w-0 flex-1 text-left leading-[1.15] whitespace-normal">
+          <span
+            v-for="sort in PROFILE_SORTS"
+            :key="sort"
+            :aria-hidden="sort === modelValue ? undefined : 'true'"
+            class="col-start-1 row-start-1 [text-wrap:balance]"
+            :class="sort === modelValue ? '' : 'invisible'"
+          >{{ t(SORT_WORDS[sort]) }}</span>
+        </span>
       </UiButton>
     </template>
     <UiMenuItem

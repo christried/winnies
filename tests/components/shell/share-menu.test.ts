@@ -8,6 +8,7 @@ import { finish, parkPointer, settled, withClipboard } from "../support/componen
 import { frames } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
+import { OUTSIDE_BUBBLES } from "../support/tooltip";
 
 // The Share menu (#396, frame 08b; copy from #187 as #189 amends it): a popover dialog under the nav's Share button with
 // the Shared View's and the Overlay's address, each with Copy and Open in a new tab. Copy reads "Copied!" for 2 seconds
@@ -63,8 +64,8 @@ describe("Shell/Share menu", () => {
     expect(within(dialog).getByText("Both links update live while you play.")).toBeInTheDocument();
     expect(within(dialog).getByText("A read-only page anyone with the link can open.")).toBeInTheDocument();
     expect(within(dialog).getByText("Add it to OBS as a Browser Source at 1920 × 1080.")).toBeInTheDocument();
-    expect(within(dialog).getByText(SHARE_URL)).toBeInTheDocument();
-    expect(within(dialog).getByText(OVERLAY_URL)).toBeInTheDocument();
+    expect(within(dialog).getByText(SHARE_URL, OUTSIDE_BUBBLES)).toBeInTheDocument();
+    expect(within(dialog).getByText(OVERLAY_URL, OUTSIDE_BUBBLES)).toBeInTheDocument();
 
     const [viewOpen, overlayOpen] = within(dialog).getAllByRole("link", { name: "Open in a new tab" });
     expect(viewOpen).toHaveAttribute("href", SHARE_URL);

@@ -63,10 +63,11 @@ const phone = usePhone();
       :colour="colour"
       :size="phone ? 44 : 36"
     />
-    <span
+    <UiClippedText
+      :text="name"
       data-player-name
-      class="min-w-0 truncate max-sm:w-full max-sm:text-center"
+      class="max-sm:w-full max-sm:text-center"
       :class="ghost && 'text-text-muted'"
-    >{{ name }}</span>
+    />
   </button>
 </template>

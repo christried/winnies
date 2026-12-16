@@ -89,21 +89,21 @@ onMounted(() => {
           <UiIcon :name="entry.icon" fill />
         </span>
         <span class="flex min-w-0 flex-col gap-px">
-          <span
-            :title="entry.label"
-            class="truncate [font-family:var(--font-display)] text-lg leading-[1.4] [font-weight:var(--font-weight-display)]"
-          >{{ entry.label }}</span>
-          <span
+          <UiClippedText
+            :text="entry.label"
+            class="[font-family:var(--font-display)] text-lg leading-[1.4] [font-weight:var(--font-weight-display)]"
+          />
+          <UiClippedText
             v-if="entry.sub"
-            :title="entry.sub"
-            class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
+            :text="entry.sub"
+            class="text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
             :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
-          >{{ entry.sub }}</span>
-          <span
-            :title="entry.date"
-            class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
+          />
+          <UiClippedText
+            :text="entry.date"
+            class="text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
             :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
-          >{{ entry.date }}</span>
+          />
         </span>
       </a>
     </nav>
