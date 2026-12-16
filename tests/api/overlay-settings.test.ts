@@ -34,7 +34,7 @@ const DEFAULTS = {
   background: "light",
   opacity: 100,
   palette: "winnies",
-  accent: null,
+  colour: null,
   motion: "full",
   confetti: true,
   look: "kawaii",
@@ -118,8 +118,8 @@ describe("writing the Overlay settings", () => {
       pageSeconds: 5,
       background: "transparent",
       opacity: 50,
-      palette: "graphite",
-      accent: "#7C3AED",
+      palette: "own",
+      colour: "#7C3AED",
       motion: "calm",
       confetti: false,
       look: "minimal",
@@ -131,11 +131,44 @@ describe("writing the Overlay settings", () => {
     expect(await response.json()).toEqual(everyField);
   });
 
-  it("an own accent is kept in capitals, and null takes it away", async () => {
+  // "Own" (#829, spec #807): a palette derived from the Streamer's colour, which another palette keeps for it.
+  it("saves Own with its colour, in capitals, and keeps the colour through another palette", async () => {
     const owner = await signInAsOwner();
 
-    expect((await (await write(owner, { accent: "#00d1e0" })).json()).accent).toBe("#00D1E0");
-    expect((await (await write(owner, { accent: null })).json()).accent).toBeNull();
+    const response = await write(owner, { palette: "own", colour: "#00d1e0" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, palette: "own", colour: "#00D1E0" });
+    await write(owner, { palette: "sky" });
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, palette: "sky", colour: "#00D1E0" });
+    expect((await (await write(owner, { palette: "own" })).json()).colour).toBe("#00D1E0");
+  });
+
+  it("puts the Own palette's colour on the Overlay's snapshot", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+    await write(owner, { palette: "own", colour: "#7C3AED" });
+
+    const body = await (await api(overlayApiPath(winnie))).json();
+
+    expect(body.overlaySettings).toMatchObject({ palette: "own", colour: "#7C3AED" });
+  });
+
+  it("null takes the colour away", async () => {
+    const owner = await signInAsOwner();
+    await write(owner, { colour: "#7C3AED" });
+
+    expect((await (await write(owner, { colour: null })).json()).colour).toBeNull();
+  });
+
+  it("knows no own accent any more", async () => {
+    const owner = await signInAsOwner();
+
+    await expectError(await write(owner, { accent: "#7C3AED" }), 422, "invalid");
+
+    expect(await settingsOf(owner)).toEqual(DEFAULTS);
   });
 
   it.each([
@@ -154,8 +187,9 @@ describe("writing the Overlay settings", () => {
     ["size", "xxl"],
     ["background", "neon"],
     ["palette", "rainbow"],
-    ["accent", "pink"],
-    ["accent", "#12345"],
+    ["colour", "pink"],
+    ["colour", "#12345"],
+    ["colour", "#7C3AED80"],
     ["motion", "wild"],
     ["showName", "yes"],
     ["confetti", null],
@@ -237,8 +271,8 @@ describe("reset to default", () => {
       perPage: 3,
       pageSeconds: 25,
       won: "hidden",
-      palette: "sky",
-      accent: "#E0245E",
+      palette: "own",
+      colour: "#E0245E",
       look: "minimal",
     });
 

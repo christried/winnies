@@ -38,13 +38,18 @@ export const OVERLAY_SIZES = ["s", "m", "l", "xl"] as const;
 /** The card's background (story 41). */
 export const OVERLAY_BACKGROUNDS = ["light", "dark", "transparent"] as const;
 /** The six palettes of the hand-off (`02-tokens.md` "Overlay palettes"), Winnies (today's) first (story 45). */
-export const OVERLAY_PALETTES = [
+export const OVERLAY_TOKEN_PALETTES = [
   "winnies",
   "lilac",
   "sky",
   "peach",
   "cocoa",
   "graphite",
+] as const;
+/** The palettes: the hand-off's six, whose colours are the token file's, and Own, derived from a colour (#829). */
+export const OVERLAY_PALETTES = [
+  ...OVERLAY_TOKEN_PALETTES,
+  "own",
 ] as const;
 /** How much the Overlay moves (story 48). */
 export const OVERLAY_MOTIONS = ["full", "calm"] as const;
@@ -79,8 +84,8 @@ export type OverlayPalette = typeof OVERLAY_PALETTES[number];
 /** How much the Overlay moves (story 48). */
 export type OverlayMotion = typeof OVERLAY_MOTIONS[number];
 
-/** An own accent colour: a hex colour of six digits, kept in capitals. */
-const ACCENT = /^#[0-9a-f]{6}$/i;
+/** The Own palette's colour: a hex colour of six digits, kept in capitals. */
+const COLOUR = /^#[0-9a-f]{6}$/i;
 
 const NOTHING_TO_UPDATE: FieldErrorCode = "nothing-to-update";
 
@@ -123,7 +128,8 @@ export const overlaySettingsSchema = z.strictObject({
   background: z.enum(OVERLAY_BACKGROUNDS),
   opacity: wholeIn(OVERLAY_OPACITY),
   palette: z.enum(OVERLAY_PALETTES),
-  accent: z.string().regex(ACCENT).transform(hex => hex.toUpperCase()).nullable(),
+  // The colour the Own palette is derived from (#829), or null while none was picked; another palette keeps it for Own.
+  colour: z.string().regex(COLOUR).transform(hex => hex.toUpperCase()).nullable(),
   // Motion (#693)
   motion: z.enum(OVERLAY_MOTIONS),
   confetti: z.boolean(),
@@ -168,7 +174,7 @@ export const OVERLAY_SETTINGS_DEFAULTS: Readonly<OverlaySettings> = Object.freez
   background: "light",
   opacity: 100,
   palette: "winnies",
-  accent: null,
+  colour: null,
   motion: "full",
   confetti: true,
   look: DEFAULT_LOOK,

@@ -47,11 +47,12 @@ export const overlaySettings = pgTable("overlay_settings", {
   perPage: integer().notNull().default(DEFAULTS.perPage),
   pageSeconds: integer().notNull().default(DEFAULTS.pageSeconds),
 
-  // Background and colours (#692): the opacity in percent, the accent a hex colour or null for none
+  // Background and colours (#692): the opacity in percent, the Own palette's colour a hex colour or null for none
+  // (#829). The colour keeps the column of the own accent it replaces (#692), so no migration renames it.
   background: text({ enum: OVERLAY_BACKGROUNDS }).notNull().default(DEFAULTS.background),
   opacity: integer().notNull().default(DEFAULTS.opacity),
   palette: text({ enum: OVERLAY_PALETTES }).notNull().default(DEFAULTS.palette),
-  accent: text(),
+  colour: text("accent"),
 
   // Motion (#693)
   motion: text({ enum: OVERLAY_MOTIONS }).notNull().default(DEFAULTS.motion),

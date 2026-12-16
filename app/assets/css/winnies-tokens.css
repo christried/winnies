@@ -389,8 +389,8 @@
    Challenge read in its ink, the glyph on the ring is white on a light card and cocoa on a dark one, each at 3:1 or more.
    Every text reads at 7:1 or more (app/assets/css/overlay-palettes.test.ts): the Losses' number in the Overlay's own
    ink, as the app's danger text is below 7:1. Winnies is today's card: its accent, accent lip, progress lip, running
-   timer ink and, in light, its rows' lip stay today's tokens. An own accent replaces the ring and the progress on the
-   frame itself (app/utils/overlay-look/colours.ts). */
+   timer ink and, in light, its rows' lip stay today's tokens. Own's colours are derived from the Streamer's colour
+   (#829, app/utils/overlay-look/own-palette.ts), which the frame carries as `--ov-own-*` for its own theme. */
 [data-ov-palette] {
   --ov-row-lip: var(--ov-lip); --ov-run-lip: var(--ov-ring); --ov-run-ink: var(--ov-ink);
   --ov-accent: var(--ov-ring); --ov-accent-lip: color-mix(in srgb, var(--ov-ring) 60%, #000);
@@ -461,6 +461,13 @@
   --ov-ink: #F4F4F6; --ov-soft: #DCDCE2; --ov-ring: #B4B4C2; --ov-run: #3E3E4A; --ov-prog: #C8C8D2;
   --ov-prog-ink: #1E1E24; --ov-dot: #8A8A98; --ov-keyline: #000000; --ov-outer: #8A8A98;
 }
+[data-ov-palette="own"][data-theme] {
+  --ov-card: var(--ov-own-card); --ov-row: var(--ov-own-row); --ov-well: var(--ov-own-well); --ov-lip: var(--ov-own-lip);
+  --ov-border: var(--ov-own-border); --ov-ink: var(--ov-own-ink); --ov-soft: var(--ov-own-soft);
+  --ov-ring: var(--ov-own-ring); --ov-run: var(--ov-own-run); --ov-prog: var(--ov-own-prog);
+  --ov-prog-ink: var(--ov-own-prog-ink); --ov-dot: var(--ov-own-dot); --ov-keyline: var(--ov-own-keyline);
+  --ov-outer: var(--ov-own-outer); --ov-accent-ink: var(--ov-own-accent-ink);
+}
 [data-ov-palette="winnies"][data-theme="light"] {
   --ov-row-lip: var(--p-pink-300); --ov-run-ink: var(--p-pink-900); --ov-accent-ink: var(--p-cocoa-900);
 }
@@ -468,7 +475,7 @@
 
 /* The Overlay's Winnies palette in Minimal (spec #653, #720; 02-tokens.md "The Overlay's Winnies palette in Minimal"):
    Minimal's own neutral card and rose ring, every text at 7:1 (app/assets/css/overlay-palettes.test.ts). The other five
-   palettes and an own accent keep their colours in Minimal. The Overlay's Look is `data-look` on <html> on the Overlay,
+   palettes and Own keep their colours in Minimal. The Overlay's Look is `data-look` on <html> on the Overlay,
    and on the part that holds the settings page's preview; a part kept Kawaii inside a Minimal page stops it.
    `.pal-winnies` is the hand-off frames' name for the palette (frames 26), which read this file's copy. */
 [data-look="minimal"] :is([data-ov-palette="winnies"], .pal-winnies)[data-theme="light"]:not(:where([data-look="kawaii"] *)) {
