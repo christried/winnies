@@ -11,12 +11,13 @@ import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
 import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
-import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
+import { gameName, matching, nameCatalog, notDevOwnersAlone, realPlay, TRIMMED, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
-// it is a `defineAdminEventHandler`.
+// it is a `defineAdminEventHandler`. Its reads leave a dev Owner's Challenges out (`realPlay`, #831); its writes take
+// every Challenge.
 
 // How much a Game is played, for its row and its place in the list: its distinct Owners and its Challenges. A Game no
 // Challenge points to anymore is left out of the list and of every count until one points to it again; a Variant
@@ -24,8 +25,8 @@ import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf
 const ownerCount = sql<number>`count(distinct ${winnie.ownerId})::int`;
 const challengeCount = sql<number>`count(${challenge.id})::int`;
 
-/** Whether a Challenge points to the Variant of the query's row. */
-const winConditionPlayed = exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.winConditionId, winCondition.id)));
+/** Whether a real Owner's Challenge points to the Variant of the query's row. */
+const winConditionPlayed = exists(db.select({ id: challenge.id }).from(challenge).where(and(eq(challenge.winConditionId, winCondition.id), realPlay)));
 
 // A Game's Unreviewed Variants that a Challenge points to (#703), also while the Game is Rejected: only the nav's
 // count leaves those out
@@ -77,7 +78,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
-    .where(where)
+    .where(and(realPlay, where))
     .groupBy(game.id)
     .having(after)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${gameName} collate "und-x-icu"`, game.id);
@@ -125,7 +126,8 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
 /**
  * A Game as its page in the admin panel shows it (#703): its name and Review; the spellings its Challenges use, trimmed,
  * the most used first; and its Variants, none included and those no Challenge points to anymore too, in the
- * Catalog's relevance order, as the Games, each with its counted times and Expected time (#705).
+ * Catalog's relevance order, as the Games, each with its counted times and Expected time (#705). A Game or a Variant
+ * only dev Owners' Challenges point to is none (#831).
  * @param gameId the id of the Game to show
  * @returns the Game, or undefined when there is no such Game
  */
@@ -140,7 +142,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     fitsNoGenre: fitsNoGenre(),
   })
     .from(game)
-    .where(eq(game.id, gameId));
+    .where(and(eq(game.id, gameId), notDevOwnersAlone(challenge.gameId, game.id)));
   if (!found)
     return undefined;
 
@@ -150,7 +152,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     challengeCount: sql<number>`count(*)::int`.as("challenge_count"),
   })
     .from(challenge)
-    .where(eq(challenge.gameId, gameId))
+    .where(and(eq(challenge.gameId, gameId), realPlay))
     .groupBy(sql`1`)
     .as("used");
   const spellings: AdminSpelling[] = await db.select({ spelling: used.spelling, challengeCount: used.challengeCount })
@@ -171,10 +173,10 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     ...expectedTimePartsOf(counting),
   })
     .from(winCondition)
-    .leftJoin(challenge, eq(challenge.winConditionId, winCondition.id))
+    .leftJoin(challenge, and(eq(challenge.winConditionId, winCondition.id), realPlay))
     .leftJoin(winnie, eq(winnie.id, challenge.winnieId))
     .leftJoin(counting, eq(counting.winConditionId, winCondition.id))
-    .where(eq(winCondition.gameId, gameId))
+    .where(and(eq(winCondition.gameId, gameId), notDevOwnersAlone(challenge.winConditionId, winCondition.id)))
     .groupBy(winCondition.id, counting.countedTimeCount, counting.medianSeconds)
     .orderBy(sql`${ownerCount} desc`, sql`${challengeCount} desc`, sql`${winConditionName} collate "und-x-icu"`, winCondition.id);
 
@@ -202,7 +204,7 @@ export async function countCatalogWaiting(gameId?: string): Promise<AdminCatalog
     .where(and(
       ofGame,
       eq(game.review, "unreviewed"),
-      exists(db.select({ id: challenge.id }).from(challenge).where(eq(challenge.gameId, game.id))),
+      exists(db.select({ id: challenge.id }).from(challenge).where(and(eq(challenge.gameId, game.id), realPlay))),
     ));
   const [winConditions] = await db.select({ count: sql<number>`count(*)::int` })
     .from(winCondition)

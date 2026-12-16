@@ -1,8 +1,8 @@
-import { and, count, countDistinct, desc, eq, exists, inArray, ne, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, exists, inArray, ne, notExists, notLike, or, sql } from "drizzle-orm";
 import { db } from "..";
 import { MAX_SUGGESTIONS } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { challenge, game, gameKey, winCondition, winConditionKey, winnie } from "../schema";
+import { challenge, game, gameKey, user, winCondition, winConditionKey, winnie } from "../schema";
 
 // An open transaction, as `completion.ts` has it. Not imported from there: the test suites type this module (the dev
 // reset), and `completion.ts` reaches the server's auto-imports through the Players rules (#683).
@@ -25,6 +25,32 @@ export const gameName = sql<string>`coalesce(${game.adminName}, ${game.name})`;
 
 /** The name the Catalog shows a Variant by, as a Game's (`gameName`): an Admin's fix, else its majority's. */
 export const winConditionName = sql<string>`coalesce(${winCondition.adminName}, ${winCondition.name})`;
+
+// A dev Owner's email is under `.invalid`, the domain reserved never to exist (RFC 6761), so no provider gives one: the
+// dev sign-in's own domain is not written here, since the production build must not carry it (dev-sign-in.test.ts).
+const DEV_OWNER_EMAIL = "%.invalid";
+
+/**
+ * Whether the query's Challenge is real play (#831): its Owner is no dev Owner. Every read of the Catalog keeps only
+ * these, so a dev Owner's Challenges are never suggested, listed, counted, checked or drawn; nothing of theirs is
+ * deleted, and their own Workspace shows them as ever. The query has the Challenge as `challenge`.
+ */
+export const realPlay = exists(db.select({ id: winnie.id })
+  .from(winnie)
+  .innerJoin(user, eq(user.id, winnie.ownerId))
+  .where(and(eq(winnie.id, challenge.winnieId), notLike(user.email, DEV_OWNER_EMAIL))));
+
+/**
+ * Whether a Game or a Variant is no dev Owners' alone (#831): a real Owner's Challenge points to it, or none does. One
+ * only dev Owners' Challenges point to is out of the Catalog's reads that list records whatever their Challenges.
+ * @param pointer the Challenge's reference to such a record
+ * @param id the query's record
+ * @returns the condition
+ */
+export function notDevOwnersAlone(pointer: typeof challenge.gameId | typeof challenge.winConditionId, id: typeof game.id | typeof winCondition.id) {
+  const pointing = (only?: typeof realPlay) => db.select({ id: challenge.id }).from(challenge).where(and(eq(pointer, id), only));
+  return or(exists(pointing(realPlay)), notExists(pointing()));
+}
 
 /** What a Challenge points to in the Catalog: its Game, and the Variant of that Game its Variant text has. */
 export interface CatalogPointers {
@@ -233,8 +259,8 @@ export function matching(key: typeof gameKey.key | typeof winConditionKey.key, w
 /**
  * Game suggestions for what an Owner has typed (spec #213): the Games a key of which matches the typed text's key
  * (`matching`). The most played first: by the Owners with a Challenge on the Game, then by those Challenges, then by
- * name. A Game no Challenge points to is left out, and so is a Rejected one (#702): Approved and Unreviewed alike are
- * suggested, in the one order. Names only, an Admin's fix where there is one (#704), never who played them.
+ * name. A dev Owner's Challenges are left out (#831), and so is a Game no Challenge points to, and a Rejected one (#702):
+ * Approved and Unreviewed alike are suggested, in the one order. Names only, an Admin's fix where there is one (#704), never who played them.
  * @param text What the Owner has typed in a game field so far.
  * @returns At most `MAX_SUGGESTIONS` names, the most played first.
  */
@@ -248,6 +274,7 @@ export async function suggestGames(text: string): Promise<string[]> {
     .innerJoin(challenge, eq(challenge.gameId, game.id))
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
     .where(and(
+      realPlay,
       ne(game.review, "rejected"),
       exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
     ))
@@ -262,8 +289,8 @@ export async function suggestGames(text: string): Promise<string[]> {
  * Variant suggestions for a Challenge's game and what an Owner has typed in its Variant field (spec #213,
  * #701): the Variants of the Game the game text's key leads to, none for an unknown game, a key of which matches
  * the typed text's key as the Games' do (`matching`). The most played first: by the Owners with a Challenge on the
- * Variant, then by those Challenges, then by name, as the Games. The empty Variant, and one no Challenge points
- * to, is never suggested, nor a Rejected one (#703), nor any of a Rejected Game (#702), whatever its own Review. Names
+ * Variant, then by those Challenges, then by name, as the Games, a dev Owner's left out (#831). The empty Variant, and one no
+ * Challenge points to, is never suggested, nor a Rejected one (#703), nor any of a Rejected Game (#702), whatever its own Review. Names
  * only, an Admin's fix where there is one (#704), never who played them.
  * @param gameText the game in the Challenge's game field
  * @param text what the Owner has typed in the Variant field; a text without a key's word filters nothing
@@ -283,6 +310,7 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
     .where(and(
       eq(gameKey.key, typedGame),
+      realPlay,
       ne(game.review, "rejected"),
       ne(winCondition.review, "rejected"),
       exists(db.select({ key: winConditionKey.key })

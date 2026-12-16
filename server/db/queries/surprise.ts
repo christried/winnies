@@ -7,7 +7,7 @@ import { db } from "..";
 import { inGenreOrder } from "../../../shared/utils/genres";
 import { drawSurprise, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
 import { challenge, game, gameGenre, winCondition, winConditionMerge, winnie } from "../schema";
-import { gameName, winConditionName } from "./catalog";
+import { gameName, notDevOwnersAlone, realPlay, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
 import { countingTimes, expectedTimeOf } from "./time-checks";
 
@@ -23,7 +23,7 @@ interface PoolRow extends SurpriseCandidate {
 
 /**
  * The pool's Variants (spec #655): Approved ones of Approved Games that have an Expected time. A Game or a Variant
- * merged away is no longer there. Each with its Expected time, its distinct Owners, its Game's Genres and the
+ * merged away is no longer there, nor one only dev Owners' Challenges point to (#831), whose Owners count no Owner. Each with its Expected time, its distinct Owners, its Game's Genres and the
  * names the Catalog shows.
  * @param within the transaction to read in, or the database
  * @param where which of the pool
@@ -42,7 +42,7 @@ async function readPool(within: Tx | typeof db, where?: SQL): Promise<PoolRow[]>
     owners: sql<number>`(
       select count(distinct ${winnie.ownerId})::int from ${challenge}
       inner join ${winnie} on ${winnie.id} = ${challenge.winnieId}
-      where ${challenge.winConditionId} = ${winCondition.id}
+      where ${challenge.winConditionId} = ${winCondition.id} and ${realPlay}
     )`,
   })
     .from(winCondition)
@@ -52,6 +52,8 @@ async function readPool(within: Tx | typeof db, where?: SQL): Promise<PoolRow[]>
       eq(game.review, "approved"),
       eq(winCondition.review, "approved"),
       isNotNull(expectedSeconds),
+      notDevOwnersAlone(challenge.gameId, game.id),
+      notDevOwnersAlone(challenge.winConditionId, winCondition.id),
       where,
     ))
     .orderBy(winCondition.id);
