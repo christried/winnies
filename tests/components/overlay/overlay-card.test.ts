@@ -141,10 +141,11 @@ function restingComplete(canvasElement: HTMLElement) {
   const banner = bannerOf(canvasElement)!;
   expect(within(banner).getByText("Complete!")).toBeVisible();
   expect(within(banner).getByText("Every Challenge Won · 8 / 8 won")).toBeVisible();
-  // 24px over the card, centred on it, and no live region: the Overlay announces nothing.
+  // 24px under the card, which sits at the top of the source (spec #807, #826), centred on it, and no live region: the
+  // Overlay announces nothing.
   const cardBox = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!.getBoundingClientRect();
   const bannerBox = banner.getBoundingClientRect();
-  expect(cardBox.top - bannerBox.bottom).toBeCloseTo(24, 0);
+  expect(bannerBox.top - cardBox.bottom).toBeCloseTo(24, 0);
   expect((bannerBox.left + bannerBox.right) / 2).toBeCloseTo((cardBox.left + cardBox.right) / 2, 0);
   expect(canvas.queryByRole("status")).toBeNull();
   const pill = canvasElement.querySelector<HTMLElement>("[data-won-pill]")!;

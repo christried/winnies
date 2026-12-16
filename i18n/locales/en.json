@@ -869,7 +869,7 @@
     "preview": {
       "picker": "Preview: {winnie}",
       "note": "1920 × 1080 over gameplay. Your Overlay in OBS follows within a few seconds; no need to reload it.",
-      "description": "Your Overlay in the preview: Look {look}. {placement}, width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
+      "description": "Your Overlay in the preview: Look {look}. Width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
     },
     "look": {
       "title": "Look",
@@ -898,16 +898,6 @@
       "won": "Won Challenges",
       "wonEnd": "At the end",
       "wonHidden": "Hidden"
-    },
-    "placement": {
-      "title": "Placement",
-      "lead": "Where the Overlay sits on your stream. Your name is never on it.",
-      "bottomRight": "Bottom right",
-      "bottomLeft": "Bottom left",
-      "topRight": "Top right",
-      "topLeft": "Top left",
-      "sidebarLeft": "Sidebar left",
-      "sidebarRight": "Sidebar right"
     },
     "width": {
       "label": "Width",

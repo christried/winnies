@@ -6,6 +6,7 @@ import OverlayRow from "../../../app/components/overlay/overlay-row.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { animations, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
+import { FRAME_SETTINGS } from "../support/overlay-frame";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { step } from "../support/step";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
@@ -38,6 +39,7 @@ function rows(challenges: () => OverlayRowChallenge[], trackLosses = false) {
     "role": "list",
     "aria-label": "Challenges",
   }, challenges().map(challenge => h(OverlayRow, {
+    settings: FRAME_SETTINGS,
     key: challenge.id,
     challenge,
     winnieState: "running",

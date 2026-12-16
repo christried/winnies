@@ -35,9 +35,9 @@ describe("the switches of What shows", () => {
     ]);
   });
 
-  it("show the Players and hide Winniebert by default", () => {
-    expect(OVERLAY_SETTINGS_DEFAULTS.showPlayers).toBe(true);
-    expect(OVERLAY_SETTINGS_DEFAULTS.showWinniebert).toBe(false);
+  it("hide the Players and show Winniebert by default (spec #807)", () => {
+    expect(OVERLAY_SETTINGS_DEFAULTS.showPlayers).toBe(false);
+    expect(OVERLAY_SETTINGS_DEFAULTS.showWinniebert).toBe(true);
   });
 });
 

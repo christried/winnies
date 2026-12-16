@@ -3,10 +3,9 @@ import type { OverlayFixtureWinnie } from "../support/overlay-frame";
 import { waitFor } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { OVERLAY_FONT_FACES } from "../../../app/utils/overlay-look/font";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
 import { enteredCard, picture } from "../support/overlay-checks";
-import { OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { FRAME_SETTINGS, OVERLAY_MOUNT, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 
 /** The motion surface's parameters for every test here. */
@@ -78,7 +77,7 @@ function inFont(font: OverlayFont) {
   const { family, weight } = OVERLAY_FONT_FACES[font];
   it(`in ${family}`, async () => {
     const canvasElement = await mount(overlayFrame(GERMAN_WINNIE, "busy", undefined, {}, "de", {
-      ...OVERLAY_SETTINGS_DEFAULTS,
+      ...FRAME_SETTINGS,
       font,
       showConditions: true,
     }), { ...OVERLAY_MOUNT, motion: MOTION });
@@ -152,7 +151,7 @@ function emojiShown(font: OverlayFont) {
       : c),
   };
   it(`emoji in ${OVERLAY_FONT_FACES[font].family}`, async () => {
-    const canvasElement = await mount(overlayFrame(winnie, "busy", undefined, {}, "de", { ...OVERLAY_SETTINGS_DEFAULTS, font }), { ...OVERLAY_MOUNT, motion: MOTION });
+    const canvasElement = await mount(overlayFrame(winnie, "busy", undefined, {}, "de", { ...FRAME_SETTINGS, font }), { ...OVERLAY_MOUNT, motion: MOTION });
     await enteredCard(canvasElement);
     await document.fonts.ready;
     const card = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!;

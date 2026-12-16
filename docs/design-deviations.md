@@ -1790,6 +1790,14 @@ The palette (`app/utils/overlay-look/own-palette.ts`) replaces 02-tokens.md's "O
 
 **What the handoff needs to take it in.** In 29a and `03-components.md` Part 9 "Colours", the Own tile and, under the tiles, the swatches and the colour input in place of the switch and the hex field; in `02-tokens.md`, "Own" with its steps and contrast rules in place of "Own accent". Then this entry goes.
 
+## 2026-12-16 · #826 · No Placement: the Overlay is the corner card top left, and the Landing keeps its look
+
+**What changed.** The Overlay settings have no Placement group (frame 29a's six picture tiles) and the Overlay no sidebar (frame 29c's `sidebar-left` and `sidebar-right`): the card always sits top left in its 1920 × 1080 source, 48px from the left and top edges, and grows downward (`overlay-look.css`). The Complete banner hangs 24px under the card, as it did under a top corner's, where frames 18e and 18f draw it over a bottom-right card. The Width moved into the Size group, under the size letters, until #827 builds that group anew. A new Streamer's What shows starts with the Variants, the Pinned marker and Winniebert on and Losses, Faces and Players off. The Landing's example run (`landing/landing-example-overlay.vue`) keeps the card it has always shown: at the bottom right, clear of the stage's LIVE pill, with Faces, Losses and Players on and no Variants, Pinned marker or Winniebert. This is a component change, not a token block; `--overlay-sidebar-w` stays in the token copy until the hand-off drops it.
+
+**Why.** Ticket #826 of spec #807 (the Overlay settings, stories 6, 7 and 26 to 30): a Streamer places and crops the browser source in OBS anyway, and the defaults should show the run and start lean.
+
+**What the handoff needs to take it in.** Frame 29a without the Placement group, frame 29c without the sidebar, frames 18b to 18f with the card top left and the Complete banner under it, frame 29e with the new defaults, and `--overlay-sidebar-w` gone from `02-tokens.md` and the tokens. Then this entry goes.
+
 ## 2026-12-16 · #825 · Overlay settings: the full width, the preview taking the rest
 
 **What changed.** The Overlay settings page (frames 29a and 29a-phone) differs from the hand-off in these points:

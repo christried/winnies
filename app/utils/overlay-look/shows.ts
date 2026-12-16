@@ -47,8 +47,7 @@ export function overlayRowParts(challenge: OverlayRowChallenge, settings: Overla
 }
 
 /**
- * What the frame needs besides the templates: `data-ov-tight` while the rows are tighter, which a placement that lays
- * the rows out differently (the sidebar's two lines, #690) reads.
+ * What the frame needs besides the templates: `data-ov-tight` while the rows are tighter.
  * @param settings the Overlay settings
  * @returns the frame's attributes
  */

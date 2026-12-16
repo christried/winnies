@@ -229,6 +229,6 @@ test("the Overlay of a live Winnie's Share Link loads and shows the Winnie", asy
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." })).toHaveCount(0);
   await expect(page.getByText("This Winnie doesn't exist (anymore).")).toHaveCount(0);
-  // The Overlay stays without Winniebert (#537).
-  await expect(page.locator("[data-winniebert]")).toHaveCount(0);
+  // Winniebert is on the Overlay by default (spec #807, #826).
+  await expect(page.locator("[data-overlay-card] [data-winniebert]")).toHaveCount(1);
 });
