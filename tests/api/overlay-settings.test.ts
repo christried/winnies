@@ -131,6 +131,23 @@ describe("writing the Overlay settings", () => {
     expect(await response.json()).toEqual(everyField);
   });
 
+  it.each([
+    "inter",
+    "poppins",
+    "montserrat",
+    "rubik",
+    "outfit",
+    "spacegrotesk",
+  ])("saves the font %s and reads it back", async (font) => {
+    const owner = await signInAsOwner();
+
+    const response = await write(owner, { font });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...DEFAULTS, font });
+    expect(await settingsOf(owner)).toEqual({ ...DEFAULTS, font });
+  });
+
   // "Own" (#829, spec #807): a palette derived from the Streamer's colour, which another palette keeps for it.
   it("saves Own with its colour, in capitals, and keeps the colour through another palette", async () => {
     const owner = await signInAsOwner();

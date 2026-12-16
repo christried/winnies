@@ -1394,6 +1394,7 @@ This is a component change, not a token block.
 - A chosen font other than Mochiy Pop One falls back to M PLUS Rounded 1c and then the device's fonts (`'Fredoka', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`), where the kit's `--ov-font` puts the whole display stack after it, Mochiy and the ellipsis face (#525) included. So the Overlay downloads only the chosen font, and the "…" of a cut name is the chosen font's own. Mochiy Pop One keeps today's display stack.
 - The tiles name each font by its family, the same in both languages; only its line and the sample "Bär 1:24" come from the message files.
 - The fonts are set on the card's frame as `--font-display` and `--font-weight-display`, which every display part already reads, where the kit sets `--ov-font` and `--ov-fw`.
+- Since #828 (spec #807, stories 13–15) there are twelve fonts, where frame 29d draws six: Inter (700), Poppins (600), Montserrat (700), Rubik (600), Outfit (600) and Space Grotesk (700) join, each with a tile, self-hosted like the six (OFL-1.1, `licences/`). Their digits need no figures of their own: every timer character sits in a fixed slot, and no digit of the six is wider than the slot.
   This is a component change, not a token block.
 
 **Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.

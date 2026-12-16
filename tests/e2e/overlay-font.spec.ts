@@ -4,16 +4,16 @@ import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Overlay's font in the built app (#691, spec #477 stories 34 to 36): the Overlay in OBS (here a signed-out context)
-// downloads the display font its Owner chose, from Winnies itself, and none of the other five: neither the default Mochiy
+// downloads the display font its Owner chose, from Winnies itself, and none of the other eleven: neither the default Mochiy
 // Pop One once another is chosen. Only the body face, M PLUS Rounded 1c, may come along, for the Variants and
-// small text. The settings page downloads a font when its tile comes into view or it is chosen, not all six on render.
+// small text. The settings page downloads a font when its tile comes into view or it is chosen, not all twelve on render.
 // The fonts' look is the component tests'.
 
 test.use({
   viewport: { width: 1920, height: 1080 },
 });
 
-/** The six display fonts' families, as `app/assets/fonts/fonts.css` declares them. */
+/** The twelve display fonts' families, as `app/assets/fonts/fonts.css` declares them. */
 const DISPLAY_FAMILIES = [
   "Mochiy Pop One",
   "Fredoka",
@@ -21,6 +21,12 @@ const DISPLAY_FAMILIES = [
   "Nunito",
   "Lexend",
   "Atkinson Hyperlegible",
+  "Inter",
+  "Poppins",
+  "Montserrat",
+  "Rubik",
+  "Outfit",
+  "Space Grotesk",
 ];
 
 /**
@@ -69,11 +75,11 @@ test("the Overlay downloads only the font its Owner chose, from Winnies itself",
     ],
   });
 
-  // By default the Overlay is today's: Mochiy Pop One, and none of the five.
+  // By default the Overlay is today's: Mochiy Pop One, and none of the eleven.
   const today = await fontsOf(page, overlayPath(winnie));
   expect(today.display).toEqual(["Mochiy Pop One"]);
 
-  // Fredoka chosen: a fresh source downloads Fredoka and nothing of Mochiy or the other four.
+  // Fredoka chosen: a fresh source downloads Fredoka and nothing of Mochiy or the other ten.
   await ownerRequest(ownerPage.request, "PATCH", "/api/user/overlay-settings", { font: "fredoka" });
   const context = await browser.newContext({
     baseURL,
@@ -96,7 +102,7 @@ test("the Overlay downloads only the font its Owner chose, from Winnies itself",
   await context.close();
 });
 
-test("the settings page downloads a font when its tile comes into view, not all six on render", async ({ ownerPage }) => {
+test("the settings page downloads a font when its tile comes into view, not all twelve on render", async ({ ownerPage }) => {
   // Short enough that the Font group starts out of view, under What shows and Placement.
   await ownerPage.setViewportSize({ width: 1280, height: 720 });
   await visit(ownerPage, "/overlay");
@@ -108,5 +114,7 @@ test("the settings page downloads a font when its tile comes into view, not all 
 
   // In view, each tile's sample downloads its font.
   await fonts.getByRole("radiogroup").scrollIntoViewIfNeeded();
+  for (const tile of await fonts.getByRole("radio").all())
+    await tile.scrollIntoViewIfNeeded();
   await expect.poll(async () => (await displayFontsOf(ownerPage)).sort()).toEqual([...DISPLAY_FAMILIES].sort());
 });

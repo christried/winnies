@@ -4,7 +4,7 @@ import { OVERLAY_FONTS, OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schema
 import { fontLook, OVERLAY_FONT_FACES, overlayFontStack } from "./font";
 
 // The Overlay's font by its Owner's settings (#691, spec #477 stories 34 to 36; frame 29d, `02-tokens.md` "Overlay
-// fonts"): one of six for the display face, Mochiy Pop One by default, each at its one weight; the Variants and
+// fonts"): one of twelve for the display face, Mochiy Pop One by default, each at its one weight; the Variants and
 // other small text keep the body face.
 
 function withFont(font: OverlayFont): OverlaySettings {
@@ -15,7 +15,7 @@ function withFont(font: OverlayFont): OverlaySettings {
 }
 
 describe("the Overlay's fonts", () => {
-  it("are the hand-off's six, each at its one weight", () => {
+  it("are the hand-off's six and the six of #828, each at its one weight", () => {
     expect(OVERLAY_FONTS.map(font => OVERLAY_FONT_FACES[font])).toEqual([
       { family: "Mochiy Pop One", weight: 400 },
       { family: "Fredoka", weight: 600 },
@@ -23,6 +23,12 @@ describe("the Overlay's fonts", () => {
       { family: "Nunito", weight: 800 },
       { family: "Lexend", weight: 600 },
       { family: "Atkinson Hyperlegible", weight: 700 },
+      { family: "Inter", weight: 700 },
+      { family: "Poppins", weight: 600 },
+      { family: "Montserrat", weight: 700 },
+      { family: "Rubik", weight: 600 },
+      { family: "Outfit", weight: 600 },
+      { family: "Space Grotesk", weight: 700 },
     ]);
   });
 });
@@ -44,7 +50,7 @@ describe("fontLook", () => {
     expect(look.vars["--font-display"]!.startsWith(`'${family}', `)).toBe(true);
   });
 
-  it.each(OVERLAY_FONTS.filter(font => font !== "mochiy"))("falls back from %s to M PLUS Rounded 1c, never to another of the six", (font) => {
+  it.each(OVERLAY_FONTS.filter(font => font !== "mochiy"))("falls back from %s to M PLUS Rounded 1c, never to another of the twelve", (font) => {
     const stack = fontLook(withFont(font)).vars["--font-display"]!;
     expect(stack).toBe(`'${OVERLAY_FONT_FACES[font].family}', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`);
   });

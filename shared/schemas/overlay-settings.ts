@@ -24,7 +24,10 @@ export const OVERLAY_PLACEMENTS = [
 ] as const;
 /** The Overlay's width (story 32). */
 export const OVERLAY_WIDTHS = ["narrow", "normal", "wide"] as const;
-/** The six fonts of the hand-off (`02-tokens.md` "Overlay fonts"), Mochiy Pop One first and the default (story 34, 35). */
+/**
+ * The twelve fonts: the hand-off's six (`02-tokens.md` "Overlay fonts"), Mochiy Pop One first and the default (story 34,
+ * 35), then the six of #828 (spec #807, stories 13 to 15).
+ */
 export const OVERLAY_FONTS = [
   "mochiy",
   "fredoka",
@@ -32,6 +35,12 @@ export const OVERLAY_FONTS = [
   "nunito",
   "lexend",
   "atkinson",
+  "inter",
+  "poppins",
+  "montserrat",
+  "rubik",
+  "outfit",
+  "spacegrotesk",
 ] as const;
 /** The four sizes, M as today (story 37). */
 export const OVERLAY_SIZES = ["s", "m", "l", "xl"] as const;
