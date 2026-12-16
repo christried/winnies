@@ -1762,3 +1762,10 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #824 of spec #806 (2.0.0's second review, stories 23 to 28): the list grew without end. The spec asks for no new design, so the controls are built from the kit; the admin panel's lists reuse them (#832).
 
 **What the handoff needs to take it in.** A frame of the Profile's list with the page controls under it, on a desktop and a phone, and the page controls in `03-components.md` with their states (first page, last page, past seven pages). Then this entry goes.
+## 2026-12-16 · #820 · No state chips in Minimal, and a flat freshness bar
+
+**What changed.** The Winnie card shows no state pill in Minimal, on the Workspace (`winnie/winnie-summary.vue`) and on the Shared View's summary (`shared/shared-summary.vue`), where frames 26b, 26b-phone, 26e and 26e-phone draw the state's pill before the progress bar, and on a phone under it; a Given up Winnie keeps its pill, as in Kawaii. A Shared View's Challenge row (`shared/shared-challenge-row.vue`) shows no status chip in any state, Look or width, where 17b-phone (D52) leads a row's chips with Running, Paused or Won and 26e and 26e-phone give every row its chip, Not started included. The Total Timer and the Challenge Timer say the state to a screen reader, as they did in Kawaii. In Minimal the freshness bar (`shared/shared-freshness-line.vue`) is flat: the bar and its disc have 1px edges and no lips, the fresh disc a still dot with no ring round it, and its two lines take the Look's `--font-weight-display` and `--font-weight-strong`; no frame draws it in Minimal. This is a component change, not a token block.
+
+**Why.** Spec #806, stories 8 to 11 (the second review of 2.0.0): the chip said what the timer, the colour and the state mark already said, and the freshness bar was Kawaii's on a Minimal page.
+
+**What the handoff needs to take it in.** Frames 26b, 26b-phone, 26e, 26e-phone and 17b-phone without the state pill and the status chips, and a Minimal freshness bar on 26e and 26e-phone. Then this entry goes.
