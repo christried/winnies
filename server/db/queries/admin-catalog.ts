@@ -2,17 +2,15 @@ import type { SQL } from "drizzle-orm";
 import type { Review } from "../../../shared/constants";
 import type { AdminCatalogCounts, AdminExpectedTime, AdminGame, AdminGameDetail, AdminGenres, AdminMerged, AdminNameFix, AdminPart, AdminSpelling, AdminWinCondition, AdminWinConditionReview, GameFilter } from "../../../shared/utils/admin-catalog";
 import type { ApiErrorCode } from "../../../shared/utils/api-error";
-import type { Genre } from "../../../shared/utils/genres";
 import type { Tx } from "./completion";
 import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "..";
 import { ADMIN_PART_SIZE } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
-import { genreListFingerprint, inGenreOrder } from "../../../shared/utils/genres";
 import { challenge, countedTime, game, gameGenre, gameKey, timeCheck, winCondition, winConditionKey, winConditionMerge, winnie } from "../schema";
 import { gameName, matching, nameCatalog, TRIMMED, winConditionName } from "./catalog";
-import { genreKeys } from "./genres";
+import { genreKeys, todaysGenreFingerprint } from "./genres";
 import { countingTimes, countOpenTimeChecks, expectedTimeOf, expectedTimePartsOf } from "./time-checks";
 
 // What the admin panel reads and writes of the Catalog (spec #654). Nothing here checks who asks: every route that calls
@@ -37,33 +35,36 @@ const unreviewedWinConditionCount = sql<number>`(
 /**
  * Whether Winnies found no Genre of today's list for the query's Game (#712). One marked against another list is not:
  * the next sorting takes it.
+ * @param fingerprint today's list's (`todaysGenreFingerprint`)
  * @returns the condition, true or false
  */
-function fitsNoGenre() {
-  return sql<boolean>`coalesce(${game.fitsNoGenreFingerprint} = ${genreListFingerprint()}, false)`;
+function fitsNoGenre(fingerprint: string) {
+  return sql<boolean>`coalesce(${game.fitsNoGenreFingerprint} = ${fingerprint}, false)`;
 }
 
 /**
  * The Games a filter of the list keeps.
  * @param filter a Review, all, or the Games that fit no Genre
+ * @param fingerprint today's list of Genres' (`todaysGenreFingerprint`)
  * @returns the condition, none for all
  */
-function gameFilter(filter: GameFilter): SQL | undefined {
+function gameFilter(filter: GameFilter, fingerprint: string): SQL | undefined {
   if (filter === "all")
     return undefined;
   if (filter === "fits-no-genre")
-    return fitsNoGenre();
+    return fitsNoGenre(fingerprint);
   return eq(game.review, filter);
 }
 
 /**
  * Games a Challenge points to, with how much they are played, those the condition keeps, in the Catalog's relevance order (spec #213): the
  * most distinct Owners first, then the most Challenges, then by name, and by id where all of that is the same.
+ * @param fingerprint today's list of Genres' (`todaysGenreFingerprint`)
  * @param where which Games
  * @param after a condition on the order's values, for a part after a row
  * @returns the query
  */
-function playedGames(where: SQL | undefined, after?: SQL) {
+function playedGames(fingerprint: string, where: SQL | undefined, after?: SQL) {
   return db.select({
     id: game.id,
     name: gameName,
@@ -72,7 +73,7 @@ function playedGames(where: SQL | undefined, after?: SQL) {
     challengeCount,
     unreviewedWinConditionCount,
     genres: genreKeys,
-    fitsNoGenre: fitsNoGenre(),
+    fitsNoGenre: fitsNoGenre(fingerprint),
   })
     .from(game)
     .innerJoin(challenge, eq(challenge.gameId, game.id))
@@ -96,13 +97,15 @@ function playedGames(where: SQL | undefined, after?: SQL) {
  */
 export async function findAdminGames({ review, text, after }: { review: GameFilter; text: string; after?: string }): Promise<AdminPart<AdminGame>> {
   const words = catalogKey(text).split(" ").filter(Boolean);
+  const fingerprint = await todaysGenreFingerprint();
   const [anchor] = after
-    ? await playedGames(eq(game.id, after))
+    ? await playedGames(fingerprint, eq(game.id, after))
     : [];
 
   const rows = await playedGames(
+    fingerprint,
     and(
-      gameFilter(review),
+      gameFilter(review, fingerprint),
       words.length === 0
         ? undefined
         : exists(db.select({ key: gameKey.key }).from(gameKey).where(and(eq(gameKey.gameId, game.id), matching(gameKey.key, words)))),
@@ -114,10 +117,7 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
   ).limit(ADMIN_PART_SIZE + 1);
 
   return {
-    rows: rows.slice(0, ADMIN_PART_SIZE).map(row => ({
-      ...row,
-      genres: inGenreOrder(row.genres),
-    })),
+    rows: rows.slice(0, ADMIN_PART_SIZE),
     more: rows.length > ADMIN_PART_SIZE,
   };
 }
@@ -130,6 +130,7 @@ export async function findAdminGames({ review, text, after }: { review: GameFilt
  * @returns the Game, or undefined when there is no such Game
  */
 export async function findAdminGame(gameId: string): Promise<AdminGameDetail | undefined> {
+  const fingerprint = await todaysGenreFingerprint();
   const [found] = await db.select({
     id: game.id,
     name: gameName,
@@ -137,7 +138,7 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
     review: game.review,
     genres: genreKeys,
     genresSetBy: game.genresSetBy,
-    fitsNoGenre: fitsNoGenre(),
+    fitsNoGenre: fitsNoGenre(fingerprint),
   })
     .from(game)
     .where(eq(game.id, gameId));
@@ -180,7 +181,6 @@ export async function findAdminGame(gameId: string): Promise<AdminGameDetail | u
 
   return {
     ...found,
-    genres: inGenreOrder(found.genres),
     spellings,
     winConditions,
   };
@@ -234,10 +234,10 @@ export async function setGameReview(gameId: string, review: Review): Promise<{ i
  * null: no Genres, nobody set them, and the next sorting (#712) takes it. Either way it is no longer marked "fits no
  * Genre". The Game's row is written first, which holds it against a sorting writing at the same time.
  * @param gameId the Game whose Genres they are
- * @param genres one to three Genres of the list, each once, or null
+ * @param genres one to three keys of the list, each once and in its order, or null
  * @returns the Game's Genres and who set them now, or undefined when there is no such Game
  */
-export async function setGameGenres(gameId: string, genres: Genre[] | null): Promise<AdminGenres | undefined> {
+export async function setGameGenres(gameId: string, genres: string[] | null): Promise<AdminGenres | undefined> {
   return db.transaction(async (tx) => {
     const [updated] = await tx.update(game)
       .set({
@@ -256,7 +256,7 @@ export async function setGameGenres(gameId: string, genres: Genre[] | null): Pro
       await tx.insert(gameGenre).values(genres.map(genre => ({ gameId, genre })));
     return {
       id: updated.id,
-      genres: inGenreOrder(genres ?? []),
+      genres: genres ?? [],
       genresSetBy: updated.genresSetBy,
     };
   });

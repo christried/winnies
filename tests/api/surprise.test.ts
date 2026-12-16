@@ -1,4 +1,3 @@
-import type { Genre } from "../../shared/utils/genres";
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
@@ -40,7 +39,7 @@ async function catalogued(admin: SignedInOwner, game: string, more: {
   review?: "approved" | "rejected" | "unreviewed";
   gameReview?: "approved" | "rejected" | "unreviewed";
   seconds?: number | null;
-  genres?: Genre[];
+  genres?: string[];
 } = {}): Promise<Made> {
   const name = more.of?.game ?? `${game} ${uniqueWord()}`;
   const { challenges: [played] } = await winnieWith(await signInAsOwner(), [
@@ -71,13 +70,13 @@ function askReroll(owner: SignedInOwner | undefined, body: unknown): Promise<Res
   return api("/api/surprise/reroll", { as: owner, method: "POST", json: body });
 }
 
-async function draw(owner: SignedInOwner, body: { hours: number; genres?: Genre[] }): Promise<SurpriseDraw> {
+async function draw(owner: SignedInOwner, body: { hours: number; genres?: string[] }): Promise<SurpriseDraw> {
   const response = await askDraw(owner, body);
   expect(response.status).toBe(200);
   return response.json();
 }
 
-async function reroll(owner: SignedInOwner, body: { hours: number; genres?: Genre[]; listed: string[]; replace: string }): Promise<SurpriseEntry | null> {
+async function reroll(owner: SignedInOwner, body: { hours: number; genres?: string[]; listed: string[]; replace: string }): Promise<SurpriseEntry | null> {
   const response = await askReroll(owner, body);
   expect(response.status).toBe(200);
   const answer: SurpriseReroll = await response.json();
@@ -99,7 +98,7 @@ describe("drawing a Surprise", () => {
   it("draws only Approved Variants of Approved Games with an Expected time, of the chosen Genres", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const rhythm: Genre[] = ["rhythm"];
+    const rhythm: string[] = ["rhythm"];
 
     const inPool = await catalogued(admin, "Beat Saber", { winCondition: "Expert+", seconds: 1800, genres: rhythm });
     const unreviewed = await catalogued(admin, "Osu", {
@@ -225,7 +224,7 @@ describe("rerolling one Challenge", () => {
   it("brings one of a similar Expected time from another Game, else the closest, and then nothing", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const racing: Genre[] = ["racing"];
+    const racing: string[] = ["racing"];
     const replaced = await catalogued(admin, "Mario Kart", { winCondition: "150cc cups", seconds: HOUR, genres: racing });
     const sameGame = await catalogued(admin, "Mario Kart", { of: replaced, winCondition: "200cc", seconds: HOUR });
     const similar = await catalogued(admin, "F-Zero", { winCondition: "Grand Prix", seconds: 1.2 * HOUR, genres: racing });
@@ -273,7 +272,7 @@ describe("rerolling one Challenge", () => {
   it("keeps out the Game of a listed Variant merged away since, also after a second merge", async () => {
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const fighting: Genre[] = ["fighting"];
+    const fighting: string[] = ["fighting"];
     const replaced = await catalogued(admin, "Street Fighter", { winCondition: "Arcade", genres: fighting });
     const listed = await catalogued(admin, "Tekken", { winCondition: "Arcade", genres: fighting });
     const keptFirst = await catalogued(admin, "Tekken", { of: listed, winCondition: "Story" });

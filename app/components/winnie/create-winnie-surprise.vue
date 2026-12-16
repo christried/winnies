@@ -1,15 +1,14 @@
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
 import type { SurpriseForm, SurprisePick } from "~/utils/surprise-form";
-import { GENRES } from "#shared/utils/genres";
 import { MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "#shared/utils/surprise";
-import { GENRE_WORDS } from "~/utils/genres";
 import { SURPRISE_PICK_WORDS, SURPRISE_PICKS } from "~/utils/surprise-form";
 
 // Surprise me in Create Winnie (spec #655, #714; frames 27a–27g, 03-components.md Part 11): under the name, "Or let
 // Winnies surprise you", beside the gift (#795), opens the Surprise in place: the hours (the stepper and the three quick
 // picks), the Genres, Surprise me, then the drawn list headed "for about 12 h" with Reroll all, and the short or
 // nothing-found notice. The Genres are a fold of their own, closed at first, whose header says what applies: how many
-// are chosen, or the colourful mix (#795). It only draws: the state is the form's (`surpriseForm`), handed in by the
+// are chosen, or the colourful mix (#795); they are the list's (ADR 0014), named in the modal's language. It only draws: the state is the form's (`surpriseForm`), handed in by the
 // modal. No time anywhere.
 // The list's header sticks under the modal's header while the rows scroll (the modal's body scrolls, `scrolls`). A
 // removed row's focus goes to the next row's reroll, the previous one's at the end, Reroll all when none is left.
@@ -21,10 +20,11 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const language = computed(() => locale.value as Language);
 const look = useLook();
 const m = useWinniesMotion();
-const { open, hours, pick, genres, drawing, drawn, draws, rolling, replaced, error, announcement } = props.surprise;
+const { open, hours, pick, list: genreList, genres, drawing, drawn, draws, rolling, replaced, error, announcement } = props.surprise;
 
 const panelId = useId();
 const hoursId = useId();
@@ -220,13 +220,13 @@ async function remove(id: string) {
           class="flex flex-wrap gap-x-2 gap-y-2.5"
         >
           <UiToggleChip
-            v-for="genre in GENRES"
-            :key="genre"
-            :pressed="genres.includes(genre)"
+            v-for="genre in genreList"
+            :key="genre.key"
+            :pressed="genres.includes(genre.key)"
             :disabled="choicesOff"
-            @toggle="surprise.toggleGenre(genre)"
+            @toggle="surprise.toggleGenre(genre.key)"
           >
-            {{ t(GENRE_WORDS[genre]) }}
+            {{ genre.name[language] }}
           </UiToggleChip>
         </div>
       </div>

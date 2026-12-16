@@ -29,6 +29,12 @@ if (error.value)
 
 const { data: counts } = useAdminCatalogCounts();
 
+// The list of Genres (ADR 0014), which names the Game's and gives the dialog its toggles: a failed read names them by
+// their keys
+const { data: genreList } = useFetch<Genre[]>("/api/catalog/genres", {
+  default: () => [],
+});
+
 /** The Game's or Variants' ids whose Review is being written. */
 const pending = ref<string[]>([]);
 
@@ -242,9 +248,9 @@ async function setGenres() {
 
 /**
  * Writes the Game's Genres, or hands it back to Winnies with null, then reads the Game again.
- * @param genres one to three Genres, or null
+ * @param genres one to three Genres' keys, or null
  */
-async function writeGenres(genres: Genre[] | null) {
+async function writeGenres(genres: string[] | null) {
   await $fetch(`/api/admin/catalog/games/${id.value}/genres`, {
     method: "PUT",
     body: { genres },
@@ -254,9 +260,9 @@ async function writeGenres(genres: Genre[] | null) {
 
 /**
  * Saves the dialog's Genres and closes it. A refusal stays in the dialog.
- * @param genres one to three Genres
+ * @param genres one to three Genres' keys
  */
-async function saveGenres(genres: Genre[]) {
+async function saveGenres(genres: string[]) {
   if (genresPending.value)
     return;
   genresPending.value = true;
@@ -378,6 +384,7 @@ async function confirmMerge(into: CatalogChoice) {
     <AdminGame
       v-if="game"
       :game
+      :genre-list
       :pending
       @review-game="reviewGame"
       @review-win-condition="reviewWinCondition"
@@ -393,6 +400,7 @@ async function confirmMerge(into: CatalogChoice) {
       v-if="choosingGenres && game"
       ref="genresModal"
       :name="game.name"
+      :list="genreList"
       :genres="game.genres"
       :pending="genresPending"
       :error="genresError"

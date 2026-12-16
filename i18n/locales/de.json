@@ -16,27 +16,6 @@
       "next": "Weiter",
       "page": "Seite {page}",
       "position": "Seite {page} von {count}"
-    },
-    "genres": {
-      "action": "Action",
-      "adventure": "Abenteuer",
-      "platformer": "Jump ’n’ Run",
-      "metroidvania": "Metroidvania",
-      "shooter": "Shooter",
-      "fighting": "Kampfspiel",
-      "racing": "Rennspiel",
-      "sports": "Sport",
-      "puzzle": "Puzzle",
-      "strategy": "Strategie",
-      "rpg": "Rollenspiel",
-      "roguelike": "Roguelike",
-      "soulslike": "Soulslike",
-      "horror": "Horror",
-      "survival": "Survival",
-      "simulation": "Simulation",
-      "sandbox": "Sandbox",
-      "rhythm": "Rhythmus",
-      "party": "Party"
     }
   },
   "clipboard": {

@@ -2,6 +2,7 @@
 import type { Review } from "#shared/constants";
 import type { AdminGame, GameFilter } from "#shared/utils/admin-catalog";
 import type { GenreSortingResult, GenreSortingState } from "#shared/utils/genre-sorting";
+import type { Genre } from "#shared/utils/genres";
 
 // The Catalog's list of Games (spec #654 stories 7 to 13, #702): Unreviewed at first, filtered, searched, a part at a
 // time, and the Review an Admin gives each with one click. Above it, Sort into Genres (spec #655, #712). Hidden as the
@@ -31,6 +32,11 @@ if (error.value)
   throw createError(adminPageFailure(error.value.statusCode));
 
 const { data: counts } = useAdminCatalogCounts();
+
+// The list of Genres (ADR 0014), which names each Game's: a failed read names them by their keys
+const { data: genreList } = useFetch<Genre[]>("/api/catalog/genres", {
+  default: () => [],
+});
 
 // Sort into Genres: a failed read shows no sorting, as a failed count shows none
 const { data: sortingState, refresh: refreshSortingState } = useFetch<GenreSortingState>("/api/admin/catalog/genre-sorting");
@@ -108,6 +114,7 @@ async function setReview(game: AdminGame, review: Review) {
       v-model:filter="filter"
       v-model:search="search"
       :games="games"
+      :genre-list="genreList"
       :more="more"
       :loading-more="loadingMore"
       :pending="pending"

@@ -1,10 +1,8 @@
 import type { SQL } from "drizzle-orm";
-import type { Genre } from "../../../shared/utils/genres";
 import type { SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../../shared/utils/surprise";
 import type { Tx } from "./quota";
 import { and, eq, exists, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "..";
-import { inGenreOrder } from "../../../shared/utils/genres";
 import { drawSurprise, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
 import { challenge, game, gameGenre, winCondition, winConditionMerge, winnie } from "../schema";
 import { gameName, winConditionName } from "./catalog";
@@ -57,17 +55,16 @@ async function readPool(within: Tx | typeof db, where?: SQL): Promise<PoolRow[]>
     .orderBy(winCondition.id);
   return rows.map(row => ({
     ...row,
-    genres: inGenreOrder(row.genres),
     expectedSeconds: row.expectedSeconds!,
   }));
 }
 
 /**
  * The pool, of the chosen Genres: those whose Game has one of them; all for none.
- * @param genres the chosen Genres
+ * @param genres the chosen Genres' keys
  * @returns the rows
  */
-function poolOf(genres: readonly Genre[]): Promise<PoolRow[]> {
+function poolOf(genres: readonly string[]): Promise<PoolRow[]> {
   return readPool(db, genres.length === 0
     ? undefined
     : exists(db.select({ gameId: gameGenre.gameId })
@@ -92,14 +89,16 @@ function entryOf(row: PoolRow): SurpriseEntry {
 /**
  * Draws a Surprise for the hours and the chosen Genres (spec #655, Drawing a Surprise).
  * @param hours the hours, whole, `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`
- * @param genres the chosen Genres; none for a mix of all
+ * @param genres the chosen Genres' keys, each on the list; none for a mix of all
+ * @param list today's list of Genres' keys, in its order
  * @returns the drawn entries in order, and whether they fall short of the hours
  */
-export async function drawFromPool(hours: number, genres: readonly Genre[]): Promise<SurpriseDraw> {
+export async function drawFromPool(hours: number, genres: readonly string[], list: readonly string[]): Promise<SurpriseDraw> {
   const { picked, short } = drawSurprise({
     pool: await poolOf(genres),
     hours,
     genres,
+    list,
     random: Math.random,
   });
   return {
@@ -115,14 +114,14 @@ export async function drawFromPool(hours: number, genres: readonly Genre[]): Pro
  * hours split over the list.
  * @param reroll the draw's hours and Genres, the list and the one to replace
  * @param reroll.hours the draw's hours
- * @param reroll.genres the draw's Genres
+ * @param reroll.genres the draw's Genres' keys
  * @param reroll.listed the list's Variants
  * @param reroll.replace the one to replace
  * @returns the new entry, or none when the pool has nothing left
  */
 export async function rerollFromPool({ hours, genres, listed, replace }: {
   hours: number;
-  genres: readonly Genre[];
+  genres: readonly string[];
   listed: readonly string[];
   replace: string;
 }): Promise<SurpriseReroll> {

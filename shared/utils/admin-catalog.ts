@@ -1,5 +1,5 @@
 import type { Review, TimeCheckResult } from "../constants";
-import type { Genre, GenresSetBy } from "./genres";
+import type { GenresSetBy } from "./genres";
 import { REVIEWS } from "../constants";
 
 // The admin panel's Catalog (spec #654): what its lists and its nav's count read from the admin API.
@@ -19,8 +19,8 @@ export interface AdminGame {
   challengeCount: number;
   /** Its Unreviewed Variants, also while the Game is Rejected (only the nav's count leaves those out). */
   unreviewedWinConditionCount: number;
-  /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
-  genres: Genre[];
+  /** Its Genres' keys (spec #655, #711), in the list's order; none while it has none. */
+  genres: string[];
   /** Whether Winnies found no Genre of today's list for it (#712). */
   fitsNoGenre: boolean;
 }
@@ -67,8 +67,8 @@ export interface AdminGameDetail {
   /** Whether the name is an Admin's fix (#704), which clearing gives back to the majority's. */
   nameFixed: boolean;
   review: Review;
-  /** Its Genres (spec #655, #711), in the list's order; none while it has none. */
-  genres: Genre[];
+  /** Its Genres' keys (spec #655, #711), in the list's order; none while it has none. */
+  genres: string[];
   /** Who set its Genres: nobody, Winnies' sorting, or an Admin. */
   genresSetBy: GenresSetBy;
   /** Whether Winnies found no Genre of today's list for it (#712); judged against another list, it is sorted again. */

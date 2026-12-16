@@ -10,9 +10,11 @@ import AdminGames from "../../../app/components/admin/admin-games.vue";
 import AdminGenreSorting from "../../../app/components/admin/admin-genre-sorting.vue";
 import AdminNav from "../../../app/components/admin/admin-nav.vue";
 import AdminTimeChecks from "../../../app/components/admin/admin-time-checks.vue";
+import { migratedGenreList } from "../../support/genres";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
+import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
 import { t } from "../support/words";
 
@@ -117,6 +119,7 @@ const Harness = defineComponent({
 
     return () => h(AdminGames, {
       "games": shown(),
+      "genreList": migratedGenreList(),
       "filter": filter.value,
       "search": search.value,
       "more": props.more,
@@ -387,12 +390,12 @@ describe("Admin/Catalog", {
       ...row.querySelectorAll("[data-admin-genres] li"),
     ].map(one => one.textContent?.trim());
     expect(genresOf(rows[0]!)).toEqual([
-      t("common.genres.action"),
-      t("common.genres.rpg"),
-      t("common.genres.soulslike"),
+      genreName("action"),
+      genreName("rpg"),
+      genreName("soulslike"),
     ]);
     expect(genresOf(rows[1]!)).toEqual([
-      t("common.genres.shooter"),
+      genreName("shooter"),
     ]);
     expect(rows[2]!.querySelector("[data-admin-genres][data-none]")).toHaveTextContent(t("admin.catalog.gameList.noGenres"));
     // A Game Winnies found no Genre for says so in place of none (#712)

@@ -8,5 +8,6 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!body.success)
     throwValidationError(body.error);
 
-  return drawFromPool(body.data.hours, body.data.genres);
+  const list = await genreListNaming(body.data.genres);
+  return drawFromPool(body.data.hours, body.data.genres, list);
 });

@@ -4,9 +4,9 @@ import type { SignedInOwner } from "../support/owner";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { game } from "../../server/db/schema";
-import { GENRES } from "../../shared/utils/genres";
 import { claudeRequests, withSortingAnswers } from "../support/claude-stand-in";
 import { createTestDb } from "../support/db";
+import { MIGRATED_GENRES } from "../support/genres";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { giveReview, readAdminGame, setGenres, uniqueWord, winnieWith } from "./helpers";
@@ -131,7 +131,7 @@ describe("sorting into Genres", () => {
     expect(result.left).toBeGreaterThanOrEqual(0);
   });
 
-  it("asks Claude's Haiku at low effort, with the list of Genres and each Game's id and name, for structured outputs", async () => {
+  it("asks Claude's Haiku at low effort, with today's list of Genres and each Game's id and name, for structured outputs", async () => {
     const admin = await signInAsAdmin();
     const { ids: [celeste], word } = await approvedGames(admin, ["Celeste"]);
     const before = (await claudeRequests()).length;
@@ -152,8 +152,11 @@ describe("sorting into Genres", () => {
         format: { type: "json_schema" },
       },
     });
-    expect(GENRES.filter(genre => !String(request!.body.system).includes(`- ${genre}: `))).toEqual([]);
-    expect(JSON.stringify(request!.body.output_config!.format!.schema)).toContain(JSON.stringify(GENRES));
+    // The list is the database's (ADR 0014, #835): each Genre with the line it is sorted by, in the list's order, and its
+    // keys the only ones the answer may hold. Another file's Genres would come after the migrated ones.
+    expect(String(request!.body.system)).toContain(MIGRATED_GENRES.map(genre => `- ${genre.key}: ${genre.description}`).join("\n"));
+    const keys = JSON.stringify(MIGRATED_GENRES.map(genre => genre.key));
+    expect(JSON.stringify(request!.body.output_config!.format!.schema)).toContain(keys.slice(0, -1));
   });
 
   it("never sends or changes a Game whose Genres an Admin set, nor one Winnies sorted, and sorts one handed back", async () => {
@@ -209,7 +212,7 @@ describe("sorting into Genres", () => {
     expect(await sentSince(before)).not.toContain(desertBus);
     expect(await readAdminGame(admin, desertBus!)).toMatchObject({ genres: [], fitsNoGenre: true });
 
-    // The list of Genres changes by a code change alone: the Game judged against another list than today's
+    // The list of Genres changes: the Game judged against another list than today's
     await db.update(game).set({ fitsNoGenreFingerprint: "00000000" }).where(eq(game.id, desertBus!));
     expect(await readAdminGame(admin, desertBus!)).toMatchObject({ fitsNoGenre: false });
     const result = await withSortingAnswers({
@@ -226,6 +229,25 @@ describe("sorting into Genres", () => {
       fitsNoGenre: false,
     });
     expect(result).toMatchObject({ sorted: 1, fitNoGenre: 0 });
+  });
+
+  it("keeps a Game marked against the list the code had before the Genres moved into the database (#835)", async () => {
+    const admin = await signInAsAdmin();
+    const { ids: [desertBus], word } = await approvedGames(admin, ["Desert Bus"]);
+    // The fingerprint of the 19 keys of the code, as a Game marked before the move keeps it
+    await db.update(game).set({ fitsNoGenreFingerprint: "5641b731" }).where(eq(game.id, desertBus!));
+    expect(await readAdminGame(admin, desertBus!)).toMatchObject({ genres: [], fitsNoGenre: true });
+    const before = (await claudeRequests()).length;
+
+    await withSortingAnswers({
+      [word]: {
+        kind: "genres",
+        genres: ["simulation"],
+      },
+    }, () => sortIntoGenres(admin));
+
+    expect(await sentSince(before)).not.toContain(desertBus);
+    expect(await readAdminGame(admin, desertBus!)).toMatchObject({ genres: [], genresSetBy: "none", fitsNoGenre: true });
   });
 
   it.each([
