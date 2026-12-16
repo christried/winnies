@@ -1786,6 +1786,7 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #826 of spec #807 (the Overlay settings, stories 6, 7 and 26 to 30): a Streamer places and crops the browser source in OBS anyway, and the defaults should show the run and start lean.
 
 **What the handoff needs to take it in.** Frame 29a without the Placement group, frame 29c without the sidebar, frames 18b to 18f with the card top left and the Complete banner under it, frame 29e with the new defaults, and `--overlay-sidebar-w` gone from `02-tokens.md` and the tokens. Then this entry goes.
+
 ## 2026-12-16 · #825 · Overlay settings: the full width, the preview taking the rest
 
 **What changed.** The Overlay settings page (frames 29a and 29a-phone) differs from the hand-off in these points:
