@@ -158,6 +158,8 @@
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "gameNotFound": "Dieses Spiel gibt es im Katalog nicht mehr.",
     "winConditionNotFound": "Diese Variante gibt es im Katalog nicht mehr.",
+    "genreNotFound": "Dieses Genre steht nicht mehr auf der Liste.",
+    "genreNameTaken": "Ein anderes Genre hat diesen Namen schon.",
     "gameNameTaken": "Dieser Name führt schon zum Spiel {name}. Führe die beiden stattdessen zusammen.",
     "winConditionNameTaken": "Dieser Name führt schon zur Variante {name} dieses Spiels. Führe die beiden stattdessen zusammen.",
     "noWinConditionName": "„Keine Variante“ hat keinen Namen, den du korrigieren könntest.",
@@ -219,7 +221,9 @@
       "livesBelowFloor": "Mindestens {min}: Dieser Run hat {lost} verloren.",
       "livesBelowFloorPerChallenge": "Mindestens {min}: {challenge} hat in diesem Run {lost} verloren.",
       "expectedTimeOutOfRange": "Nimm eine Zeit von 1 Minute bis 999 Stunden.",
-      "genresOutOfRange": "Wähl ein bis drei Genres."
+      "genresOutOfRange": "Wähl ein bis drei Genres.",
+      "descriptionRequired": "Die Beschreibung fehlt.",
+      "descriptionTooLong": "Die Beschreibung ist zu lang."
     }
   },
   "workspace": {
@@ -1247,6 +1251,7 @@
       "lists": "Listen des Katalogs",
       "games": "Spiele",
       "timeChecks": "Zeitprüfungen",
+      "genreTab": "Genres",
       "showMore": "Mehr anzeigen",
       "review": {
         "unreviewed": "Ungeprüft",
@@ -1394,6 +1399,41 @@
         "sorting": "Sortiere…",
         "result": "Fertig: {sorted} sortiert, {fitNoGenre} passt in kein Genre, {failed} fehlgeschlagen, {left} übrig. | Fertig: {sorted} sortiert, {fitNoGenre} passen in kein Genre, {failed} fehlgeschlagen, {left} übrig.",
         "off": "Das Sortieren ist aus: Der Server hat keinen Schlüssel für Claude (ANTHROPIC_API_KEY)."
+      },
+      "genreList": {
+        "heading": "Genres",
+        "summary": "Winnies’ Liste der Genres: Winnies sortiert freigegebene Spiele nach der Beschreibung jedes Genres ein, und die Überraschung zieht aus ihnen. Jede Änderung fragt die Spiele, die in kein Genre passen, nochmal.",
+        "empty": "Die Liste hat noch keine Genres.",
+        "columns": {
+          "nameEn": "Englisch",
+          "nameDe": "Deutsch",
+          "description": "Beschreibung",
+          "games": "Spiele",
+          "actions": "Aktionen"
+        },
+        "add": "Genre hinzufügen",
+        "edit": "{name} bearbeiten",
+        "delete": "{name} löschen"
+      },
+      "editGenre": {
+        "addTitle": "Ein Genre hinzufügen",
+        "editTitle": "{name} bearbeiten",
+        "nameEn": "Englischer Name",
+        "nameDe": "Deutscher Name",
+        "keyHint": "Sein Schlüssel kommt aus diesem Namen und bleibt, wenn das Genre umbenannt wird.",
+        "description": "Beschreibung",
+        "descriptionInfo": "Eine Zeile auf Englisch, was das Genre umfasst. Winnies sortiert Spiele danach in Genres ein; nur Claude liest sie.",
+        "add": "Genre hinzufügen",
+        "save": "Genre speichern",
+        "busy": "Speichert…"
+      },
+      "deleteGenre": {
+        "title": "{name} löschen?",
+        "action": "Genre löschen",
+        "busy": "Wird gelöscht…",
+        "body": "Kein Spiel hat es. Das lässt sich nicht rückgängig machen. | {count} Spiel verliert es und wird von Winnies neu einsortiert, wenn es kein anderes Genre hat. Das lässt sich nicht rückgängig machen. | {count} Spiele verlieren es, und jedes ohne anderes Genre wird von Winnies neu einsortiert. Das lässt sich nicht rückgängig machen.",
+        "error": "Das Genre ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+        "deleted": "{name} gelöscht."
       }
     },
     "deleteOwner": {

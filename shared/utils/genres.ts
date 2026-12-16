@@ -10,6 +10,19 @@ export interface Genre {
   name: Record<Language, string>;
 }
 
+/**
+ * A Genre as the admin panel's Genres tab shows it (ADR 0014, #836): its key and names, the line Winnies sorts by, and
+ * how many Games have it.
+ */
+export interface AdminGenre extends Genre {
+  description: string;
+  gameCount: number;
+}
+
+/** How long a Genre's name may be, in each language, and the line Winnies sorts by (#836). */
+export const MAX_GENRE_NAME_LENGTH = 40;
+export const MAX_GENRE_DESCRIPTION_LENGTH = 300;
+
 /** How many Genres a Game has once it has any. */
 export const MIN_GENRES = 1;
 export const MAX_GENRES = 3;
@@ -49,4 +62,19 @@ export function genreListFingerprint(keys: readonly string[]): string {
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return hash.toString(16).padStart(8, "0");
+}
+
+/**
+ * The key a new Genre gets (#836): its English name in lower-case words of letters and digits, joined by hyphens, the
+ * accents dropped. It never changes once made, also when the Genre is renamed.
+ * @param nameEn the Genre's English name
+ * @returns the key; empty for a name without a letter or a digit
+ */
+export function genreKeyOf(nameEn: string): string {
+  return nameEn.normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join("-");
 }

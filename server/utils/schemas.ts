@@ -167,6 +167,12 @@ export const genresBodySchema = z.object({
     .nullable(),
 });
 
+// A Genre of the list (ADR 0014, #836): the routes under `/api/admin/catalog/genres/[key]`. Whether the list has it is the
+// route's to find out.
+export const genreParamSchema = z.object({
+  key: z.string().min(1),
+});
+
 // The Surprise (spec #655, #713). The hours it is drawn for: whole ones from `MIN_SURPRISE_HOURS` to
 // `MAX_SURPRISE_HOURS`. The modal's stepper sends no other, so a refusal is `invalid`.
 const surpriseHoursSchema = z.number().int().min(MIN_SURPRISE_HOURS).max(MAX_SURPRISE_HOURS);
