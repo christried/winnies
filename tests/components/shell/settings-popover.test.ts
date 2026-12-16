@@ -145,6 +145,16 @@ function checkedOf(group: HTMLElement) {
   return within(group).getAllByRole("radio", { checked: true }).map(radio => radio.textContent?.trim());
 }
 
+/**
+ * Checks that a group's word shows, above its choices.
+ * @param word the word
+ * @param choices the group's radiogroup
+ */
+function expectWordAbove(word: HTMLElement, choices: HTMLElement) {
+  expect(word).toBeVisible();
+  expect(word.getBoundingClientRect().bottom, "the word stands above its choices").toBeLessThanOrEqual(choices.getBoundingClientRect().top);
+}
+
 /** Opens the settings popover with its cog and waits for R04 to end. */
 async function openSettings(canvasElement: HTMLElement) {
   await userEvent.click(triggerOf(canvasElement));
@@ -184,6 +194,8 @@ describe("Shell/Settings popover", {
     expect(within(group).getAllByRole("radiogroup").map(radiogroup => radiogroup.getAttribute("aria-label")))
       .toEqual(["Theme", "Look", "Language"]);
     const themes = within(group).getByRole("radiogroup", { name: "Theme" });
+    // The Theme has its word above its choices, as the Look has: the two groups don't blur.
+    expectWordAbove(within(group).getByText("Theme"), themes);
     const radios = within(themes).getAllByRole("radio");
     expect(radios.map(r => r.textContent?.trim())).toEqual(["Light", "Dark", "System"]);
     const looks = within(group).getByRole("radiogroup", { name: "Look" });
@@ -219,6 +231,22 @@ describe("Shell/Settings popover", {
 
     // The picture is the open popover.
     await openSettings(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // The Theme's word on a phone, where the popover is a sheet: over Light, Dark and System as the Look's is over its two.
+  it("the Theme's word, phone", async () => {
+    const args = {
+      onTheme: vi.fn(),
+      onMotion: vi.fn(),
+      onLanguage: vi.fn(),
+      onLook: vi.fn(),
+    };
+    const canvasElement = await mount(workspaceTop("Settings popover, phone", args), { motion: {}, viewport: "phone" });
+    const group = await openSettings(canvasElement);
+    expectWordAbove(within(group).getByText("Theme"), within(group).getByRole("radiogroup", { name: "Theme" }));
+    expectWordAbove(within(group).getByText("Look"), within(group).getByRole("radiogroup", { name: "Look" }));
     await parkPointer();
     await finish(canvasElement);
   });
@@ -315,7 +343,8 @@ describe("Shell/Settings popover", {
     await waitFor(() => expect(deutsch).toHaveAttribute("aria-checked", "true"));
     expect(popoverOf(canvasElement)).toHaveAccessibleName("Einstellungen");
     expect(triggerOf(canvasElement)).toHaveAccessibleName("Einstellungen");
-    expect(within(group).getByRole("radiogroup", { name: "Design" })).toBeVisible();
+    expect(within(group).getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+    expectWordAbove(within(group).getByText("Theme"), within(group).getByRole("radiogroup", { name: "Theme" }));
     expect(within(group).getAllByRole("radio").map(r => r.textContent?.trim()))
       .toEqual([
         "Hell",
@@ -523,7 +552,7 @@ describe("Shell/Settings popover", {
     const menu = await within(document.body).findByRole("menu", { name: `Account, ${OWNER.name}` });
     await settled();
     expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeInTheDocument();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profile", "Sign out"]);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profile", "Overlay settings", "Sign out"]);
     expect(within(menu).queryByRole("radiogroup")).toBeNull();
 
     await parkPointer();

@@ -7,8 +7,6 @@ import type { Language } from "#shared/constants";
 // shows and takes the answers, so the component tests render it without the store. On a phone it is a sheet, Pause lowest
 // (20d-phone, #674).
 const props = defineProps<{
-  /** The Winnie that asks, under the title. */
-  name: string;
   /** Its alone-since moment: since when only the Total Timer has run. */
   aloneSince: string;
   /** The surface clock's reading, which says whether that moment was today. */
@@ -29,6 +27,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n();
 const modal = useTemplateRef("modal");
 const since = computed(() => stillRunningSince(t, locale.value as Language, props.aloneSince, props.now, props.timeZone));
+const hint = computed(() => stillRunningHint(t, locale.value as Language, props.aloneSince, props.now, props.timeZone));
 
 defineExpose({
   open: () => modal.value?.open(),
@@ -41,7 +40,6 @@ defineExpose({
   <UiModal
     ref="modal"
     :title="t('workspace.stillRunning.title')"
-    :subtitle="name"
     icon="timer"
     sheet
     :action-label="t('workspace.stillRunning.pause')"
@@ -52,7 +50,7 @@ defineExpose({
       {{ since }}
     </p>
     <p class="m-0">
-      {{ t("workspace.stillRunning.hint") }}
+      {{ hint }}
     </p>
     <template #actions>
       <!-- Keep running comes first and takes the focus: a key meant for the page behind the question pauses nothing. -->

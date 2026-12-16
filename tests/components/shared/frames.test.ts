@@ -898,7 +898,7 @@ describe("Shared/Frames", {
       motion: MOTION,
     });
     const canvas = within(canvasElement);
-    expect(canvas.getByText("Nur zuschauen")).toBeVisible();
+    expect(canvas.getByText("Zuschauer")).toBeVisible();
     expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Link kopieren", "Einstellungen", "Winniebert anstupsen"]);
     const hero = within(canvas.getByRole("region", { name: "Winnie-Übersicht" }));
     expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();

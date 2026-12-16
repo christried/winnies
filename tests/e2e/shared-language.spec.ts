@@ -40,7 +40,7 @@ test("a German Viewer reads an English Owner's Shared View in German, and the co
 
   await visit(page, sharePath(winnie));
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  await expect(page.getByText("Nur zuschauen")).toBeVisible();
+  await expect(page.getByText("Zuschauer", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Link kopieren" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Selbst spielen!" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Winnie-Übersicht" })).toBeVisible();
@@ -70,7 +70,7 @@ test("an English Viewer reads a German Owner's Shared View in English", async ({
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("View only")).toBeVisible();
   await expect(page.getByText("1 Challenge", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Nur zuschauen")).toHaveCount(0);
+  await expect(page.getByText("Zuschauer", { exact: true })).toHaveCount(0);
 });
 
 test("a German Viewer's Copy dialog asks them to sign in, in German", async ({ page, ownerPage, baseURL }) => {

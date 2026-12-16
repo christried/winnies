@@ -150,6 +150,41 @@ describe("Shared/Header", {
     await finish(canvasElement);
   });
 
+  // The chip top left names who is on the page: „Zuschauer“ in German (#806), "View only" in English.
+  it("the chip, auf Deutsch", async () => {
+    const canvasElement = await mount(playableView(spies()), {
+      motion: MOTION,
+      globals: { locale: "de" },
+    });
+    await parkPointer();
+    const header = within(canvasElement).getByRole("banner");
+    expect(within(header).getByText("Zuschauer")).toBeVisible();
+    expect(within(header).queryByText("Nur zuschauen")).toBeNull();
+    await finish(canvasElement);
+  });
+
+  it("the chip, auf Deutsch, phone", async () => {
+    const canvasElement = await mount(playableView(spies()), {
+      motion: MOTION,
+      globals: { locale: "de" },
+      viewport: "phone",
+    });
+    await parkPointer();
+    const header = within(canvasElement).getByRole("banner");
+    expect(within(header).getByText("Zuschauer").getBoundingClientRect().width, "the word shows").toBeGreaterThan(1);
+    await finish(canvasElement);
+  });
+
+  it("the chip, in English", async () => {
+    const canvasElement = await mount(playableView(spies()), {
+      motion: MOTION,
+      globals: { locale: "en" },
+    });
+    await parkPointer();
+    expect(within(within(canvasElement).getByRole("banner")).getByText("View only")).toBeVisible();
+    await finish(canvasElement);
+  });
+
   /** A tablet's 640 px, the narrowest width above a phone's: the header's icon forms, on one row (#549). */
   it("tablet", async () => {
     const args = {

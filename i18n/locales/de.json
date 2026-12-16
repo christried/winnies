@@ -59,6 +59,7 @@
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
     "profile": "Profil",
+    "overlaySettings": "Overlay-Einstellungen",
     "signOut": "Abmelden",
     "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
@@ -67,7 +68,7 @@
   "settings": {
     "name": "Einstellungen",
     "theme": {
-      "label": "Design",
+      "label": "Theme",
       "light": "Hell",
       "dark": "Dunkel",
       "system": "System"
@@ -625,7 +626,8 @@
       "title": "Läuft noch?",
       "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
       "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
-      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "hint": "Pausieren stoppt die Winnie ab {time} Uhr, die Zeit seitdem zählt dann nicht.",
+      "hintDay": "Pausieren stoppt die Winnie ab dem {date}, {time} Uhr, die Zeit seitdem zählt dann nicht.",
       "pause": "Pausieren",
       "keepRunning": "Weiterlaufen lassen"
     },
@@ -996,7 +998,7 @@
   },
   "shared": {
     "header": {
-      "viewOnly": "Nur zuschauen"
+      "viewOnly": "Zuschauer"
     },
     "copyLink": {
       "copy": "Link kopieren",
