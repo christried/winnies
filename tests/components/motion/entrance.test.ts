@@ -2,7 +2,7 @@ import type { Component, VNode } from "vue";
 import type { Globals } from "../support/mount";
 import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
-import { cloneVNode, defineComponent, h, ref } from "vue";
+import { cloneVNode, defineComponent, h, nextTick, ref } from "vue";
 import ChallengeHeading from "../../../app/components/challenge/challenge-heading.vue";
 import WinnieResetNote from "../../../app/components/winnie/reset-note.vue";
 import { ENTRANCES_HAD, usePageEntrance } from "../../../app/composables/use-page-entrance";
@@ -149,7 +149,10 @@ async function checkEntrance(stage: Component, partsOf: (canvasElement: HTMLElem
 
   await step("after a reload each part waits out of sight, then comes in", () => withMotion("full", async () => {
     reload();
-    await frames(2);
+    // The page is mounted anew once Vue has flushed: its parts wait from here until the observer first tells where each
+    // is, a frame later. Later than that, the first part (delay 0: the hero of a page that starts away from it) is already
+    // coming in, and a busy machine may show it a hair visible: the check is of the wait, not of the race with it.
+    await nextTick();
     const parts = Object.entries(partsOf(canvasElement));
     expect(parts.length).toBeGreaterThan(0);
     for (const [name, el] of parts)

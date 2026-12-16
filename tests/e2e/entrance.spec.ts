@@ -158,7 +158,7 @@ test("the Workspace brings in its summary and the rows in view, once per page lo
   await navigateInBrowser(ownerPage, "/");
   await expect(ownerPage.locator(`[data-row="${other.challengeIds[0]}"]`)).toBeVisible();
   await expect.poll(() => notAtRest(ownerPage)).toEqual([]);
-  expect((await entrances(ownerPage)).filter(e => e === "summary" || e === other.challengeIds[0] || winnie.challengeIds.includes(e))).toEqual(first);
+  expect((await entrances(ownerPage)).filter(e => e === "summary" || e === "form" || e === other.challengeIds[0] || winnie.challengeIds.includes(e))).toEqual(first);
 });
 
 test("under reduced motion every part of every page is there at once", async ({ browser, owner, clientAddress, baseURL }) => {
