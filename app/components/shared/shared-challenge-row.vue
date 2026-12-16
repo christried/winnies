@@ -8,8 +8,6 @@ import { runTimer } from "#shared/utils/gauntlet";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { elapsedSeconds, formatDuration } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
-import { statusChip } from "~/utils/shared-view";
-import { STATE_TONES } from "~/utils/state-pill";
 
 // A Challenge's row on the Shared View (#435, frame 17b; 03-components.md `challenge-row`, variant broadcast:
 // read-only, no grip and no controls; SharedView.dc.html's rows). The grid is the prototype's without its state word
@@ -40,11 +38,10 @@ import { STATE_TONES } from "~/utils/state-pill";
 //
 // Below 640px (17b-phone, D52 and D53; #672) the row has two parts: the Face beside the game (18px) and the Variant
 // (14px), each wrapping onto as many lines as it needs and never cut (spec #165 "The Shared View's lines on a
-// phone"); then one wrapping line of chips, the status (Running, Paused or Won with its icon, `statusChip`; a visible
-// word the Challenge Timer's spoken state already says), the Losses pill with its word, the Counter and the Note button
-// (44px), with the Challenge Timer at the right. The Note opens inside the row under its chips, with a 44px close; Esc,
-// the close or a press elsewhere closes it, and there is no hover preview. Each width renders its own Note button and
-// the other is `display: none`.
+// phone"); then one wrapping line of chips, the Losses pill with its word, the Counter and the Note button (44px), with
+// the Challenge Timer at the right. No status chip (spec #806, #820): the colour, the timer and its spoken state say it.
+// The Note opens inside the row under its chips, with a 44px close; Esc, the close or a press elsewhere closes it, and
+// there is no hover preview. Each width renders its own Note button and the other is `display: none`.
 //
 // While its Winnie has Players on (spec #481, #685; frames 30g and 30g-phone) the row shows its Players' chips or All,
 // read-only (`SharedPlayerChips`): on a desktop in a column of their own before the Losses and the Counter, on a phone on a
@@ -58,8 +55,8 @@ import { STATE_TONES } from "~/utils/state-pill";
 // pill ("Total 3:12:44 · 9 losses", frame 25h-phone). A Gauntlet always shows its Losses.
 //
 // In Minimal (spec #653, frames 26e and 26e-phone, the kit's `row`) no Face is rendered: the state mark (`UiStateMark`)
-// takes its slot at 24px, a timer while Running and a check while Won, else empty. Every row shows its status chip, on a
-// desktop too, after the Counter and before the Challenge Timer, and a Challenge never started says Not started. No glow
+// takes its slot at 24px, a timer while Running and a check while Won, else empty. No status chip (#820), as in Kawaii:
+// the state mark, the colour and the Challenge Timer say the state, its spoken state to a screen reader. No glow
 // round the running ring and no ★ sticker: a Running row is its 2px ring, a Won row its 1px line, the Pinned tape an
 // upright Lilac tab with a pin, and the pills and wells have 1px edges for lips. The corners and the ring are Minimal's
 // (`--row-radius`, `--row-ring` in Broadcast in Minimal), 14px on a phone.
@@ -121,7 +118,6 @@ const losses = computed(() => props.inRun
 const totalTime = computed(() => props.inRun
   ? formatDuration(elapsedSeconds(props.challenge, clock.now.value))
   : "");
-const chip = computed(() => statusChip(rowLook.value.timer, look.value));
 
 // The phone's Note (D53): open inside the row, said once in the page's polite live region as the popover's is.
 const noteOpen = ref(false);
@@ -339,21 +335,6 @@ defineExpose({
         />
 
         <div class="flex items-center justify-end gap-2.5 max-sm:col-span-2 max-sm:flex-wrap max-sm:justify-start max-sm:gap-2 max-sm:self-center max-sm:empty:hidden">
-          <!-- The phone's status chip (D52): its word is the Challenge Timer's spoken state, so it is not said twice. -->
-          <span
-            v-if="chip"
-            data-status-chip
-            :data-tone="chip.tone"
-            aria-hidden="true"
-            class="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill px-3 font-body text-[14px] leading-none font-[800] whitespace-nowrap sm:hidden minimal:inline-flex minimal:font-semibold sm:minimal:order-last"
-            :class="STATE_TONES[chip.tone]"
-          >
-            <UiIcon
-              :name="chip.icon"
-              fill
-              style="font-size: 18px"
-            />{{ $t(chip.word) }}
-          </span>
           <UiLifePill
             v-if="lives"
             v-bind="lives"

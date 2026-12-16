@@ -1015,13 +1015,7 @@
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen",
-      "status": {
-        "running": "Läuft",
-        "paused": "Pausiert",
-        "won": "Gewonnen",
-        "notStarted": "Nicht gestartet"
-      }
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",

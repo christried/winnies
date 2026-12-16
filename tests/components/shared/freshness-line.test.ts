@@ -121,12 +121,18 @@ describe("Shared/Freshness line, Kawaii and Minimal", {
   for (const viewport of ["desktop", "phone"] as const) {
     it(`Kawaii keeps its lips, its ring and its weights, ${viewport}`, async () => {
       turning.value = freshnessLine(i18n.global.t, 12 * S, "live");
-      const canvasElement = await mount(tones(), { globals: { look: "kawaii" }, motion: { rate: 0.000001 }, viewport });
+      const canvasElement = await mount(tones(), {
+        globals: { look: "kawaii" },
+        motion: { rate: 0.000001 },
+        viewport,
+      });
       const [fresh, ageing] = barsOf(canvasElement);
       expect(fresh!.ring, "the fresh disc's ring").not.toBeNull();
       expect(getComputedStyle(fresh!.disc).boxShadow).toMatch(/0px 4px 0px -1px$/);
       expect(getComputedStyle(ageing!.disc).boxShadow).toMatch(/0px 0px 0px 2px inset$/);
-      expect(getComputedStyle(fresh!.detail).fontWeight).toBe(viewport === "phone" ? "600" : "700");
+      expect(getComputedStyle(fresh!.detail).fontWeight).toBe(viewport === "phone"
+        ? "600"
+        : "700");
       stillLoops(canvasElement);
       await parkPointer();
       await finish(canvasElement);
@@ -134,9 +140,18 @@ describe("Shared/Freshness line, Kawaii and Minimal", {
 
     it(`Minimal is flat: 1px edges, a still dot, Minimal's weights, ${viewport}`, async () => {
       turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
-      const canvasElement = await mount(tones(), { globals: MINIMAL_GLOBALS, motion: { rate: 0.000001 }, viewport });
+      const canvasElement = await mount(tones(), {
+        globals: MINIMAL_GLOBALS,
+        motion: { rate: 0.000001 },
+        viewport,
+      });
       const bars = barsOf(canvasElement);
-      expect(bars.map(b => b.tone)).toEqual(["fresh", "ageing", "stale", "reconnecting"]);
+      expect(bars.map(b => b.tone)).toEqual([
+        "fresh",
+        "ageing",
+        "stale",
+        "reconnecting",
+      ]);
       for (const { tone, bar, disc, ring, text, detail } of bars) {
         expect(ring, `the ${tone} disc's ring`).toBeNull();
         expect(getComputedStyle(disc).boxShadow, `the ${tone} disc's edge`).toMatch(EDGE);

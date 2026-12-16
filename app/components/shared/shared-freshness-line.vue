@@ -58,7 +58,7 @@ watch(() => props.look.tone, (tone, before) => {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-[18px] rounded-[40px] bg-surface py-3 pr-3 pl-3.5 shadow-raised max-sm:rounded-[28px] minimal:shadow-(--shadow-raised-shared) max-sm:px-4 max-sm:py-3.5 max-sm:shadow-(--shadow-raised-shared)">
+  <div class="flex flex-wrap items-center gap-[18px] rounded-[40px] bg-surface py-3 pr-3 pl-3.5 shadow-raised max-sm:rounded-[28px] max-sm:px-4 max-sm:py-3.5 max-sm:shadow-(--shadow-raised-shared) minimal:shadow-(--shadow-raised-shared)">
     <div
       data-freshness
       :data-tone="look.tone"

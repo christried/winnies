@@ -1754,3 +1754,11 @@ The loops keep the hand-off's names, `glum` and `well`. This is an engine change
 **Why.** Ticket #795 of spec #791 (2.0.0 review, stories 10 to 16): the Surprise took any text and opened at hours no Catalog fits, its sparkle read as an AI feature, and its Genres filled the dialog before the Owner asked for them.
 
 **What the handoff needs to take it in.** In 27a–27g and `03-components.md` Part 11, the gift beside the toggle and its four cuts in `assets/icons/`, the stepper's 6 to 99 and its centred number, the three picks over one row on both widths, and the Genres as a closed fold with its header's summary. Then this entry goes.
+
+## 2026-12-16 · #820 · No state chips in Minimal, and a flat freshness bar
+
+**What changed.** The Winnie card shows no state pill in Minimal, on the Workspace (`winnie/winnie-summary.vue`) and on the Shared View's summary (`shared/shared-summary.vue`), where frames 26b, 26b-phone, 26e and 26e-phone draw the state's pill before the progress bar, and on a phone under it; a Given up Winnie keeps its pill, as in Kawaii. A Shared View's Challenge row (`shared/shared-challenge-row.vue`) shows no status chip in any state, Look or width, where 17b-phone (D52) leads a row's chips with Running, Paused or Won and 26e and 26e-phone give every row its chip, Not started included. The Total Timer and the Challenge Timer say the state to a screen reader, as they did in Kawaii. In Minimal the freshness bar (`shared/shared-freshness-line.vue`) is flat: the bar and its disc have 1px edges and no lips, the fresh disc a still dot with no ring round it, and its two lines take the Look's `--font-weight-display` and `--font-weight-strong`; no frame draws it in Minimal. This is a component change, not a token block.
+
+**Why.** Spec #806, stories 8 to 11 (the second review of 2.0.0): the chip said what the timer, the colour and the state mark already said, and the freshness bar was Kawaii's on a Minimal page.
+
+**What the handoff needs to take it in.** Frames 26b, 26b-phone, 26e, 26e-phone and 17b-phone without the state pill and the status chips, and a Minimal freshness bar on 26e and 26e-phone. Then this entry goes.

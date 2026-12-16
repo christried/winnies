@@ -29,3 +29,20 @@ export function stateMarksOf(scope: HTMLElement): string[] {
     ...scope.querySelectorAll<HTMLElement>("[data-state-mark]"),
   ].map(mark => mark.dataset.state ?? "");
 }
+
+/**
+ * Checks that a part shows no state pill or status chip, and that its timer still says the state to a screen reader
+ * (spec #806, #820): the timer alone tells the state.
+ * @param scope a Winnie card (`[data-hero]`) or a Challenge's row
+ * @param state the state's spoken word, as the timer says it ("running", "won"); no shown word reads it
+ */
+export function expectStateSpokenNotShown(scope: HTMLElement, state: string) {
+  const shown = [
+    ...scope.querySelectorAll<HTMLElement>("*"),
+  ].filter(el => !el.querySelector("[role=timer]") && !el.closest("[role=timer]") && el.checkVisibility()).filter(el => el.matches("[data-state]:not([data-state-mark])") || el.textContent.trim().toLowerCase() === state.toLowerCase()).map(el => el.textContent.trim()).filter(text => text !== "");
+  expect(shown, "a state pill or chip shows").toEqual([]);
+  const timers = [
+    ...scope.querySelectorAll<HTMLElement>("[role=timer]"),
+  ].map(timer => timer.textContent.trim());
+  expect(timers.some(text => text.endsWith(`, ${state}`)), `no timer says "${state}": ${timers.join(" | ")}`).toBe(true);
+}
