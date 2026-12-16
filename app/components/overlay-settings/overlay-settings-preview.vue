@@ -62,7 +62,11 @@ const clock = useSurfaceClock();
 /** When the colour demo started, while it lasts; null otherwise. */
 const demoAt = ref<Date | null>(null);
 let demoEnd: ReturnType<typeof setTimeout> | undefined;
-watch(() => [props.settings.palette, props.settings.colour] as const, () => {
+// Two sources, so a replaced settings object with the same palette and colour (any other change) starts no demo.
+watch([
+  () => props.settings.palette,
+  () => props.settings.colour,
+], () => {
   clearTimeout(demoEnd);
   demoAt.value = new Date(clock.now.value);
   demoEnd = setTimeout(() => {
