@@ -97,7 +97,7 @@ test("the Overlay downloads only the font its Owner chose, from Winnies itself",
 });
 
 test("the settings page downloads a font when its tile comes into view, not all six on render", async ({ ownerPage }) => {
-  // Short enough that the Font group starts out of view, under What shows and Placement.
+  // Short enough that the Font group starts out of view, under the Look and What shows.
   await ownerPage.setViewportSize({ width: 1280, height: 720 });
   await visit(ownerPage, "/overlay");
   const fonts = ownerPage.locator("[data-overlay-settings=\"font\"]");

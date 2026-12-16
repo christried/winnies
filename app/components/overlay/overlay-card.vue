@@ -48,8 +48,8 @@ import { travelRows } from "~/utils/row-travel";
 //
 // Overlay settings (#688, spec #477): `settings` are the Owner's, which the card applies through `overlayLook` (one
 // module a group of the settings page, `~/utils/overlay-look`) as its frame's `data-*` attributes and custom properties.
-// The placement and width set where the frame sits and how wide it is (#690, `overlay-look.css`): a corner, which it grows
-// from, or the sidebar, which it runs the height of, never with its Owner's name.
+// The frame is always the corner card top left in its stage, growing downward (spec #807, #826, `overlay-look.css`); the
+// width sets how wide it is (#690).
 // Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame; its plate is
 // `--ov-plate` with its keyline, lip and rings, which the Background and the opacity set (#692, `overlay-look.css`).
 // Its size is one factor,

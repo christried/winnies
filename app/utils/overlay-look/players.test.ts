@@ -4,12 +4,13 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-setti
 import { overlayPlayerFill, overlayShowsPlayers, overlayTeam } from "./players";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): while the Winnie has Players on and the Owner's
-// settings show them (on by default), each row shows its Players' chips in the order they were put on, or All; a Won row
+// settings show them (off by default since spec #807, so these settings turn them on), each row shows its Players' chips in the order they were put on, or All; a Won row
 // its Winners, greyed (#799). The Overlay's snapshot carries the team only while the Winnie has Players on.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
     ...OVERLAY_SETTINGS_DEFAULTS,
+    showPlayers: true,
     ...changes,
   };
 }

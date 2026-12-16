@@ -2,10 +2,9 @@ import type { OverlayRowChallenge } from "../../../app/utils/overlay-card";
 import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import { within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
+import { FRAME_SETTINGS, LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
 import { speaking } from "../support/words";
 
 /** The motion surface's parameters for every test here. */
@@ -41,7 +40,7 @@ function FIRST_PAGE() {
  */
 function shows(changes: Partial<OverlaySettings>) {
   return overlayFrame(WINNIE, "busy", FIRST_PAGE, {}, "en", {
-    ...OVERLAY_SETTINGS_DEFAULTS,
+    ...FRAME_SETTINGS,
     ...changes,
   });
 }

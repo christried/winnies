@@ -8,7 +8,6 @@ import OverlaySettingsColours from "../../../app/components/overlay-settings/ove
 import OverlaySettingsFont from "../../../app/components/overlay-settings/overlay-settings-font.vue";
 import OverlaySettingsMotion from "../../../app/components/overlay-settings/overlay-settings-motion.vue";
 import OverlaySettingsPaging from "../../../app/components/overlay-settings/overlay-settings-paging.vue";
-import OverlaySettingsPlacement from "../../../app/components/overlay-settings/overlay-settings-placement.vue";
 import OverlaySettingsPreview from "../../../app/components/overlay-settings/overlay-settings-preview.vue";
 import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
 import OverlaySettingsSize from "../../../app/components/overlay-settings/overlay-settings-size.vue";
@@ -30,7 +29,6 @@ import { t } from "../support/words";
 /** The groups, in the page's order. */
 const GROUPS: Component[] = [
   OverlaySettingsShows,
-  OverlaySettingsPlacement,
   OverlaySettingsFont,
   OverlaySettingsSize,
   OverlaySettingsPaging,

@@ -8,11 +8,13 @@ import { overlayPaging } from "./paging";
 // Challenges at the end or hidden. The expected counts are worked out from the hand-off's Overlay lengths at M
 // (`frames/kit/winnies-kit.css`, the `.ov` pieces): the card's 22 px padding, 14 px between its parts, the name on two
 // lines of 28 px × 1.38, the 96 px Total Timer, 66 px rows 10 px apart (77.35 px with a Variant line), the 20 px
-// dots; every length times the size, inside the 1080 px less the two 48 px safe margins.
+// dots; every length times the size, inside the 1080 px less the two 48 px safe margins. The counts are taken without
+// the Variants' line unless a test turns it on.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
     ...OVERLAY_SETTINGS_DEFAULTS,
+    showConditions: false,
     ...changes,
   };
 }
@@ -58,10 +60,6 @@ describe("the Challenges a page", () => {
     }), noPlayers).size).toBe(6);
   });
 
-  it("fits fewer in the sidebar, whose rows take two lines", () => {
-    expect(overlayPaging(settings({ perPage: 8, placement: "sidebar-right", showConditions: true }), noPlayers).size).toBe(5);
-  });
-
   it("fits fewer when the rows carry their Players' chips", () => {
     expect(overlayPaging(settings({ perPage: 8 }), { players: true }).size).toBe(6);
   });
@@ -70,7 +68,6 @@ describe("the Challenges a page", () => {
     expect(overlayPaging(settings({
       perPage: 3,
       size: "xl",
-      placement: "sidebar-left",
       showConditions: true,
     }), { players: true }).size).toBeGreaterThanOrEqual(1);
   });

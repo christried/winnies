@@ -7,7 +7,6 @@ import OverlaySettingsColours from "../../../app/components/overlay-settings/ove
 import OverlaySettingsFont from "../../../app/components/overlay-settings/overlay-settings-font.vue";
 import OverlaySettingsMotion from "../../../app/components/overlay-settings/overlay-settings-motion.vue";
 import OverlaySettingsPaging from "../../../app/components/overlay-settings/overlay-settings-paging.vue";
-import OverlaySettingsPlacement from "../../../app/components/overlay-settings/overlay-settings-placement.vue";
 import OverlaySettingsShows from "../../../app/components/overlay-settings/overlay-settings-shows.vue";
 import OverlaySettingsSize from "../../../app/components/overlay-settings/overlay-settings-size.vue";
 import { mount } from "../support/mount";
@@ -16,7 +15,7 @@ import { expectPhoneWidth } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
 
-// The controls of the Overlay settings page (#688, spec #477; frames 29a and 29a-phone): the eight groups in their
+// The controls of the Overlay settings page (#688, spec #477; frames 29a and 29a-phone): the seven groups in their
 // column, as the page lays them out, with the settings in hand. What shows holds the Won Challenges' choice and Paging
 // its two sliders; the other groups are their tickets' (#689 to #695) and show their heading and line. A change is
 // reported as the page gets it, and the column shows it, as the page does once it is written.
@@ -24,7 +23,6 @@ import { t } from "../support/words";
 /** The groups, in the page's order. */
 const GROUPS = [
   OverlaySettingsShows,
-  OverlaySettingsPlacement,
   OverlaySettingsFont,
   OverlaySettingsSize,
   OverlaySettingsPaging,
@@ -34,7 +32,7 @@ const GROUPS = [
 ];
 
 /**
- * The checks of both widths: the eight groups, the Won Challenges' choice and the two sliders.
+ * The checks of both widths: the seven groups, the Won Challenges' choice and the two sliders.
  * @param canvasElement the part's container
  * @param args the test's spies
  */
@@ -42,7 +40,6 @@ async function controls(canvasElement: HTMLElement, args: Record<string, Mock>) 
   const canvas = within(canvasElement);
   for (const group of [
     "shows",
-    "placement",
     "font",
     "size",
     "paging",

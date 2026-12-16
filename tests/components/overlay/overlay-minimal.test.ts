@@ -5,23 +5,11 @@ import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
 import { overlayMotion } from "../../../app/utils/overlay-look/motion";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { expectMinimal, MINIMAL_GLOBALS, stateMarksOf } from "../support/minimal";
 import { isLoop, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import {
-  COMPLETE_OVERLAY_WINNIE,
-  JUST_WON_ID,
-  JUST_WON_SINGLE_PAGE_WINNIE,
-  LOSSES_OVERLAY_WINNIE,
-  OVERLAY_MOUNT,
-  overlayFrame,
-  overlayGoneFrame,
-  PAGES_WINNIE,
-  STAMP_WAITING,
-  stampPhase,
-} from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, FRAME_SETTINGS, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame, overlayGoneFrame, PAGES_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
 import { step } from "../support/step";
 import { speaking } from "../support/words";
 
@@ -50,7 +38,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
  */
 function minimal(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
-    ...OVERLAY_SETTINGS_DEFAULTS,
+    ...FRAME_SETTINGS,
     showFaces: true,
     showWinniebert: true,
     confetti: true,

@@ -1,10 +1,9 @@
 import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import { waitFor } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
 import { mount } from "../support/mount";
 import { picture, restingCard } from "../support/overlay-checks";
-import { LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
+import { FRAME_SETTINGS, LOSSES_OVERLAY_WINNIE, OVERLAY_MOUNT, overlayFrame } from "../support/overlay-frame";
 
 /** The motion surface's parameters for every test here. */
 const MOTION = { rate: 0.000001, reducedIsCalm: true };
@@ -22,7 +21,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
  */
 function settings(changes: Partial<OverlaySettings>): OverlaySettings {
   return {
-    ...OVERLAY_SETTINGS_DEFAULTS,
+    ...FRAME_SETTINGS,
     ...changes,
   };
 }
