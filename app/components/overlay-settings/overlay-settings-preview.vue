@@ -3,6 +3,7 @@ import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { PreviewChoice, PreviewWinnie } from "~/utils/overlay-settings/preview";
 import { overlayInLook } from "~/utils/overlay-look/in-look";
 import { overlayMotion } from "~/utils/overlay-look/motion";
+import { COLOUR_DEMO_MS, colourDemo } from "~/utils/overlay-settings/colour-demo";
 import { previewDescription } from "~/utils/overlay-settings/describe";
 
 // The Overlay settings' preview (#688, spec #477 stories 4 to 8; frames 29a and 29a-phone, the kit's `pv`): the real
@@ -15,6 +16,10 @@ import { previewDescription } from "~/utils/overlay-settings/describe";
 // The page follows the Owner's Look; the Overlay in the preview shows the Overlay's own, the one in hand (spec #653,
 // #719, #720), on the part that holds it, with its settings as that Look draws them (`overlayInLook`: no Faces, Winniebert
 // or confetti in Minimal). In Minimal the box has the kit's 16px corners (`pv`).
+// A change of palette or colour (#830, spec #807 stories 21 to 24) shows what it colours, which is what runs: for about
+// three seconds the preview draws its Winnie Running, its first Open Challenge with it (`colourDemo`), then the snapshot
+// again. Each further change starts the seconds again. It is the preview's own state: nothing is written. Under reduced
+// motion the running state shows still, as every running row does there.
 const props = defineProps<{
   /** The settings in hand */
   settings: OverlaySettings;
@@ -52,6 +57,23 @@ onMounted(() => {
   observer.observe(el);
 });
 onBeforeUnmount(() => observer?.disconnect());
+
+const clock = useSurfaceClock();
+/** When the colour demo started, while it lasts; null otherwise. */
+const demoAt = ref<Date | null>(null);
+let demoEnd: ReturnType<typeof setTimeout> | undefined;
+watch(() => [props.settings.palette, props.settings.colour] as const, () => {
+  clearTimeout(demoEnd);
+  demoAt.value = new Date(clock.now.value);
+  demoEnd = setTimeout(() => {
+    demoAt.value = null;
+  }, COLOUR_DEMO_MS);
+});
+onBeforeUnmount(() => clearTimeout(demoEnd));
+/** What the card draws: the Winnie on show, Running while the colour demo lasts. */
+const drawnWinnie = computed(() => props.winnie && demoAt.value
+  ? colourDemo(props.winnie, demoAt.value)
+  : props.winnie);
 
 /** The settings in hand as the Overlay's Look draws them. */
 const drawn = computed(() => overlayInLook(props.settings));
@@ -137,9 +159,9 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
           class="size-full font-body text-text"
         >
           <OverlaySettingsPreviewCard
-            v-if="winnie"
+            v-if="drawnWinnie"
             :key="chosen?.id ?? 'sample'"
-            :winnie="winnie"
+            :winnie="drawnWinnie"
             :settings="drawn"
             :scale="scale"
           />
