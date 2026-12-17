@@ -7,8 +7,8 @@ import { addPlayer, assignAnswer, createChallenge, deletePlayer, expectError, ex
 
 // Players on Challenges (#683, spec #481): the Owner puts a Player on an Open Challenge or back on the Bench, one
 // Challenge at a time, or on several at once while the Winnie allows it (#684), and marks a Challenge All. A Won sends
-// the Challenge's Players back to the Bench, ends its All and records who won it; an un-win moves nobody and forgets
-// that record.
+// the Challenge's Players back to the Bench, ends its All and records who won it; an un-win puts them, or its All, back
+// where the Winnie's rules let them (#856) and forgets that record.
 
 const { pool, db } = createTestDb();
 afterAll(() => pool.end());
@@ -384,7 +384,7 @@ describe("all (#684)", () => {
     expect(await allOnRead(owner, winnie.id)).toEqual([]);
   });
 
-  it("a Won ends it and records every Player the Winnie has as its winners; All elsewhere stays", async () => {
+  it("a Won ends it and records every Player the Winnie has as its winners; All elsewhere stays, and an un-win puts it back", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste, mario], chris, lars } = await teamWinnie(owner);
     expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
@@ -405,9 +405,53 @@ describe("all (#684)", () => {
       { playerId: chris.id, name: "Chris" },
       { playerId: lars.id, name: "Lars" },
     ]);
-    // An un-win brings no All back
+    // An un-win puts it back, and nobody moves (#856)
+    const unwon = await patchChallenge(owner, elden.id, { status: "active" });
+    expect(unwon.status).toBe(200);
+    expect((await unwon.json()).allPlayers).toBe(true);
+    expect(await allOnRead(owner, winnie.id)).toEqual([elden.id, celeste.id]);
+    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([
+      { challengeId: mario.id, playerId: lars.id },
+    ]);
+  });
+
+  it("without \"several at once\" an un-win puts it back while the whole team stands on the Bench (#856)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, , mario] } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, "all", elden.id);
+    expect((await patchChallenge(owner, elden.id, { status: "won" })).status).toBe(200);
+    await putOn(owner, winnie.id, "all", mario.id);
+    expect((await setCount(owner, mario.id, 3)).status).toBe(200);
+
+    // By the Counter too, whose answer carries it
+    const lowered = await setCount(owner, mario.id, 2);
+    expect(lowered.status).toBe(200);
+    expect((await lowered.json()).allPlayers).toBe(true);
+
+    expect(await allOnRead(owner, winnie.id)).toEqual([mario.id]);
+    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([]);
+  });
+
+  it("without \"several at once\" an un-win leaves it off while a Player plays another Challenge, or another has All (#856)", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste, mario], lars } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, "all", elden.id);
+    expect((await patchChallenge(owner, elden.id, { status: "won" })).status).toBe(200);
+    await putOn(owner, winnie.id, "all", celeste.id);
+    expect((await patchChallenge(owner, celeste.id, { status: "won" })).status).toBe(200);
+    await putOn(owner, winnie.id, lars.id, mario.id);
+
     expect((await patchChallenge(owner, elden.id, { status: "active" })).status).toBe(200);
-    expect(await allOnRead(owner, winnie.id)).toEqual([celeste.id]);
+
+    expect(await allOnRead(owner, winnie.id)).toEqual([]);
+    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([
+      { challengeId: mario.id, playerId: lars.id },
+    ]);
+
+    await putOn(owner, winnie.id, "all", mario.id);
+    expect((await patchChallenge(owner, celeste.id, { status: "active" })).status).toBe(200);
+
+    expect(await allOnRead(owner, winnie.id)).toEqual([mario.id]);
   });
 
   it("a Duplicate carries no All", async () => {
@@ -518,13 +562,37 @@ describe("a Won", () => {
   });
 });
 
-describe("an un-win", () => {
-  it("moves nobody and forgets who won it; a new Won records anew", async () => {
+describe("an un-win (#856)", () => {
+  it("by the Win toggle puts back the Winners who stand on the Bench, in the record's order and under their names now, and forgets who won it", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, celeste], chris, lars } = await teamWinnie(owner);
+    const steffi = await addPlayer(owner, winnie.id, "Steffi");
+    const mo = await addPlayer(owner, winnie.id, "Mo");
+    for (const player of [lars, chris, steffi, mo])
+      await putOn(owner, winnie.id, player.id, elden.id);
+    expect((await patchChallenge(owner, elden.id, { status: "won" })).status).toBe(200);
+    // Meanwhile Steffi plays another Challenge, Mo leaves the team and Chris is renamed
+    await putOn(owner, winnie.id, steffi.id, celeste.id);
+    expect((await deletePlayer(owner, winnie.id, mo.id)).status).toBe(200);
+    expect((await patchPlayer(owner, winnie.id, chris.id, { name: "Big Chris" })).status).toBe(200);
+
+    expect((await patchChallenge(owner, elden.id, { status: "active" })).status).toBe(200);
+
+    const read = await readWinnie(owner, winnie.id);
+    expect(read.assignments).toEqual([
+      { challengeId: celeste.id, playerId: steffi.id },
+      { challengeId: elden.id, playerId: lars.id },
+      { challengeId: elden.id, playerId: chris.id },
+    ]);
+    expect(read.players.find(p => p.id === chris.id)?.name).toBe("Big Chris");
+    expect(await storedWinners(db, elden.id)).toEqual([]);
+  });
+
+  it("leaves a Winner who plays another Challenge now where they are; a new Won records anew", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, celeste], chris, lars } = await teamWinnie(owner);
     await putOn(owner, winnie.id, lars.id, elden.id);
     expect((await patchChallenge(owner, elden.id, { status: "won" })).status).toBe(200);
-    // Lars plays on elsewhere meanwhile
     await putOn(owner, winnie.id, lars.id, celeste.id);
 
     expect((await patchChallenge(owner, elden.id, { status: "active" })).status).toBe(200);
@@ -541,18 +609,41 @@ describe("an un-win", () => {
     ]);
   });
 
-  it("by the Counter dropping below its Target forgets who won it too", async () => {
+  it("with \"several at once\" puts every Winner back, also one who plays another Challenge now", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [, , mario], lars } = await teamWinnie(owner);
+    const { winnie, challenges: [elden, celeste], chris, lars } = await teamWinnie(owner);
+    expect((await setSwitch(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
+    await putOn(owner, winnie.id, lars.id, elden.id);
+    await putOn(owner, winnie.id, chris.id, elden.id);
+    await putOn(owner, winnie.id, lars.id, celeste.id);
+    expect((await patchChallenge(owner, elden.id, { status: "won" })).status).toBe(200);
+
+    expect((await patchChallenge(owner, elden.id, { status: "active" })).status).toBe(200);
+
+    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([
+      { challengeId: celeste.id, playerId: lars.id },
+      { challengeId: elden.id, playerId: lars.id },
+      { challengeId: elden.id, playerId: chris.id },
+    ]);
+  });
+
+  it("by the Counter dropping below its Target puts them back too", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [, , mario], chris, lars } = await teamWinnie(owner);
     await putOn(owner, winnie.id, lars.id, mario.id);
+    await putOn(owner, winnie.id, chris.id, mario.id);
     expect((await setCount(owner, mario.id, 3)).status).toBe(200);
 
     expect((await setCount(owner, mario.id, 2)).status).toBe(200);
 
+    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([
+      { challengeId: mario.id, playerId: lars.id },
+      { challengeId: mario.id, playerId: chris.id },
+    ]);
     expect(await storedWinners(db, mario.id)).toEqual([]);
   });
 
-  it("by a Target over the count forgets who won it too, from the Counter and from the Challenge's edit", async () => {
+  it("by a Target over the count puts them back too, from the Counter and from the Challenge's edit", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [elden, , mario], lars, chris } = await teamWinnie(owner);
     await putOn(owner, winnie.id, lars.id, mario.id);
@@ -569,6 +660,10 @@ describe("an un-win", () => {
     expect(raised.status).toBe(200);
     expect((await patchChallenge(owner, elden.id, { target: 4 })).status).toBe(200);
 
+    expect((await readWinnie(owner, winnie.id)).assignments).toEqual([
+      { challengeId: mario.id, playerId: lars.id },
+      { challengeId: elden.id, playerId: chris.id },
+    ]);
     expect(await storedWinners(db, mario.id)).toEqual([]);
     expect(await storedWinners(db, elden.id)).toEqual([]);
   });
