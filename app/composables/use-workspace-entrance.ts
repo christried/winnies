@@ -2,7 +2,7 @@ import { useWinnieStore } from "~/stores/winnies";
 import { WORKSPACE_ENTRANCE } from "~/utils/motion/entrance";
 
 /**
- * The Workspace's entrance (#729, #821): the summary, the Reset's note, the add row and the rows in view at first paint
+ * The Workspace's entrance (#729, #821): the summary, the Reset's note, the Bench, the add row and the rows in view at first paint
  * come in one after another, in both Looks, and every other row stands at rest (`firstScreen`). Once per page load
  * (`usePageEntrance`). A Winnie switch and rows that the live Workspace's poll (#669) brings show at once: the parts
  * were picked at the start, so a row that comes later is none of them.

@@ -9,6 +9,8 @@ import { firstFreeColour } from "../../../shared/utils/player-colour";
 import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { mount } from "../support/mount";
 import { expectDockedSheet, expectPhoneWidth } from "../support/phone";
+import { SAMPLE_WINNIE } from "../support/run-fixtures";
+import { summaryHarness } from "../support/summary-harness";
 import { benchOf, seatNames, team } from "../support/team";
 import { t } from "../support/words";
 
@@ -360,5 +362,27 @@ describe("Run/Bench", () => {
     expectPhoneWidth();
     await settled();
     await parkPointer();
+  });
+
+  it("the Bench clears the Winnie card's lip", async () => {
+    // The Workspace's column (`pages/index.vue`): the Winnie card, then the Bench, 8px apart before the Bench's own margin.
+    const Column = defineComponent({
+      name: "BenchColumn",
+      setup() {
+        const Summary = summaryHarness(SAMPLE_WINNIE);
+        return () => h("div", { class: "box-border flex w-full max-w-270 flex-col gap-2 p-4" }, [
+          h(Summary),
+          h(PlayerBench, {
+            players: team(FIVE),
+          }),
+        ]);
+      },
+    });
+    const canvasElement = await mount(() => h(Column), { motion: {} });
+    const card = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
+    const lip = Number.parseFloat(getComputedStyle(card).getPropertyValue("--lip-xl"));
+    expect(lip, "the card has a lip").toBeGreaterThan(0);
+    const gap = benchOf(canvasElement).getBoundingClientRect().top - card.getBoundingClientRect().bottom;
+    expect(gap, "the Bench's top edge is below the card's lip").toBeGreaterThanOrEqual(lip);
   });
 });
