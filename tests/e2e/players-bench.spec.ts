@@ -14,7 +14,7 @@ import { unfold } from "./support/settings-groups";
 // takes them off every row, All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
 // on its row. The Players journey of the spec's Testing Decisions is one test, from the switch to the Viewer. The Shared View (#685): a Viewer sees the
 // chips, All and the legend, and a change of Players with the next poll, without a highlight. The Winners (#799): a Won
-// row shows who stood on it, or All, greyed and read-only, on the Workspace and to the Viewer, and an un-win takes them.
+// row shows who stood on it, or All, faded and read-only, on the Workspace and to the Viewer, and an un-win takes them.
 
 // The Shared View's poll every 5 s (`POLL_INTERVAL_MS`, viewer.spec.ts), with room for the request and the render.
 const POLL_WAIT_MS = 10_000;
@@ -230,7 +230,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(row(elden).getByRole("button", { name: "All Players" })).toBeVisible();
   await expect.poll(allOn).toEqual([elden, hollow]);
 
-  // Cuphead Won: Lars is back on the Bench, and the row shows no chip but Lars as its Winner, greyed, nothing to press
+  // Cuphead Won: Lars is back on the Bench, and the row shows no chip but Lars as its Winner, faded, nothing to press
   await page.getByRole("switch", { name: "Mark Won, Cuphead" }).click();
   await expect(bench.getByRole("button", { name: "Lars" })).toBeVisible();
   await expect(row(cuphead).locator("[data-chip-player]")).toHaveCount(0);
@@ -246,7 +246,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(celeste).getByRole("img", { name: "Steffi" })).toBeVisible();
   await expect(shared(elden).getByRole("img", { name: "All Players" })).toBeVisible();
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
-  // Won Cuphead: its Winner, Lars, greyed
+  // Won Cuphead: its Winner, Lars, faded
   await expect(shared(cuphead).getByRole("img")).toHaveCount(1);
   await expect(shared(cuphead).getByRole("group", { name: "Winners" }).getByRole("img", { name: "Lars" })).toBeVisible();
   await expect(viewer.getByRole("button", { name: "Steffi" })).toHaveCount(0);
@@ -257,7 +257,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(celeste).getByRole("img")).toHaveCount(2);
   await expect(viewer.locator("[data-highlight]")).toHaveCount(0);
 
-  // Elden Ring Won: All ends there, Hollow Knight keeps it, and Elden Ring shows All as its Winners, greyed
+  // Elden Ring Won: All ends there, Hollow Knight keeps it, and Elden Ring shows All as its Winners, faded
   await page.getByRole("switch", { name: "Mark Won, Elden Ring" }).click();
   await expect(row(elden).locator("[data-chip-player]")).toHaveCount(0);
   await expect(row(elden).getByRole("group", { name: "Winners" }).getByRole("img", { name: "All Players" })).toBeVisible();

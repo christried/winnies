@@ -13,7 +13,7 @@ import { SHARED_PLAYERS, SHARED_SAMPLE, SHARED_TEAM, SHARED_WINNERS } from "../s
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
 import { step } from "../support/step";
-import { discSlices, winnerNames, winnersIn } from "../support/team";
+import { discSlices, expectWinnersInColour, winnerNames, winnersIn } from "../support/team";
 import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -21,7 +21,7 @@ import { t } from "../support/words";
 // The Players on the Shared View (spec #481, #685; frames 30g and 30g-phone): each row's chips or All, read-only, and
 // one legend of the team between the summary and the list. With Players off the snapshot carries no team and the page
 // is 17b as before. A change of Players comes with the next poll and gets no change highlight. A Won row shows its
-// Winners (#799): greyed chips by the names of the Won, or the greyed All, read-only; they come and go with a Won and an
+// Winners (#799): chips by the names of the Won in their Players' colours, faded (#855), or All, read-only; they come and go with a Won and an
 // un-win, with the next poll too.
 
 /**
@@ -112,7 +112,7 @@ function expectRowChips(canvasElement: HTMLElement) {
 }
 
 /**
- * Checks the Won rows' Winners: greyed, in the record's order, by the names of the Won, All's disc in the colours of the
+ * Checks the Won rows' Winners: in their Players' colours, faded, in the record's order, by the names of the Won, All's disc in the colours of the
  * Winners still on the team, and nothing to press, focus or hover; the Open rows keep their live chips.
  * @param canvasElement the part's container
  */
@@ -123,7 +123,7 @@ function expectWinners(canvasElement: HTMLElement) {
     "Tom",
     "Ömer",
   ]);
-  // All won Hades: the greyed pill, not Chris's stale assignment.
+  // All won Hades: the All pill, not Chris's stale assignment.
   expect(winnerNames(canvasElement, "Hades")).toEqual([
     t("workspace.bench.allName"),
   ]);
@@ -143,22 +143,15 @@ function expectWinners(canvasElement: HTMLElement) {
     "Dark Souls III",
   ])
     expect(winnersIn(rowOf(canvasElement, game)), game).toBeNull();
-  // Greyed: the sunken well's fill and the muted ink, not the Player's colour.
-  const hollow = [
-    ...winnersIn(rowOf(canvasElement, "Hollow Knight"))!.querySelectorAll<HTMLElement>("[data-player-chip]"),
-  ];
-  expect(hollow.map(chip => chip.textContent.trim())).toEqual(["L", "T", "Ö"]);
-  for (const chip of hollow) {
-    expect(chip).toHaveAttribute("data-greyed");
-    expect(getComputedStyle(chip).backgroundColor).toBe(colourOf("--color-surface-sunken", "backgroundColor"));
-    expect(getComputedStyle(chip).color).toBe(colourOf("--color-text-muted"));
-  }
-  // All's greyed disc: Chris, Lars and Big Tom, still on the team; removed Ömer's slice is gone.
-  const pill = winnersIn(rowOf(canvasElement, "Hades"))!.querySelector("[data-all-chip]")!;
-  expect(pill).toHaveAttribute("data-greyed");
-  const disc = pill.querySelector("[data-all-disc]")!;
-  expect(disc).toHaveAttribute("data-greyed");
-  expect(discSlices(disc)).toEqual(SHARED_PLAYERS.slice(0, 3).map(p => colourOf(`--player-${p.colour + 1}`, "backgroundColor")));
+  // In their Players' colours, faded (#855): Lars's and Big Tom's; removed Ömer's is gone with him.
+  const hollow = winnersIn(rowOf(canvasElement, "Hollow Knight"))!;
+  expect([
+    ...hollow.querySelectorAll<HTMLElement>("[data-player-chip]"),
+  ].map(chip => chip.textContent.trim())).toEqual(["L", "T", "Ö"]);
+  expectWinnersInColour(hollow, [1, 2, null]);
+  expectWinnersInColour(winnersIn(rowOf(canvasElement, "Tetris Effect"))!, [0, 2, 3, 4, 5, 1]);
+  // All's disc, faded: Chris, Lars and Big Tom, still on the team; removed Ömer's slice is gone.
+  expectWinnersInColour(winnersIn(rowOf(canvasElement, "Hades"))!, SHARED_PLAYERS.slice(0, 3).map(p => p.colour));
   // Read-only: no control, no tooltip.
   for (const part of canvasElement.querySelectorAll("[data-winners] *")) {
     expect(part.closest("button")).toBeNull();
@@ -254,9 +247,11 @@ describe("Shared/Players", {
     await finish(canvasElement);
   });
 
-  it("30g Won rows with their Winners", async () => {
+  it("30g Won rows with their Winners", {
+    tags: ["look:minimal"],
+  }, async () => {
     const canvasElement = await mount((sharedFrame(() => SHARED_WINNERS))(), { motion: MOTION });
-    await step("each Won row shows its Winners, greyed, read-only, by the names of the Won", () => {
+    await step("each Won row shows its Winners in their colours, faded, read-only, by the names of the Won", () => {
       expectWinners(canvasElement);
     });
 
@@ -280,7 +275,9 @@ describe("Shared/Players", {
     await finish(canvasElement);
   });
 
-  it("30g Won rows with their Winners, phone", async () => {
+  it("30g Won rows with their Winners, phone", {
+    tags: ["look:minimal"],
+  }, async () => {
     const canvasElement = await mount((sharedFrame(() => SHARED_WINNERS))(), { motion: MOTION, viewport: "phone" });
     expectPhoneWidth();
 

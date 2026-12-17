@@ -487,12 +487,12 @@ describe("the Winners (spec #791, #799)", () => {
     };
   }
 
-  it("a Won Challenge shows its Winners in the record's order, with the names of the Won, also of a removed Player", () => {
+  it("a Won Challenge shows its Winners in the record's order, with the names of the Won and their Players' colours, also of a removed Player, who has none", () => {
     expect(winnersOn(wonWinnie(), "hades")).toEqual({
       all: false,
       players: [
-        { name: "Mo", initials: "M" },
-        { name: "Lu", initials: "L" },
+        { name: "Mo", initials: "M", colour: 9 },
+        { name: "Lu", initials: "L", colour: null },
       ],
       colours: [9],
     });
@@ -530,8 +530,8 @@ describe("the Winners (spec #791, #799)", () => {
     expect(winnersOn(shown, "elden")).toEqual({
       all: false,
       players: [
-        { name: "Mo", initials: "M" },
-        { name: "Kitty", initials: "K" },
+        { name: "Mo", initials: "M", colour: 9 },
+        { name: "Kitty", initials: "K", colour: 4 },
       ],
       colours: [9, 4],
     });
@@ -550,15 +550,15 @@ describe("the Winners (spec #791, #799)", () => {
     expect(winnersOn(shown, "elden")).toEqual({
       all: true,
       players: [
-        { name: "Kitty", initials: "K" },
-        { name: "Big Bear", initials: "BB" },
-        { name: "Mo", initials: "M" },
+        { name: "Kitty", initials: "K", colour: 4 },
+        { name: "Big Bear", initials: "BB", colour: 0 },
+        { name: "Mo", initials: "M", colour: 9 },
       ],
       colours: [4, 0, 9],
     });
   });
 
-  it("the greyed All disc keeps the colours of the Winners still on the team, and none of a Player added since", () => {
+  it("the faded All disc keeps the colours of the Winners still on the team, and none of a Player added since", () => {
     const shown = wonWinnie({
       winners: [
         {

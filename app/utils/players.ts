@@ -73,14 +73,17 @@ export interface PlaceChange {
  */
 export type Winner = WinnerView;
 
-/** A Won Challenge's Winners as its row shows them: greyed, never moved. */
+/** A Won Challenge's Winners as its row shows them: faded, never moved (#855). */
 export interface RowWinners {
-  /** It was Won with All: the greyed All chip stands for them */
+  /** It was Won with All: the faded All chip stands for them */
   all: boolean;
-  /** The Winners in the record's order, by the name they had at the Won */
-  players: { name: string; initials: string }[];
   /**
-   * The greyed All disc's slices: the colours of the Winners still on the team, in the record's order. A removed
+   * The Winners in the record's order, by the name they had at the Won, each with their Player's colour, or null once
+   * that Player is removed: their colour is gone with them.
+   */
+  players: { name: string; initials: string; colour: number | null }[];
+  /**
+   * The faded All disc's slices: the colours of the Winners still on the team, in the record's order. A removed
    * Player's colour is gone with them, and a Player added since never won it.
    */
   colours: number[];
@@ -281,7 +284,13 @@ export function winnersOn(winnie: Omit<WinnersWinnie, "assignments">, challengeI
   const colours = new Map(winnie.players.map(p => [p.id, p.colour]));
   return {
     all: mine.some(w => w.all),
-    players: mine.map(({ name, initials }) => ({ name, initials })),
+    players: mine.map(({ name, initials, playerId }) => ({
+      name,
+      initials,
+      colour: playerId === null
+        ? null
+        : colours.get(playerId) ?? null,
+    })),
     colours: mine.flatMap(w => w.playerId !== null && colours.has(w.playerId)
       ? [
           colours.get(w.playerId)!,

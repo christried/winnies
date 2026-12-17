@@ -46,7 +46,7 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // While its Winnie has Players on (spec #481, #685; frames 30g and 30g-phone) the row shows its Players' chips or All,
 // read-only (`SharedPlayerChips`): on a desktop in a column of their own before the Losses and the Counter, on a phone on a
 // line of their own under the game. A row without chips has the grid it always had. A Won row shows its Winners there
-// (#799, `PlayerWinners`): greyed chips by the names of the Won, or the greyed All.
+// (#799, `PlayerWinners`): chips by the names of the Won in their Players' colours, faded (#855), or All.
 //
 // A Gauntlet's row (spec #698, #737, frame 25h) reads the current Run as the Workspace's does (frame 25d): the Losses
 // pill and the Challenge Timer show the Run's, each with its total across all Runs small and muted under it (`UiTimeTotal`),

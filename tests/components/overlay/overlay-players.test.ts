@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { mount } from "../support/mount";
 import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { FRAME_SETTINGS, OVERLAY_MOUNT, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
-import { discSlices, team, wonBy } from "../support/team";
+import { contrastOf, discSlices, expectFaded, team, wonBy } from "../support/team";
 import { speaking } from "../support/words";
 
 /** The motion surface's parameters for every test here. */
@@ -17,7 +17,7 @@ const MOTION = { rate: 0.000001, reducedIsCalm: true };
 // chips sit under its game in the order they were put on, overlapping from the sixth; All is one pill; a Won row has
 // none. The Winnie is frame 18b's page with a team of seven: Kitty and Mo on Elden Ring, All on Super Mario 64, all
 // seven on Cuphead, and Lu on Hollow Knight, which is Won. With its record of winners (#799), a Won row shows its
-// Winners instead: greyed, by the names of the Won, or the greyed All.
+// Winners instead: in their Players' colours, faded (#855), by the names of the Won, or All.
 
 const TEAM = team([
   "Kitty",
@@ -188,8 +188,26 @@ const WINNERS_WINNIE: OverlayFixtureWinnie = {
 };
 
 /**
- * Checks the Won rows' Winners: one group named "Winners" each, greyed 34px chips 6px apart by the names of the Won on
- * the well's fill, and All's greyed pill whose disc keeps the deepened colours of Kitty, Lu and Mo, still on the team.
+ * The computed value of a colour token where an element stands: on the Overlay the card's own theme decides it.
+ * @param within the element
+ * @param token the token, such as `--color-won-surface`
+ * @param property the property it is read as
+ * @returns the computed colour
+ */
+function colourIn(within: HTMLElement, token: string, property: "color" | "backgroundColor" = "color"): string {
+  const probe = document.createElement("span");
+  within.append(probe);
+  probe.style[property] = `var(${token})`;
+  const colour = getComputedStyle(probe)[property];
+  probe.remove();
+  return colour;
+}
+
+/**
+ * Checks the Won rows' Winners: one group named "Winners" each, 34px chips 6px apart by the names of the Won in their
+ * Players' deepened colours, faded toward the won row's surface under an ink at 7:1, with no grey filter; Al, since
+ * removed, on the won row's own surface in its won ink; and All's pill whose disc keeps the deepened colours of Kitty, Lu
+ * and Mo, still on the team, faded the same way.
  * @param canvasElement the part's container
  */
 function expectWinnersOnRows(canvasElement: HTMLElement) {
@@ -207,14 +225,17 @@ function expectWinnersOnRows(canvasElement: HTMLElement) {
   expect(lu!.width).toBe(34);
   expect(al!.left - lu!.right).toBe(6);
   expect(lu!.top).toBeGreaterThanOrEqual(hollow.querySelector("[data-game]")!.getBoundingClientRect().bottom);
-  // Greyed: one fill for both, not a Player's deepened colour
-  const kitty = rowOf(canvasElement, "Elden Ring").querySelector<HTMLElement>("[data-overlay-chip]")!;
+  // Lu in her deepened colour, faded; Al's colour is gone with him
+  const surface = colourIn(hollow, "--color-won-surface", "backgroundColor");
   for (const chip of chips) {
-    expect(chip).toHaveAttribute("data-greyed");
-    expect(getComputedStyle(chip).backgroundColor).toBe(getComputedStyle(chips[0]!).backgroundColor);
+    expect(chip).not.toHaveAttribute("data-greyed");
+    expect(getComputedStyle(chip).filter).toBe("none");
+    expect(contrastOf(getComputedStyle(chip).color, getComputedStyle(chip).backgroundColor), chip.textContent).toBeGreaterThanOrEqual(7);
   }
-  expect(getComputedStyle(chips[0]!).backgroundColor).not.toBe(getComputedStyle(kitty).backgroundColor);
-  // Hades: All's greyed pill, named for the whole team; Al's slice is gone with him
+  expectFaded(getComputedStyle(chips[0]!).backgroundColor, colourIn(hollow, "--ov-player-2", "backgroundColor"), surface);
+  expect(getComputedStyle(chips[1]!).backgroundColor).toBe(surface);
+  expect(getComputedStyle(chips[1]!).color).toBe(colourIn(hollow, "--color-won-text"));
+  // Hades: All's pill, named for the whole team; Al's slice is gone with him
   const hades = rowOf(canvasElement, "Hades");
   within(hades).getByRole("group", {
     name: en("common.winners"),
@@ -222,15 +243,19 @@ function expectWinnersOnRows(canvasElement: HTMLElement) {
   expect(chipNames(hades)).toEqual([
     en("workspace.bench.allName"),
   ]);
-  const pill = hades.querySelector("[data-overlay-all]")!;
-  expect(pill).toHaveAttribute("data-greyed");
+  const pill = hades.querySelector<HTMLElement>("[data-overlay-all]")!;
+  expect(pill).not.toHaveAttribute("data-greyed");
+  expect(getComputedStyle(pill).filter).toBe("none");
   expect(within(hades).getByText(en("workspace.bench.all"))).toBeVisible();
+  expect(contrastOf(getComputedStyle(pill).color, getComputedStyle(pill).backgroundColor)).toBeGreaterThanOrEqual(7);
   const disc = pill.querySelector("[data-all-disc]")!;
-  expect(disc).toHaveAttribute("data-greyed");
+  expect(getComputedStyle(disc).filter).toBe("none");
   const seven = [
     ...rowOf(canvasElement, "Cuphead").querySelectorAll<HTMLElement>("[data-overlay-chip]"),
   ];
-  expect(discSlices(disc)).toEqual(seven.slice(0, 3).map(chip => getComputedStyle(chip).backgroundColor));
+  const slices = discSlices(disc);
+  expect(slices).toHaveLength(3);
+  slices.forEach((slice, i) => expectFaded(slice, getComputedStyle(seven[i]!).backgroundColor, surface));
   // Read-only
   for (const part of canvasElement.querySelectorAll("[data-winners] *")) {
     expect(part.closest("button")).toBeNull();
@@ -291,6 +316,18 @@ describe("Overlay/Players", {
     expectWinnersOnRows(canvasElement);
     await picture(canvasElement);
   });
+
+  // The Overlay's Look and background are its Owner's Overlay settings, whatever the variant says (#855)
+  for (const look of ["kawaii", "minimal"] as const) {
+    for (const background of ["light", "dark"] as const) {
+      it(`winners on the Won rows, ${look}, ${background} card`, async () => {
+        const canvasElement = await mount(frame(WINNERS_WINNIE, { look, background }), { ...OVERLAY_MOUNT, motion: MOTION });
+        await restingCard(canvasElement);
+        expectWinnersOnRows(canvasElement);
+        await picture(canvasElement);
+      });
+    }
+  }
 
   it("winners with Players switched off", async () => {
     const canvasElement = await mount(frame(WINNERS_WINNIE, { showPlayers: false }), { ...OVERLAY_MOUNT, motion: MOTION });

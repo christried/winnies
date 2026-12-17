@@ -14,7 +14,7 @@ import { mount } from "../support/mount";
 import { expectDockedSheet, expectPhoneRowLines, expectPhoneWidth } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { challengeRow, rowOf, sample } from "../support/run-rows";
-import { benchOf, discSlices, seatNames, team, winnerNames, wonBy } from "../support/team";
+import { benchOf, expectWinnersInColour, seatNames, team, winnerNames, wonBy } from "../support/team";
 import { expectShown, expectTooltip } from "../support/tooltip";
 import { colourOf } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -294,8 +294,8 @@ const TOM_ON_TWO: [string, number[]][] = [
   ],
 ];
 // The Winners (spec #791 stories 31–36, #799): a Won row shows who stood on it at the Won, by the names they had then, as
-// greyed chips in the record's order, or the greyed All when All won it, whose disc keeps the colours of the Winners
-// still on the team. They are pictures in a group named "Winners", not buttons: no menu, no drag, no tooltip; the
+// chips in their Players' colours, faded (#855), in the record's order, or the All chip when All won it, whose disc
+// keeps the colours of the Winners still on the team, faded the same way. They are pictures in a group named "Winners", not buttons: no menu, no drag, no tooltip; the
 // Players themselves are back on the Bench. Hollow Knight was won by Lars, Big Tom while he was Tom, and Ömer, since
 // removed; Hades by All, while the team was Chris, Lars, Tom and Ömer; Tetris Effect by six. Lars plays Elden Ring now.
 const HADES = sample("Hades");
@@ -333,7 +333,7 @@ function winnersOf(canvasElement: HTMLElement, game: string) {
   });
 }
 /**
- * Checks what every Won row shows: its Winners, greyed, in the record's order, by the names of the Won, and nothing to
+ * Checks what every Won row shows: its Winners, in their Players' colours faded, in the record's order, by the names of the Won, and nothing to
  * press, focus or pick up; the Open row keeps its live chip.
  * @param canvasElement the part's container
  */
@@ -351,29 +351,28 @@ function expectWinners(canvasElement: HTMLElement) {
     ...winnersOf(canvasElement, "Hollow Knight").querySelectorAll<HTMLElement>("[data-player-chip]"),
   ];
   expect(hollow.map(chip => chip.textContent)).toEqual(["L", "T", "Ö"]);
-  // Greyed: the sunken well's fill and the muted ink for all of them, not the Player's colour of the live chip
+  // In their Players' colours, faded (#855): Lars's and Big Tom's; Ömer's is gone with him. The live chip of Lars on
+  // Elden Ring keeps the full colour.
+  expectWinnersInColour(winnersOf(canvasElement, "Hollow Knight"), [1, 2, null]);
+  expectWinnersInColour(winnersOf(canvasElement, "Tetris Effect"), [0, 1, 2, 3, 4, 5]);
   const lars = chipsOf(canvasElement, "Elden Ring")[0]!.querySelector("[data-player-chip]")!;
-  for (const chip of hollow) {
-    expect(chip).toHaveAttribute("data-greyed");
-    expect(getComputedStyle(chip).backgroundColor).toBe(colourOf("--color-surface-sunken", "backgroundColor"));
-    expect(getComputedStyle(chip).color).toBe(colourOf("--color-text-muted"));
-  }
-  expect(getComputedStyle(lars).backgroundColor).not.toBe(getComputedStyle(hollow[0]!).backgroundColor);
-  // All's greyed pill: its disc greyed, in the colours of Chris, Lars and Big Tom, who are still on the team; Ömer's
-  // slice is gone with him
+  expect(getComputedStyle(lars).backgroundColor).toBe(colourOf("--player-2", "backgroundColor"));
+  // All's pill: its disc faded, in the colours of Chris, Lars and Big Tom, who are still on the team; Ömer's slice is
+  // gone with him
   const pill = winnersOf(canvasElement, "Hades").querySelector<HTMLElement>("[data-all-chip]")!;
-  expect(pill).toHaveAttribute("data-greyed");
   expect(pill).toHaveTextContent(t("workspace.bench.all"));
-  const disc = pill.querySelector("[data-all-disc]")!;
-  expect(disc).toHaveAttribute("data-greyed");
-  expect(discSlices(disc)).toEqual([0, 1, 2].map(colour => colourOf(`--player-${colour + 1}`, "backgroundColor")));
-  // Read-only: no button, nothing to focus, no tooltip, and the arrow, not the hand of a chip to pick up
+  expectWinnersInColour(winnersOf(canvasElement, "Hades"), [0, 1, 2]);
+  // Read-only: no button, nothing to focus, no tooltip, and the arrow, not the hand of a chip to pick up or of the row
+  // to drag: Kawaii's clay arrow, Minimal's system one
+  const arrow = document.documentElement.dataset.look === "minimal"
+    ? /^default$/
+    : /cursor-arrow\.png.* auto$/;
   for (const game of ["Hollow Knight", "Hades", "Tetris Effect"]) {
     const group = winnersOf(canvasElement, game);
     expect(chipsOf(canvasElement, game), game).toEqual([]);
     expect(group.querySelector("button, [tabindex], [title], [draggable]"), game).toBeNull();
     for (const img of within(group).getAllByRole("img"))
-      expect(getComputedStyle(img).cursor).toMatch(/cursor-arrow\.png.* auto$/);
+      expect(getComputedStyle(img).cursor).toMatch(arrow);
   }
   // The Open row keeps its live chip; the Bench seats everyone else, the Winners too
   expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars"]);
@@ -900,7 +899,9 @@ describe("Run/Players on rows", () => {
     await settled();
   });
 
-  it("won rows with their Winners", async () => {
+  it("won rows with their Winners", {
+    tags: ["look:minimal"],
+  }, async () => {
     const canvasElement = await mount(teamRows(WINNER_NAMES, [
       [
         ELDEN.id,
@@ -928,7 +929,9 @@ describe("Run/Players on rows", () => {
     await finish(canvasElement);
   });
 
-  it("won rows with their Winners, phone", async () => {
+  it("won rows with their Winners, phone", {
+    tags: ["look:minimal"],
+  }, async () => {
     const canvasElement = await mount(teamRows(WINNER_NAMES, [
       [
         ELDEN.id,
