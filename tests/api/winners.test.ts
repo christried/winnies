@@ -252,7 +252,7 @@ describe("forgetting the Winners", () => {
     await expectWinners(owner, winnie, []);
   });
 
-  it("a Reset clears them: every Challenge is Open again", async () => {
+  it("a Reset clears them and puts nobody back: every Challenge is Open again, the team on the Bench (#856)", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await createGauntlet(owner);
     await setPlayerSwitches(owner, gauntlet.id, { playersOn: true });
@@ -275,7 +275,9 @@ describe("forgetting the Winners", () => {
 
     // The Reset's own answer has the Winnie as the Reset left it
     expect(reset.winnie.winners).toEqual([]);
+    expect(reset.winnie.assignments).toEqual([]);
     await expectWinners(owner, gauntlet, []);
+    expect((await readWinnie(owner, gauntlet.id)).assignments).toEqual([]);
   });
 });
 

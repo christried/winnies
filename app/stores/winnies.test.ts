@@ -2164,6 +2164,89 @@ describe("putting a Player on a Challenge", () => {
     expect(store.currentWinnie!.winners).toEqual([
       won("c"),
     ]);
+    // Chris went back on the first, and so stays off the second under the one-Challenge rule (#856)
+    expect(store.currentWinnie!.assignments).toEqual([
+      { challengeId: "a", playerId: "chris" },
+    ]);
+  });
+
+  it("an un-win puts its Winners back at once, a Winning All on the row the Counter shows (#856)", async () => {
+    const byAll = (playerId: string, name: string) => ({
+      challengeId: "b",
+      playerId,
+      name,
+      initials: name[0]!,
+      all: true,
+    });
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", {
+        position: 1,
+        status: "won",
+        target: 3,
+        count: 3,
+      }),
+      challenge("c", { position: 2 }),
+    ], {
+      playersOn: true,
+      severalAtOnce: true,
+      players: [CHRIS, LARS],
+      assignments: [
+        { challengeId: "c", playerId: "lars" },
+      ],
+      winners: [
+        {
+          challengeId: "a",
+          playerId: "lars",
+          name: "Lars",
+          initials: "L",
+          all: false,
+        },
+        byAll("chris", "Chris"),
+        byAll("lars", "Lars"),
+      ],
+    }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.toggleWin("a");
+    store.replaceChallenge(challenge("b", {
+      position: 1,
+      status: "active",
+      target: 3,
+      count: 2,
+    }));
+
+    expect(store.currentWinnie!.assignments).toEqual([
+      { challengeId: "c", playerId: "lars" },
+      { challengeId: "a", playerId: "lars" },
+    ]);
+    expect(store.currentWinnie!.challenges.find(c => c.id === "b")!.allPlayers).toBe(true);
+    expect(store.currentWinnie!.winners).toEqual([]);
+  });
+
+  it("an un-win the server refuses takes its Players back off and its Winners back (#856)", async () => {
+    const before = winnie([
+      challenge("a", { status: "won" }),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+      winners: [
+        {
+          challengeId: "a",
+          playerId: "chris",
+          name: "Chris",
+          initials: "C",
+          all: false,
+        },
+      ],
+    });
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(refused());
+
+    await store.toggleWin("a");
+
+    expect(store.currentWinnie!.assignments).toEqual([]);
+    expect(store.currentWinnie!.winners).toEqual(before.winners);
   });
 
   it("a Target the edit card saves that wins a Challenge played by All shows the whole team as its Winners at once", () => {

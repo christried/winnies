@@ -46,7 +46,8 @@ export async function endingRun(tx: Tx, winnieId: string): Promise<EndingRun> {
  * The Reset (spec #698, #735): ends a Gauntlet's Run in the write of the Loss that took its last Life, which has counted
  * the Loss already, and begins the next one. Every Challenge is Open (active once its timer has run, as an un-win), its
  * Counter at zero, its Challenge Timer paused with its time banked and nothing to resume, no Loss in the new Run, and
- * the Run begun at its time now; the record of who won it goes, as an un-win forgets it (spec #481). The Winnie's Run
+ * the Run begun at its time now; the record of who won it goes, as an un-win forgets it (spec #481), but nobody is put
+ * back on it as an un-win puts its Winners back (#856). The Winnie's Run
  * number goes up by one, the next Run begins at the Total Timer's time now and is not played yet. The Total Timer keeps
  * its time and runs on if it ran, alone now, so Still running? starts counting (#622). Totals, Notes, Pinned, the order
  * and the Players where they stand stay. The Run it ends is written into Runs first (#736). The fields are the Gauntlet

@@ -3,12 +3,14 @@
 // the server answers, by the rules the server applies (`server/db/queries/players.ts`). A Won Challenge shows no chips: the
 // server took its Players off with the Won, whichever write it was (the Win toggle, the Counter, an edit of the Target).
 // It shows its Winners instead (spec #791, #799): who stood on it at the Won, or its All, as the server recorded them,
-// which a Won records here too before the answer, and an un-win and a Reset forget. Each prediction replaces the
-// assignments and the Winners with a new list, and sets only the All marks it changes, so the optimistic write can put
-// the old ones back. Explicit imports only, so a node test and a component test run it.
+// which a Won records here too before the answer, an un-win puts back where the rules let them and forgets (#856), and
+// a Reset forgets. Each prediction replaces the assignments and the Winners with a new list, and sets only the All marks
+// it changes, so the optimistic write can put the old ones back. Explicit imports only, so a node test and a component
+// test run it.
 
 import type { WinnerView } from "../../server/db/schema/assignment";
 import type { AssignMode } from "../../shared/schemas/player";
+import { winnersBack } from "../../shared/utils/winners-back";
 
 /** A Player on a Challenge: the Winnie's assignments stand in the order the Players were put on. */
 export interface Placement {
@@ -323,9 +325,10 @@ export function predictWonPlayers(winnie: WinnersWinnie, challengeId: string): v
 
 /**
  * A Won records the Challenge's Winners and sends its Players back to the Bench (`predictWonPlayers`); an un-win, by
- * whichever write, forgets them (`predictUnwonPlayers`). The one place a Won's or an un-win's prediction, and the
- * server's row that replaces it, go through for the Winners. Read it from the Challenge as it was before the change: a
- * Won's answer has ended its All already.
+ * whichever write, puts them back where the rules let them and forgets them (`predictUnwonPlayers`). The one place a
+ * Won's or an un-win's prediction, and the server's row that replaces it, go through for the Winners. A Won reads the
+ * Challenge as it was before the change, as a Won's answer has ended its All already; an un-win sets All on the
+ * Challenge the Winnie shows after it.
  * @param winnie the Winnie that is shown
  * @param challengeId the Challenge that is Won or Open again
  * @param won whether it is Won
@@ -338,13 +341,43 @@ export function predictWinners(winnie: WinnersWinnie, challengeId: string, won: 
 }
 
 /**
- * An un-win forgets who won the Challenge and moves nobody, as the server does (`forgetWinners`); a Reset forgets who won
- * every Challenge.
+ * An un-win puts the Challenge's Winners back on it where the Winnie's rules let them, by the server's rule
+ * (`winnersBack`, #856): each Winner whose Player is still on the team as that Player, last on it in the record's order,
+ * or a Winning All as All. Nobody is pulled off the Challenge they play now. Then it forgets who won it, as the server
+ * does (`putWinnersBack`, then `forgetWinners`). A Challenge without Winners changes nothing.
  * @param winnie the Winnie that is shown
- * @param challengeId the Challenge that is Open again; none for a Reset
+ * @param challengeId the Challenge that is Open again
  */
-export function predictUnwonPlayers(winnie: Pick<WinnersWinnie, "winners">, challengeId?: string): void {
-  const forgotten = (w: Winner) => challengeId === undefined || w.challengeId === challengeId;
-  if (winnie.winners?.some(forgotten))
-    winnie.winners = winnie.winners.filter(w => !forgotten(w));
+export function predictUnwonPlayers(winnie: WinnersWinnie, challengeId: string): void {
+  const mine = (w: Winner) => w.challengeId === challengeId;
+  const winners = (winnie.winners ?? []).filter(mine);
+  if (!winners.length)
+    return;
+
+  const back = winnersBack(challengeId, winners, {
+    severalAtOnce: winnie.severalAtOnce ?? false,
+    players: winnie.players,
+    assignments: liveAssignments(winnie),
+    all: placesOf(winnie, ALL),
+  });
+  const there = (playerId: string) => winnie.assignments.some(a => a.challengeId === challengeId && a.playerId === playerId);
+  const added = back.players.filter(p => !there(p.id));
+  if (added.length) {
+    winnie.assignments = [
+      ...winnie.assignments,
+      ...added.map(p => ({ challengeId, playerId: p.id })),
+    ];
+  }
+  if (back.all)
+    markAll(winnie, challengeId, true);
+  winnie.winners = winnie.winners!.filter(w => !mine(w));
+}
+
+/**
+ * A Reset forgets who won every Challenge and puts nobody back (#735, #856), as the server does (`forgetWinners`).
+ * @param winnie the Winnie that is shown
+ */
+export function predictResetPlayers(winnie: Pick<WinnersWinnie, "winners">): void {
+  if (winnie.winners?.length)
+    winnie.winners = [];
 }
