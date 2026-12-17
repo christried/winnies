@@ -2,21 +2,11 @@ import type { Page } from "@playwright/test";
 import { setRole, signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { saveToAccount } from "./support/preference";
 
 // The admin panel as wide as the window (spec #849 stories 21 to 24, #857): at 1280 × 800, a laptop's window, no table of
 // the panel scrolls sideways, in English and in German, whose words are longer. Every page with a table is visited with
 // a row in it: the Winnies, the Owners, a Winnie's page, the Games, a Game's page, the Time checks and the Genres.
-
-/**
- * Stores a language as the account's, as the cog does.
- * @param page the Admin's page
- * @param language the language
- */
-async function chooseLanguage(page: Page, language: "en" | "de") {
-  expect((await page.request.put("/api/user/language", {
-    data: { language },
-  })).ok()).toBe(true);
-}
 
 /**
  * Expects every table of the page in its place and none of them, nor the page, to scroll sideways.
@@ -55,7 +45,7 @@ for (const language of ["en", "de"] as const) {
     ? "English"
     : "German"}`, async ({ browser, clientAddress, owner, ownerPage }) => {
     await setRole(owner, "admin");
-    await chooseLanguage(ownerPage, language);
+    await saveToAccount(ownerPage, { language });
     await ownerPage.setViewportSize({ width: 1280, height: 800 });
     const word = owner.user.id.slice(0, 8);
     const game = `The Legend of Zelda: Tears of the Kingdom ${word}`;

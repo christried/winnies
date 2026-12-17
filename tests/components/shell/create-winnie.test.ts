@@ -22,6 +22,7 @@ import { mount } from "../support/mount";
 import { expectPhoneWidth, expectSheet, expectStackedActions } from "../support/phone";
 import { expectFolded, groupOf, unfold, unfoldAll } from "../support/settings-groups";
 import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
+import { surpriseMe } from "../support/surprise-checks";
 import { cutMarkup } from "../support/ui-kit";
 import { t } from "../support/words";
 
@@ -316,19 +317,6 @@ async function openGenres(panel: HTMLElement) {
   const header = genresHeader(panel);
   if (header.getAttribute("aria-expanded") !== "true")
     await userEvent.click(header);
-}
-
-/**
- * Draws with Surprise me and waits for the list or the notice.
- * @param panel the Surprise's panel
- */
-async function surpriseMe(panel: HTMLElement) {
-  await userEvent.click(within(panel).getByRole("button", {
-    name: sx.go(),
-  }));
-  await waitFor(() => expect(panel.querySelector("[data-surprise-said]")).not.toBeEmptyDOMElement());
-  // The list has risen in.
-  await settled();
 }
 
 /**

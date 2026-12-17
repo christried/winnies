@@ -18,6 +18,7 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
 import { mount } from "../support/mount";
 import { expectPhoneWidth, expectSheet } from "../support/phone";
+import { surpriseMe } from "../support/surprise-checks";
 import { draws, rerolls, SIX } from "../support/surprise-fixtures";
 import { cutMarkup, page } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -114,18 +115,6 @@ async function openFill(canvasElement: HTMLElement) {
     name: t("common.letWinniesSurprise"),
   });
   return { dialog, panel };
-}
-
-/**
- * Draws with Surprise me and waits for the list.
- * @param panel the Surprise's panel
- */
-async function surpriseMe(panel: HTMLElement) {
-  await userEvent.click(within(panel).getByRole("button", {
-    name: t("workspace.createModal.surprise.go"),
-  }));
-  await waitFor(() => expect(within(panel).getAllByRole("listitem")).toHaveLength(SIX.length));
-  await settled();
 }
 
 describe("Winnie/Fill an empty Winnie", {
