@@ -9,7 +9,7 @@ import { isGauntlet, isResetLoss, playedRun, resetChallenge, resetWinnie } from 
 import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
-import { predictUnwonPlayers, predictWinners } from "./players";
+import { predictResetPlayers, predictWinners } from "./players";
 
 // What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522), a Delete Challenge
 // (#524), a Loss (#619) or a Gauntlet's Reset (#735) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
@@ -41,7 +41,8 @@ export type WinPredictedWinnie = PredictedWinnie & WinnersWinnie;
 /**
  * Makes a Won or an un-win on a Winnie, in place, as the server will: a Won stops its Challenge's timer, records its
  * Winners and sends its Players back to the Bench (#683, #799), and a Won that makes every Challenge Won stops every
- * timer. An un-win puts a Counter at its Target one below, restarts nothing, moves nobody and forgets its Winners.
+ * timer. An un-win puts a Counter at its Target one below, restarts nothing, puts its Winners back where the rules let
+ * them and forgets them (#856).
  * @param winnie the Winnie that is shown
  * @param challengeId the Challenge to win or un-win
  * @param won whether it is to be Won
@@ -201,6 +202,6 @@ export function predictReset(winnie: ResetPredictedWinnie, challengeId: string, 
   for (const challenge of winnie.challenges)
     Object.assign(challenge, resetChallenge(challenge, now));
   Object.assign(winnie, resetWinnie(winnie, now));
-  // Every Challenge is Open again: who won them is forgotten (#799)
-  predictUnwonPlayers(winnie);
+  // Every Challenge is Open again: who won them is forgotten (#799), and nobody is put back (#856)
+  predictResetPlayers(winnie);
 }

@@ -3,6 +3,7 @@ import type { Language } from "#shared/constants";
 import type { OverlayRowTeam } from "~/utils/overlay-look/players";
 import { overlayPlayerFill } from "~/utils/overlay-look/players";
 import { chipsOverlap } from "~/utils/players";
+import { winnerFill, winnerInk } from "~/utils/winner-colour";
 
 // A row's Players on the Overlay (#695, spec #477 story 24; frame 29e, the kit's `.ov-players`): under the game and its
 // Variant, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
@@ -15,9 +16,10 @@ import { chipsOverlap } from "~/utils/players";
 // in the card's language.
 //
 // A Won row shows its Winners there (#799, spec #791 story 36), as the Workspace and the Shared View do: one group named
-// "Winners", greyed chips by the names of the Won on the well's fill in the soft ink (7:1 on every Overlay palette),
-// drained of their tint, with the ring and no lip; or the greyed All pill, whose disc keeps the deepened colours of the
-// Winners still on the team, drained.
+// "Winners", chips by the names of the Won in their Players' deepened colours, faded toward the won row's surface under
+// the colour deepened further (white on a dark card; 7:1, #855, `winnerFill`, `winnerInk`), with the ring and no lip;
+// a removed Player's, whose colour is gone with them, on the won row's own surface in its won ink. Or All's pill on the
+// row's colour, whose disc keeps the deepened colours of the Winners still on the team, faded the same way, with no lip.
 const props = defineProps<{
   /** The row's Players, or All */
   team: OverlayRowTeam;
@@ -30,6 +32,20 @@ const overlap = computed(() => props.team.winners
   ? chipsOverlap(props.team.winners.all, props.team.winners.players.length)
   : chipsOverlap(props.team.all, props.team.players.length));
 const teamColours = computed(() => props.team.players.map(p => p.colour));
+
+/**
+ * A Winner's fill and ink: their Player's deepened colour faded, or the won row's own once the Player is removed.
+ * @param colour the Player's colour index, or null
+ * @returns the chip's style
+ */
+function winnerLook(colour: number | null) {
+  return colour === null
+    ? { background: "var(--color-won-surface)", color: "var(--color-won-text)" }
+    : {
+        background: winnerFill(overlayPlayerFill(colour)),
+        color: winnerInk(overlayPlayerFill(colour)),
+      };
+}
 </script>
 
 <template>
@@ -45,16 +61,16 @@ const teamColours = computed(() => props.team.players.map(p => p.colour));
     <span
       v-if="team.winners.all"
       data-overlay-all
-      data-greyed
+      data-winner
       role="img"
       :aria-label="t('workspace.bench.allName')"
-      class="box-border inline-flex h-[34px] flex-none items-center gap-[5px] rounded-full bg-(--ov-well) pr-3 pl-1.5 font-body text-[15px] leading-none font-extrabold whitespace-nowrap text-(--ov-soft) [box-shadow:0_0_0_2px_var(--ov-border)] grayscale"
+      class="box-border inline-flex h-[34px] flex-none items-center gap-[5px] rounded-full bg-(--ov-row) pr-3 pl-1.5 font-body text-[15px] leading-none font-extrabold whitespace-nowrap text-(--ov-ink) [box-shadow:0_0_0_2px_var(--ov-border)]"
     >
       <UiAllDisc
         :colours="team.winners.colours"
         :size="22"
         :fill="overlayPlayerFill"
-        greyed
+        winner
       /><span aria-hidden="true">{{ t("workspace.bench.all") }}</span>
     </span>
     <template v-else>
@@ -62,11 +78,12 @@ const teamColours = computed(() => props.team.players.map(p => p.colour));
         v-for="(winner, index) in team.winners.players"
         :key="index"
         data-overlay-chip
-        data-greyed
+        data-winner
         role="img"
         :aria-label="winner.name"
-        class="inline-flex size-[34px] flex-none items-center justify-center rounded-full bg-(--ov-well) font-display text-[14px] leading-none [font-weight:var(--font-weight-display)] tracking-[.02em] whitespace-nowrap text-(--ov-soft) [box-shadow:0_0_0_2px_var(--color-player-ring)] grayscale"
+        class="inline-flex size-[34px] flex-none items-center justify-center rounded-full font-display text-[14px] leading-none [font-weight:var(--font-weight-display)] tracking-[.02em] whitespace-nowrap [box-shadow:0_0_0_2px_var(--color-player-ring)]"
         :class="overlap && index > 0 && '-ms-3.5'"
+        :style="winnerLook(winner.colour)"
       ><span aria-hidden="true">{{ winner.initials }}</span></span>
     </template>
   </span>

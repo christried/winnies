@@ -5,7 +5,7 @@ import { overlayPlayerFill, overlayShowsPlayers, overlayTeam } from "./players";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): while the Winnie has Players on and the Owner's
 // settings show them (off by default since spec #807, so these settings turn them on), each row shows its Players' chips in the order they were put on, or All; a Won row
-// its Winners, greyed (#799). The Overlay's snapshot carries the team only while the Winnie has Players on.
+// its Winners, faded (#799, #855). The Overlay's snapshot carries the team only while the Winnie has Players on.
 
 function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
   return {
@@ -106,7 +106,7 @@ describe("a row's Players", () => {
     });
   });
 
-  it("are its Winners on a Won row, greyed, by the names of the Won; All's disc with the colours of those still on the team (#799)", () => {
+  it("are its Winners on a Won row, by the names of the Won with their Players' colours; All's disc with the colours of those still on the team (#799)", () => {
     const won = {
       ...TEAM_WINNIE,
       challenges: ROWS.map(row => ({ ...row, status: "won" })),
@@ -150,8 +150,8 @@ describe("a row's Players", () => {
       winners: {
         all: false,
         players: [
-          { name: "Lu", initials: "L" },
-          { name: "Jo", initials: "J" },
+          { name: "Lu", initials: "L", colour: 1 },
+          { name: "Jo", initials: "J", colour: null },
         ],
         colours: [1],
       },
@@ -159,8 +159,8 @@ describe("a row's Players", () => {
     expect(team.get("hades")?.winners).toEqual({
       all: true,
       players: [
-        { name: "Mo", initials: "M" },
-        { name: "Jo", initials: "J" },
+        { name: "Mo", initials: "M", colour: 2 },
+        { name: "Jo", initials: "J", colour: null },
       ],
       colours: [2],
     });

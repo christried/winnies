@@ -1849,3 +1849,11 @@ This is a component change, not a token block.
 **Why.** Ticket #857 of spec #849 (2.1.0 – Dice Roll, stories 21 to 26): every table was wider than the panel and scrolled sideways, the Time checks' fields sat at different heights, Variant wrapped over many lines, the Genres broke words without a hyphen, and the four answers looked alike. The spec rules a new design out.
 
 **What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. Then this entry goes.
+
+## 2026-12-17 · #855 · Winners in their Players' colours, faded
+
+**What changed.** A `winnies:deviation #855` block in the light and the dark block of `app/assets/css/winnies-tokens.css` (and its copy in `docs/design_handoff_winnies/frames/phone/`) adds three tokens: `--winner-fade` (40%), the share of a Player's colour in a Winner's fill, the rest the won row's surface (`--color-won-surface`); and `--winner-ink-tint` with `--winner-ink-base`, the initials' ink: 30% of the colour on black in light, white in dark. A Won row's Winner chips on the Workspace, the Shared View and the Overlay (`UiPlayerChip`'s `winner`, `overlay-player-chips.vue`) fill with their Player's colour faded so, on the Overlay its deepened fill, under that ink, with the Player ring and no lip; a removed Player's chip, whose colour is gone with them, is the won row's surface under its won ink (`--color-won-text`). All's disc among the Winners (`UiAllDisc`'s `winner`) fades each slice the same way, and its pill keeps a live All pill's surface and ink without the lip. The grey filter, the 60% opacity and the sunken well of the #799 entry above are gone. The Winners show the arrow in both Looks, not the row's open hand. In light the ink reads at 5:1 or more on the fill for all twelve colours and 7:1 with the Overlay's deepened fills; in dark white reads at 7:1 or more.
+
+**Why.** Ticket #855 of spec #849 (2.1.0 – Dice Roll, stories 11 and 12): grey Winners lost their Player's colour, so nobody could tell who won. The spec rules a new design out.
+
+**What the handoff needs to take it in.** The three tokens in `02-tokens.md`, and in `03-components.md` (`player-chip`, `all-chip`) and frames 29e, 30c and 30g a Won row's Winners in their faded colours. Then the blocks and this entry go.

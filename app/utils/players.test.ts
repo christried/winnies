@@ -1,6 +1,6 @@
 import type { TeamWinnie, Winner, WinnersWinnie } from "./players";
 import { describe, expect, it } from "vitest";
-import { allOn, benchOf, chipsOn, placesOf, predictAssign, predictRemovePlayer, predictUnwonPlayers, predictWonPlayers, winnersOn } from "./players";
+import { allOn, benchOf, chipsOn, placesOf, predictAssign, predictRemovePlayer, predictResetPlayers, predictUnwonPlayers, predictWonPlayers, winnersOn } from "./players";
 
 // Who plays what, as the Workspace shows it before and after the server answers (#683, #684, spec #481).
 
@@ -489,12 +489,12 @@ describe("the Winners (spec #791, #799)", () => {
     };
   }
 
-  it("a Won Challenge shows its Winners in the record's order, with the names of the Won, also of a removed Player", () => {
+  it("a Won Challenge shows its Winners in the record's order, with the names of the Won and their Players' colours, also of a removed Player, who has none", () => {
     expect(winnersOn(wonWinnie(), "hades")).toEqual({
       all: false,
       players: [
-        { name: "Mo", initials: "M" },
-        { name: "Lu", initials: "L" },
+        { name: "Mo", initials: "M", colour: 9 },
+        { name: "Lu", initials: "L", colour: null },
       ],
       colours: [9],
     });
@@ -532,8 +532,8 @@ describe("the Winners (spec #791, #799)", () => {
     expect(winnersOn(shown, "elden")).toEqual({
       all: false,
       players: [
-        { name: "Mo", initials: "M" },
-        { name: "Kitty", initials: "K" },
+        { name: "Mo", initials: "M", colour: 9 },
+        { name: "Kitty", initials: "K", colour: 4 },
       ],
       colours: [9, 4],
     });
@@ -552,15 +552,15 @@ describe("the Winners (spec #791, #799)", () => {
     expect(winnersOn(shown, "elden")).toEqual({
       all: true,
       players: [
-        { name: "Kitty", initials: "K" },
-        { name: "Big Bear", initials: "BB" },
-        { name: "Mo", initials: "M" },
+        { name: "Kitty", initials: "K", colour: 4 },
+        { name: "Big Bear", initials: "BB", colour: 0 },
+        { name: "Mo", initials: "M", colour: 9 },
       ],
       colours: [4, 0, 9],
     });
   });
 
-  it("the greyed All disc keeps the colours of the Winners still on the team, and none of a Player added since", () => {
+  it("the faded All disc keeps the colours of the Winners still on the team, and none of a Player added since", () => {
     const shown = wonWinnie({
       winners: [
         {
@@ -597,25 +597,85 @@ describe("the Winners (spec #791, #799)", () => {
     expect(winnersOn(shown, "elden")?.players.map(p => p.name)).toEqual(["Big Bear"]);
   });
 
-  it("an un-win forgets the Challenge's Winners and moves nobody; a Reset forgets every Challenge's", () => {
+  it("an un-win puts back the Winners who stand on the Bench, a removed Player not, and forgets its Winners (#856)", () => {
     const shown = wonWinnie({
       assignments: [
         { challengeId: "elden", playerId: "kitty" },
       ],
     });
     const before = shown.winners;
+    const placed = shown.assignments;
 
     predictUnwonPlayers(shown, "hades");
 
     expect(shown.winners).toEqual([]);
-    // A new list, so a refused write can put the old one back
-    expect(before).toHaveLength(2);
     expect(shown.assignments).toEqual([
       { challengeId: "elden", playerId: "kitty" },
+      { challengeId: "hades", playerId: "mo" },
+    ]);
+    // New lists, so a refused write can put the old ones back
+    expect(before).toHaveLength(2);
+    expect(placed).toHaveLength(1);
+  });
+
+  it("an un-win leaves a Winner who plays another Challenge now there, under the one-Challenge rule, and not with \"several at once\" (#856)", () => {
+    const shown = wonWinnie({
+      assignments: [
+        { challengeId: "elden", playerId: "mo" },
+      ],
+    });
+
+    predictUnwonPlayers(shown, "hades");
+
+    expect(shown.assignments).toEqual([
+      { challengeId: "elden", playerId: "mo" },
     ]);
 
+    const several = wonWinnie({
+      assignments: [
+        { challengeId: "elden", playerId: "mo" },
+      ],
+    });
+    several.severalAtOnce = true;
+    predictUnwonPlayers(several, "hades");
+    expect(several.assignments).toEqual([
+      { challengeId: "elden", playerId: "mo" },
+      { challengeId: "hades", playerId: "mo" },
+    ]);
+  });
+
+  it("an un-win puts a Winning All back while the whole team stands on the Bench, and not while one plays (#856)", () => {
+    const team = (["kitty", "bear", "mo"] as const).map(playerId => ({
+      challengeId: "hades",
+      playerId,
+      name: playerId,
+      initials: "X",
+      all: true,
+    }));
+    const shown = wonWinnie({ winners: team });
+
+    predictUnwonPlayers(shown, "hades");
+
+    expect(shown.challenges[1]!.allPlayers).toBe(true);
+    expect(shown.assignments).toEqual([]);
+    expect(shown.winners).toEqual([]);
+
+    const playing = wonWinnie({
+      winners: team,
+      assignments: [
+        { challengeId: "elden", playerId: "bear" },
+      ],
+    });
+    predictUnwonPlayers(playing, "hades");
+    expect(playing.challenges[1]!.allPlayers).toBe(false);
+  });
+
+  it("a Reset forgets every Challenge's Winners and puts nobody back", () => {
     const reset = wonWinnie();
-    predictUnwonPlayers(reset);
+
+    predictResetPlayers(reset);
+
     expect(reset.winners).toEqual([]);
+    expect(reset.assignments).toEqual([]);
   });
 });

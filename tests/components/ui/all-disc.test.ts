@@ -4,7 +4,7 @@ import UiAllChip from "../../../app/components/ui/all-chip.vue";
 import UiAllDisc from "../../../app/components/ui/all-disc.vue";
 import { finish } from "../support/component-checks";
 import { mount } from "../support/mount";
-import { discSlices } from "../support/team";
+import { discSlices, expectFaded } from "../support/team";
 import { colourOf, labelled, page } from "../support/ui-kit";
 
 const ONE = [5];
@@ -24,13 +24,13 @@ function discs(title: string, colours: readonly number[]) {
     labelled("pill 36", h(UiAllChip, { colours, size: 36 })),
     labelled("seat 36", h(UiAllChip, { colours, size: 36, word: false })),
     labelled("seat 44", h(UiAllChip, { colours, size: 44, word: false })),
-    labelled("greyed", h(UiAllDisc, { colours, size: 36, greyed: true })),
+    labelled("winner", h(UiAllDisc, { colours, size: 36, winner: true })),
   );
 }
 
 /**
- * Checks every disc of the test: round, as wide as tall, each the team's colours in its order, and only the greyed one
- * drained.
+ * Checks every disc of the test: round, as wide as tall, each the team's colours in its order, the Winners' one faded
+ * toward the won row's surface (#855), and none of them grey.
  * @param canvasElement the part's container
  * @param colours the team's colour indexes, in the order added
  */
@@ -38,18 +38,25 @@ async function expectDiscs(canvasElement: HTMLElement, colours: readonly number[
   const discs = [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-all-disc]"),
   ];
-  // The two pills' dots, the two seats' chips and the greyed one
+  // The two pills' dots, the two seats' chips and the Winners' one
   expect(discs.map(disc => disc.getBoundingClientRect().width)).toEqual([18, 22, 36, 44, 36]);
   const team = colours.map(colour => colourOf(`--player-${colour + 1}`, "backgroundColor"));
   for (const disc of discs) {
     const { width, height } = disc.getBoundingClientRect();
     expect(height).toBe(width);
     expect(getComputedStyle(disc).borderRadius).not.toBe("0px");
-    expect(discSlices(disc)).toEqual(team);
+    if (disc.hasAttribute("data-winner")) {
+      const slices = discSlices(disc);
+      expect(slices).toHaveLength(team.length);
+      slices.forEach((slice, i) => expectFaded(slice, team[i]!, colourOf("--color-won-surface", "backgroundColor")));
+    }
+    else {
+      expect(discSlices(disc)).toEqual(team);
+    }
     // The Player ring all round; the seat's chip also the lip under it
     expect(getComputedStyle(disc).boxShadow).toMatch(/0px 0px 0px 2px/);
   }
-  const [, , seat36, seat44, greyed] = discs;
+  const [, , seat36, seat44, winner] = discs;
   for (const seat of [seat36!, seat44!])
     expect(getComputedStyle(seat).boxShadow).toMatch(/0px 4px 0px 0px/);
   expect(discs.map(disc => getComputedStyle(disc).filter)).toEqual([
@@ -57,9 +64,9 @@ async function expectDiscs(canvasElement: HTMLElement, colours: readonly number[
     "none",
     "none",
     "none",
-    "grayscale(1)",
+    "none",
   ]);
-  expect(greyed).toHaveAttribute("data-greyed");
+  expect(winner).toHaveAttribute("data-winner");
   // Only the picture: the seat or the chip's button names All
   for (const disc of discs)
     expect(disc.closest("[aria-hidden=true]")).not.toBeNull();

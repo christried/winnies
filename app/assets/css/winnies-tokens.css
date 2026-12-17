@@ -234,6 +234,12 @@
   --color-won-surface: var(--p-matcha-100);
   --color-won-surface-lip: var(--p-matcha-300);
   --color-won-text: var(--p-matcha-900);       /* AAA 7.8 on won row */
+  /* winnies:deviation #855 start · see docs/design-deviations.md */
+  /* A Winner (a Won row's chip, All's disc on it): the Player's colour faded toward the won row's surface, --winner-fade
+     of the colour; its initials in the colour deepened, --winner-ink-tint of it on --winner-ink-base. 5:1 or more on
+     the fill for all twelve colours, 7:1 with the Overlay's deepened fills. */
+  --winner-fade: 40%; --winner-ink-tint: 30%; --winner-ink-base: var(--p-black);
+  /* winnies:deviation #855 end */
   --color-pinned-text: var(--p-lilac-700);
   --color-complete-surface: var(--p-butter-100);
   --color-gone-surface: var(--p-mist-100);
@@ -295,6 +301,10 @@
   --color-won-surface: var(--p-matcha-night);
   --color-won-surface-lip: var(--p-matcha-night-lip);
   --color-won-text: var(--p-matcha-night-text);
+  /* winnies:deviation #855 start · see docs/design-deviations.md */
+  /* Dark: the faded fill is deeper than the colour, so the initials stay white: 7:1 or more. */
+  --winner-ink-tint: 0%; --winner-ink-base: var(--p-white);
+  /* winnies:deviation #855 end */
   --color-pinned-text: var(--p-lilac-300);
   --color-complete-surface: #3A3018;
   --color-gone-surface: var(--p-mist-night);
