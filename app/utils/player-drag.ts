@@ -74,7 +74,7 @@ export function dropTargetOf(under: UnderPointer): DropTarget {
  * @param standsOn the Open Challenges the chip's Player, or All, stands on
  * @returns what to put where, or null when the drop changes nothing
  */
-export function dropChange(from: string | null, target: DropTarget, standsOn: readonly string[] = []): PlaceChange | null {
+export function dropChange(from: string | null, target: DropTarget, standsOn: readonly string[]): PlaceChange | null {
   if (target.kind === "row") {
     if (target.challengeId === from || (from === null && standsOn.includes(target.challengeId)))
       return null;

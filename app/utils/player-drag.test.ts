@@ -35,22 +35,22 @@ describe("where a carried chip would land", () => {
 
 describe("what a drop changes", () => {
   it("from the Bench onto a row adds the Player there", () => {
-    expect(dropChange(null, { kind: "row", challengeId: "c1" })).toEqual({ target: "c1", mode: "add" });
+    expect(dropChange(null, { kind: "row", challengeId: "c1" }, [])).toEqual({ target: "c1", mode: "add" });
   });
 
   it("from one row onto another moves the Player from the one it came from", () => {
-    expect(dropChange("c1", { kind: "row", challengeId: "c2" })).toEqual({ target: "c2", mode: "move", from: "c1" });
+    expect(dropChange("c1", { kind: "row", challengeId: "c2" }, ["c1"])).toEqual({ target: "c2", mode: "move", from: "c1" });
   });
 
   it("off the list sends the Player to the Bench, off every Challenge they stand on (spec #481 stories 22, 31)", () => {
-    expect(dropChange("c1", { kind: "bench" })).toEqual({ target: "bench", mode: "add" });
+    expect(dropChange("c1", { kind: "bench" }, ["c1"])).toEqual({ target: "bench", mode: "add" });
   });
 
   it("back where it came from, or where nothing takes it, changes nothing", () => {
-    expect(dropChange("c1", { kind: "row", challengeId: "c1" })).toBeNull();
-    expect(dropChange(null, { kind: "bench" })).toBeNull();
-    expect(dropChange("c1", { kind: "none" })).toBeNull();
-    expect(dropChange(null, { kind: "none" })).toBeNull();
+    expect(dropChange("c1", { kind: "row", challengeId: "c1" }, ["c1"])).toBeNull();
+    expect(dropChange(null, { kind: "bench" }, [])).toBeNull();
+    expect(dropChange("c1", { kind: "none" }, ["c1"])).toBeNull();
+    expect(dropChange(null, { kind: "none" }, [])).toBeNull();
   });
 
   it("from the Bench onto a row the Player already stands on changes nothing (spec #849 story 8)", () => {
