@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { playerColourVar } from "#shared/utils/player-colour";
 import { ALL_CHIP_SHADOW, allDiscFill } from "~/utils/all-disc";
-import { winnerFill } from "~/utils/winner-colour";
+import { winnerFill, WON_SURFACE } from "~/utils/winner-colour";
 
 // All's disc (#798, spec #791 story 29): the whole team as one filled disc, as a Player's chip is one: equal slices, one
 // per Player in their colour, in the team's order, clockwise from the top (`allDiscFill`); one Player fills it whole.
@@ -32,7 +32,7 @@ const background = computed(() => {
   if (!props.winner)
     return allDiscFill(props.colours, props.fill);
   if (props.colours.length === 0)
-    return "var(--color-won-surface)";
+    return WON_SURFACE;
   const fill = props.fill ?? playerColourVar;
   return allDiscFill(props.colours, colour => winnerFill(fill(colour)));
 });

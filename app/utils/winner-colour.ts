@@ -20,3 +20,19 @@ export function winnerFill(colour: string): string {
 export function winnerInk(colour: string): string {
   return `color-mix(in srgb, ${colour} var(--winner-ink-tint), var(--winner-ink-base))`;
 }
+
+/** The won row's own surface: a removed Player's Winner chip, and All's disc with none of its Winners left on the team. */
+export const WON_SURFACE = "var(--color-won-surface)";
+
+/**
+ * A Winner chip's fill and ink: their Player's colour faded, or the won row's own surface under its won ink once the
+ * Player is removed, as their colour is gone with them.
+ * @param colour the Player's colour index, or null for a removed Player
+ * @param fill the CSS value of a colour on the surface: a Player token, or the Overlay's deepened fill
+ * @returns the chip's style
+ */
+export function winnerLook(colour: number | null, fill: (colour: number) => string): { background: string; color: string } {
+  return colour === null
+    ? { background: WON_SURFACE, color: "var(--color-won-text)" }
+    : { background: winnerFill(fill(colour)), color: winnerInk(fill(colour)) };
+}

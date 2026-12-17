@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { CountedGenre } from "#shared/utils/genres";
 import type { SuggestionAnswer, SurpriseEntry } from "#shared/utils/surprise";
 import type { ChallengeRow } from "~/stores/winnies";
+import type { AddChallengeBody } from "~/utils/add-challenge-form";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { catalogKey } from "#shared/utils/catalog-key";
 import { orderLocked } from "#shared/utils/gauntlet";
@@ -114,13 +114,20 @@ async function showAdded(created: ChallengeRow) {
   m.flip(prev, rowEls());
 }
 
+/**
+ * Sends a Challenge to the Winnie shown: Add's, and a taken Suggestion's.
+ * @param body the Challenge
+ * @returns the row the server created; throws what `$fetch` throws
+ */
+async function postChallenge(body: AddChallengeBody): Promise<ChallengeRow> {
+  if (!currentWinnie.value)
+    throw new Error("No Winnie to add the Challenge to.");
+  const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, { method: "POST", body });
+  return created;
+}
+
 const form = addChallengeForm<ChallengeRow>({
-  add: async (body) => {
-    if (!currentWinnie.value)
-      throw new Error("No Winnie to add the Challenge to.");
-    const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, { method: "POST", body });
-    return created;
-  },
+  add: postChallenge,
   onAdded: created => void showAdded(created),
   failed: thrown => toastApiError(thrown),
   now: () => clock.now.value,
@@ -146,16 +153,11 @@ const addRow = useTemplateRef("addRow");
 // Suggestion is drawn for the Winnie on the server; taking it is an add like Add's, so the Quota and the 50 refuse it
 // alike, and the new row lands at the bottom of the Open Challenges.
 const suggestionModal = useTemplateRef("suggestionModal");
-const { data: genreList, status: genreStatus, execute: readGenres } = useFetch<CountedGenre[]>("/api/catalog/genres", {
-  server: false,
-  immediate: false,
-  default: () => [],
-});
+const { list: genreList, read: readGenres } = useGenreList();
 
 /** Opens the Suggestion dialog. */
 function openSuggestion() {
-  if (genreStatus.value === "idle" || genreStatus.value === "error")
-    void readGenres();
+  readGenres();
   suggestionModal.value?.open();
 }
 
@@ -193,15 +195,11 @@ async function takeSuggestion(entry: SurpriseEntry): Promise<boolean> {
   if (!currentWinnie.value)
     return false;
   try {
-    const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, {
-      method: "POST",
-      body: {
-        game: entry.game,
-        spec: entry.winCondition,
-        ...(entry.target > 1 && { target: entry.target }),
-      },
-    });
-    void showAdded(created);
+    void showAdded(await postChallenge({
+      game: entry.game,
+      spec: entry.winCondition,
+      ...(entry.target > 1 && { target: entry.target }),
+    }));
     return true;
   }
   catch (thrown) {

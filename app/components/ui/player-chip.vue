@@ -1,7 +1,7 @@
 <!-- app/components/ui/player-chip.vue -->
 <script setup lang="ts">
 import { playerColourVar } from "#shared/utils/player-colour";
-import { winnerFill, winnerInk } from "~/utils/winner-colour";
+import { winnerLook } from "~/utils/winner-colour";
 
 // A Player's chip (spec #481, 03-components.md `player-chip`, frame 30a): the initials in the display face on the
 // Player's colour, the one white ink, a 2px ring that gives it its edge in dark and a clay lip in the fill's own darker
@@ -33,14 +33,6 @@ const SIZES = {
   36: "size-9 text-[14px]",
   44: "size-11 text-[16px]",
 } as const;
-
-// A Winner's fill and ink: faded in the Player's colour, or the won row's own without a Player.
-const winnerLook = computed(() => props.colour === null
-  ? { background: "var(--color-won-surface)", color: "var(--color-won-text)" }
-  : {
-      background: winnerFill(playerColourVar(props.colour)),
-      color: winnerInk(playerColourVar(props.colour)),
-    });
 </script>
 
 <template>
@@ -51,7 +43,7 @@ const winnerLook = computed(() => props.colour === null
     data-winner
     class="relative inline-flex flex-none items-center justify-center rounded-full [font-family:var(--font-display)] leading-none [font-weight:var(--font-weight-display)] tracking-[.02em] whitespace-nowrap shadow-[0_0_0_2px_var(--color-player-ring)]"
     :class="SIZES[props.size]"
-    :style="winnerLook"
+    :style="winnerLook(props.colour, playerColourVar)"
   >{{ initials }}</span>
   <span
     v-else

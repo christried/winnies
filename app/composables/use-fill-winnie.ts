@@ -1,10 +1,7 @@
-import type { CountedGenre } from "~~/shared/utils/genres";
-import type { SurpriseDraw, SurpriseReroll } from "~~/shared/utils/surprise";
 import type { WinnieRead } from "~/stores/winnies";
 import type { FillWinnieForm } from "~/utils/fill-winnie-form";
 import { useWinnieStore } from "~/stores/winnies";
 import { fillWinnieForm } from "~/utils/fill-winnie-form";
-import { surpriseForm } from "~/utils/surprise-form";
 
 /**
  * An empty Winnie's Surprise wired to the product (spec #849 stories 30–32, #859): draws and rerolls through
@@ -18,28 +15,7 @@ export function useFillWinnie(onFilled: () => void = () => {}): FillWinnieForm {
   const winnieStore = useWinnieStore();
   const { t } = useI18n();
   const failureMessage = (thrown: unknown) => apiErrorMessage(thrown, t);
-  const { data: list, status: listStatus, execute: readList } = useFetch<CountedGenre[]>("/api/catalog/genres", {
-    server: false,
-    immediate: false,
-    default: () => [],
-  });
-  const surprise = surpriseForm({
-    list,
-    draw: (hours, genres) => $fetch<SurpriseDraw>("/api/surprise/draw", {
-      method: "POST",
-      body: { hours, genres },
-    }),
-    reroll: body => $fetch<SurpriseReroll>("/api/surprise/reroll", {
-      method: "POST",
-      body,
-    }),
-    failureMessage,
-    t,
-  });
-  watch(surprise.open, (open) => {
-    if (open && (listStatus.value === "idle" || listStatus.value === "error"))
-      void readList();
-  });
+  const surprise = useSurprise(failureMessage, t);
   return fillWinnieForm<WinnieRead>({
     surprise,
     fill: (choice) => {

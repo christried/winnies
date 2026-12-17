@@ -3,7 +3,7 @@ import type { Language } from "#shared/constants";
 import type { OverlayRowTeam } from "~/utils/overlay-look/players";
 import { overlayPlayerFill } from "~/utils/overlay-look/players";
 import { chipsOverlap } from "~/utils/players";
-import { winnerFill, winnerInk } from "~/utils/winner-colour";
+import { winnerLook } from "~/utils/winner-colour";
 
 // A row's Players on the Overlay (#695, spec #477 story 24; frame 29e, the kit's `.ov-players`): under the game and its
 // Variant, the chips of the Players on its Challenge in the order they were put on, or the one All pill. Read-only:
@@ -32,20 +32,6 @@ const overlap = computed(() => props.team.winners
   ? chipsOverlap(props.team.winners.all, props.team.winners.players.length)
   : chipsOverlap(props.team.all, props.team.players.length));
 const teamColours = computed(() => props.team.players.map(p => p.colour));
-
-/**
- * A Winner's fill and ink: their Player's deepened colour faded, or the won row's own once the Player is removed.
- * @param colour the Player's colour index, or null
- * @returns the chip's style
- */
-function winnerLook(colour: number | null) {
-  return colour === null
-    ? { background: "var(--color-won-surface)", color: "var(--color-won-text)" }
-    : {
-        background: winnerFill(overlayPlayerFill(colour)),
-        color: winnerInk(overlayPlayerFill(colour)),
-      };
-}
 </script>
 
 <template>
@@ -83,7 +69,7 @@ function winnerLook(colour: number | null) {
         :aria-label="winner.name"
         class="inline-flex size-[34px] flex-none items-center justify-center rounded-full font-display text-[14px] leading-none [font-weight:var(--font-weight-display)] tracking-[.02em] whitespace-nowrap [box-shadow:0_0_0_2px_var(--color-player-ring)]"
         :class="overlap && index > 0 && '-ms-3.5'"
-        :style="winnerLook(winner.colour)"
+        :style="winnerLook(winner.colour, overlayPlayerFill)"
       ><span aria-hidden="true">{{ winner.initials }}</span></span>
     </template>
   </span>
