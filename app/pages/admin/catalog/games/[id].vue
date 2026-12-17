@@ -34,7 +34,7 @@ const { data: counts } = useAdminCatalogCounts();
 
 // The list of Genres (ADR 0014), which names the Game's and gives the dialog its toggles: a failed read names them by
 // their keys
-const { data: genreList } = useFetch<Genre[]>("/api/catalog/genres", {
+const { data: genreList } = useFetch<Genre[]>("/api/admin/catalog/genres", {
   default: () => [],
 });
 

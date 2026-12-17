@@ -1,15 +1,15 @@
-import { MIGRATED_GENRES } from "../support/genres";
+import { migratedGenre } from "../support/genres";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { seedSurpriseCatalog } from "./support/surprise";
 
-// Surprise me in Create Winnie (spec #655, #714): the Owner sees the list's Genres (ADR 0014, #835), picks A day, lets
+// Surprise me in Create Winnie (spec #655, #714): the Owner sees the Genres with Games to draw from (ADR 0014, #858), picks A day, lets
 // Winnies surprise them, rerolls one Challenge, removes another and creates the Winnie, which holds the listed Challenges. The Catalog holds every test's
 // Games, so the list may draw others' too: the test reads what it drew from the page.
 
 test("an Owner lets Winnies surprise them with A day, rerolls one, removes another and creates the Winnie", async ({ browser, clientAddress, owner, ownerPage }) => {
   const word = owner.user.id.slice(0, 8);
-  await seedSurpriseCatalog(browser, clientAddress, Array.from({ length: 14 }, (_, i) => `Surprise ${word} ${String(i + 1).padStart(2, "0")}`));
+  await seedSurpriseCatalog(browser, clientAddress, Array.from({ length: 14 }, (_, i) => `Surprise ${word} ${String(i + 1).padStart(2, "0")}`), ["rpg", "puzzle"]);
   await seedWinnie(ownerPage.request, { name: "Soulslike marathon" });
   await visit(ownerPage, "/");
 
@@ -18,11 +18,11 @@ test("an Owner lets Winnies surprise them with A day, rerolls one, removes anoth
   await dialog.getByRole("button", { name: "Or let Winnies surprise you" }).click();
   const panel = dialog.getByRole("region", { name: "Or let Winnies surprise you" });
 
-  // The Genres are the list the server keeps, read once the Surprise opens.
+  // The Genres are the list the server keeps, with Games to draw from, read once the Surprise opens.
   await panel.getByRole("button", { name: /^Genres · / }).click();
   const genres = panel.getByRole("group", { name: /^Genres · / });
-  for (const genre of MIGRATED_GENRES)
-    await expect(genres.getByRole("button", { name: genre.name.en, exact: true })).toBeVisible();
+  for (const genre of ["rpg", "puzzle"])
+    await expect(genres.getByRole("button", { name: migratedGenre(genre).name.en, exact: true })).toBeVisible();
 
   await panel.getByRole("radio", { name: "A day 12 h" }).click();
   await expect(panel.getByRole("spinbutton", { name: "Hours" })).toHaveValue("12");

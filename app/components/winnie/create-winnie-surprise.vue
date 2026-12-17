@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { Language } from "#shared/constants";
 import type { SurpriseForm, SurprisePick } from "~/utils/surprise-form";
 import { MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "#shared/utils/surprise";
 import { SURPRISE_PICK_WORDS, SURPRISE_PICKS } from "~/utils/surprise-form";
 
 // Surprise me in Create Winnie (spec #655, #714; frames 27a–27g, 03-components.md Part 11): under the name, "Or let
-// Winnies surprise you", beside the gift (#795), opens the Surprise in place: the hours (the stepper and the three quick
+// Winnies surprise you", beside the die of Surprise me (#795, #858), opens the Surprise in place: the hours (the stepper and the three quick
 // picks), the Genres, Surprise me, then the drawn list headed "for about 12 h" with Reroll all, and the short or
 // nothing-found notice. The Genres are a fold of their own, closed at first, whose header says what applies: how many
-// are chosen, or the colourful mix (#795); they are the list's (ADR 0014), named in the modal's language. It only draws: the state is the form's (`surpriseForm`), handed in by the
+// are chosen, or the colourful mix (#795); they are the list's with Games to draw from (ADR 0014), in the Genre picker's
+// bands (#858), named in the modal's language. It only draws: the state is the form's (`surpriseForm`), handed in by the
 // modal. No time anywhere.
 // The list's header sticks under the modal's header while the rows scroll (the modal's body scrolls, `scrolls`). A
 // removed row's focus goes to the next row's reroll, the previous one's at the end, Reroll all when none is left.
@@ -20,8 +20,7 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 
-const { t, locale } = useI18n();
-const language = computed(() => locale.value as Language);
+const { t } = useI18n();
 const look = useLook();
 const m = useWinniesMotion();
 const { open, hours, pick, list: genreList, genres, drawing, drawn, draws, rolling, replaced, error, announcement } = props.surprise;
@@ -145,7 +144,7 @@ async function remove(id: string) {
     <UiButton
       variant="ghost"
       size="sm"
-      icon="redeem"
+      icon="casino"
       :trailing-icon="open ? 'expand_less' : 'expand_more'"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-controls="panelId"
@@ -212,23 +211,15 @@ async function remove(id: string) {
             {{ genres.length > 0 ? t("workspace.createModal.surprise.genresChosen", { n: genres.length }) : t("workspace.createModal.surprise.genresMix") }}
           </span>
         </div>
-        <div
+        <WinnieGenrePicker
           v-show="genresOpen"
           :id="genresPanelId"
-          role="group"
           :aria-labelledby="genresId"
-          class="flex flex-wrap gap-x-2 gap-y-2.5"
-        >
-          <UiToggleChip
-            v-for="genre in genreList"
-            :key="genre.key"
-            :pressed="genres.includes(genre.key)"
-            :disabled="choicesOff"
-            @toggle="surprise.toggleGenre(genre.key)"
-          >
-            {{ genre.name[language] }}
-          </UiToggleChip>
-        </div>
+          :genres="genreList"
+          :model-value="genres"
+          :disabled="choicesOff"
+          @update:model-value="surprise.setGenres"
+        />
       </div>
       <div class="flex flex-col items-start gap-2 max-sm:items-stretch">
         <UiButton
