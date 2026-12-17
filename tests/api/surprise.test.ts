@@ -1,10 +1,11 @@
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
 import type { SignedInOwner } from "../support/owner";
+import type { Made } from "./helpers";
 import { describe, expect, it } from "vitest";
 import { recordCreations } from "../support/creations";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createWinnie, expectError, expectValidationError, giveReview, listWinnies, postChallenge, postWinnie, readChallenges, setCountable, setExpectedTime, setGenres, uniqueWord, winnieWith } from "./helpers";
+import { catalogued, createWinnie, expectError, expectValidationError, giveReview, listWinnies, postChallenge, postWinnie, readChallenges, setExpectedTime, winnieWith } from "./helpers";
 
 // The Surprise on the server (spec #655 stories 17, 20, 25–31, 33–34 and 39–49, #713): drawn and rerolled from the
 // pool only, never answering a time, a count of Owners or who played what; and Create Winnie with the drawn list. The
@@ -12,59 +13,6 @@ import { createWinnie, expectError, expectValidationError, giveReview, listWinni
 // own Games.
 
 const HOUR = 3600;
-
-/** A Variant of the Catalog a test made: its Game's and its own id, and the Game's name. */
-interface Made {
-  gameId: string;
-  winConditionId: string;
-  game: string;
-}
-
-/**
- * Plays a Variant of a fresh Game, and gives it what the test asks of the Catalog as an Admin.
- * @param admin the Admin
- * @param game the Game's name, made unique
- * @param more what the Catalog holds of it
- * @param more.of a Game made before, whose Variant this one is instead of a fresh Game's
- * @param more.winCondition the Variant as played; none unless given
- * @param more.review the Variant's Review, which an Approved one gives its Game too; Approved unless given
- * @param more.gameReview the Game's Review, given after the Variant's; as the Variant gives it unless given
- * @param more.seconds its Expected time; none for null; an hour unless given
- * @param more.genres its Game's Genres; none unless given
- * @param more.countable an Admin's Countable choice; none unless given
- * @returns the made records
- */
-async function catalogued(admin: SignedInOwner, game: string, more: {
-  of?: Made;
-  winCondition?: string;
-  review?: "approved" | "rejected" | "unreviewed";
-  gameReview?: "approved" | "rejected" | "unreviewed";
-  seconds?: number | null;
-  genres?: string[];
-  countable?: boolean;
-} = {}): Promise<Made> {
-  const name = more.of?.game ?? `${game} ${uniqueWord()}`;
-  const { challenges: [played] } = await winnieWith(await signInAsOwner(), [
-    { game: name, spec: more.winCondition ?? "" },
-  ]);
-  const made = { gameId: played.gameId, winConditionId: played.winConditionId, game: name };
-
-  const review = more.review ?? "approved";
-  if (review !== "unreviewed")
-    await giveReview(admin, `win-conditions/${made.winConditionId}`, review);
-  if (more.gameReview)
-    await giveReview(admin, `games/${made.gameId}`, more.gameReview);
-  const seconds = more.seconds === undefined
-    ? HOUR
-    : more.seconds;
-  if (seconds !== null)
-    expect((await setExpectedTime(admin, made.winConditionId, seconds)).status).toBe(200);
-  if (more.genres && !more.of)
-    expect((await setGenres(admin, made.gameId, more.genres)).status).toBe(200);
-  if (more.countable !== undefined)
-    expect((await setCountable(admin, made.winConditionId, more.countable)).status).toBe(200);
-  return made;
-}
 
 function askDraw(owner: SignedInOwner | undefined, body: unknown): Promise<Response> {
   return api("/api/surprise/draw", { as: owner, method: "POST", json: body });

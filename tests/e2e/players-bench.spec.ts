@@ -15,7 +15,8 @@ import { unfold } from "./support/settings-groups";
 // both (spec #849), All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
 // on its row. The Players journey of the spec's Testing Decisions is one test, from the switch to the Viewer. The Shared View (#685): a Viewer sees the
 // chips, All and the legend, and a change of Players with the next poll, without a highlight. The Winners (#799): a Won
-// row shows who stood on it, or All, greyed and read-only, on the Workspace and to the Viewer, and an un-win takes them.
+// row shows who stood on it, or All, greyed and read-only, on the Workspace and to the Viewer, and an un-win takes them
+// and puts their Players back on it where the Winnie's rules let them (#856).
 
 // The Shared View's poll every 5 s (`POLL_INTERVAL_MS`, viewer.spec.ts), with room for the request and the render.
 const POLL_WAIT_MS = 10_000;
@@ -294,10 +295,14 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(elden).getByRole("img")).toHaveCount(1);
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
 
-  // Cuphead un-won: its Winners go, on the Workspace at once and for the Viewer with the next poll
+  // Cuphead un-won: its Winners go and Lars, its Winner, is back on it, on Celeste too as "several at once" lets him
+  // (#856), on the Workspace at once and for the Viewer with the next poll
   await page.getByRole("switch", { name: "Won - undo, Cuphead" }).click();
   await expect(row(cuphead).getByRole("group", { name: "Winners" })).toHaveCount(0);
-  await expect(shared(cuphead).getByRole("img")).toHaveCount(0, { timeout: POLL_WAIT_MS });
+  await expect(row(cuphead).getByRole("button", { name: "Lars" })).toBeVisible();
+  await expect.poll(placed).toEqual([celeste, celeste, cuphead].sort());
+  await expect(shared(cuphead).getByRole("img", { name: "Lars" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(shared(cuphead).getByRole("img")).toHaveCount(1);
 });
 
 test("on a phone, a finger carries a Player from the Bench onto a row and off the list back", async ({ browser, owner }) => {

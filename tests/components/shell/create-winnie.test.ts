@@ -11,7 +11,7 @@ import { useI18n } from "vue-i18n";
 import CreateWinnieModal from "../../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../../app/utils/create-winnie-form";
 import { surpriseForm } from "../../../app/utils/surprise-form";
-import { migratedGenreList } from "../../support/genres";
+import { countedGenreList } from "../../support/genres";
 import { expectDialogClosed, finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { WEBHOOK } from "../support/discord-fixtures";
@@ -54,7 +54,7 @@ function harness(create: Create, answers: Partial<SurpriseAnswers>) {
       let modal: ModalApi | null = null;
       const { t: translate } = useI18n();
       const surprise = surpriseForm({
-        list: ref(migratedGenreList()),
+        list: ref(countedGenreList()),
         draw: answers.draw ?? draws(SIX),
         reroll: answers.reroll ?? rerolls(HADES),
         failureMessage: () => FAILURE,
@@ -1106,18 +1106,19 @@ describe("Shell/Create Winnie", () => {
       name: sx.pick("day", 12),
     });
 
-    // It opens at Half a day's 6 h, three quick picks, the gift beside the toggle, the Genres folded on the mix.
+    // It opens at Half a day's 6 h, three quick picks, the die beside the toggle as on Surprise me (#858), the Genres
+    // folded on the mix.
     expect(field).toHaveValue("6");
     expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 6 }));
     expect(halfDay).toHaveAttribute("aria-checked", "true");
     expect(within(panel).getAllByRole("radio")).toHaveLength(3);
-    const gift = ([
+    const die = ([
       "w500",
       "w500-fill",
       "w600",
       "w700-fill",
-    ] as const).map(cut => cutMarkup("redeem", cut));
-    expect(gift).toContain(within(dialog).getByRole("button", {
+    ] as const).map(cut => cutMarkup("casino", cut));
+    expect(die).toContain(within(dialog).getByRole("button", {
       name: sx.toggle(),
     }).querySelector("svg")!.innerHTML);
     const genres = genresHeader(panel);
