@@ -23,7 +23,7 @@ test("a row travels to its Group on a Won, an un-win, a pin and an unpin, and th
   await ownerPage.getByRole("switch", { name: "Mark Won, Celeste" }).focus();
   const wonAnswered = answered(ownerPage, "win");
   await ownerPage.keyboard.press("Space");
-  const won = ownerPage.getByRole("switch", { name: "Won · undo, Celeste" });
+  const won = ownerPage.getByRole("switch", { name: "Won - undo, Celeste" });
   await expect(won).toBeVisible();
   await expect.poll(() => order(ownerPage)).toEqual(["Hades", "Tetris", "Celeste"]);
   await expect(won).toBeFocused();

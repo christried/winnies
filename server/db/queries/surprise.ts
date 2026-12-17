@@ -1,9 +1,9 @@
 import type { SQL } from "drizzle-orm";
-import type { SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll, Targeted } from "../../../shared/utils/surprise";
+import type { SuggestionAnswer, SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll, Targeted } from "../../../shared/utils/surprise";
 import type { Tx } from "./quota";
 import { and, eq, exists, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "..";
-import { drawSurprise, mostUnits, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
+import { drawSuggestion, drawSurprise, mostUnits, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
 import { challenge, game, gameGenre, winCondition, winConditionMerge, winnie } from "../schema";
 import { gameName, notDevOwnersAlone, realPlay, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
@@ -113,6 +113,20 @@ export async function drawFromPool(hours: number, genres: readonly string[], lis
 }
 
 /**
+ * How many distinct Games of the pool each Genre has (spec #849 story 27 and 29, #858): what the Surprise's picker sizes
+ * its chips by. A Genre without a Game of the pool is not there.
+ * @returns each Genre's key with its count
+ */
+export async function poolGenreCounts(): Promise<Map<string, number>> {
+  const gamesOf = new Map<string, Set<string>>();
+  for (const row of await readPool(db)) {
+    for (const key of row.genres)
+      gamesOf.set(key, (gamesOf.get(key) ?? new Set()).add(row.gameId));
+  }
+  return new Map([...gamesOf].map(([key, games]) => [key, games.size]));
+}
+
+/**
  * Rerolls one Challenge of a Surprise (spec #655, Rerolling one): from the pool of the draw's Genres, without the Games
  * of the listed Variants and of the replaced one, near the replaced one's Expected time. One merged away since is
  * the one it went into. A replaced one without an Expected time now (or gone) stands for its share of the hours: the
@@ -164,6 +178,33 @@ export async function rerollFromPool({ hours, genres, listed, replace, target = 
     pool: await poolOf(genres),
     listedGames: known.map(one => one.gameId),
     expectedSeconds: replaced,
+    random: Math.random,
+  });
+  return { entry: entry && entryOf(entry) };
+}
+
+/**
+ * Draws a Suggestion for a Winnie (spec #849 stories 33–41, #860): one Challenge from the pool of the chosen Genres,
+ * never a Game the Winnie has, nor the one shown last while another is left. Nothing counts against a Quota: taking it
+ * is an add like any other.
+ * @param suggest the Winnie and what the Owner asks
+ * @param suggest.winnieId the Owner's Winnie
+ * @param suggest.genres the chosen Genres' keys, each on the list; none for all
+ * @param suggest.last the Variant shown last; none for the first
+ * @returns the drawn entry, or none when the pool has nothing left
+ */
+export async function suggestFromPool({ winnieId, genres, last }: {
+  winnieId: string;
+  genres: readonly string[];
+  last?: string;
+}): Promise<SuggestionAnswer> {
+  const had = await db.selectDistinct({ gameId: challenge.gameId })
+    .from(challenge)
+    .where(eq(challenge.winnieId, winnieId));
+  const entry = drawSuggestion({
+    pool: await poolOf(genres),
+    winnieGames: had.map(one => one.gameId),
+    last,
     random: Math.random,
   });
   return { entry: entry && entryOf(entry) };

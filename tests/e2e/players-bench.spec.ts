@@ -11,10 +11,12 @@ import { unfold } from "./support/settings-groups";
 // Who plays what (#683): chips drag from the Bench onto a row, between rows and off the list, with a mouse and a finger,
 // Put on… works from the keyboard, each move is said in the live region, and a Won sends its chips back to the Bench.
 // Several at once and All (#684): with the second switch a Player stands on two rows and a chip dragged off the list
-// takes them off every row, All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
+// takes them off every row; every Player keeps a seat on the Bench, so one seat dragged onto two rows puts its Player on
+// both (spec #849), All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
 // on its row. The Players journey of the spec's Testing Decisions is one test, from the switch to the Viewer. The Shared View (#685): a Viewer sees the
 // chips, All and the legend, and a change of Players with the next poll, without a highlight. The Winners (#799): a Won
-// row shows who stood on it, or All, greyed and read-only, on the Workspace and to the Viewer, and an un-win takes them.
+// row shows who stood on it, or All, faded and read-only, on the Workspace and to the Viewer, and an un-win takes them
+// and puts their Players back on it where the Winnie's rules let them (#856).
 
 // The Shared View's poll every 5 s (`POLL_INTERVAL_MS`, viewer.spec.ts), with room for the request and the render.
 const POLL_WAIT_MS = 10_000;
@@ -211,6 +213,32 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(live).toHaveText("Chris is back on the Bench.");
   await expect.poll(placed).toEqual([cuphead]);
 
+  // Lars stands on Cuphead and keeps his seat (spec #849). Chris's seat dragged onto Elden Ring and then onto Celeste
+  // puts him on both, and he keeps his seat too
+  await expect(bench.getByRole("button", { name: "Lars" })).toBeVisible();
+  const chrisSeat = bench.getByRole("button", { name: "Chris" });
+  await landed(chrisSeat);
+  await mouseDrag(page, chrisSeat, row(elden));
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(live).toHaveText("Chris is on Elden Ring.");
+  await landed(row(elden).getByRole("button", { name: "Chris" }));
+  await mouseDrag(page, chrisSeat, row(celeste));
+  await expect(row(celeste).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(chrisSeat).toBeVisible();
+  await expect.poll(placed).toEqual([elden, celeste, cuphead].sort());
+  // His seat dropped onto Elden Ring, where he already stands, changes nothing
+  await landed(row(celeste).getByRole("button", { name: "Chris" }));
+  await mouseDrag(page, chrisSeat, row(elden));
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toHaveCount(1);
+  await expect(live).toHaveText("Chris is on Celeste.");
+  await expect.poll(placed).toEqual([elden, celeste, cuphead].sort());
+  // His chip dragged from Elden Ring off the list takes him off both again
+  await landed(row(elden).getByRole("button", { name: "Chris" }));
+  await mouseDrag(page, row(elden).getByRole("button", { name: "Chris" }), bench);
+  await expect(row(celeste).getByRole("button", { name: "Chris" })).toHaveCount(0);
+  await expect.poll(placed).toEqual([cuphead]);
+
   // Steffi dragged onto Celeste, and All, the Bench's first seat, onto Hollow Knight: the row shows the All chip
   await mouseDrag(page, bench.getByRole("button", { name: "Steffi" }), row(celeste));
   await expect(row(celeste).getByRole("button", { name: "Steffi" })).toBeVisible();
@@ -230,7 +258,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(row(elden).getByRole("button", { name: "All Players" })).toBeVisible();
   await expect.poll(allOn).toEqual([elden, hollow]);
 
-  // Cuphead Won: Lars is back on the Bench, and the row shows no chip but Lars as its Winner, greyed, nothing to press
+  // Cuphead Won: Lars is back on the Bench, and the row shows no chip but Lars as its Winner, faded, nothing to press
   await page.getByRole("switch", { name: "Mark Won, Cuphead" }).click();
   await expect(bench.getByRole("button", { name: "Lars" })).toBeVisible();
   await expect(row(cuphead).locator("[data-chip-player]")).toHaveCount(0);
@@ -246,7 +274,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(celeste).getByRole("img", { name: "Steffi" })).toBeVisible();
   await expect(shared(elden).getByRole("img", { name: "All Players" })).toBeVisible();
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
-  // Won Cuphead: its Winner, Lars, greyed
+  // Won Cuphead: its Winner, Lars, faded
   await expect(shared(cuphead).getByRole("img")).toHaveCount(1);
   await expect(shared(cuphead).getByRole("group", { name: "Winners" }).getByRole("img", { name: "Lars" })).toBeVisible();
   await expect(viewer.getByRole("button", { name: "Steffi" })).toHaveCount(0);
@@ -257,7 +285,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(celeste).getByRole("img")).toHaveCount(2);
   await expect(viewer.locator("[data-highlight]")).toHaveCount(0);
 
-  // Elden Ring Won: All ends there, Hollow Knight keeps it, and Elden Ring shows All as its Winners, greyed
+  // Elden Ring Won: All ends there, Hollow Knight keeps it, and Elden Ring shows All as its Winners, faded
   await page.getByRole("switch", { name: "Mark Won, Elden Ring" }).click();
   await expect(row(elden).locator("[data-chip-player]")).toHaveCount(0);
   await expect(row(elden).getByRole("group", { name: "Winners" }).getByRole("img", { name: "All Players" })).toBeVisible();
@@ -267,10 +295,14 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(elden).getByRole("img")).toHaveCount(1);
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
 
-  // Cuphead un-won: its Winners go, on the Workspace at once and for the Viewer with the next poll
-  await page.getByRole("switch", { name: "Won · undo, Cuphead" }).click();
+  // Cuphead un-won: its Winners go and Lars, its Winner, is back on it, on Celeste too as "several at once" lets him
+  // (#856), on the Workspace at once and for the Viewer with the next poll
+  await page.getByRole("switch", { name: "Won - undo, Cuphead" }).click();
   await expect(row(cuphead).getByRole("group", { name: "Winners" })).toHaveCount(0);
-  await expect(shared(cuphead).getByRole("img")).toHaveCount(0, { timeout: POLL_WAIT_MS });
+  await expect(row(cuphead).getByRole("button", { name: "Lars" })).toBeVisible();
+  await expect.poll(placed).toEqual([celeste, celeste, cuphead].sort());
+  await expect(shared(cuphead).getByRole("img", { name: "Lars" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(shared(cuphead).getByRole("img")).toHaveCount(1);
 });
 
 test("on a phone, a finger carries a Player from the Bench onto a row and off the list back", async ({ browser, owner }) => {

@@ -7,8 +7,8 @@
     "myWinnies": "Meine Winnies",
     "tryAgain": "Nochmal versuchen",
     "aboutField": "Info zu {name}",
-    "tabTitleComplete": "✿ Fertig · {name}",
-    "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
+    "tabTitleComplete": "✿ Fertig - {name}",
+    "tabTitleGivenUp": "⚑ Aufgegeben - {name}",
     "givenUp": "Aufgegeben",
     "winners": "Sieger",
     "pages": {
@@ -16,9 +16,12 @@
       "next": "Weiter",
       "page": "Seite {page}",
       "position": "Seite {page} von {count}",
-      "positionTotal": "Seite {page} von {count} · {total} insgesamt",
+      "positionTotal": "Seite {page} von {count} - {total} insgesamt",
       "size": "Pro Seite"
-    }
+    },
+    "letWinniesSurprise": "Oder lass dich von Winnies überraschen",
+    "genresOptional": "Genres - optional",
+    "addToWinnie": "In die Winnie übernehmen"
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -63,8 +66,7 @@
     "look": {
       "label": "Look",
       "kawaii": "Kawaii",
-      "minimal": "Minimal",
-      "showcaseNote": "Der Look gilt in der App. Diese Seite bleibt Kawaii."
+      "minimal": "Minimal"
     },
     "reduceMotion": {
       "label": "Weniger Bewegung",
@@ -90,7 +92,7 @@
     "version": "winnies v{version}"
   },
   "changelog": {
-    "title": "Changelog · {brand}",
+    "title": "{brand} - Changelog",
     "description": "Was es Neues in Winnies gibt.",
     "hero": {
       "title": "Changelog",
@@ -131,7 +133,7 @@
     "server": {
       "title": "Bei uns ist etwas kaputtgegangen.",
       "line": "Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.",
-      "label": "Fehler 500 · Ref {ref}",
+      "label": "Fehler 500 - Ref {ref}",
       "labelWithoutRef": "Fehler 500",
       "tryAgain": "Nochmal versuchen",
       "tryingAgain": "Neuer Versuch…"
@@ -140,8 +142,8 @@
   },
   "legal": {
     "tabTitle": {
-      "imprint": "Impressum · {brand}",
-      "privacy": "Datenschutzerklärung · {brand}"
+      "imprint": "{brand} - Impressum",
+      "privacy": "{brand} - Datenschutzerklärung"
     }
   },
   "errors": {
@@ -178,6 +180,7 @@
     "winnieGivenUp": "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
     "noDiscordWebhook": "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
+    "winnieNotEmpty": "Diese Winnie hat schon Challenges, also kann keine Überraschung sie füllen.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
     "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
     "avatarNotAPicture": "Das ist kein Bild, das Winnies annehmen kann. Nimm ein JPEG, PNG, WebP oder GIF.",
@@ -231,7 +234,7 @@
   },
   "workspace": {
     "summary": {
-      "progressLine": "{won} / {total} gewonnen · {percent} %",
+      "progressLine": "{won} / {total} gewonnen - {percent} %",
       "noChallenges": "Noch keine Challenges",
       "nameLabel": "Name der Winnie",
       "progress": "Fortschritt",
@@ -242,7 +245,7 @@
       "gauntlet": {
         "chip": "Gauntlet",
         "run": "Run {run}",
-        "perChallenge": "{lives} Leben · Pro Challenge | {lives} Leben · Pro Challenge",
+        "perChallenge": "{lives} Leben - Pro Challenge | {lives} Leben - Pro Challenge",
         "thisRun": "Dieser Run"
       }
     },
@@ -307,11 +310,20 @@
     },
     "add": {
       "label": "Challenge hinzufügen",
+      "submit": "Hinzufügen",
+      "suggest": "Vorschlagen",
       "full": "Diese Winnie ist voll: {limit} / {limit} Challenges. Lösch eine, um eine neue hinzuzufügen, oder {link}.",
       "fullLink": "starte eine neue Winnie",
       "givenUp": "Aufgegeben: Mach mit der Winnie weiter, um Challenges hinzuzufügen.",
       "emptyGame": "Erst ein Spiel eintippen, dann hinzufügen.",
       "quota": "Du kannst {limit} Challenges pro Tag erstellen."
+    },
+    "suggestion": {
+      "title": "Eine Challenge für diese Winnie",
+      "preview": "Vorgeschlagene Challenge",
+      "reroll": "Neu würfeln",
+      "none": "Der Katalog hat nichts mehr vorzuschlagen.",
+      "noneHelp": "Versuch es mit anderen Genres."
     },
     "heading": "Challenges",
     "empty": {
@@ -326,11 +338,11 @@
       "drag": "Ziehen zum Sortieren",
       "sortable": "sortierbar",
       "pickedUp": "Aufgehoben",
-      "pickedUpKeys": "↑ ↓ verschieben · Leertaste ablegen · Esc abbrechen",
+      "pickedUpKeys": "↑ ↓ verschieben - Leertaste ablegen - Esc abbrechen",
       "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
       "lossesTotal": "{count} insgesamt",
       "timeTotal": "Gesamt {time}",
-      "totals": "Gesamt {time} · {count} Niederlage | Gesamt {time} · {count} Niederlagen",
+      "totals": "Gesamt {time} - {count} Niederlage | Gesamt {time} - {count} Niederlagen",
       "upNow": "Jetzt dran",
       "orderLocked": "Reihenfolge fest bis zum Reset"
     },
@@ -370,6 +382,12 @@
       "label": "Deine Winnie lädt",
       "loading": "Lädt…"
     },
+    "fillModal": {
+      "title": "Lass dich von Winnies überraschen",
+      "lead": "Winnies sucht dir Challenges aus dem Katalog für die Zeit aus, die du hast. Diese Winnie behält ihren Namen und ihre Einstellungen.",
+      "busy": "Wird übernommen…",
+      "drawFirst": "Drück zuerst auf „Überrasch mich“ und übernimm dann, was Winnies zieht."
+    },
     "createModal": {
       "title": "Winnie erstellen",
       "lead": "Benenn sie nach der Challenge, die du angehst. Du kannst sie jederzeit umbenennen.",
@@ -377,8 +395,7 @@
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
       "surprise": {
-        "defaultName": "Überraschung · {hours} Std.",
-        "toggle": "Oder lass dich von Winnies überraschen",
+        "defaultName": "Überraschung - {hours} Std.",
         "toggleHelp": "Sag, wie viel Zeit du hast, und Winnies sucht dir Challenges aus dem Katalog aus.",
         "hours": "Wie viel Zeit hast du?",
         "hoursName": "Stunden",
@@ -391,8 +408,6 @@
           "day": "Ein Tag",
           "marathon": "Ein Marathon"
         },
-        "genres": "Genres",
-        "optional": "optional",
         "genresChosen": "{n} gewählt",
         "genresMix": "Eine bunte Mischung",
         "go": "Überrasch mich",
@@ -421,7 +436,7 @@
       "addLabel": "Spieler hinzufügen",
       "rename": "Umbenennen",
       "remove": "Entfernen",
-      "renameHint": "Enter speichert · Esc bricht ab",
+      "renameHint": "Enter speichert - Esc bricht ab",
       "nameCount": "{n} / {max}",
       "nameLabel": "Name des Spielers",
       "putOn": "Setzen auf…",
@@ -443,9 +458,9 @@
       "on": "An",
       "off": "Aus",
       "summary": {
-        "gauntlet": "Gauntlet · {lives} Leben | Gauntlet · {lives} Leben",
-        "gauntletPerChallenge": "Gauntlet · {lives} Leben pro Challenge | Gauntlet · {lives} Leben pro Challenge",
-        "players": "An · {count} Spieler | An · {count} Spieler",
+        "gauntlet": "Gauntlet - {lives} Leben | Gauntlet - {lives} Leben",
+        "gauntletPerChallenge": "Gauntlet - {lives} Leben pro Challenge | Gauntlet - {lives} Leben pro Challenge",
+        "players": "An - {count} Spieler | An - {count} Spieler",
         "discord": "Alle aus | {count} an | {count} an"
       },
       "gameMode": {
@@ -698,15 +713,15 @@
   },
   "runs": {
     "title": "Runs",
-    "subtitle": "{name} · Gauntlet, 1 Leben | {name} · Gauntlet, {lives} Leben",
-    "subtitlePerChallenge": "{name} · Gauntlet, 1 Leben pro Challenge | {name} · Gauntlet, {lives} Leben pro Challenge",
-    "subtitleViewOnly": "{name} · Gauntlet, 1 Leben · Nur zuschauen | {name} · Gauntlet, {lives} Leben · Nur zuschauen",
-    "subtitlePerChallengeViewOnly": "{name} · Gauntlet, 1 Leben pro Challenge · Nur zuschauen | {name} · Gauntlet, {lives} Leben pro Challenge · Nur zuschauen",
+    "subtitle": "{name} - Gauntlet, 1 Leben | {name} - Gauntlet, {lives} Leben",
+    "subtitlePerChallenge": "{name} - Gauntlet, 1 Leben pro Challenge | {name} - Gauntlet, {lives} Leben pro Challenge",
+    "subtitleViewOnly": "{name} - Gauntlet, 1 Leben - Nur zuschauen | {name} - Gauntlet, {lives} Leben - Nur zuschauen",
+    "subtitlePerChallengeViewOnly": "{name} - Gauntlet, 1 Leben pro Challenge - Nur zuschauen | {name} - Gauntlet, {lives} Leben pro Challenge - Nur zuschauen",
     "run": "Run {run}",
     "now": "Jetzt",
     "livesLeft": "{left} / {lives} Leben übrig | {left} / {lives} Leben übrig",
     "perChallenge": "1 Leben pro Challenge | {lives} Leben pro Challenge",
-    "endedBy": "Beendet von {game} · {when}",
+    "endedBy": "Beendet von {game} - {when}",
     "won": "{won} / {total} gewonnen",
     "length": "Zeit von Run {run}",
     "show": "Run {run} zeigen",
@@ -723,7 +738,7 @@
       "lastLife": "Letztes Leben",
       "open": "Offen"
     },
-    "part": "Zeit {time} · 1 Niederlage | Zeit {time} · {losses} Niederlagen",
+    "part": "Zeit {time} - 1 Niederlage | Zeit {time} - {losses} Niederlagen",
     "empty": "Noch kein Run ist zu Ende. Kostet eine Niederlage das letzte Leben, landet der Run hier, mit der Zeit und den Niederlagen jeder Challenge.",
     "loading": "Runs werden geladen…",
     "open": "Runs",
@@ -741,7 +756,7 @@
     },
     "winToggle": {
       "markWon": "Als gewonnen markieren",
-      "wonUndo": "Gewonnen · rückgängig",
+      "wonUndo": "Gewonnen - rückgängig",
       "unwin": "Rückgängig: zurück zu Offen",
       "unwinCounter": "Rückgängig: Der Zähler geht eins unter sein Ziel"
     },
@@ -834,21 +849,21 @@
     "offline": "Offline",
     "complete": {
       "title": "Fertig!",
-      "line": "Jede Challenge gewonnen · {won} / {total}"
+      "line": "Jede Challenge gewonnen - {won} / {total}"
     },
     "stamp": {
       "title": "GEWONNEN!",
-      "game": "GEWONNEN · {game}"
+      "game": "GEWONNEN - {game}"
     },
     "reset": {
       "title": "Run {run} ist vorbei!",
       "game": "{game} hat das letzte Leben gekostet",
-      "run": "Run {run} · {left} / {lives} Leben | Run {run} · {left} / {lives} Leben",
-      "runPerChallenge": "Run {run} · {lives} Leben · Pro Challenge | Run {run} · {lives} Leben · Pro Challenge"
+      "run": "Run {run} - {left} / {lives} Leben | Run {run} - {left} / {lives} Leben",
+      "runPerChallenge": "Run {run} - {lives} Leben - Pro Challenge | Run {run} - {lives} Leben - Pro Challenge"
     }
   },
   "overlaySettings": {
-    "tabTitle": "Overlay-Einstellungen · {brand}",
+    "tabTitle": "{brand} - Overlay-Einstellungen",
     "title": "Overlay-Einstellungen",
     "lead": "Ein Look für jede Winnie, die du streamst. Änderungen speichern sich von selbst.",
     "back": "Zurück zum Workspace",
@@ -899,7 +914,7 @@
       "lead": "Für Namen, Spiele und Timer. Jede Schrift kann ä, ö, ü und ß.",
       "sample": "Bär 1:24",
       "note": {
-        "mochiy": "verspielt · bisher",
+        "mochiy": "verspielt - bisher",
         "fredoka": "rund, unbeschwert",
         "baloo": "kräftig und freundlich",
         "nunito": "gerundet, ruhig",
@@ -1131,9 +1146,9 @@
       "title": "Run {run} ist vorbei!",
       "sub": "{game} hat das letzte Leben gekostet. In Run {next} geht alles von vorn los.",
       "announced": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Run {next} läuft.",
-      "lineNow": "Run {run} endete gerade eben · {game} hat das letzte Leben gekostet",
-      "lineMinutes": "Run {run} endete vor {minutes} Min. · {game} hat das letzte Leben gekostet | Run {run} endete vor {minutes} Min. · {game} hat das letzte Leben gekostet",
-      "lineHours": "Run {run} endete vor {hours} Std. · {game} hat das letzte Leben gekostet | Run {run} endete vor {hours} Std. · {game} hat das letzte Leben gekostet"
+      "lineNow": "Run {run} endete gerade eben - {game} hat das letzte Leben gekostet",
+      "lineMinutes": "Run {run} endete vor {minutes} Min. - {game} hat das letzte Leben gekostet | Run {run} endete vor {minutes} Min. - {game} hat das letzte Leben gekostet",
+      "lineHours": "Run {run} endete vor {hours} Std. - {game} hat das letzte Leben gekostet | Run {run} endete vor {hours} Std. - {game} hat das letzte Leben gekostet"
     }
   },
   "landing": {
@@ -1203,7 +1218,7 @@
     }
   },
   "admin": {
-    "tabTitle": "Admin · {brand}",
+    "tabTitle": "{brand} - Admin",
     "winnies": {
       "heading": "Winnies",
       "summary": "Jede Winnie aller Owner.",
@@ -1233,7 +1248,7 @@
       },
       "gameMode": {
         "standard": "Standard",
-        "gauntlet": "Gauntlet · Run {run}"
+        "gauntlet": "Gauntlet - Run {run}"
       },
       "pages": "Seiten der Winnies"
     },
@@ -1523,7 +1538,7 @@
     }
   },
   "profile": {
-    "tabTitle": "Profil · {brand}",
+    "tabTitle": "{brand} - Profil",
     "heading": "Profil",
     "overlaySettings": "Overlay-Einstellungen",
     "winnies": {
@@ -1660,7 +1675,7 @@
       "complete": "Die eine Challenge gewonnen. | Alle {total} Challenges gewonnen.",
       "none": "Noch keine Challenges"
     },
-    "gauntlet": "Gauntlet · Run {run}",
+    "gauntlet": "Gauntlet - Run {run}",
     "altGauntlet": "{name} auf Winnies, ein Gauntlet in Run {run}: {won} von {total} Challenges gewonnen.",
     "altGauntletEmpty": "{name} auf Winnies, ein Gauntlet in Run {run}: Noch keine Challenges."
   },
@@ -1683,8 +1698,8 @@
     "reset": {
       "title": "💥 RUN {run} IST VORBEI! 💥",
       "lastLife": "{game} hat in {winnie} das letzte Leben gekostet. In Run {next} geht alles von vorn los.",
-      "numbers": "Run {run} dauerte {length} · Gewonnen in Run {run}: {won} / {total} · Gesamt-Timer {time}, läuft weiter.",
-      "numbersPaused": "Run {run} dauerte {length} · Gewonnen in Run {run}: {won} / {total} · Gesamt-Timer {time}, bleibt erhalten."
+      "numbers": "Run {run} dauerte {length} - Gewonnen in Run {run}: {won} / {total} - Gesamt-Timer {time}, läuft weiter.",
+      "numbersPaused": "Run {run} dauerte {length} - Gewonnen in Run {run}: {won} / {total} - Gesamt-Timer {time}, bleibt erhalten."
     },
     "played": {
       "by": "Gespielt von {players}.",

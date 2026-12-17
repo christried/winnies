@@ -1,7 +1,8 @@
 import type { Genre } from "#shared/utils/genres";
 
 // The Genres by name (ADR 0014, #835), for every surface that names one: the admin panel and the Surprise. The names are
-// the list's, which `GET /api/catalog/genres` answers, not the message files'.
+// the list's, which the admin panel reads whole (`GET /api/admin/catalog/genres`) and the Surprise with its counts
+// (`GET /api/catalog/genres`), not the message files'.
 
 /**
  * The Genres of these keys, each with its names from the list. A key the list read does not have (one added since)

@@ -48,8 +48,8 @@ describe("the admin panel's Game Mode", () => {
     const de = translatorFor("de");
 
     expect(adminGameModeLabel({ gameMode: "standard", runNumber: null }, en)).toBe("Standard");
-    expect(adminGameModeLabel({ gameMode: "gauntlet", runNumber: 4 }, en)).toBe("Gauntlet · Run 4");
+    expect(adminGameModeLabel({ gameMode: "gauntlet", runNumber: 4 }, en)).toBe("Gauntlet - Run 4");
     expect(adminGameModeLabel({ gameMode: "standard", runNumber: null }, de)).toBe("Standard");
-    expect(adminGameModeLabel({ gameMode: "gauntlet", runNumber: 4 }, de)).toBe("Gauntlet · Run 4");
+    expect(adminGameModeLabel({ gameMode: "gauntlet", runNumber: 4 }, de)).toBe("Gauntlet - Run 4");
   });
 });

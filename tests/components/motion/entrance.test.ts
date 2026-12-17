@@ -4,6 +4,7 @@ import { waitFor, within } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { cloneVNode, defineComponent, h, nextTick, ref } from "vue";
 import ChallengeHeading from "../../../app/components/challenge/challenge-heading.vue";
+import PlayerBench from "../../../app/components/player/player-bench.vue";
 import WinnieResetNote from "../../../app/components/winnie/reset-note.vue";
 import { ENTRANCES_HAD, usePageEntrance } from "../../../app/composables/use-page-entrance";
 import { WORKSPACE_ENTRANCE } from "../../../app/utils/motion/entrance";
@@ -21,6 +22,7 @@ import { SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedFrame } from "../support/shared-frame";
 import { step } from "../support/step";
 import { summaryHarness } from "../support/summary-harness";
+import { team } from "../support/team";
 import { t } from "../support/words";
 
 // The pages' entrance in both Looks (#729, #821): every part that comes in under Kawaii comes in under Minimal, the
@@ -76,7 +78,7 @@ function entranceStage(page: "workspace" | "shared", start: () => { heroInView?:
   });
 }
 
-/** The Workspace of a Gauntlet just after a Reset: the summary, the Reset's note, the add row, the heading and rows. */
+/** The Workspace of a Gauntlet just after a Reset: the summary, the Reset's note, the Bench, the add row, the heading and rows. */
 const workspace = entranceStage("workspace", () => ({ ...WORKSPACE_ENTRANCE }), () => {
   const Summary = summaryHarness(SAMPLE_WINNIE);
   const AddRow = addRowHarness(added);
@@ -86,6 +88,10 @@ const workspace = entranceStage("workspace", () => ({ ...WORKSPACE_ENTRANCE }), 
     h("div", { "data-entrance": "rise", "data-part": "summary" }, h(Summary)),
     h(WinnieResetNote, {
       note: resetNote({ endedRun: 1, game: "Elden Ring" }, t),
+    }),
+    // The Bench (spec #849) sits between the Reset's note and the list, as `pages/index.vue` lays it out
+    h(PlayerBench, {
+      players: team(["Chris", "Lars", "Mia"]),
     }),
     h(AddRow),
     h(ChallengeHeading),
@@ -105,13 +111,14 @@ const shared = entranceStage("shared", () => ({ heroInView: false }), () => {
 /**
  * The Workspace's parts that come in, by name.
  * @param canvasElement the part's container
- * @returns the summary, the Reset's note, the add row and the first row
+ * @returns the summary, the Reset's note, the Bench, the add row and the first row
  */
 function workspaceParts(canvasElement: HTMLElement): Record<string, HTMLElement> {
   const canvas = within(canvasElement);
   return {
     "the summary": canvasElement.querySelector<HTMLElement>("[data-part=summary]")!,
     "the Reset's note": canvasElement.querySelector<HTMLElement>("[data-reset-note]")!,
+    "the Bench": canvasElement.querySelector<HTMLElement>("[data-bench]")!,
     "the add row": canvas.getByRole("form", {
       name: t("workspace.add.label"),
     }),

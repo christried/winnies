@@ -43,34 +43,34 @@ test("the tab title reads each Winnie state of the selected Winnie", async ({ ow
     ],
   });
   await visit(ownerPage, "/");
-  await expect.poll(() => ownerPage.title()).toBe(`${FIRST} · Winnies`);
+  await expect.poll(() => ownerPage.title()).toBe(`Winnies - ${FIRST}`);
 
   await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "start");
   await comeBack(ownerPage);
-  await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
+  await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^Winnies - ▶ \\d{2}:\\d{2} - ${FIRST}$`));
   const running = await ownerPage.title();
   await expect.poll(() => ownerPage.title(), { timeout: 10_000 }).not.toBe(running);
 
   await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "stop");
   await comeBack(ownerPage);
-  await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^❚❚ \\d{2}:\\d{2} · ${FIRST}$`));
+  await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^Winnies - ❚❚ \\d{2}:\\d{2} - ${FIRST}$`));
 
   await goAway(ownerPage);
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
   await comeBack(ownerPage);
-  await expect.poll(() => ownerPage.title()).toBe(`✿ Complete · ${FIRST}`);
+  await expect.poll(() => ownerPage.title()).toBe(`Winnies - ✿ Complete - ${FIRST}`);
 
   // The picker lists the Winnies of the load, so the second one needs a reload; the selected one stays.
   await seedWinnie(ownerPage.request, { name: SECOND });
   await visit(ownerPage, "/");
-  await expect.poll(() => ownerPage.title()).toBe(`✿ Complete · ${FIRST}`);
+  await expect.poll(() => ownerPage.title()).toBe(`Winnies - ✿ Complete - ${FIRST}`);
   await ownerPage.getByRole("button", { name: `Switch Winnie, ${FIRST}` }).click();
   await ownerPage.getByRole("menu").getByRole("menuitem", {
     name: new RegExp(SECOND),
   }).click();
-  await expect.poll(() => ownerPage.title()).toBe(`${SECOND} · Winnies`);
+  await expect.poll(() => ownerPage.title()).toBe(`Winnies - ${SECOND}`);
 });
 
 test("the favicon stays the one still icon whatever the Winnie's state", async ({ ownerPage }) => {
@@ -86,20 +86,20 @@ test("the favicon stays the one still icon whatever the Winnie's state", async (
   await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "start");
   await comeBack(ownerPage);
-  await expect.poll(() => ownerPage.title()).toMatch(/^▶ /);
+  await expect.poll(() => ownerPage.title()).toMatch(/^Winnies - ▶ /);
   await ownerPage.waitForTimeout(2500);
   expect(await favicons(ownerPage)).toEqual([ICON]);
 
   await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "stop");
   await comeBack(ownerPage);
-  await expect.poll(() => ownerPage.title()).toMatch(/^❚❚ /);
+  await expect.poll(() => ownerPage.title()).toMatch(/^Winnies - ❚❚ /);
   expect(await favicons(ownerPage)).toEqual([ICON]);
 
   await goAway(ownerPage);
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
   await comeBack(ownerPage);
-  await expect.poll(() => ownerPage.title()).toBe(`✿ Complete · ${FIRST}`);
+  await expect.poll(() => ownerPage.title()).toBe(`Winnies - ✿ Complete - ${FIRST}`);
   expect(await favicons(ownerPage)).toEqual([ICON]);
 });
 
@@ -115,22 +115,22 @@ test("the Shared View's tab title reads each Winnie state, a rename and Gone", a
     ],
   });
   await visit(page, sharePath(winnie));
-  await expect.poll(() => page.title()).toBe(`${FIRST} · Winnies`);
+  await expect.poll(() => page.title()).toBe(`Winnies - ${FIRST}`);
 
   await winnieTimer(ownerPage, winnie.id, "start");
-  await expect.poll(() => page.title(), POLL_WAIT).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
+  await expect.poll(() => page.title(), POLL_WAIT).toMatch(new RegExp(`^Winnies - ▶ \\d{2}:\\d{2} - ${FIRST}$`));
   const running = await page.title();
   await expect.poll(() => page.title(), { timeout: 5_000 }).not.toBe(running);
 
   await ownerPage.waitForTimeout(1500);
   await winnieTimer(ownerPage, winnie.id, "stop");
-  await expect.poll(() => page.title(), POLL_WAIT).toMatch(new RegExp(`^❚❚ \\d{2}:\\d{2} · ${FIRST}$`));
+  await expect.poll(() => page.title(), POLL_WAIT).toMatch(new RegExp(`^Winnies - ❚❚ \\d{2}:\\d{2} - ${FIRST}$`));
 
   await ownerRequest(ownerPage.request, "PATCH", `/api/winnies/${winnie.id}`, { name: SECOND });
-  await expect.poll(() => page.title(), POLL_WAIT).toMatch(new RegExp(`^❚❚ \\d{2}:\\d{2} · ${SECOND}$`));
+  await expect.poll(() => page.title(), POLL_WAIT).toMatch(new RegExp(`^Winnies - ❚❚ \\d{2}:\\d{2} - ${SECOND}$`));
 
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
-  await expect.poll(() => page.title(), POLL_WAIT).toBe(`✿ Complete · ${SECOND}`);
+  await expect.poll(() => page.title(), POLL_WAIT).toBe(`Winnies - ✿ Complete - ${SECOND}`);
 
   await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);
   await expect.poll(() => page.title(), POLL_WAIT).toBe("Winnies");
@@ -148,7 +148,7 @@ test("the Shared View's favicon stays the one still icon while the Winnie runs",
   await winnieTimer(ownerPage, winnie.id, "start");
   await visit(page, sharePath(winnie));
 
-  await expect.poll(() => page.title()).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
+  await expect.poll(() => page.title()).toMatch(new RegExp(`^Winnies - ▶ \\d{2}:\\d{2} - ${FIRST}$`));
   await page.waitForTimeout(2500);
   expect(await favicons(page)).toEqual([ICON]);
 });

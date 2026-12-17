@@ -16,7 +16,7 @@ export function clampedWon(won: number, total: number): number {
 
 /**
  * The share of the bar that is filled, in whole percent. Rounded half up, as the store's percent is, so the bar and
- * the "3 / 8 won · 38 %" label (R3's) agree. No Challenges is 0, not a division by zero.
+ * the "3 / 8 won - 38 %" label (R3's) agree. No Challenges is 0, not a division by zero.
  * @param won the won Challenges
  * @param total all Challenges
  * @returns an integer from 0 to 100
@@ -33,7 +33,7 @@ export function progressPercent(won: number, total: number): number {
  * @param t the reader's translate function
  * @param won the won Challenges
  * @param total all Challenges
- * @returns "3 / 8 won · 38%" ("3 / 8 gewonnen · 38 %"), or "No Challenges yet" for a Winnie without any
+ * @returns "3 / 8 won - 38%" ("3 / 8 gewonnen - 38 %"), or "No Challenges yet" for a Winnie without any
  */
 export function progressLine(t: Translate, won: number, total: number): string {
   if (!(total > 0))

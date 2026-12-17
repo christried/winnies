@@ -25,7 +25,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const toast = useToast();
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-strong)] text-text";
 
 // Rename: the Workspace summary's rule (an empty or unchanged name cancels, one past the limit is refused).
@@ -269,7 +269,15 @@ function counterText(challenge: AdminChallenge) {
       aria-labelledby="admin-winnie-challenges"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[860px] border-collapse font-body">
+      <table class="w-full border-collapse font-body max-xl:min-w-[860px]">
+        <colgroup>
+          <col class="w-[22%]">
+          <col class="w-[22%]">
+          <col class="w-[26%]">
+          <col class="w-[10%]">
+          <col class="w-[10%]">
+          <col class="w-[10%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -301,15 +309,15 @@ function counterText(challenge: AdminChallenge) {
           >
             <th
               scope="row"
-              class="max-w-[220px] text-left [overflow-wrap:anywhere]"
+              class="text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
               {{ challenge.game }}
             </th>
-            <td class="max-w-[220px] [overflow-wrap:anywhere]" :class="[CELL]">
+            <td class="[overflow-wrap:anywhere]" :class="[CELL]">
               {{ challenge.spec }}
             </td>
-            <td class="max-w-[280px] [overflow-wrap:anywhere] whitespace-pre-line" :class="[CELL]">
+            <td class="[overflow-wrap:anywhere] whitespace-pre-line" :class="[CELL]">
               {{ challenge.note }}
             </td>
             <td class="whitespace-nowrap tabular-nums" :class="[CELL]">

@@ -29,7 +29,7 @@ test("a Viewer sees the first Complete celebrated once, not on reload and not af
   await visit(page, sharePath(winnie));
   const card = page.getByRole("region", { name: "Winnie Complete" });
   const liveRegion = page.locator("[data-live-region]");
-  await expect(page.getByText("1 / 2 won · 50%")).toBeVisible();
+  await expect(page.getByText("1 / 2 won - 50%")).toBeVisible();
   await expect(card).toHaveCount(0);
 
   const rain = await countRain(page);

@@ -19,12 +19,16 @@ One game as the Catalog knows it. Every Challenge whose game reads the same poin
 _Avoid_: title, entry
 
 **Catalog**:
-Every Game, and every Variant played in it, that any Owner but a dev Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
-_Avoid_: library, database, suggestions (what the Catalog offers, not the Catalog)
+Every Game, and every Variant played in it, that any Owner but a dev Owner has put in a Challenge, offered while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
+_Avoid_: library, database, suggestions (see Suggestion)
 
 **Surprise**:
-The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them. It draws only Approved Variants of Approved Games that have an Expected time, each Game once, and never shows a time. It may give a Countable Variant a Counter, with a Target of at most as many Units as fit in two hours by its Expected time, and at least one. The Winnie it makes is like any other, with no tie to the Catalog.
+The Challenges Winnies draws from the Catalog to fill about the time an Owner has, a mix of Genres, which the Owner rerolls or removes before creating a Winnie from them, or before adding them to a Winnie that has no Challenges yet. It draws only Approved Variants of Approved Games that have an Expected time, each Game once, and never shows a time. It may give a Countable Variant a Counter, with a Target of at most as many Units as fit in two hours by its Expected time, and at least one. The Winnie it makes or fills is like any other, with no tie to the Catalog.
 _Avoid_: mix, random Winnie, generated Winnie
+
+**Suggestion**:
+One Challenge Winnies draws from the Catalog for a Winnie, from the Genres the Owner picks or from all of them, which the Owner rerolls until they take it into the Winnie. It draws as a Surprise does, never a Game the Winnie already has, never the one it just showed if another is left, and never shows a time. It may give a Countable Variant a Counter as a Surprise does. Taken, it is a Challenge like any other, with no tie to the Catalog.
+_Avoid_: tip, recommendation, roll, suggestions (what the Catalog offers while an Owner types)
 
 **Variant**:
 Which take on a Challenge's game is played: a mode, a format, a category or a rule that makes it hard (e.g. "ARAM", "3v3", "Any%", "No deaths"). A Challenge holds it as text; the Catalog knows each Variant played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
@@ -192,7 +196,7 @@ A named member of the team that plays a Winnie, on a Winnie that has Players swi
 _Avoid_: member, participant, user
 
 **Bench**:
-Where a Winnie's Players stand while they are on no Challenge, and where the Owner adds, renames and removes them. Winning a Challenge sends its Players back to the Bench and leaves them on it as its Winners.
+Where a Winnie's Players stand while they are on no Challenge, and where the Owner adds, renames and removes them. Where a Player can be on several Challenges at once, every Player stays on it, so the Owner puts them on as many Challenges as they like from there. Winning a Challenge sends its Players back to the Bench and leaves them on it as its Winners.
 _Avoid_: pool, lobby, roster
 
 **All**:
@@ -200,7 +204,7 @@ A Challenge's mark that the whole team plays it, in place of single Players: it 
 _Avoid_: everyone, team (as a name)
 
 **Winners**:
-The Players who stood on a Challenge the moment it was Won, or its All, each with the name they had then: they stay on it, greyed out and no longer movable, while the Players themselves go back to the Bench. A later rename changes none of them, and removing a Player leaves them. Un-winning the Challenge and a Reset forget them; switching Players off hides them with the rest of the team, and switching it on shows them again. A Copy has none. Viewers see them.
+The Players who stood on a Challenge the moment it was Won, or its All, each with the name they had then: they stay on it, faded but in their Players' colours and no longer movable, while the Players themselves go back to the Bench. A later rename changes none of them, and removing a Player leaves them. Un-winning the Challenge puts each Winner whose Player is still there back on it as that Player, where a Player can be on several Challenges at once or that Player stands on the Bench, and a Winning All back as All, where a Player can be on several Challenges at once or every Player stands on the Bench; then it forgets them, as a Reset does without putting anyone back; switching Players off hides them with the rest of the team, and switching it on shows them again. A Copy has none. Viewers see them.
 _Avoid_: winning team, played by, history
 
 **Preference**:
@@ -331,6 +335,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Countable, Unit                | zählbar, Einheit (die Einheit; „je Einheit“)      |
 | Genre                          | Genre (das Genre)                                 |
 | Surprise                       | Überraschung (die Überraschung), „Überrasch mich“ |
+| Suggestion                     | Vorschlag (der Vorschlag), „Vorschlagen“          |
 | Review                         | Prüfung                                           |
 | Unreviewed, Approved, Rejected | Ungeprüft, Freigegeben, Abgelehnt                 |
 | Time check                     | Zeitprüfung                                       |

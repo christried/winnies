@@ -71,10 +71,10 @@ const run4: CurrentRun = {
 describe("runs' subtitle", () => {
   it("names the Winnie and its Lives, Shared or Per Challenge, and View only on the Shared View", () => {
     const winnie = { name: "Kitty vs. the world", lives: 5, livesPerChallenge: false };
-    expect(runsSubtitle(en, winnie, false)).toBe("Kitty vs. the world · Gauntlet, 5 Lives");
-    expect(runsSubtitle(en, { ...winnie, lives: 1 }, false)).toBe("Kitty vs. the world · Gauntlet, 1 Life");
-    expect(runsSubtitle(de, winnie, true)).toBe("Kitty vs. the world · Gauntlet, 5 Leben · Nur zuschauen");
-    expect(runsSubtitle(en, { ...winnie, livesPerChallenge: true }, true)).toBe("Kitty vs. the world · Gauntlet, 5 Lives per Challenge · View only");
+    expect(runsSubtitle(en, winnie, false)).toBe("Kitty vs. the world - Gauntlet, 5 Lives");
+    expect(runsSubtitle(en, { ...winnie, lives: 1 }, false)).toBe("Kitty vs. the world - Gauntlet, 1 Life");
+    expect(runsSubtitle(de, winnie, true)).toBe("Kitty vs. the world - Gauntlet, 5 Leben - Nur zuschauen");
+    expect(runsSubtitle(en, { ...winnie, livesPerChallenge: true }, true)).toBe("Kitty vs. the world - Gauntlet, 5 Lives per Challenge - View only");
   });
 });
 
@@ -82,13 +82,13 @@ describe("an ended Run's card", () => {
   it("says which game ended it and when, in the reader's language, and how many were Won", () => {
     expect(endedRunCard(en, "en", run3, "UTC")).toEqual({
       title: "Run 3",
-      meta: "Ended by Elden Ring · 10 Dec, 21:14",
+      meta: "Ended by Elden Ring - 10 Dec, 21:14",
       won: "2 / 4 won",
       show: "Show Run 3",
       hide: "Hide Run 3",
     });
     expect(endedRunCard(de, "de", run3, "UTC")).toMatchObject({
-      meta: "Beendet von Elden Ring · 10. Dez., 21:14",
+      meta: "Beendet von Elden Ring - 10. Dez., 21:14",
       won: "2 / 4 gewonnen",
       show: "Run 3 zeigen",
     });
@@ -109,7 +109,7 @@ describe("the current Run's card", () => {
 
 describe("a Challenge's part on a phone", () => {
   it("is its time and its Losses on one line", () => {
-    expect(runPartLine(en, run3.challenges[0]!)).toBe("Time 31:12 · 3 Losses");
-    expect(runPartLine(de, { ...run3.challenges[1]!, seconds: 3723 })).toBe("Zeit 1:02:03 · 1 Niederlage");
+    expect(runPartLine(en, run3.challenges[0]!)).toBe("Time 31:12 - 3 Losses");
+    expect(runPartLine(de, { ...run3.challenges[1]!, seconds: 3723 })).toBe("Zeit 1:02:03 - 1 Niederlage");
   });
 });

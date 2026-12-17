@@ -44,7 +44,7 @@ async function expectLegalPage(page: Page, legal: (typeof PAGES)[number]) {
   const text = textOf(page);
   await expect(text.getByRole("heading", { level: 1, name: legal.en.heading })).toBeVisible();
   await expect(text).toHaveAttribute("lang", "en");
-  await expect(page).toHaveTitle(new RegExp(`^${legal.en.title} · `));
+  await expect(page).toHaveTitle(new RegExp(`^Winnies - ${legal.en.title}$`));
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
 }
@@ -88,7 +88,7 @@ for (const legal of PAGES) {
       const text = textOf(page);
       await expect(text.getByRole("heading", { level: 1, name: legal.de.heading })).toBeVisible();
       await expect(text).toHaveAttribute("lang", "de");
-      await expect(page).toHaveTitle(new RegExp(`^${legal.de.title} · `));
+      await expect(page).toHaveTitle(new RegExp(`^Winnies - ${legal.de.title}$`));
       await expect(text.getByText(BINDING)).toHaveCount(0);
     });
   });
@@ -102,7 +102,7 @@ for (const legal of PAGES) {
     const text = textOf(page);
     await expect(text.getByRole("heading", { level: 1, name: legal.de.heading })).toBeVisible();
     await expect(text).toHaveAttribute("lang", "de");
-    await expect(page).toHaveTitle(new RegExp(`^${legal.de.title} · `));
+    await expect(page).toHaveTitle(new RegExp(`^Winnies - ${legal.de.title}$`));
     await expect(page).toHaveURL(legal.path);
   });
 }

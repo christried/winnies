@@ -104,7 +104,7 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
 
   await expect(ownerPage).toHaveURL(/\/admin$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
-  await expect(ownerPage).toHaveTitle(/^Admin · /);
+  await expect(ownerPage).toHaveTitle(/^Winnies - Admin$/);
   // The list comes in pages (#832): 25 a page as the address asks, then 50 as chosen, which goes into the address, and a
   // reload keeps; every test's Winnies are here.
   await visit(ownerPage, "/admin?size=25");

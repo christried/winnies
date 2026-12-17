@@ -35,7 +35,7 @@ test("a Challenge that becomes Won gets its stamp, and its row goes to the Won G
 
   await expect(stamp).toBeVisible({ timeout: POLL_WAIT_MS });
   await expect(stamp).toContainText("WON!");
-  await expect(stamp).toContainText("WON · Game 2");
+  await expect(stamp).toContainText("WON - Game 2");
   // Under its stamp the row is Won and counted, in the slot it had.
   await expect(page.getByText("1 / 3 won")).toBeVisible();
   await expect(games).toHaveText(["Game 1", "Game 2, Won", "Game 3"]);

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import type { SuggestionAnswer, SurpriseEntry } from "#shared/utils/surprise";
 import type { ChallengeRow } from "~/stores/winnies";
+import type { AddChallengeBody } from "~/utils/add-challenge-form";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { catalogKey } from "#shared/utils/catalog-key";
 import { orderLocked } from "#shared/utils/gauntlet";
@@ -112,13 +114,20 @@ async function showAdded(created: ChallengeRow) {
   m.flip(prev, rowEls());
 }
 
+/**
+ * Sends a Challenge to the Winnie shown: Add's, and a taken Suggestion's.
+ * @param body its game, its Variant and, for a Counter, its Target
+ * @returns the row the server created; throws what `$fetch` throws
+ */
+async function postChallenge(body: AddChallengeBody): Promise<ChallengeRow> {
+  if (!currentWinnie.value)
+    throw new Error("No Winnie to add the Challenge to.");
+  const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, { method: "POST", body });
+  return created;
+}
+
 const form = addChallengeForm<ChallengeRow>({
-  add: async (body) => {
-    if (!currentWinnie.value)
-      throw new Error("No Winnie to add the Challenge to.");
-    const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, { method: "POST", body });
-    return created;
-  },
+  add: postChallenge,
   onAdded: created => void showAdded(created),
   failed: thrown => toastApiError(thrown),
   now: () => clock.now.value,
@@ -138,6 +147,67 @@ watch(() => currentWinnie.value?.id, () => form.reset());
 
 const addRow = useTemplateRef("addRow");
 
+// THE SUGGESTION (spec #849 stories 33–41, #860)
+
+// The add row's die opens the dialog. The Genres are read the first time it opens, and again after a failed read. A
+// Suggestion is drawn for the Winnie on the server; taking it is an add like Add's, so the Quota and the 50 refuse it
+// alike, and the new row lands at the bottom of the Open Challenges.
+const suggestionModal = useTemplateRef("suggestionModal");
+const { list: genreList, read: readGenres } = useGenreList();
+
+/** Opens the Suggestion dialog. */
+function openSuggestion() {
+  readGenres();
+  suggestionModal.value?.open();
+}
+
+/**
+ * Draws a Suggestion for the Winnie.
+ * @param genres the chosen Genres' keys, none for all
+ * @param last the one shown last
+ * @returns the Suggestion, or null when none is left
+ */
+async function suggest(genres: string[], last?: string): Promise<SurpriseEntry | null> {
+  if (!currentWinnie.value)
+    return null;
+  try {
+    const answer = await $fetch<SuggestionAnswer>(`/api/winnies/${currentWinnie.value.id}/suggestion`, {
+      method: "POST",
+      body: {
+        genres,
+        ...(last && { last }),
+      },
+    });
+    return answer.entry;
+  }
+  catch (thrown) {
+    toastApiError(thrown);
+    throw thrown;
+  }
+}
+
+/**
+ * Takes a Suggestion into the Winnie, as Add adds a Challenge.
+ * @param entry the one the dialog shows
+ * @returns true once it is in the list, false when it was refused
+ */
+async function takeSuggestion(entry: SurpriseEntry): Promise<boolean> {
+  if (!currentWinnie.value)
+    return false;
+  try {
+    void showAdded(await postChallenge({
+      game: entry.game,
+      spec: entry.winCondition,
+      ...(entry.target > 1 && { target: entry.target }),
+    }));
+    return true;
+  }
+  catch (thrown) {
+    toastApiError(thrown);
+    return false;
+  }
+}
+
 // DELETE CHALLENGE (#423)
 
 // One modal for the whole list: a row's menu asks through `useDeleteChallenge`.
@@ -148,6 +218,9 @@ provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
 
 // One dialog for the whole list: a row's Loss counter asks through `useAskReset` for the Loss that would be the Reset.
 const lastLifeModal = useTemplateRef("lastLifeModal");
+
+// An empty Winnie's Surprise (#859): the empty state's offer opens it.
+const fillModal = useTemplateRef("fillModal");
 provideAskReset(challengeId => lastLifeModal.value?.open(challengeId));
 
 /**
@@ -206,6 +279,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
       :full
       :given-up
       @create="$emit('create')"
+      @suggest="openSuggestion"
     />
   </template>
 
@@ -214,6 +288,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
   <ChallengeEmpty
     v-if="currentWinnie && totalCount === 0"
     @add="addRow?.focus()"
+    @surprise="fillModal?.open()"
   >
     <!-- In Minimal (frame 26b) no Face: the empty state's icon. -->
     <template #face>
@@ -253,4 +328,11 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
 
   <WorkspaceDeleteChallengeModal ref="deleteModal" @confirmed="deleteConfirmed" />
   <WorkspaceLastLifeModal ref="lastLifeModal" />
+  <WorkspaceFillWinnieModal ref="fillModal" />
+  <ChallengeSuggestionModal
+    ref="suggestionModal"
+    :genres="genreList"
+    :suggest
+    :take="takeSuggestion"
+  />
 </template>

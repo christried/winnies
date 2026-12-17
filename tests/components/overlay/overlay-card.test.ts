@@ -140,7 +140,7 @@ function restingComplete(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const banner = bannerOf(canvasElement)!;
   expect(within(banner).getByText("Complete!")).toBeVisible();
-  expect(within(banner).getByText("Every Challenge Won · 8 / 8 won")).toBeVisible();
+  expect(within(banner).getByText("Every Challenge Won - 8 / 8 won")).toBeVisible();
   // 24px under the card, which sits at the top of the source (spec #807, #826), centred on it, and no live region: the
   // Overlay announces nothing.
   const cardBox = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!.getBoundingClientRect();
@@ -433,7 +433,7 @@ describe("Overlay/Card", {
     // B05 has landed, or under reduced motion its calm fade.
     await Promise.all(stamp.getAnimations().map(a => a.finished));
     expect(within(stamp).getByText("WON!")).toBeVisible();
-    expect(within(stamp).getByText("WON · Elden Ring")).toBeVisible();
+    expect(within(stamp).getByText("WON - Elden Ring")).toBeVisible();
     // Over the card, in its middle, turned 8° to the left, and no live region: the Overlay announces nothing.
     const cardBox = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
     const stampBox = stamp.getBoundingClientRect();
@@ -483,7 +483,7 @@ describe("Overlay/Card", {
       stampPhase(stampPaging, "show");
       await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
       const stamp = stampOf(canvasElement)!;
-      expect(stamp).toHaveTextContent("WON · Elden Ring");
+      expect(stamp).toHaveTextContent("WON - Elden Ring");
       const row = rowOf(canvasElement, JUST_WON_ID);
       // The row is Won, in the slot it had.
       expect(row).toHaveAttribute("data-state", "won");

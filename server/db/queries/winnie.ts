@@ -3,7 +3,7 @@ import type { SurpriseCandidate } from "../../../shared/utils/surprise";
 import type { InsertWinnie, SelectChallenge, SelectPlayer, SelectWinnie, UpdateWinnie } from "../schema";
 import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
-import { desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
 import { DEFAULT_LANGUAGE } from "../../../shared/constants";
 import { CHALLENGE_RUN_AT_START, isGauntlet, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
@@ -153,7 +153,7 @@ export function createWinnie(
     name: string | null;
     ownerId: string;
     discord?: { webhook: DiscordWebhook } & DiscordSwitches;
-    surprise?: { hours: number; winConditionIds: string[]; targets?: number[] };
+    surprise?: SurpriseChoice;
   },
 ) {
   return db.transaction(async (tx) => {
@@ -173,21 +173,7 @@ export function createWinnie(
     if (!newWinnie)
       throw apiError("winnie-not-created");
 
-    // drizzle rejects an empty `values`
-    if (drawn.length > 0) {
-      const challenges = await tx.insert(challenge)
-        .values(drawn.map((one, position) => ({
-          winnieId: newWinnie.id,
-          game: one.game,
-          gameId: one.gameId,
-          spec: one.winCondition,
-          winConditionId: one.id,
-          target: counterTargetOf(one, surprise!),
-          position,
-        })))
-        .returning({ gameId: challenge.gameId, winConditionId: challenge.winConditionId });
-      await nameCatalog(tx, challenges);
-    }
+    await insertSurprise(tx, newWinnie.id, drawn, surprise);
 
     // The Discord notifications of the Create Winnie dialog (#623), stored with the Winnie or not at all
     const summary = discord
@@ -204,8 +190,67 @@ export function createWinnie(
   });
 }
 
+/** A Surprise as Create Winnie and the fill of an empty Winnie take it: its hours, its list and each one's Target. */
+export interface SurpriseChoice { hours: number; winConditionIds: string[]; targets?: number[] }
+
 /**
- * The name of a Surprise's Winnie the Owner gave none (spec #655): "Surprise · {hours} h" in their language, English
+ * Makes a Challenge of each drawn Variant, in the list's order from the first place on: its Game's and its own name as
+ * the Catalog shows them, pointing to them, with no Note, and with the Counter its Target asks (`counterTargetOf`).
+ * @param tx The open transaction.
+ * @param winnieId The Winnie, which has no Challenges.
+ * @param drawn The list's Variants still in the pool, in order (`stillInPool`).
+ * @param surprise The list and its Targets, which the Counters are read from.
+ */
+async function insertSurprise(tx: Tx, winnieId: string, drawn: Awaited<ReturnType<typeof stillInPool>>, surprise: SurpriseChoice | undefined) {
+  // drizzle rejects an empty `values`
+  if (!surprise || drawn.length === 0)
+    return;
+  const challenges = await tx.insert(challenge)
+    .values(drawn.map((one, position) => ({
+      winnieId,
+      game: one.game,
+      gameId: one.gameId,
+      spec: one.winCondition,
+      winConditionId: one.id,
+      target: counterTargetOf(one, surprise),
+      position,
+    })))
+    .returning({ gameId: challenge.gameId, winConditionId: challenge.winConditionId });
+  await nameCatalog(tx, challenges);
+}
+
+/**
+ * Fills an empty Winnie from a Surprise (spec #849 stories 30–32, #859): each of its Variants still in the pool becomes
+ * a Challenge, as with Create Winnie (`insertSurprise`), and counts into the Challenge Quota. The Winnie's name and
+ * Winnie settings stay. Inside the Owner's write to the run (`writeToRun`), which has refused another Owner's Winnie.
+ * The list holds at most `MAX_SURPRISE_CHALLENGES` (the schema's), so an empty Winnie takes all of it.
+ * @param tx The open transaction.
+ * @param ownerId The Owner, whose Quota it counts into.
+ * @param winnieId The Winnie to fill.
+ * @param surprise The hours it was drawn for, its list and each one's Target, 1 for no Counter.
+ * @returns The Owner's read of the Winnie with its new Challenges; throws a 409 `winnie-not-empty` once it has a
+ *   Challenge, and a 429 with a `QuotaRefusal` when the Quota is short.
+ */
+export async function fillWinnie(tx: Tx, ownerId: string, winnieId: string, surprise: SurpriseChoice) {
+  // Before the count: no Challenge the Owner adds in another request lies between it and the insert
+  await lockCreations(tx, ownerId);
+  const [counted] = await tx
+    .select({
+      held: count(),
+    })
+    .from(challenge)
+    .where(eq(challenge.winnieId, winnieId));
+  if ((counted?.held ?? 0) > 0)
+    throw apiError("winnie-not-empty");
+
+  const drawn = await stillInPool(tx, surprise.winConditionIds);
+  await claimQuota(tx, ownerId, { challenges: drawn.length });
+  await insertSurprise(tx, winnieId, drawn, surprise);
+  return (await findWinnieWithChallenges(winnieId, tx))!;
+}
+
+/**
+ * The name of a Surprise's Winnie the Owner gave none (spec #655): "Surprise - {hours} h" in their language, English
  * when they chose none. Read from the Owner's row, not the session, which may carry an older choice.
  * @param tx The creation's transaction.
  * @param ownerId The Owner whose language names it.

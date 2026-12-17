@@ -6,7 +6,7 @@ import { db } from "..";
 import { MAX_COUNT } from "../../../shared/constants";
 import { challenge } from "../schema";
 import { nameCatalog, pointersFor } from "./catalog";
-import { completeIfAllWon, forgetWinnersIfReopened, winChallengeIn, winWhenReached } from "./completion";
+import { completeIfAllWon, winChallengeIn, winnersBackIfReopened, winWhenReached } from "./completion";
 import { claimChallengeOn } from "./quota";
 import { followAloneSince } from "./timer";
 
@@ -102,9 +102,9 @@ export async function updateChallengeIn(tx: Tx, challengeId: string, inputValues
   if (targetChanges && updatedChallenge?.status === "won")
     return await winChallengeIn(tx, challengeId, stored.status === "won") ?? updatedChallenge;
 
-  // A Target over the count reopens a Won Challenge: who won it is forgotten
+  // A Target over the count reopens a Won Challenge: its Winners go back on it where they may, and are forgotten (#856)
   if (targetChanges && updatedChallenge)
-    await forgetWinnersIfReopened(tx, challengeId, stored.status === "won");
+    return winnersBackIfReopened(tx, updatedChallenge, stored.status === "won");
 
   return updatedChallenge;
 }

@@ -76,7 +76,7 @@ live("a change made in one context shows in the other within the poll's wait", a
   // A Won by the other device's Workspace.
   await row(ownerPage, "Speedrun").getByRole("switch", { name: "Mark Won, Speedrun" }).click();
 
-  await expect(row(otherPage, "Speedrun").getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(row(otherPage, "Speedrun").getByRole("switch", { name: "Won - undo, Speedrun" })).toBeVisible({ timeout: POLL_WAIT_MS });
 
   // A Counter step, a new Challenge, a changed order, the Winnie settings, a started timer and, last, a rename, by its
   // requests: once the rename shows, a poll has brought every one of them.
@@ -284,11 +284,11 @@ live("a poll asked before this device's write was answered never takes the write
   const polled = await otherPage.waitForResponse(response => response.url().endsWith(`/api/winnies/${winnie.id}`) && response.request().method() === "GET", { timeout: POLL_WAIT_MS });
   expect((await polled.json() as WinnieRow).challenges[0]?.status).not.toBe("won");
 
-  await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
+  await expect(speedrun.getByRole("switch", { name: "Won - undo, Speedrun" })).toBeVisible();
   await won.continue();
   await release();
   await otherPage.waitForResponse(response => response.url().endsWith(`/api/winnies/${winnie.id}`) && response.request().method() === "GET", { timeout: POLL_WAIT_MS });
-  await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
+  await expect(speedrun.getByRole("switch", { name: "Won - undo, Speedrun" })).toBeVisible();
 });
 
 live("a Challenge deleted in one context closes the other's edit card or menu, with the toast", async ({ ownerPage, otherPage }) => {

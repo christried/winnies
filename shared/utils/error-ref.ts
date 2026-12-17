@@ -16,7 +16,7 @@ export function makeErrorRef(bytes: Uint8Array = crypto.getRandomValues(new Uint
 }
 
 /**
- * How a reported issue names the 500, in English whatever the page's language: "Error 500 · ref 7F3A-91C2", or
+ * How a reported issue names the 500, in English whatever the page's language: "Error 500 - ref 7F3A-91C2", or
  * "Error 500" for a client-only error. The error page words its own chip from the message files.
  *
  * @param ref the server's ref, or null
@@ -24,7 +24,7 @@ export function makeErrorRef(bytes: Uint8Array = crypto.getRandomValues(new Uint
  */
 export function serverErrorLabel(ref: string | null): string {
   return ref
-    ? `Error 500 · ref ${ref}`
+    ? `Error 500 - ref ${ref}`
     : "Error 500";
 }
 

@@ -15,6 +15,7 @@ import { expect } from "vitest";
 import { challenge as challengeTable, winner, winnieDiscord, winnie as winnieTable } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
 import { standInWebhook } from "../support/discord-stand-in";
+import { signInAsOwner } from "../support/owner";
 import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
 
@@ -1129,4 +1130,61 @@ export async function winAndCheck(db: ReturnType<typeof createTestDb>["db"], adm
   await winWith(db, owner, challengeId, seconds);
   const seen = (await allTimeChecks(admin)).find(row => row.id === challengeId);
   await giveTimeCheck(admin, seen!, result);
+}
+
+// The Catalog as a test makes it: the Surprise's and the Genres' tests (#713, #858).
+
+/** A Variant of the Catalog a test made: its Game's and its own id, and the Game's name. */
+export interface Made {
+  gameId: string;
+  winConditionId: string;
+  game: string;
+}
+
+/**
+ * Plays a Variant of a fresh Game, and gives it what the test asks of the Catalog as an Admin.
+ * @param admin the Admin
+ * @param game the Game's name, made unique
+ * @param more what the Catalog holds of it
+ * @param more.of a Game made before, whose Variant this one is instead of a fresh Game's
+ * @param more.winCondition the Variant as played; none unless given
+ * @param more.review the Variant's Review, which an Approved one gives its Game too; Approved unless given
+ * @param more.gameReview the Game's Review, given after the Variant's; as the Variant gives it unless given
+ * @param more.seconds its Expected time; none for null; an hour unless given
+ * @param more.genres its Game's Genres; none unless given
+ * @param more.countable an Admin's Countable choice; none unless given
+ * @param more.player who plays it; a fresh Owner unless given
+ * @returns the made records
+ */
+export async function catalogued(admin: SignedInOwner, game: string, more: {
+  of?: Made;
+  winCondition?: string;
+  review?: "approved" | "rejected" | "unreviewed";
+  gameReview?: "approved" | "rejected" | "unreviewed";
+  seconds?: number | null;
+  genres?: string[];
+  countable?: boolean;
+  player?: SignedInOwner;
+} = {}): Promise<Made> {
+  const name = more.of?.game ?? `${game} ${uniqueWord()}`;
+  const { challenges: [played] } = await winnieWith(more.player ?? await signInAsOwner(), [
+    { game: name, spec: more.winCondition ?? "" },
+  ]);
+  const made = { gameId: played.gameId, winConditionId: played.winConditionId, game: name };
+
+  const review = more.review ?? "approved";
+  if (review !== "unreviewed")
+    await giveReview(admin, `win-conditions/${made.winConditionId}`, review);
+  if (more.gameReview)
+    await giveReview(admin, `games/${made.gameId}`, more.gameReview);
+  const seconds = more.seconds === undefined
+    ? 3600
+    : more.seconds;
+  if (seconds !== null)
+    expect((await setExpectedTime(admin, made.winConditionId, seconds)).status).toBe(200);
+  if (more.genres && !more.of)
+    expect((await setGenres(admin, made.gameId, more.genres)).status).toBe(200);
+  if (more.countable !== undefined)
+    expect((await setCountable(admin, made.winConditionId, more.countable)).status).toBe(200);
+  return made;
 }

@@ -25,7 +25,7 @@ function totalTimerOf(page: Page) {
   return page.locator("[data-hero]").getByRole("timer", { name: "Total Timer" });
 }
 
-// The add row is always open (#414): Game, Variant, the Counter switch that reveals Target to its left, and Add Challenge.
+// The add row is always open (#414): Game, Variant, the Counter switch that reveals Target to its left, Add and the die (#860).
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
   const game = addRow.getByRole("combobox", { name: "Game" });
@@ -40,7 +40,7 @@ async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
     await addRow.getByRole("spinbutton", { name: "Target" }).fill(String(challenge.target));
   }
 
-  await addRow.getByRole("button", { name: "Add Challenge" }).click();
+  await addRow.getByRole("button", { name: "Add", exact: true }).click();
   // Ends once the row is there, so the caller never races its own next add.
   await expect(rowOf(page, challenge.game)).toBeVisible();
   // The row is cleared, its switch off, and the caret is back in Game for the next one.
@@ -217,7 +217,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   ]);
 
   await expect(count).toHaveValue("2");
-  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
+  await expect(bossRush.getByRole("switch", { name: "Won - undo, Boss Rush" })).toBeVisible();
   // At the Target "+" counts on (#621): the Challenge stays Won, and the Winnie's progress stays where it is.
   await Promise.all([
     savedCount(3),
@@ -225,7 +225,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   ]);
   await expect(count).toHaveValue("3");
   await expect(count).toHaveAccessibleDescription("1 over target");
-  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
+  await expect(bossRush.getByRole("switch", { name: "Won - undo, Boss Rush" })).toBeVisible();
   // Anchored: the live region also says "1 / 2 won." after the Won it announces.
   await expect(ownerPage.getByText(/^1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
@@ -235,7 +235,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   // Optimistic (#521): the label changes at once, so wait for the server's answer before the reload below.
   const won = answered(ownerPage, "win");
   await speedrun.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
-  await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
+  await expect(speedrun.getByRole("switch", { name: "Won - undo, Speedrun" })).toBeVisible();
   await won;
 
   // The Complete area (#424) takes the add row's place, and the live region says Complete instead of the last Won.
@@ -256,7 +256,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
 
   // An un-win brings the add row back.
-  await speedrun.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
+  await speedrun.getByRole("switch", { name: "Won - undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
   await expect(addRow).toBeVisible();
 });
@@ -284,7 +284,7 @@ test("types a count past the Target, which wins and counts on, and un-winning pu
   ]);
   await expect(count).toHaveValue("5");
   await expect(count).toHaveAccessibleDescription("3 over target");
-  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
+  await expect(bossRush.getByRole("switch", { name: "Won - undo, Boss Rush" })).toBeVisible();
 
   // One down is still over the Target, so it stays Won.
   await Promise.all([
@@ -292,11 +292,11 @@ test("types a count past the Target, which wins and counts on, and un-winning pu
     bossRush.getByRole("button", { name: "Decrease Boss Rush" }).click(),
   ]);
   await expect(count).toHaveValue("4");
-  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
+  await expect(bossRush.getByRole("switch", { name: "Won - undo, Boss Rush" })).toBeVisible();
 
   // The Win toggle's un-win puts the Counter one below its Target, the Overshoot gone.
   const unwon = answered(ownerPage, "win");
-  await bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" }).click();
+  await bossRush.getByRole("switch", { name: "Won - undo, Boss Rush" }).click();
   await expect(count).toHaveValue("1");
   await expect(count).toHaveAccessibleDescription("");
   await expect(bossRush.getByRole("switch", { name: "Mark Won, Boss Rush" })).toBeVisible();

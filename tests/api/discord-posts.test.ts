@@ -754,7 +754,7 @@ describe("a Gauntlet's Reset and Celebration (spec #698)", () => {
       expect.stringMatching(/^💀 Hades in Kitty vs\. the world: Loss #1\. Keep going!\n/),
       expect.stringMatching(new RegExp(`^💥 RUN 1 IS OVER! 💥
 Hades took the last Life in Kitty vs\\. the world\\. Everything starts over in Run 2\\.
-Run 1 lasted 1:31:40 · Won in Run 1: 1 / 2 · Total Timer 2:30:00, kept\\.
+Run 1 lasted 1:31:40 - Won in Run 1: 1 / 2 - Total Timer 2:30:00, kept\\.
 https?://[^/]+/s/kitty-vs-the-world-${winnie.shareCode}$`)),
     ]);
     await new Promise(resolve => setTimeout(resolve, 1_000));

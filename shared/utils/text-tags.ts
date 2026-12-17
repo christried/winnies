@@ -43,10 +43,10 @@ export function textTags(page: TextTagsPage): TextTags {
     case "gone":
       return { title: "This Winnie doesn’t exist (anymore).", description: "The link may have been deleted by its Owner.", noindex: true };
     case "overlay":
-      return { title: "Overlay · Winnies", noindex: true };
+      return { title: "Winnies - Overlay", noindex: true };
     case "imprint":
     case "privacy":
-      return { title: `${LEGAL_PAGE_NAMES[page.page]} · Winnies`, noindex: true };
+      return { title: `Winnies - ${LEGAL_PAGE_NAMES[page.page]}`, noindex: true };
   }
 }
 

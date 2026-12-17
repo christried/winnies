@@ -39,7 +39,9 @@ function fieldsOf(canvasElement: HTMLElement) {
     }),
     counter: scope.getByRole("switch", { name: "Counter" }),
     target: () => scope.queryByRole("spinbutton", { name: "Target" }),
-    add: scope.getByRole("button", { name: "Add Challenge" }),
+    add: scope.getByRole("button", {
+      name: t("workspace.add.submit"),
+    }),
   };
 }
 /**
@@ -87,7 +89,7 @@ describe("Run/Add row", () => {
     expect(f.spec).toHaveValue("");
     expect(f.game).toHaveFocus();
 
-    // Add Challenge adds as well, and the focus goes back to Game.
+    // Add adds as well, and the focus goes back to Game.
     await userEvent.type(f.game, "Hades");
     await userEvent.click(f.add);
     await waitFor(() => expect(spy).toHaveBeenLastCalledWith({ game: "Hades", spec: "" }));

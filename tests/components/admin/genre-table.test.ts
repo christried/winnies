@@ -12,7 +12,7 @@ import AdminNav from "../../../app/components/admin/admin-nav.vue";
 import { genreFormProblems } from "../../../app/utils/admin-genre";
 import { migratedGenre } from "../../support/genres";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { expectInsideTheLayout, expectNoBareSplit } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { mount } from "../support/mount";
@@ -411,6 +411,8 @@ describe("Admin/Genres", {
     expect(within(canvasElement).getByText("x".repeat(40))).toBeVisible();
 
     await expectInsideTheLayout(canvasElement);
+    // A word with no place to break keeps its column wide rather than split bare, and the table still fits.
+    await expectNoBareSplit(canvasElement);
     await parkPointer();
     await finish(canvasElement);
   });

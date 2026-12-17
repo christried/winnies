@@ -40,7 +40,7 @@ test("completing a Winnie for the first time celebrates, a reload and completing
   const rainAgain = await countRain(ownerPage);
   // The un-win shows at once (#521), and a press on the toggle while it is in flight does nothing: wait for its answer.
   const unwon = answered(ownerPage, "win");
-  await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
+  await row.getByRole("switch", { name: "Won - undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
   await unwon;
 
@@ -86,7 +86,7 @@ test("a Complete Winnie shows the area instead of the add row, and an un-win bri
   await expect(addRow).toHaveCount(0);
 
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
-  await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
+  await row.getByRole("switch", { name: "Won - undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
   await expect(addRow).toBeVisible();
   await expect(ownerPage.locator("[data-hero]").getByRole("timer", { name: "Total Timer" })).toHaveText(/, paused$/);
@@ -119,7 +119,7 @@ test("Run it again opens the Duplicate dialog, selects a copy that is Not starte
   const toast = ownerPage.getByRole("status").filter({ hasText: "Fresh timers, same Challenges. OBS still shows the Complete Winnie, so copy the new Overlay link into it." });
   await expect(toast).toBeVisible();
   await expect(ownerPage.getByRole("heading", { level: 1, name: `${name} (copy)`, exact: true })).toBeVisible();
-  await expect(ownerPage.getByText("0 / 2 won · 0%")).toBeVisible();
+  await expect(ownerPage.getByText("0 / 2 won - 0%")).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeVisible();
   await expect(ownerPage.getByRole("region", { name: "Winnie Complete" })).toHaveCount(0);
   await expect(ownerPage.getByRole("form", { name: "Add Challenge" })).toBeVisible();
