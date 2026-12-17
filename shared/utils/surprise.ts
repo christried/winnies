@@ -76,6 +76,11 @@ export interface SurpriseReroll {
   entry: SurpriseEntry | null;
 }
 
+/** What a Suggestion answers (#860): one Challenge for the Winnie, or none when the pool has nothing left. */
+export interface SuggestionAnswer {
+  entry: SurpriseEntry | null;
+}
+
 /** A source of randomness: a number from 0 up to 1, 1 excluded, as `Math.random`. */
 export type Random = () => number;
 
@@ -224,6 +229,39 @@ export function drawSurprise<T extends SurpriseCandidate>({ pool, hours, genres,
   }
 
   return { picked, short: sum < ENOUGH * aim };
+}
+
+/**
+ * Draws a Suggestion (GLOSSARY.md, spec #849 stories 33–41, #860): one Challenge for a Winnie, from the pool of the
+ * chosen Genres, at random weighted by distinct Owners as a Surprise picks. Never a Game the Winnie has; never the Game
+ * shown last while another is left, else another Variant of it while one is left, else that one again. A Countable
+ * Variant draws its Target as a Surprise's does, within two hours.
+ * @param suggest what to draw from
+ * @param suggest.pool the pool: with Genres chosen, those whose Game has one of them
+ * @param suggest.winnieGames the Games of the Winnie's Challenges
+ * @param suggest.last the Variant shown last; none for the first
+ * @param suggest.random the source of randomness
+ * @returns the drawn one with its Target, or null when the pool has nothing left
+ */
+export function drawSuggestion<T extends SurpriseCandidate>({ pool, winnieGames, last, random }: {
+  pool: readonly T[];
+  winnieGames: readonly string[];
+  last?: string;
+  random: Random;
+}): Targeted<T> | null {
+  const left = pool.filter(one => !winnieGames.includes(one.gameId));
+  const lastGame = left.find(one => one.id === last)?.gameId;
+  const otherGames = left.filter(one => one.gameId !== lastGame);
+  const otherVariants = left.filter(one => one.id !== last);
+  const candidates = [otherGames, otherVariants, left].find(some => some.length > 0);
+  if (!candidates)
+    return null;
+
+  const one = pickWeighted(candidates, random);
+  return {
+    ...one,
+    target: pickTarget({ candidate: one, upTo: MAX_STRETCH_SECONDS, random }),
+  };
 }
 
 /**

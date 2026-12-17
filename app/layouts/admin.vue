@@ -37,7 +37,7 @@ useSeoMeta({ robots: "noindex, nofollow" });
 
 <template>
   <div ref="root" class="min-h-dvh">
-    <div class="mx-auto flex max-w-[1240px] flex-col gap-2 p-4">
+    <div class="flex flex-col gap-2 p-4">
       <header>
         <AppNav
           form="no-winnies"

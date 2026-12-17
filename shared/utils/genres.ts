@@ -19,6 +19,52 @@ export interface AdminGenre extends Genre {
   gameCount: number;
 }
 
+/**
+ * A Genre as the Surprise's picker offers it (spec #849, #858): its key and names, and how many distinct Games of the
+ * Surprise's pool have it. `GET /api/catalog/genres` answers only Genres with at least one.
+ */
+export interface CountedGenre extends Genre {
+  count: number;
+}
+
+/** The sizes of the picker's chips, largest first: a band each, by the toggle chip's sizes (`UiToggleChip`). */
+export const GENRE_SIZES = ["lg", "md", "sm"] as const;
+
+/** The size of a Genre's chip. */
+export type GenreSize = typeof GENRE_SIZES[number];
+
+/** One band of the picker: its size and its Genres, in order. */
+export interface GenreBand<T extends CountedGenre = CountedGenre> {
+  size: GenreSize;
+  genres: T[];
+}
+
+/**
+ * Puts Genres into three bands by their count's rank (spec #849 story 27 and 28, #858): the third with the most large,
+ * the middle third normal, the rest small. A Genre takes the band of the first rank its count holds, so a tie at a border
+ * takes the larger band; fewer than three Genres are all normal. Within a band the order is by count, most first, then by
+ * name in the page's language. A band left empty is left out.
+ * @param genres the Genres with their counts
+ * @param language the page's language, which names and sorts them
+ * @returns the bands, largest first
+ */
+export function genreBands<T extends CountedGenre>(genres: readonly T[], language: Language): GenreBand<T>[] {
+  const collator = new Intl.Collator(language);
+  const ordered = [...genres].sort((a, b) => b.count - a.count || collator.compare(a.name[language], b.name[language]));
+  const sizeOf = (genre: T): GenreSize => {
+    if (ordered.length < GENRE_SIZES.length)
+      return "md";
+    const rank = ordered.findIndex(one => one.count === genre.count);
+    return GENRE_SIZES[Math.floor(rank * GENRE_SIZES.length / ordered.length)]!;
+  };
+  return GENRE_SIZES
+    .map(size => ({
+      size,
+      genres: ordered.filter(genre => sizeOf(genre) === size),
+    }))
+    .filter(band => band.genres.length > 0);
+}
+
 /** How long a Genre's name may be, in each language, and the line Winnies sorts by (#836). */
 export const MAX_GENRE_NAME_LENGTH = 40;
 export const MAX_GENRE_DESCRIPTION_LENGTH = 300;

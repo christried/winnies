@@ -124,7 +124,7 @@ describe("Overlay/German", {
     const stamp = canvasElement.querySelector<HTMLElement>("[data-won-stamp]")!;
     await Promise.all(stamp.getAnimations().map(a => a.finished));
     expect(within(stamp).getByText("GEWONNEN!")).toBeVisible();
-    expect(within(stamp).getByText("GEWONNEN · Elden Ring")).toBeVisible();
+    expect(within(stamp).getByText("GEWONNEN - Elden Ring")).toBeVisible();
     // The longer word fits the stamp at its 72px: no line is cut or spills out of it.
     fits(stamp);
     for (const line of stamp.children)
@@ -138,7 +138,7 @@ describe("Overlay/German", {
     await restingCard(canvasElement);
     const banner = canvasElement.querySelector<HTMLElement>("[data-complete-banner]")!;
     expect(within(banner).getByText("Fertig!")).toBeVisible();
-    expect(within(banner).getByText("Jede Challenge gewonnen · 8 / 8")).toBeVisible();
+    expect(within(banner).getByText("Jede Challenge gewonnen - 8 / 8")).toBeVisible();
     // The banner stays inside the source's safe area, centred on the card as in English.
     insideSafeArea(banner.getBoundingClientRect());
     expect(within(canvasElement).getByText("8 / 8 gewonnen")).toBeVisible();

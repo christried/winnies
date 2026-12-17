@@ -45,12 +45,13 @@ test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element 
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 2.0.0 \"Showtime\" as Latest above 1.7.1 \"Briefing\", 1.7.0 \"Pocket\", 1.6.3 \"Tidy up\" and 1.6.2 \"Was ist neu\" and 1.6.1 \"Feinschliff\"", async ({ page }) => {
+test("shows 2.0.1 \"Dice Roll\" as Latest above 2.0.0 \"Showtime\", 1.7.1 \"Briefing\", 1.7.0 \"Pocket\", 1.6.3 \"Tidy up\" and 1.6.2 \"Was ist neu\" and 1.6.1 \"Feinschliff\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 19)).toEqual([
+  expect(versions.slice(0, 20)).toEqual([
+    "2.0.1",
     "2.0.0",
     "1.7.1",
     "1.7.0",
@@ -72,9 +73,12 @@ test("shows 2.0.0 \"Showtime\" as Latest above 1.7.1 \"Briefing\", 1.7.0 \"Pocke
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "2.0.0", exact: true });
-  await expect(latest.getByText("Showtime", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "2.0.1", exact: true });
+  await expect(latest.getByText("Dice Roll", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
+  const showtime = main.getByRole("region", { name: "2.0.0", exact: true });
+  await expect(showtime.getByText("Showtime", { exact: true })).toBeVisible();
+  await expect(showtime.getByText("Latest", { exact: true })).toHaveCount(0);
   const briefing = main.getByRole("region", { name: "1.7.1", exact: true });
   await expect(briefing.getByText("Briefing", { exact: true })).toBeVisible();
   await expect(briefing.getByText("Latest", { exact: true })).toHaveCount(0);
@@ -126,12 +130,12 @@ test("choosing Deutsch turns the Changelog German in place, its notes too, the n
   const hero = page.getByRole("region", { name: "Changelog", exact: true });
   await expect(hero.getByText("Alles Neue in Winnies, das Neueste zuerst.")).toBeVisible();
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("2.0.0");
+  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("2.0.1");
   await expect(main.getByText("Neueste", { exact: true })).toHaveCount(1);
   await expect(main.getByText("Latest", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Fehler gefunden? Sag’s mir auf GitHub" })).toHaveAttribute("target", "_blank");
   const rail = page.getByRole("navigation", { name: "Versionen" });
-  await expect(rail.getByRole("link").first()).toHaveText(/^2\.0\.0Showtime\d{2}\.\d{2}\.\d{2}$/);
+  await expect(rail.getByRole("link").first()).toHaveText(/^2\.0\.1Dice Roll\d{2}\.\d{2}\.\d{2}$/);
   await expect(page.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
 
   // The notes in German, in the page's language; the names stay untranslated; the dates follow the language.
@@ -271,7 +275,7 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await entranceInView(page);
 
   const links = rail(page).getByRole("link");
-  await expect(links.first()).toHaveText(/^2\.0\.0/);
+  await expect(links.first()).toHaveText(/^2\.0\.1/);
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 
   // The scroll's end, armed before the press. The last release, where the page ends: the rail is never taller than the
@@ -404,7 +408,7 @@ test("scrolling down to a release moves the rail's current mark to it", async ({
   // moved.
   await entranceInView(page);
   const current = rail(page).locator("[aria-current]");
-  await expect(current).toHaveText(/^2\.0\.0/);
+  await expect(current).toHaveText(/^2\.0\.1/);
 
   // The wheel, as a reader scrolls: until 1.0.0's card is at the top of the window.
   const release = page.getByRole("region", { name: "1.0.0", exact: true });

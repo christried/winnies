@@ -62,7 +62,7 @@ test("an Owner picks Minimal in the cog menu: no Winniebert and no Faces on the 
   await expect(challenges.locator("[data-face]")).toHaveCount(2);
 });
 
-test("with the Preference on Minimal, the Landing still shows Winniebert, and its cog says the page stays Kawaii", async ({ ownerPage }) => {
+test("with the Preference on Minimal, the Landing still shows Winniebert, and its cog has no Look", async ({ ownerPage }) => {
   expect((await ownerPage.request.put("/api/user/look", {
     data: { look: "minimal" },
   })).ok()).toBe(true);
@@ -71,15 +71,11 @@ test("with the Preference on Minimal, the Landing still shows Winniebert, and it
   await expect(ownerPage.locator("html")).not.toHaveAttribute("data-look");
   await expect(ownerPage.locator("[data-winniebert]").first()).toBeVisible();
 
-  // The cog has the Look, Minimal chosen, with its ⓘ tied to it (#796); a choice is saved and the page does not change.
+  // The page's Look is fixed, so the cog leaves the Look out (spec #849); the other groups stay.
   const popover = await openSettingsPopover(ownerPage);
-  const looks = popover.getByRole("radiogroup", { name: "Look" });
-  await expect(looks.getByRole("radio", { name: "Minimal" })).toBeChecked();
-  await expect(looks).toHaveAccessibleDescription("The Look applies inside the app. This page stays Kawaii.");
-  await pickLook(ownerPage, "Kawaii");
-  await expect(looks.getByRole("radio", { name: "Kawaii" })).toBeChecked();
-  await pickLook(ownerPage, "Minimal");
-  await expect(looks.getByRole("radio", { name: "Minimal" })).toBeChecked();
+  await expect(popover.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+  await expect(popover.getByRole("radiogroup", { name: "Look" })).toHaveCount(0);
+  await expect(popover.getByRole("button", { name: "About Look" })).toHaveCount(0);
   await expect(ownerPage.locator("html")).not.toHaveAttribute("data-look");
   await expect(ownerPage.locator("[data-winniebert]").first()).toBeVisible();
   // The Workspace takes it.

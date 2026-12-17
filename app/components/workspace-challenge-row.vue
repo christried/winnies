@@ -16,7 +16,7 @@ import { playWon } from "~/utils/win-motion";
 // Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`), or the one
 // All chip (#684). A chip's menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which
 // the page provides), and while a carried chip would land here the row shows its dashed outline and the chips their slot.
-// A Won row shows its Winners in their place (#799, `PlayerWinners`): greyed, with no menu and no drag.
+// A Won row shows its Winners in their place (#799, `PlayerWinners`): faded (#855), with no menu and no drag.
 //
 // In order (#739): the row of the Challenge Up now says so, every other Open row is locked behind it by the Gauntlet
 // rule, with its Losses and Counter off, and once the Run is played the order is locked.

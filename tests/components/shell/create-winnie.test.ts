@@ -11,7 +11,7 @@ import { useI18n } from "vue-i18n";
 import CreateWinnieModal from "../../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../../app/utils/create-winnie-form";
 import { surpriseForm } from "../../../app/utils/surprise-form";
-import { migratedGenreList } from "../../support/genres";
+import { countedGenreList } from "../../support/genres";
 import { expectDialogClosed, finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { WEBHOOK } from "../support/discord-fixtures";
@@ -21,6 +21,7 @@ import { frames, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { expectPhoneWidth, expectSheet, expectStackedActions } from "../support/phone";
 import { expectFolded, groupOf, unfold, unfoldAll } from "../support/settings-groups";
+import { surpriseMe } from "../support/surprise-checks";
 import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
 import { cutMarkup } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -54,7 +55,7 @@ function harness(create: Create, answers: Partial<SurpriseAnswers>) {
       let modal: ModalApi | null = null;
       const { t: translate } = useI18n();
       const surprise = surpriseForm({
-        list: ref(migratedGenreList()),
+        list: ref(countedGenreList()),
         draw: answers.draw ?? draws(SIX),
         reroll: answers.reroll ?? rerolls(HADES),
         failureMessage: () => FAILURE,
@@ -270,11 +271,11 @@ function recordedSurprise(name: string, _settings: WinnieSettings, _discord: Dis
 
 /** The Surprise's words, in the test's language. */
 const sx = {
-  toggle: () => t("workspace.createModal.surprise.toggle"),
+  toggle: () => t("common.letWinniesSurprise"),
   go: () => t("workspace.createModal.surprise.go"),
   rerollAll: () => t("workspace.createModal.surprise.rerollAll"),
   hours: () => t("workspace.createModal.surprise.hoursName"),
-  genres: () => t("workspace.createModal.surprise.genres"),
+  genres: () => t("common.genresOptional"),
   pick: (key: "halfDay" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
   reroll: (challenge: string) => t("workspace.createModal.surprise.reroll", { challenge }),
   remove: (challenge: string) => t("workspace.createModal.surprise.remove", { challenge }),
@@ -304,7 +305,7 @@ async function openSurprise(canvasElement: HTMLElement) {
  */
 function genresHeader(panel: HTMLElement) {
   return within(panel).getByRole("button", {
-    name: new RegExp(`^${sx.genres()} · `),
+    name: sx.genres(),
   });
 }
 
@@ -316,19 +317,6 @@ async function openGenres(panel: HTMLElement) {
   const header = genresHeader(panel);
   if (header.getAttribute("aria-expanded") !== "true")
     await userEvent.click(header);
-}
-
-/**
- * Draws with Surprise me and waits for the list or the notice.
- * @param panel the Surprise's panel
- */
-async function surpriseMe(panel: HTMLElement) {
-  await userEvent.click(within(panel).getByRole("button", {
-    name: sx.go(),
-  }));
-  await waitFor(() => expect(panel.querySelector("[data-surprise-said]")).not.toBeEmptyDOMElement());
-  // The list has risen in.
-  await settled();
 }
 
 /**
@@ -1106,23 +1094,24 @@ describe("Shell/Create Winnie", () => {
       name: sx.pick("day", 12),
     });
 
-    // It opens at Half a day's 6 h, three quick picks, the gift beside the toggle, the Genres folded on the mix.
+    // It opens at Half a day's 6 h, three quick picks, the die beside the toggle as on Surprise me (#858), the Genres
+    // folded on the mix.
     expect(field).toHaveValue("6");
     expect(field).toHaveAttribute("aria-valuetext", t("workspace.createModal.surprise.unit", { hours: 6 }));
     expect(halfDay).toHaveAttribute("aria-checked", "true");
     expect(within(panel).getAllByRole("radio")).toHaveLength(3);
-    const gift = ([
+    const die = ([
       "w500",
       "w500-fill",
       "w600",
       "w700-fill",
-    ] as const).map(cut => cutMarkup("redeem", cut));
-    expect(gift).toContain(within(dialog).getByRole("button", {
+    ] as const).map(cut => cutMarkup("casino", cut));
+    expect(die).toContain(within(dialog).getByRole("button", {
       name: sx.toggle(),
     }).querySelector("svg")!.innerHTML);
     const genres = genresHeader(panel);
     expect(genres).toHaveAttribute("aria-expanded", "false");
-    expect(genres).toHaveAccessibleName(`${sx.genres()} · ${t("workspace.createModal.surprise.optional")}`);
+    expect(genres).toHaveAccessibleName(sx.genres());
     expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresMix"));
     expect(within(panel).getByText(t("workspace.createModal.surprise.genresMix"))).toBeVisible();
     expect(within(panel).queryByRole("button", {
@@ -1510,7 +1499,7 @@ describe("Shell/Create Winnie", () => {
     const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
     expect(within(panel).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Ein halber Tag6 Std.", "Ein Tag12 Std.", "Ein Marathon24 Std."]);
     await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 12 Std." }));
-    const genres = within(panel).getByRole("button", { name: "Genres · optional" });
+    const genres = within(panel).getByRole("button", { name: "Genres - optional" });
     expect(genres).toHaveAccessibleDescription("Eine bunte Mischung");
     await userEvent.click(genres);
     for (const genre of ["Jump ’n’ Run", "Roguelike", "Rollenspiel"])
@@ -1521,7 +1510,7 @@ describe("Shell/Create Winnie", () => {
     await settled();
     expect(within(panel).getByRole("button", { name: "Alles neu würfeln" })).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Neu würfeln, Elden Ring, No hits" })).toBeVisible();
-    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 12 Std.");
+    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung - 12 Std.");
     await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 12 Std."));
     await settled();
     await parkPointer();
@@ -1578,7 +1567,7 @@ describe("Shell/Create Winnie", () => {
     await settled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
     const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
-    await userEvent.click(within(panel).getByRole("button", { name: "Genres · optional" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Genres - optional" }));
     await settled();
     expectPhoneSurprise(panel);
     // The longest pick, "Ein halber Tag", fits its third of the row.

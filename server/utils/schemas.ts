@@ -233,6 +233,12 @@ export const surpriseRerollBodySchema = z.object({
   target: targetSchema.default(1),
 });
 
+// Asking for a Suggestion (#860): the chosen Genres, none for all, and the Variant shown last, none for the first.
+export const suggestionBodySchema = z.object({
+  genres: surpriseGenresSchema,
+  last: z.uuid(INVALID_ID).optional(),
+});
+
 // Create Winnie with a Surprise: the hours it was drawn for, which name a Winnie without a name, its list in order and
 // each one's Target as the dialog shows it (#840), in the list's order, 1 for no Counter; without them, none has one.
 export const surpriseCreateSchema = z.object({

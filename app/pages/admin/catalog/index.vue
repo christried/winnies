@@ -53,7 +53,7 @@ if (error.value)
 const { data: counts } = useAdminCatalogCounts();
 
 // The list of Genres (ADR 0014), which names each Game's: a failed read names them by their keys
-const { data: genreList } = useFetch<Genre[]>("/api/catalog/genres", {
+const { data: genreList } = useFetch<Genre[]>("/api/admin/catalog/genres", {
   default: () => [],
 });
 

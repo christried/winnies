@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from "vue";
-import type { Genre } from "../../shared/utils/genres";
+import type { CountedGenre } from "../../shared/utils/genres";
 import type { SurpriseDraw, SurpriseEntry, SurpriseReroll } from "../../shared/utils/surprise";
 import type { MessageKey, Translate } from "./translate";
 import { computed, ref } from "vue";
@@ -8,7 +8,7 @@ import { MAX_SURPRISE_HOURS, MIN_SURPRISE_HOURS } from "../../shared/utils/surpr
 
 // The Surprise in Create Winnie (spec #655, #714; frames 27a–27g): the hours and the Genres an Owner chooses, the
 // Challenges Winnies drew for them, and what changes them: a reroll of one, a removal, Reroll all, a new draw. It knows
-// no Nuxt and no request of its own: the list of Genres, the draw and the reroll come in (`useCreateWinnie`'s, or a
+// no Nuxt and no request of its own: the list of Genres, the draw and the reroll come in (`useSurprise`'s, or a
 // component test's), so the unit tests drive it. It never holds a time: the server answers none.
 
 /** The quick picks (spec #655 story 18, #795), each with the hours it sets, in the order they show. */
@@ -50,8 +50,11 @@ export interface SurpriseChoice {
 
 /** What the Surprise is built from. The product's are in `useCreateWinnie`. */
 export interface SurpriseFormDeps {
-  /** The list of Genres to choose from, in its order (`GET /api/catalog/genres`, ADR 0014): none until it is read. */
-  list: Readonly<Ref<readonly Genre[]>>;
+  /**
+   * The Genres to choose from, those with Games to draw from, with their counts, in the list's order
+   * (`GET /api/catalog/genres`, ADR 0014, #858): none until it is read.
+   */
+  list: Readonly<Ref<readonly CountedGenre[]>>;
   /** Draws for whole hours and the chosen Genres' keys (`POST /api/surprise/draw`). */
   draw: (hours: number, genres: string[]) => Promise<SurpriseDraw>;
   /** Rerolls one of the list (`POST /api/surprise/reroll`). */
@@ -69,8 +72,8 @@ export interface SurpriseForm {
   hours: Readonly<Ref<number>>;
   /** The quick pick whose hours are the hours, if one is. */
   pick: ComputedRef<SurprisePick | null>;
-  /** The list of Genres to choose from, in its order. */
-  list: Readonly<Ref<readonly Genre[]>>;
+  /** The Genres to choose from, with their counts, in the list's order. */
+  list: Readonly<Ref<readonly CountedGenre[]>>;
   /** The Genres chosen, their keys in the list's order; none for a mix of all. */
   genres: Readonly<Ref<string[]>>;
   /** A draw is on its way: the choices, Surprise me and Reroll all wait. */
@@ -87,15 +90,15 @@ export interface SurpriseForm {
   error: Readonly<Ref<string | undefined>>;
   /** What a screen reader hears of the last change: whole sentences, in order. */
   announcement: Readonly<Ref<string[]>>;
-  /** The name the Winnie gets without one typed: "Surprise · 10 h", while there is a list to create from. */
+  /** The name the Winnie gets without one typed: "Surprise - 10 h", while there is a list to create from. */
   defaultName: ComputedRef<string | null>;
   /**
    * Asks for hours: rounded to whole ones and kept within `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`; no number
    * changes nothing.
    */
   setHours: (hours: number) => void;
-  /** Turns a Genre on or off, by its key. */
-  toggleGenre: (genre: string) => void;
+  /** Chooses Genres by their keys (the Genre picker's), kept in the list's order; a key the list lacks is left out. */
+  setGenres: (keys: readonly string[]) => void;
   /** Draws for the hours and Genres chosen now (Surprise me). */
   draw: () => Promise<void>;
   /** Draws again for the hours and Genres the list was drawn for (Reroll all). */
@@ -152,10 +155,8 @@ export function surpriseForm(deps: SurpriseFormDeps): SurpriseForm {
     hours.value = Math.min(MAX_SURPRISE_HOURS, Math.max(MIN_SURPRISE_HOURS, Math.round(asked)));
   }
 
-  function toggleGenre(genre: string) {
-    genres.value = genres.value.includes(genre)
-      ? genres.value.filter(one => one !== genre)
-      : inGenreOrder(list.value.map(one => one.key), [...genres.value, genre]);
+  function setGenres(keys: readonly string[]) {
+    genres.value = inGenreOrder(list.value.map(one => one.key), keys);
   }
 
   async function drawFor(forHours: number, forGenres: string[]) {
@@ -304,7 +305,7 @@ export function surpriseForm(deps: SurpriseFormDeps): SurpriseForm {
     announcement,
     defaultName,
     setHours,
-    toggleGenre,
+    setGenres,
     draw: () => drawFor(hours.value, genres.value),
     rerollAll: () => drawn.value
       ? drawFor(drawn.value.hours, drawn.value.genres)

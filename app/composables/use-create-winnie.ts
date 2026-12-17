@@ -1,11 +1,8 @@
 import type { DiscordDelivery } from "~~/server/db/schema/discord";
-import type { Genre } from "~~/shared/utils/genres";
-import type { SurpriseDraw, SurpriseReroll } from "~~/shared/utils/surprise";
 import type { WinnieRow } from "~/stores/winnies";
 import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 import { useWinnieStore } from "~/stores/winnies";
 import { createWinnieForm } from "~/utils/create-winnie-form";
-import { surpriseForm } from "~/utils/surprise-form";
 
 /**
  * The Create Winnie form wired to the product (#398): POSTs `/api/winnies`, selects the new Winnie, says so in a toast,
@@ -21,28 +18,7 @@ export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => 
   const clock = useSurfaceClock();
   const { t } = useI18n();
   const failureMessage = (thrown: unknown) => apiErrorMessage(thrown, t);
-  const { data: list, status: listStatus, execute: readList } = useFetch<Genre[]>("/api/catalog/genres", {
-    server: false,
-    immediate: false,
-    default: () => [],
-  });
-  const surprise = surpriseForm({
-    list,
-    draw: (hours, genres) => $fetch<SurpriseDraw>("/api/surprise/draw", {
-      method: "POST",
-      body: { hours, genres },
-    }),
-    reroll: body => $fetch<SurpriseReroll>("/api/surprise/reroll", {
-      method: "POST",
-      body,
-    }),
-    failureMessage,
-    t,
-  });
-  watch(surprise.open, (open) => {
-    if (open && (listStatus.value === "idle" || listStatus.value === "error"))
-      void readList();
-  });
+  const surprise = useSurprise(failureMessage, t);
   return createWinnieForm<WinnieRow>({
     create: async (name, settings, discord, chosen) => {
       const created = await $fetch("/api/winnies", {

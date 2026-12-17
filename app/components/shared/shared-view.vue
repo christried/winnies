@@ -22,7 +22,7 @@ import { sharedGauntlet, sharedSummary, sharedTeam, sharedWinners } from "~/util
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
 // first Complete (C05). With Players on (spec #481, #685; frame 30g) the legend of the team follows, and each row shows
-// its chips or All, a Won row its Winners, greyed (#799, `sharedWinners`). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
+// its chips or All, a Won row its Winners, faded (#799, #855, `sharedWinners`). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
 // Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
 // (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
 //

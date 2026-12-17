@@ -107,6 +107,8 @@ export const API_ERROR_STATUS = {
   "no-discord-webhook": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
+  /** A Surprise sent into a Winnie that has a Challenge (spec #849, #859): only an empty Winnie is filled by one. */
+  "winnie-not-empty": 409,
   /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */
   "no-avatar-upload": 409,
   /** An Avatar upload over `MAX_AVATAR_UPLOAD_BYTES` (#614). */

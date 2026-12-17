@@ -1,4 +1,4 @@
-import type { Genre } from "../../shared/utils/genres";
+import type { CountedGenre, Genre } from "../../shared/utils/genres";
 
 // The Genres the migration that moved them into the database writes (ADR 0014, #835), as the code and the message files
 // had them until then: each key, its English and German name and the line Winnies sorts by, in the list's order. The
@@ -109,11 +109,20 @@ export const MIGRATED_GENRES: readonly MigratedGenre[] = [
 ];
 
 /**
- * The list as `GET /api/catalog/genres` answers it: the keys and the names.
+ * The list as the admin panel names it: the keys and the names.
  * @returns the Genres without their lines
  */
 export function migratedGenreList(): Genre[] {
   return MIGRATED_GENRES.map(({ key, name }) => ({ key, name }));
+}
+
+/**
+ * The list as `GET /api/catalog/genres` answers it (#858), every migrated Genre with Games to draw from: the keys, the
+ * names and a count, the list's first Genre the most.
+ * @returns the Genres with their counts, in the list's order
+ */
+export function countedGenreList(): CountedGenre[] {
+  return migratedGenreList().map((genre, index) => ({ ...genre, count: MIGRATED_GENRES.length - index }));
 }
 
 /**

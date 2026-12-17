@@ -35,6 +35,11 @@ import { softCounter } from "~/utils/winnie-name";
 // Game is a combobox (spec #213, #679, board 24a): the Catalog's games for what is typed open under it. Enter with an
 // option highlighted picks it; with none it adds, as before. Variant is one too (#680, board 24b): once the game
 // matches a Game, that Game's Variants open as the field takes the focus, and typing filters them.
+//
+// The die (spec #849 story 33, #860): beside Add ("Add Challenge" before), an icon button with `casino` and the tooltip
+// Suggest asks the caller to open the Suggestion dialog. It is locked whenever Add is: at 50 Challenges, and while the
+// Challenge Quota's refusal stands. While an add is on its way Add only turns busy, so the die stays as it is. On a
+// phone it stays beside Add, which takes the rest of the line.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a component test's from fixtures. */
@@ -48,6 +53,8 @@ const props = withDefaults(defineProps<{
 defineEmits<{
   /** "start a new Winnie" was pressed: the caller opens Create Winnie. */
   create: [];
+  /** The die was pressed: the caller opens the Suggestion dialog. */
+  suggest: [];
 }>();
 
 // One form per row for its whole life, so its refs are read once.
@@ -246,17 +253,28 @@ defineExpose({ focus });
         </UiTooltip>
         <span aria-hidden="true">{{ t("workspace.fields.counter") }}</span>
       </div>
-      <UiButton
-        type="submit"
-        :variant="full ? 'secondary' : 'pinned'"
-        :icon="full ? 'lock' : 'add'"
-        class="flex-none max-sm:col-span-2 max-sm:mt-[3px] max-sm:w-full"
-        :class="full && 'cursor-not-allowed'"
-        :busy="pending"
-        :disabled="full"
-      >
-        {{ t("workspace.add.label") }}
-      </UiButton>
+      <div class="flex flex-none gap-2.5 max-sm:col-span-2 max-sm:mt-[3px]">
+        <UiButton
+          type="submit"
+          :variant="full ? 'secondary' : 'pinned'"
+          :icon="full ? 'lock' : 'add'"
+          class="flex-none max-sm:flex-1"
+          :class="full && 'cursor-not-allowed'"
+          :busy="pending"
+          :disabled="full"
+        >
+          {{ t("workspace.add.submit") }}
+        </UiButton>
+        <UiIconButton
+          data-suggest
+          icon="casino"
+          :label="t('workspace.add.suggest')"
+          class="flex-none [--icon-btn:var(--btn-h)]"
+          :class="(full || quota) && 'cursor-not-allowed'"
+          :disabled="full || !!quota"
+          @click="$emit('suggest')"
+        />
+      </div>
     </div>
     <UiFieldMessage
       v-if="quota && !full"

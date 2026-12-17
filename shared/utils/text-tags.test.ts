@@ -8,7 +8,7 @@ const german = translatorFor("de");
 describe("changelogTextTags", () => {
   it("gives the Changelog its own title and line in English, indexable", () => {
     expect(changelogTextTags(english)).toEqual({
-      title: "Changelog · Winnies",
+      title: "Winnies - Changelog",
       description: "What’s new in Winnies.",
       noindex: false,
     });
@@ -16,7 +16,7 @@ describe("changelogTextTags", () => {
 
   it("speaks German on a German page (#641)", () => {
     expect(changelogTextTags(german)).toEqual({
-      title: "Changelog · Winnies",
+      title: "Winnies - Changelog",
       description: "Was es Neues in Winnies gibt.",
       noindex: false,
     });
@@ -131,21 +131,21 @@ describe("textTags", () => {
 
   it("gives the Imprint its English title and no description, kept out of search", () => {
     expect(textTags({ page: "imprint" })).toEqual({
-      title: "Imprint · Winnies",
+      title: "Winnies - Imprint",
       noindex: true,
     });
   });
 
   it("gives the Privacy Policy its English title and no description, kept out of search", () => {
     expect(textTags({ page: "privacy" })).toEqual({
-      title: "Privacy Policy · Winnies",
+      title: "Winnies - Privacy Policy",
       noindex: true,
     });
   });
 
   it("gives the Overlay a title and no description, kept out of search", () => {
     expect(textTags({ page: "overlay" })).toEqual({
-      title: "Overlay · Winnies",
+      title: "Winnies - Overlay",
       noindex: true,
     });
   });

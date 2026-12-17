@@ -314,11 +314,11 @@ describe("Shell/Error page", {
     expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
     const card = canvas.getByRole("region", { name: heading });
     expect(within(card).getByText("Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.")).toBeVisible();
-    expect(within(card).getByText(`Fehler 500 · Ref ${REF}`)).toBeVisible();
+    expect(within(card).getByText(`Fehler 500 - Ref ${REF}`)).toBeVisible();
 
     // The report is the maintainer's to read: its title and body stay English, with the same ref.
     const report = new URL(within(card).getByRole("link", { name: "Problem melden" }).getAttribute("href")!);
-    expect(report.searchParams.get("title")).toContain(`Error 500 · ref ${REF}`);
+    expect(report.searchParams.get("title")).toContain(`Error 500 - ref ${REF}`);
 
     await userEvent.click(within(card).getByRole("button", { name: "Nochmal versuchen" }));
     expect(onRetry(args)).toHaveBeenCalledOnce();

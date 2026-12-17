@@ -44,7 +44,7 @@ const emit = defineEmits<{
 const { locale } = useI18n();
 const language = computed(() => locale.value as Language);
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
 </script>
 
@@ -86,7 +86,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       {{ search.trim() === "" ? $t("admin.owners.empty") : $t("admin.owners.noMatch") }}
     </p>
 
-    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. Positioned, so the
+    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card below 1280px (#857). Positioned, so the
          head's hidden "Actions" scrolls with it rather than widen the page on a phone (#834). -->
     <div
       v-else
@@ -96,7 +96,15 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-owners-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[820px] border-collapse font-body">
+      <table class="w-full border-collapse font-body max-xl:min-w-[820px]">
+        <colgroup>
+          <col class="w-[24%]">
+          <col class="w-[28%]">
+          <col class="w-[12%]">
+          <col class="w-[10%]">
+          <col class="w-[14%]">
+          <col class="w-[12%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -132,12 +140,12 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
           >
             <th
               scope="row"
-              class="max-w-[300px] text-left [overflow-wrap:anywhere]"
+              class="text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
               <span data-admin-owner-name :class="ADMIN_NAME">{{ owner.name }}</span> <span v-if="!mayChangeAccount(adminId, owner.id)" class="text-text-muted">({{ $t("admin.owners.you") }})</span>
             </th>
-            <td class="max-w-[300px] [overflow-wrap:anywhere]" :class="[CELL]">
+            <td class="[overflow-wrap:anywhere]" :class="[CELL]">
               {{ owner.email }}
             </td>
             <td class="whitespace-nowrap tabular-nums" :class="[CELL]">

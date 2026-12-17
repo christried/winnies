@@ -50,11 +50,11 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await add.getByRole("combobox", { name: "Variante" }).fill("Malenia, no summons");
   await expect(add.getByRole("combobox", { name: "Variante" })).toHaveAttribute("placeholder", "Variante (optional)");
   await expect(add.getByRole("switch", { name: "Zähler" })).toBeVisible();
-  await add.getByRole("button", { name: "Challenge hinzufügen" }).click();
+  await add.getByRole("button", { name: "Hinzufügen", exact: true }).click();
 
   // The row: its controls are named in German and carry the game as typed.
   await expect(ownerPage.getByText("Malenia, no summons")).toBeVisible();
-  await expect(ownerPage.getByText("0 / 1 gewonnen · 0 %")).toBeVisible();
+  await expect(ownerPage.getByText("0 / 1 gewonnen - 0 %")).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Starten, Elden Ring" })).toBeVisible();
   await expect(ownerPage.getByRole("switch", { name: "Als gewonnen markieren, Elden Ring" })).toBeVisible();
   await expect(ownerPage.getByRole("timer", { name: "Challenge-Timer, Elden Ring" })).toBeVisible();

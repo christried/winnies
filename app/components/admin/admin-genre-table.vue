@@ -24,7 +24,7 @@ const { locale } = useI18n();
 // The page's language, which Edit and Delete name a Genre in
 const language = computed(() => locale.value as Language);
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
 </script>
 
@@ -62,7 +62,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       {{ $t("admin.catalog.genreList.empty") }}
     </p>
 
-    <!-- As in the list of Owners: a scroll container the keys reach, for a table wider than the card. -->
+    <!-- As in the list of Owners: a scroll container the keys reach, for a table wider than the card below 1280px (#857). -->
     <div
       v-else
       data-admin-scroll
@@ -71,7 +71,14 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-genres-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[860px] border-collapse font-body">
+      <table class="w-full border-collapse font-body hyphens-auto max-xl:min-w-[860px]">
+        <colgroup>
+          <col class="w-[17%]">
+          <col class="w-[17%]">
+          <col class="w-[44%]">
+          <col class="w-[9%]">
+          <col class="w-[13%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -102,17 +109,25 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             data-admin-genre
             class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
           >
+            <!-- A long word breaks with a hyphen, by each name's own language, never bare (spec #849 story 26): not
+                 anywhere, as the page's text does, and a word that has no place to break keeps its column wide, as the
+                 table's auto layout lets it. -->
             <th
               scope="row"
-              class="max-w-[200px] text-left [overflow-wrap:anywhere]"
+              lang="en"
+              class="text-left [overflow-wrap:normal]"
               :class="[CELL]"
             >
               {{ genre.name.en }}
             </th>
-            <td class="max-w-[200px] [overflow-wrap:anywhere]" :class="[CELL]">
+            <td
+              lang="de"
+              class="[overflow-wrap:normal]"
+              :class="[CELL]"
+            >
               {{ genre.name.de }}
             </td>
-            <td class="min-w-[320px] [overflow-wrap:anywhere] text-text-muted" :class="[CELL]">
+            <td class="[overflow-wrap:normal] text-text-muted" :class="[CELL]">
               {{ genre.description }}
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">

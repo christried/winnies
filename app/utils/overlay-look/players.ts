@@ -5,7 +5,7 @@ import { allOn, chipsOn, winnersOn } from "../players";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): while the Winnie has Players on (#481), its snapshot
 // carries the team and who plays what (#685), and while the Owner's settings show them (on by default) each row shows its
-// Players' chips under the game, in the order they were put on, or All; a Won row its Winners, greyed (#799). A change
+// Players' chips under the game, in the order they were put on, or All; a Won row its Winners, faded (#799, #855). A change
 // of Players, a Won and an un-win show with the next poll. The chips' fills are the Player colours deepened for 7:1 on
 // the Overlay (`--ov-player-N`, 02-tokens.md "Player fills on the Overlay").
 
@@ -30,7 +30,7 @@ export interface OverlayRowTeam {
   all: boolean;
   /** Its Players; with All the whole team, in the order added, whose colours fill All's disc (#798); none on a Won row */
   players: SharedPlayer[];
-  /** A Won row's Winners (#799), greyed in place of its Players */
+  /** A Won row's Winners (#799), faded in place of its Players (#855) */
   winners?: RowWinners;
 }
 

@@ -86,7 +86,7 @@ function saveName(game: AdminGame) {
     emit("saveName", game, typed.value.trim());
 }
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
 </script>
 
@@ -135,7 +135,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       {{ $t("admin.catalog.gameList.empty") }}
     </p>
 
-    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. Positioned, as the
+    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card below 1280px (#857). Positioned, as the
          list of Owners', so the head's hidden "Actions" stays inside it (#834). -->
     <div
       v-else
@@ -146,7 +146,16 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-games-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[1140px] border-collapse font-body">
+      <table class="w-full border-collapse font-body max-xl:min-w-[1140px]">
+        <colgroup>
+          <col class="w-[19%]">
+          <col class="w-[11%]">
+          <col class="w-[7%]">
+          <col class="w-[7%]">
+          <col class="w-[8%]">
+          <col class="w-[18%]">
+          <col class="w-[30%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -194,7 +203,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             <!-- A Game's name is what Owners typed: never translated -->
             <th
               scope="row"
-              class="max-w-[360px] text-left [overflow-wrap:anywhere]"
+              class="text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
               <div
@@ -272,10 +281,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ game.unreviewedWinConditionCount }}
             </td>
-            <td
-              class="min-w-[180px]"
-              :class="[CELL]"
-            >
+            <td :class="[CELL]">
               <div class="flex items-center justify-between gap-2">
                 <AdminGenreList :genres="namedGenres(genreList, game.genres)" :none="$t(game.fitsNoGenre ? 'admin.catalog.gameList.fitsNoGenre' : 'admin.catalog.gameList.noGenres')" />
                 <UiIconButton
@@ -294,7 +300,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
               <div class="flex justify-end gap-2">
                 <UiButton
                   size="sm"
-                  variant="secondary"
+                  variant="won"
                   icon="check"
                   :aria-label="$t('admin.catalog.gameList.approveLabel', { name: game.name })"
                   :disabled="game.review === 'approved' || pending?.includes(game.id)"
@@ -304,7 +310,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
                 </UiButton>
                 <UiButton
                   size="sm"
-                  variant="ghost"
+                  variant="danger"
                   icon="close"
                   :aria-label="$t('admin.catalog.gameList.rejectLabel', { name: game.name })"
                   :disabled="game.review === 'rejected' || pending?.includes(game.id)"

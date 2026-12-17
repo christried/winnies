@@ -88,7 +88,6 @@ defineExpose({
       :device-reduces-motion="deviceReducesMotion"
       :language="language"
       :look="look"
-      showcase
       @change="preference => $emit('theme', preference)"
       @motion="value => $emit('motion', value)"
       @language="value => $emit('language', value)"

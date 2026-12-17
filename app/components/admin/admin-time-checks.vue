@@ -44,7 +44,7 @@ function waiting(timeCheck: AdminTimeCheck): boolean {
   return Boolean(props.pending?.includes(timeCheck.id));
 }
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 </script>
 
 <template>
@@ -72,7 +72,7 @@ const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)]
       {{ $t("admin.catalog.timeCheckList.empty") }}
     </p>
 
-    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card. Positioned, so the
+    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card below 1280px (#857). Positioned, so the
       head's hidden words stay inside it and a phone's page never scrolls sideways (#839). -->
     <div
       v-else
@@ -82,7 +82,18 @@ const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)]
       aria-labelledby="admin-time-checks-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[1320px] border-collapse font-body">
+      <table class="w-full border-collapse font-body max-xl:min-w-[1320px]">
+        <colgroup>
+          <col class="w-[11%]">
+          <col class="w-[11%]">
+          <col class="w-[13%]">
+          <col class="w-[10%]">
+          <col class="w-[7%]">
+          <col class="w-[8%]">
+          <col class="w-[15%]">
+          <col class="w-[5%]">
+          <col class="w-[20%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">

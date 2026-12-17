@@ -29,7 +29,7 @@ const user = useCurrentUser();
 // return to the tab, which replaces its refresh on return. A visitor's Landing asks nothing.
 if (user.value)
   useWorkspacePoll();
-// The Workspace's entrance (#729, #821): its summary, the Reset's note, the add row and the rows in view come in once per
+// The Workspace's entrance (#729, #821): its summary, the Reset's note, the Bench, the add row and the rows in view come in once per
 // page load. The Landing has its own.
 const workspace = useTemplateRef<HTMLElement>("workspace");
 if (user.value)
@@ -60,7 +60,7 @@ const stillRunningAsks = useStillRunningAsks();
 // Players' chips drag between the Bench and the rows (#683): the page holds the drag, the Bench and the rows press into
 // it, and every change of who plays what flies the chips that moved.
 const team = useTeam();
-providePlayerDrag(team.put, [
+providePlayerDrag(team.put, team.placesOf, [
   () => winnieStore.currentWinnie?.assignments,
   () => team.placesOf(ALL).join(" "),
 ]);

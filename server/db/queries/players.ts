@@ -6,6 +6,7 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { MAX_PLAYERS_PER_WINNIE } from "../../../shared/constants";
 import { initials } from "../../../shared/utils/initials";
 import { firstFreeColour } from "../../../shared/utils/player-colour";
+import { winnersBack } from "../../../shared/utils/winners-back";
 import { assignment, challenge, player, winner, winnie } from "../schema";
 
 // The one module every write to a Winnie's Players goes through (spec #481), so its rules hold in one place. Each write
@@ -15,7 +16,8 @@ import { assignment, challenge, player, winner, winnie } from "../schema";
 // Who plays what (#683): a Player stands on the Bench or on Open Challenges. Under the one-Challenge rule putting them
 // on a Challenge takes them off the one they were on. A Won takes every Player off its Challenge after it has recorded
 // them as its winners (`winChallengeIn` calls `recordWinners`); an un-win, also by the Counter or a Target over the count,
-// moves nobody and forgets that record (`unwinChallengeIn` and `forgetWinnersIfReopened` call `forgetWinners`).
+// puts them, or its All, back where the Winnie's rules let them and forgets that record (#856: `winnersBackOnUnwin`
+// calls `putWinnersBack`, then `forgetWinners`). A Reset forgets it and puts nobody back.
 //
 // "Several at once" (#684): while the Winnie allows it, an add keeps a Player where they were, so they can stand on
 // several Challenges; a move (a chip dragged from row to row) takes them off the one it leaves. Switching it off moves
@@ -374,9 +376,51 @@ export async function recordWinners(tx: Tx, challengeId: string): Promise<void> 
 }
 
 /**
- * A Challenge has been un-won: who won it is forgotten, and nobody moves, so an un-win never pulls a Player off the
- * Challenge they play now. Called by `unwinChallengeIn` and `forgetWinnersIfReopened`, in the un-win's transaction.
+ * A Challenge has been un-won (#856): its Winners go back on it, by the rule the Workspace predicts with too
+ * (`winnersBack`). A Winner whose Player is still on the team goes back as that Player where "several at once" is on or
+ * that Player stands on the Bench, in the record's order; a Winning All goes back as All where "several at once" is on
+ * or the whole team stands on the Bench. Nobody is pulled off the Challenge they play now. Called by
+ * `winnersBackOnUnwin` before it forgets them, on every un-win; never by a Reset.
  * @param tx the un-win's transaction
+ * @param challengeId the Challenge that is Open again
+ * @returns whether All went back on it
+ */
+export async function putWinnersBack(tx: Tx, challengeId: string): Promise<boolean> {
+  const winners = await tx.select({ playerId: winner.playerId, all: winner.viaAll })
+    .from(winner)
+    .where(eq(winner.challengeId, challengeId))
+    .orderBy(asc(winner.position), asc(winner.id));
+  const [unwon] = await tx.select({ winnieId: challenge.winnieId, severalAtOnce: winnie.severalAtOnce })
+    .from(challenge)
+    .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
+    .where(eq(challenge.id, challengeId));
+  if (!winners.length || !unwon)
+    return false;
+
+  const open = and(eq(challenge.winnieId, unwon.winnieId), ne(challenge.status, "won"));
+  const all = await tx.select({ id: challenge.id }).from(challenge).where(and(open, eq(challenge.allPlayers, true)));
+  const back = winnersBack(challengeId, winners, {
+    severalAtOnce: unwon.severalAtOnce,
+    players: await tx.select({ id: player.id }).from(player).where(eq(player.winnieId, unwon.winnieId)),
+    assignments: await tx.select({ challengeId: assignment.challengeId, playerId: assignment.playerId })
+      .from(assignment)
+      .innerJoin(challenge, eq(assignment.challengeId, challenge.id))
+      .where(open),
+    all: all.map(c => c.id),
+  });
+
+  // One statement each, so they stand on it in the record's order (`assignedAt` is the statement's clock)
+  for (const { id } of back.players)
+    await tx.insert(assignment).values({ challengeId, playerId: id }).onConflictDoNothing();
+  if (back.all)
+    await tx.update(challenge).set({ allPlayers: true }).where(eq(challenge.id, challengeId));
+  return back.all;
+}
+
+/**
+ * A Challenge has been un-won or Reset: who won it is forgotten. An un-win has put its Winners back first
+ * (`putWinnersBack`); a Reset puts nobody back. Called by `winnersBackOnUnwin` and `resetRun`, in their transaction.
+ * @param tx the un-win's or the Reset's transaction
  * @param challengeId the Challenge that is Open again
  */
 export async function forgetWinners(tx: Tx, challengeId: string): Promise<void> {

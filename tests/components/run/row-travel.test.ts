@@ -247,14 +247,14 @@ describe("Run/Row travel", () => {
     await step("a Won row lands in the Won Group at its stored position, with the focus and the progress", async () => {
       await userEvent.click(scope.getByRole("switch", { name: "Mark Won, Celeste" }));
       // The row reads Won at once; it travels when C01's jelly has squashed.
-      const won = scope.getByRole("switch", { name: "Won · undo, Celeste" });
+      const won = scope.getByRole("switch", { name: "Won - undo, Celeste" });
       await waitFor(() => expect(order()).toEqual(CELESTE_WON), { timeout: 4000 });
       await waitFor(() => expect(won).toHaveFocus());
       await waitFor(() => expect(region()).toHaveTextContent("Celeste Won. 4 / 8 won."));
     });
 
     await step("an un-won row goes back among its old neighbours, the focus with it", async () => {
-      await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Celeste" }));
+      await userEvent.click(scope.getByRole("switch", { name: "Won - undo, Celeste" }));
       const open = await scope.findByRole("switch", { name: "Mark Won, Celeste" });
       expect(order()).toEqual(START_ORDER);
       await waitFor(() => expect(open).toHaveFocus());
@@ -263,23 +263,23 @@ describe("Run/Row travel", () => {
     await step("against a late answer, a Won row is Won in the Won Group before it, and a second press does nothing", async () => {
       const answer = server.holdNext();
       await userEvent.click(scope.getByRole("switch", { name: "Mark Won, Celeste" }));
-      expect(scope.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+      expect(scope.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
       await waitFor(() => expect(order()).toEqual(CELESTE_WON), { timeout: 4000 });
 
-      await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Celeste" }));
+      await userEvent.click(scope.getByRole("switch", { name: "Won - undo, Celeste" }));
       await settled();
-      expect(scope.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+      expect(scope.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
 
       answer.resolve();
       await settled();
-      expect(scope.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+      expect(scope.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
       expect(order()).toEqual(CELESTE_WON);
       expect(refused()).toBeEmptyDOMElement();
     });
 
     await step("against a late answer, an un-won row is Open in its place before it", async () => {
       const answer = server.holdNext();
-      await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Celeste" }));
+      await userEvent.click(scope.getByRole("switch", { name: "Won - undo, Celeste" }));
       expect(scope.getByRole("switch", { name: "Mark Won, Celeste" })).toBeVisible();
       await waitFor(() => expect(order()).toEqual(START_ORDER));
 
@@ -308,14 +308,14 @@ describe("Run/Row travel", () => {
       expect(refused()).toBeEmptyDOMElement();
 
       const answer = server.holdNext();
-      await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Cuphead" }));
+      await userEvent.click(scope.getByRole("switch", { name: "Won - undo, Cuphead" }));
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       expect(scope.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("18");
 
       const saidBefore = region().textContent;
       answer.reject(new Error("refused"));
       await waitFor(() => expect(order().indexOf("Cuphead")).toBeGreaterThan(order().indexOf("Dark Souls III")));
-      expect(scope.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+      expect(scope.getByRole("switch", { name: "Won - undo, Cuphead" })).toBeVisible();
       expect(scope.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("19");
       expect(refused()).toHaveTextContent(/^That change was not saved\.$/);
       // The row that is Won again is not announced as a Won: the refusal is what is said.
@@ -323,7 +323,7 @@ describe("Run/Row travel", () => {
       expect(region().textContent).toBe(saidBefore);
 
       // Back to the sample: the un-win is taken, and the count typed back to the fixture's.
-      await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Cuphead" }));
+      await userEvent.click(scope.getByRole("switch", { name: "Won - undo, Cuphead" }));
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       const count = scope.getByRole("textbox", { name: "Cuphead count" });
       await userEvent.clear(count);
@@ -394,7 +394,7 @@ describe("Run/Row travel", () => {
         "Hades",
         "Tetris Effect",
       ]));
-      expect(scope.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+      expect(scope.getByRole("switch", { name: "Won - undo, Cuphead" })).toBeVisible();
       await waitFor(() => expect(region()).toHaveTextContent("Cuphead Won. 4 / 8 won."));
 
       const again = scope.getByRole("textbox", { name: "Cuphead count" });
@@ -413,9 +413,9 @@ describe("Run/Row travel", () => {
       // The row reads Won at once and leaves when C01's jelly has squashed: only then is a travel the Won's.
       await waitFor(() => expect(order()).toEqual(CELESTE_WON), { timeout: 4000 });
       await waitFor(() => expect(travels(li("Celeste"))).not.toHaveLength(0));
-      await waitFor(() => expect(scope.getByRole("switch", { name: "Won · undo, Celeste" })).toHaveFocus());
+      await waitFor(() => expect(scope.getByRole("switch", { name: "Won - undo, Celeste" })).toHaveFocus());
       await Promise.all(travels(li("Celeste")).map(a => a.finished.catch(() => undefined)));
-      await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Celeste" }));
+      await userEvent.click(scope.getByRole("switch", { name: "Won - undo, Celeste" }));
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       await waitFor(() => expect(travels(li("Celeste"))).not.toHaveLength(0));
       await Promise.all(travels(li("Celeste")).map(a => a.finished.catch(() => undefined)));
@@ -437,7 +437,7 @@ describe("Run/Row travel", () => {
 
       await userEvent.click(scope.getByRole("button", { name: "Increase Cuphead" }));
       // The row reads Won at once and stays in its Group while C01 plays, then travels (R17).
-      expect(scope.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+      expect(scope.getByRole("switch", { name: "Won - undo, Cuphead" })).toBeVisible();
       expect(facePops()).toHaveLength(1);
       expect(order()).toEqual(START_ORDER);
       await waitFor(() => expect(order()).not.toEqual(START_ORDER), { timeout: 4000 });

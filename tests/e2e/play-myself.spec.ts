@@ -261,7 +261,7 @@ test("Open my Winnie opens the Workspace in a new tab with the Copy selected, an
   await expect(viewerPage).toHaveURL(new RegExp(`${sharePath(winnie)}$`));
 
   await expect(tab.getByRole("heading", { level: 1, name: "My rematch", exact: true })).toBeVisible();
-  await expect(tab.getByText("0 / 3 won · 0%")).toBeVisible();
+  await expect(tab.getByText("0 / 3 won - 0%")).toBeVisible();
   // Once read, the address names no Winnie
   await expect(tab).toHaveURL(/\/$/);
   // The Copy stays the selection

@@ -11,49 +11,75 @@ describe("tabTitle", () => {
     [
       "Running",
       { name: NAME, state: "running", totalSeconds: 125 },
-      "▶ 02:05 · Kitty vs. the world",
+      "Winnies - ▶ 02:05 - Kitty vs. the world",
     ],
     [
       "Running from an hour on",
       { name: NAME, state: "running", totalSeconds: 3725 },
-      "▶ 1:02:05 · Kitty vs. the world",
+      "Winnies - ▶ 1:02:05 - Kitty vs. the world",
     ],
     [
       "Paused",
       { name: NAME, state: "paused", totalSeconds: 59 },
-      "❚❚ 00:59 · Kitty vs. the world",
+      "Winnies - ❚❚ 00:59 - Kitty vs. the world",
     ],
     [
       "Complete",
       { name: NAME, state: "complete", totalSeconds: 3725 },
-      "✿ Complete · Kitty vs. the world",
+      "Winnies - ✿ Complete - Kitty vs. the world",
     ],
     [
       "Not started",
       { name: NAME, state: "not-started", totalSeconds: 0 },
-      "Kitty vs. the world · Winnies",
+      "Winnies - Kitty vs. the world",
     ],
     [
       "Given up",
       { name: NAME, state: "given-up", totalSeconds: 3725 },
-      "⚑ Given up · Kitty vs. the world",
+      "Winnies - ⚑ Given up - Kitty vs. the world",
     ],
-  ] as const)("%s reads %s", (_case, winnie, title) => {
+  ] as const)("%s reads %s in English", (_case, winnie, title) => {
     expect(tabTitle(en, winnie, "Winnies")).toBe(title);
   });
 
-  it("says Complete and Given up in German, the rest as in English", () => {
-    expect(tabTitle(de, { name: NAME, state: "complete", totalSeconds: 3725 }, "Winnies")).toBe("✿ Fertig · Kitty vs. the world");
-    expect(tabTitle(de, { name: NAME, state: "given-up", totalSeconds: 3725 }, "Winnies")).toBe("⚑ Aufgegeben · Kitty vs. the world");
-    expect(tabTitle(de, { name: NAME, state: "running", totalSeconds: 125 }, "Winnies")).toBe("▶ 02:05 · Kitty vs. the world");
+  it.each([
+    [
+      "Running",
+      { name: NAME, state: "running", totalSeconds: 125 },
+      "Winnies - ▶ 02:05 - Kitty vs. the world",
+    ],
+    [
+      "Paused",
+      { name: NAME, state: "paused", totalSeconds: 59 },
+      "Winnies - ❚❚ 00:59 - Kitty vs. the world",
+    ],
+    [
+      "Complete",
+      { name: NAME, state: "complete", totalSeconds: 3725 },
+      "Winnies - ✿ Fertig - Kitty vs. the world",
+    ],
+    [
+      "Not started",
+      { name: NAME, state: "not-started", totalSeconds: 0 },
+      "Winnies - Kitty vs. the world",
+    ],
+    [
+      "Given up",
+      { name: NAME, state: "given-up", totalSeconds: 3725 },
+      "Winnies - ⚑ Aufgegeben - Kitty vs. the world",
+    ],
+  ] as const)("%s reads %s in German", (_case, winnie, title) => {
+    expect(tabTitle(de, winnie, "Winnies")).toBe(title);
   });
 
-  it("is the product name with no Winnie", () => {
+  it("is the product name with no Winnie, in both languages", () => {
     expect(tabTitle(en, null, "Winnies")).toBe("Winnies");
+    expect(tabTitle(de, null, "Winnies")).toBe("Winnies");
   });
 
-  it("names the build's product name, so staging is told apart", () => {
-    expect(tabTitle(en, { name: NAME, state: "not-started", totalSeconds: 0 }, "Winnies Staging")).toBe("Kitty vs. the world · Winnies Staging");
+  it("starts with the build's product name, so staging is told apart", () => {
+    expect(tabTitle(en, { name: NAME, state: "not-started", totalSeconds: 0 }, "Winnies Staging")).toBe("Winnies Staging - Kitty vs. the world");
+    expect(tabTitle(en, { name: NAME, state: "running", totalSeconds: 125 }, "Winnies Staging")).toBe("Winnies Staging - ▶ 02:05 - Kitty vs. the world");
     expect(tabTitle(en, null, "Winnies Staging")).toBe("Winnies Staging");
   });
 });

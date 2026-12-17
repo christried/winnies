@@ -118,7 +118,7 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
     words: "won",
     tape: false,
     play: "Won",
-    win: "Won · undo",
+    win: "Won - undo",
   },
   {
     game: "Hades",
@@ -126,7 +126,7 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
     words: "Pinned, won",
     tape: false,
     play: "Won",
-    win: "Won · undo",
+    win: "Won - undo",
   },
   {
     game: "Tetris Effect",
@@ -134,7 +134,7 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
     words: "won",
     tape: false,
     play: "Won",
-    win: "Won · undo",
+    win: "Won - undo",
   },
 ];
 // Every Challenge Won: the Winnie is Complete, and every Face is in Party.
@@ -197,14 +197,14 @@ describe("Run/Challenge row", () => {
         expect(spokenStates(row), e.game).toBe(e.words);
         expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
         expectTapeWord(row);
-        expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won · undo");
+        expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won - undo");
 
         const play = inRow.getByRole("button", { name: `${e.play}, ${e.game}` });
         // A Won Challenge cannot start. It keeps its focus, so its tooltip can say why (#510): `aria-disabled`, not `disabled`.
         expect(play.getAttribute("aria-disabled") === "true", e.game).toBe(e.play === "Won");
         expect((play as HTMLButtonElement).disabled, e.game).toBe(false);
         const win = inRow.getByRole("switch", { name: `${e.win}, ${e.game}` });
-        expect(win).toHaveAttribute("aria-checked", String(e.win === "Won · undo"));
+        expect(win).toHaveAttribute("aria-checked", String(e.win === "Won - undo"));
         expect(inRow.getByRole("button", { name: `More options for ${e.game}` })).toBeVisible();
         expect(inRow.getByRole("timer", { name: `Challenge Timer, ${e.game}` })).toBeVisible();
       }
@@ -236,7 +236,7 @@ describe("Run/Challenge row", () => {
       const elden = within(rowOf(canvasElement, "Elden Ring"));
       await userEvent.click(elden.getByRole("button", { name: "Pause, Elden Ring" }));
       expect(spied(args).onPlay).toHaveBeenLastCalledWith(ELDEN_RING.id, false);
-      await userEvent.click(within(rowOf(canvasElement, "Hades")).getByRole("switch", { name: "Won · undo, Hades" }));
+      await userEvent.click(within(rowOf(canvasElement, "Hades")).getByRole("switch", { name: "Won - undo, Hades" }));
       expect(spied(args).onWin).toHaveBeenLastCalledWith(HADES.id, false);
       expect(moodOf(rowOf(canvasElement, "Celeste"))).toBe("ready");
     });
@@ -293,7 +293,7 @@ describe("Run/Challenge row", () => {
     for (const c of ALL_WON) {
       const row = rowOf(canvasElement, c.game);
       expect(moodOf(row), c.game).toBe("party");
-      expect(within(row).getByRole("switch", { name: `Won · undo, ${c.game}` })).toHaveAttribute("aria-checked", "true");
+      expect(within(row).getByRole("switch", { name: `Won - undo, ${c.game}` })).toHaveAttribute("aria-checked", "true");
       expect(within(row).getByRole("button", { name: `Won, ${c.game}` })).toHaveAttribute("aria-disabled", "true");
     }
     stillLoops(canvasElement);

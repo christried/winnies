@@ -224,7 +224,7 @@ async function expectRowReachable(page: Page, game: string, { counter = false, w
     await played.scrollIntoViewIfNeeded();
     await expectInsideWidth(played);
     await expect(played).toBeDisabled();
-    await expectReachable(page.getByRole("switch", { name: `Won · undo, ${game}` }));
+    await expectReachable(page.getByRole("switch", { name: `Won - undo, ${game}` }));
   }
   else {
     const subject = game.replace(/[()+.]/g, String.raw`\$&`);
@@ -316,7 +316,7 @@ test("an empty Winnie: the summary and the add row, without hover", async ({ pho
   const game = row.getByRole("combobox", { name: "Game" });
   await tap(game);
   await game.fill("Celeste");
-  await tap(row.getByRole("button", { name: "Add Challenge" }));
+  await tap(row.getByRole("button", { name: "Add", exact: true }));
   await expect(phone.locator("li [data-name]")).toHaveText(["Celeste"]);
   await expectNoSidewaysScroll(phone);
   await expectRowReachable(phone, "Celeste", { counter: true });
@@ -344,7 +344,7 @@ test("a Winnie mid-way: every row's controls and menu, the grip always shown, wi
   await tap(phone.getByRole("button", { name: "Start, Hades" }));
   await expectAnswered(phone.getByRole("button", { name: "Pause, Hades" }));
   await tap(phone.getByRole("switch", { name: "Mark Won, Cuphead" }));
-  await expect(phone.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+  await expect(phone.getByRole("switch", { name: "Won - undo, Cuphead" })).toBeVisible();
   await expectNoSidewaysScroll(phone);
 });
 
@@ -447,7 +447,7 @@ test("the summary on a phone: the Total Timer and its buttons at the card's widt
   await expectNoSidewaysScroll(phone);
 });
 
-test("the add row on a phone: one field under the other, and Add Challenge on its own line at full width", async ({ phone }) => {
+test("the add row on a phone: one field under the other, and Add with the die on its own line at full width", async ({ phone }) => {
   await seedWinnie(phone.request, { name: NAME });
   await visit(phone, "/");
   // The entrance (#729) has played: a part still coming in is moved and scaled.
@@ -456,9 +456,11 @@ test("the add row on a phone: one field under the other, and Add Challenge on it
   const form = await boxOf(row);
   const game = row.getByRole("combobox", { name: "Game" });
   const spec = row.getByRole("combobox", { name: "Variant" });
-  const add = await boxOf(row.getByRole("button", { name: "Add Challenge" }));
+  const add = await boxOf(row.getByRole("button", { name: "Add", exact: true }));
+  const die = await boxOf(row.getByRole("button", { name: "Suggest", exact: true }));
   expect((await boxOf(spec)).y, "Variant under Game").toBeGreaterThan((await boxOf(game)).y + 20);
-  expect(add.width, "Add Challenge at full width").toBeGreaterThan(form.width - 40);
+  expect(die.y, "the die beside Add").toBe(add.y);
+  expect(die.x + die.width - add.x, "Add and the die at full width").toBeGreaterThan(form.width - 40);
   // The keyboard's Next goes to the Variant, its Done adds.
   await expect(game).toHaveAttribute("enterkeyhint", "next");
   await expect(spec).toHaveAttribute("enterkeyhint", "done");
@@ -1071,7 +1073,7 @@ test.describe("the Landing", () => {
     // One tap of + from 1 of 2 wins Fortnite.
     await tap(challenge.getByRole("button", { name: "Increase Ranked Duos" }));
     await expect(challenge.getByRole("textbox", { name: "Ranked Duos count" })).toHaveValue("2");
-    await expect(challenge.getByRole("switch", { name: "Won · undo, Fortnite" })).toBeChecked();
+    await expect(challenge.getByRole("switch", { name: "Won - undo, Fortnite" })).toBeChecked();
 
     const finalCall = main.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
     await expectReachable(finalCall.getByRole("button", { name: "Sign in with Discord" }));
@@ -1136,7 +1138,7 @@ test.describe("the Landing", () => {
     const markWon = card.getByRole("switch", { name: /^Mark Won, / }).first();
     const game = (await markWon.getAttribute("aria-label"))!.replace("Mark Won, ", "");
     await tap(markWon);
-    await expect(card.getByRole("switch", { name: `Won · undo, ${game}` })).toBeChecked();
+    await expect(card.getByRole("switch", { name: `Won - undo, ${game}` })).toBeChecked();
     // Autoplay by a tap, and Replay demo turns it on again.
     await tap(autoplay);
     await expect(autoplay).toBeChecked();

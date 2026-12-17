@@ -55,6 +55,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "challenge-won": "errors.challengeWon",
   "no-discord-webhook": "errors.noDiscordWebhook",
   "no-challenges": "errors.noChallenges",
+  "winnie-not-empty": "errors.winnieNotEmpty",
   "no-avatar-upload": "errors.noAvatarUpload",
   "avatar-too-large": "errors.avatarTooLarge",
   "avatar-not-a-picture": "errors.avatarNotAPicture",

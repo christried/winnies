@@ -12,7 +12,7 @@ import { winnieStateChips } from "~/utils/winnie-state-chips";
 // The admin panel's list of Winnies (#584, spec #566 story 34): every Winnie of every Owner with its Owner, name,
 // created date, number of Challenges, Game Mode with a Gauntlet's Run (spec #698) and Winnie state; its name leads to its page (#585). A drawing only: the page fetches. A plain table on a raised
 // card, in the Workspace's look; the hand-off has no admin panel (`docs/design-deviations.md`). A long name wraps
-// inside its cell, and a table wider than the card scrolls inside it, with the app's scrollbar. The page controls are
+// inside its cell, and below 1280px a table wider than the card scrolls inside it, with the app's scrollbar. The page controls are
 // under the list (#832). Above it (#833, spec #808 stories 30 to 32) the search of the Winnies' and the Owners' names
 // and the Profile's sort button, under them the Game Mode and the Profile's state chips; the page asks the server, so
 // they cover every page. The Game Mode is a chip from the Game Mode tokens, the Winnie state the app's state pill, and the
@@ -63,7 +63,7 @@ const modes = computed(() => (["all", "standard", "gauntlet"] as const).map(valu
 // Whether a search or a filter narrows the list, so an empty one says nothing matches rather than none exist
 const narrowed = computed(() => props.search.trim() !== "" || props.states.length > 0 || props.mode !== "all");
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-strong)] text-text";
 </script>
 
@@ -130,7 +130,10 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
     </p>
 
     <!-- A scroll container that can be reached with the keys, so a keyboard user scrolls a table wider than the card.
-         A group, not a region: the section around it is the landmark of that name. -->
+         From 1280px none is (#857): the columns share the width by the shares below, and the table's own layout keeps each
+         at least as wide as what its cells cannot break (a date, the Game Mode's chip, the state pill), so nothing runs into
+         the next column or past the card; at 1280px each share holds that much in every language. The other tables of the
+         panel are laid out the same way. A group, not a region: the section around it is the landmark of that name. -->
     <div
       v-else
       data-admin-scroll
@@ -139,7 +142,15 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
       aria-labelledby="admin-winnies-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[720px] border-collapse font-body">
+      <table class="w-full border-collapse font-body max-xl:min-w-[720px]">
+        <colgroup>
+          <col class="w-[28%]">
+          <col class="w-[18%]">
+          <col class="w-[10%]">
+          <col class="w-[9%]">
+          <col class="w-[18%]">
+          <col class="w-[17%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -175,7 +186,7 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
           >
             <th
               scope="row"
-              class="max-w-[380px] text-left [overflow-wrap:anywhere]"
+              class="text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
               <!-- The way to the Winnie's page, where the Admin repairs it (#585). -->
@@ -187,7 +198,7 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
                 {{ winnie.name }}
               </NuxtLink>
             </th>
-            <td class="max-w-[260px] [overflow-wrap:anywhere]" :class="[CELL]">
+            <td class="[overflow-wrap:anywhere]" :class="[CELL]">
               <span data-admin-owner-name :class="ADMIN_NAME">{{ winnie.owner.name }}</span>
             </td>
             <td class="whitespace-nowrap tabular-nums" :class="[CELL]">

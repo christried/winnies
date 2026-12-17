@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FaceMood } from "#shared/utils/mood";
 import type { WinnieState } from "#shared/utils/winnie-state";
-import type { ChallengeRow } from "~/stores/winnies";
+import type { ShownChallenge } from "~/utils/challenge-row";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { GroupPlace } from "~/utils/reorder";
 import { runTimer } from "#shared/utils/gauntlet";
@@ -85,6 +85,10 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // slot at 24px, a timer while Running and a check while Won, else empty. No glow round the running ring and no ★ sticker;
 // a Running row is its 2px ring, a Won row its 1px line, the Pinned tape an upright Lilac tab with a pin, and the row's
 // corners are Minimal's.
+//
+// A Suggestion's preview (spec #849 story 36, #860): the row the Suggestion would become, with its game, its Variant and
+// its Counter in the slot, and nothing else: no grip, no Challenge Timer, no play or Win toggle and no menu, and the
+// game opens no edit card. Its columns end after the Counter's.
 /** A row's own Lives, with Lives Per Challenge (`UiLifePill`). */
 interface RowLives {
   /** The Lives each Challenge has in a Run */
@@ -95,7 +99,7 @@ interface RowLives {
 
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
-  challenge: ChallengeRow;
+  challenge: ShownChallenge;
   /** Where its Winnie stands: every Face is Party while the Winnie is Complete */
   winnieState: WinnieState;
   /** A request about the Challenge Timer is in flight: the play toggle turns its spinner and ignores presses */
@@ -123,6 +127,8 @@ const props = withDefaults(defineProps<{
   lockedBy?: string;
   /** In order (#739): the Run has been played, so the order is locked until the Reset */
   orderLocked?: boolean;
+  /** A Suggestion's preview (#860): game, Variant and Counter only, no time and no control of its own */
+  preview?: boolean;
 }>(), {
   busy: false,
   dragging: false,
@@ -135,6 +141,7 @@ const props = withDefaults(defineProps<{
   upNow: false,
   lockedBy: undefined,
   orderLocked: false,
+  preview: false,
 });
 
 const emit = defineEmits<{
@@ -228,9 +235,9 @@ const game = computed(() => props.challenge.game);
 /** A Given up Winnie's row stands still: its controls are off (spec #165). */
 const still = computed(() => props.winnieState === "given-up");
 /** Whether a click on the game opens the edit card: its pencil, its "Click to edit" and the click itself go together. */
-const editable = computed(() => !props.togglesOnly && !still.value);
+const editable = computed(() => !props.togglesOnly && !props.preview && !still.value);
 /** Whether the row drags: never on the Landing's example run, nor while its Winnie is Given up or its order is locked. */
-const draggable = computed(() => !props.togglesOnly && !still.value && !props.orderLocked);
+const draggable = computed(() => !props.togglesOnly && !props.preview && !still.value && !props.orderLocked);
 /** In order, locked behind the Challenge Up now (the kit's `row--locked`). */
 const locked = computed(() => props.lockedBy !== undefined);
 
@@ -241,6 +248,11 @@ const SURFACE_CLASSES = {
   running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)] minimal:[box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring)]",
   won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)] minimal:[box-shadow:0_0_0_1px_var(--color-won-surface-lip)]",
 } as const;
+
+// The row's columns, the Face's narrower in Minimal: grip, Face, text, the slots, the Challenge Timer, play, Win and menu.
+// A preview's end after the slots (#860).
+const COLUMNS = "grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] minimal:grid-cols-[22px_24px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] max-sm:minimal:grid-cols-[30px_24px_minmax(0,1fr)_auto_48px_48px]";
+const PREVIEW_COLUMNS = "grid-cols-[22px_50px_minmax(0,1fr)_auto] max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] minimal:grid-cols-[22px_24px_minmax(0,1fr)_auto] max-sm:minimal:grid-cols-[30px_24px_minmax(0,1fr)_auto_48px_48px]";
 
 // T07: on every beat of the surface clock a running Face beats at its Fatigue stage, a minute's or an hour's beat with
 // `minuteOnly`, as the prototype's `runTick` does. `useBeat` hears nothing in a hidden tab (#429).
@@ -292,8 +304,9 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] group-[.is-hover]/pose:[translate:0_var(--hover-lift)] group-[.is-hover]/pose:[rotate:var(--tilt-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] minimal:grid-cols-[22px_24px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] max-sm:minimal:grid-cols-[30px_24px_minmax(0,1fr)_auto_48px_48px] max-sm:minimal:rounded-[14px] [@media(hover:hover)]:group-hover/pose:[translate:0_var(--hover-lift)] [@media(hover:hover)]:group-hover/pose:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] group-[.is-hover]/pose:[translate:0_var(--hover-lift)] group-[.is-hover]/pose:[rotate:var(--tilt-hover)] max-sm:h-auto max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] max-sm:minimal:rounded-[14px] [@media(hover:hover)]:group-hover/pose:[translate:0_var(--hover-lift)] [@media(hover:hover)]:group-hover/pose:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
+          preview ? PREVIEW_COLUMNS : COLUMNS,
           SURFACE_CLASSES[rowLook.state],
           draggable ? 'cursor-grab' : undefined,
           dragging && 'select-none',
@@ -345,7 +358,7 @@ defineExpose({
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover, and always on a phone (#673). It is a Tab stop: the keyboard picks the row
              up with it (#422). -->
-        <span v-if="togglesOnly" aria-hidden="true" />
+        <span v-if="togglesOnly || preview" aria-hidden="true" />
         <UiDragHandle
           v-else
           :label="controlName(t, orderLocked ? t('workspace.row.orderLocked') : t('workspace.row.drag'), game)"
@@ -469,6 +482,7 @@ defineExpose({
         </div>
 
         <div
+          v-if="!preview"
           class="flex justify-end max-sm:col-start-2 max-sm:col-end-4 max-sm:mt-2 max-sm:justify-start"
           :class="barRow()"
         >
@@ -485,6 +499,7 @@ defineExpose({
         </div>
 
         <UiPlayToggle
+          v-if="!preview"
           :running="rowLook.state === 'running'"
           :won="rowLook.state === 'won'"
           :busy="busy"
@@ -496,6 +511,7 @@ defineExpose({
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
+          v-if="!preview"
           :won="rowLook.state === 'won'"
           :disabled="still || locked"
           :subject="game"
@@ -505,6 +521,7 @@ defineExpose({
           @toggle="emit('win', $event)"
         />
         <div
+          v-if="!preview"
           data-no-drag
           class="flex justify-center max-sm:col-start-6 max-sm:row-span-2 max-sm:row-start-1"
         >
@@ -530,7 +547,7 @@ defineExpose({
               name="pan_tool"
               size="sm"
               fill
-            />{{ t(PICKED_UP) }} · {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">· {{ t(PICKED_UP_KEYS) }}</span>
+            />{{ t(PICKED_UP) }} - {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">- {{ t(PICKED_UP_KEYS) }}</span>
           </span>
         </template>
 

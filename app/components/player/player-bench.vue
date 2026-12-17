@@ -13,10 +13,12 @@ import { ALL } from "~/utils/players";
 // Bench, full width: a 56px seat is too narrow to type in. After the field closes the focus goes back to the seat, or to
 // + Player for a new one; after a remove, to + Player or else the first seat.
 //
-// Who plays what (#683): the Bench seats only the Players on no Challenge (`playing`), and with nobody free it says
-// "Everyone is on a Challenge." Under the one-Challenge rule All on a Challenge is every Player on it (#798), so then
-// nobody is free (`benchOf`). The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), and a
-// seat drags its Player onto a row (`press`): while it is carried the seat stays as its dashed ghost. While a chip carried from a row
+// Who plays what (#683): the Bench seats the Players who are not `playing`, and with nobody seated it says "Everyone is
+// on a Challenge." Under the one-Challenge rule those are the Players on no Challenge, and All on a Challenge is every
+// Player on it (#798), so then nobody is free; with "several at once" every Player keeps a seat (spec #849), so the line
+// never shows (`benchOf`). The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), ticked
+// where the Player stands (`at`), and a seat drags its Player onto a row (`press`): while it is carried the seat stays
+// as its dashed ghost. While a chip carried from a row
 // would land back on the Bench, the Bench wears the focus ring and says "Back to the Bench" (`dropTarget`).
 //
 // All (#684, frames 30b and 30c): from 2 Players the All seat stands first, with "Everyone is on a Challenge." too, its
@@ -24,12 +26,18 @@ import { ALL } from "~/utils/players";
 // where All stands (`allAt`), and it drags onto a row as a seat does. The All seat itself stays on the Bench whatever it
 // is put on. With "several at once" Put on… has check boxes, a seat's and All's (`several`).
 //
+// Under the Winnie card (spec #849): the top margin is the card's largest lip (12px, as the add row's), so the Bench's top
+// edge stands clear of the lip and the shadow, and it rises in with the Workspace's entrance in both Looks
+// (`useWorkspaceEntrance`), after the Reset's note and before the add row.
+//
 // Presentational: it only asks, and `WorkspaceBench` does it, so the component tests need no store.
 const props = withDefaults(defineProps<{
   /** The team, in the order the Players were added; `pending` marks one the server has not named yet. */
   players: readonly ShownPlayer[];
-  /** The ids of the Players on a Challenge: they have no seat on the Bench. */
+  /** The ids of the Players off the Bench, on a Challenge: they have no seat. */
   playing?: readonly string[];
+  /** The Challenges each Player stands on, by their id, for their seat's Put on…; absent is none. */
+  at?: Readonly<Record<string, readonly string[]>>;
   /** The Open Challenges, in the list's order, for Put on…. */
   places?: readonly PlayerPlace[];
   /** The Challenges All stands on, for its Put on…. */
@@ -44,6 +52,7 @@ const props = withDefaults(defineProps<{
   dropTarget?: boolean;
 }>(), {
   playing: () => [],
+  at: () => ({}),
   places: () => [],
   allAt: () => [],
   several: false,
@@ -165,8 +174,9 @@ function remove(playerId: string) {
   <section
     ref="root"
     data-bench
+    data-entrance="rise"
     :aria-labelledby="headingId"
-    class="box-border flex flex-col gap-3 rounded-[38px] bg-surface px-[22px] pt-4 pb-5 shadow-(--shadow-raised) max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:px-3.5 max-sm:pt-3.5 max-sm:pb-4"
+    class="relative z-2 mt-3 box-border flex flex-col gap-3 rounded-[38px] bg-surface px-[22px] pt-4 pb-5 shadow-(--shadow-raised) max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:px-3.5 max-sm:pt-3.5 max-sm:pb-4"
     :class="dropTarget && 'outline-[length:var(--focus-width)] outline-offset-0 outline-focus outline-solid'"
   >
     <div class="flex items-baseline gap-2.5">
@@ -249,7 +259,7 @@ function remove(playerId: string) {
           v-else
           :name="player.name"
           :places="places"
-          :at="[]"
+          :at="at[player.id] ?? []"
           :several="several"
           :disabled="disabled || player.pending"
           @put="change => emit('put', player.id, change)"

@@ -149,7 +149,7 @@ describe("Preview Card/Shared View", () => {
   }, "1 / 4 won", (root) => {
     const chip = within(root).getByTestId("gauntlet");
     expect(chip).toBeVisible();
-    expect(chip).toHaveTextContent("Gauntlet · Run 4");
+    expect(chip).toHaveTextContent("Gauntlet - Run 4");
     const name = within(root).getByTestId("name").getBoundingClientRect();
     expect(chip.getBoundingClientRect().top).toBeGreaterThanOrEqual(name.bottom);
   });
