@@ -14,7 +14,7 @@ import { openSettingsPopover, pickLanguage } from "./support/settings-popover";
 // (tests/support/test-pages.ts): no shipped build has it. The ref's log line is checked by the unit test of
 // `server/utils/error-ref-log.ts`: the server's log is not open to a test here.
 
-const REF = /^Error 500 · ref ([0-9A-F]{4}-[0-9A-F]{4})$/;
+const REF = /^Error 500 - ref ([0-9A-F]{4}-[0-9A-F]{4})$/;
 const SELECTION_COOKIE = "winnies:current-id";
 
 /**
@@ -134,13 +134,13 @@ test.describe("the error pages in German", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Bei uns ist etwas kaputtgegangen." })).toBeVisible();
     await expect(page.getByText("Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.")).toBeVisible();
-    const chip = page.getByText(/^Fehler 500 · Ref ([0-9A-F]{4}-[0-9A-F]{4})$/);
+    const chip = page.getByText(/^Fehler 500 - Ref ([0-9A-F]{4}-[0-9A-F]{4})$/);
     await expect(chip).toBeVisible();
     const ref = /Ref (\S+)$/.exec((await chip.textContent())!.trim())![1]!;
     await expect(page.getByRole("button", { name: "Nochmal versuchen" })).toBeVisible();
 
     const report = new URL((await page.getByRole("main").getByRole("link", { name: "Problem melden" }).getAttribute("href"))!);
-    expect(report.searchParams.get("title")).toBe(`[BUG] Error 500 · ref ${ref}`);
+    expect(report.searchParams.get("title")).toBe(`[BUG] Error 500 - ref ${ref}`);
   });
 });
 

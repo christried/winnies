@@ -205,7 +205,7 @@ export function createWinnie(
 }
 
 /**
- * The name of a Surprise's Winnie the Owner gave none (spec #655): "Surprise · {hours} h" in their language, English
+ * The name of a Surprise's Winnie the Owner gave none (spec #655): "Surprise - {hours} h" in their language, English
  * when they chose none. Read from the Owner's row, not the session, which may carry an older choice.
  * @param tx The creation's transaction.
  * @param ownerId The Owner whose language names it.

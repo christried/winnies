@@ -90,7 +90,7 @@ export interface SurpriseForm {
   error: Readonly<Ref<string | undefined>>;
   /** What a screen reader hears of the last change: whole sentences, in order. */
   announcement: Readonly<Ref<string[]>>;
-  /** The name the Winnie gets without one typed: "Surprise · 10 h", while there is a list to create from. */
+  /** The name the Winnie gets without one typed: "Surprise - 10 h", while there is a list to create from. */
   defaultName: ComputedRef<string | null>;
   /**
    * Asks for hours: rounded to whole ones and kept within `MIN_SURPRISE_HOURS` to `MAX_SURPRISE_HOURS`; no number

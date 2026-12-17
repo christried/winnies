@@ -34,19 +34,19 @@ test("with the Won request held back, the row is Won in the Won Group, and the p
   const route = await held;
 
   // The server has not answered: everything here is the page's own.
-  await expect(ownerPage.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+  await expect(ownerPage.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
   await expect.poll(() => order(ownerPage)).toEqual(["Hades", "Tetris", "Celeste"]);
   await expect(ownerPage.getByText(/^1 \/ 3 won/)).toBeVisible();
   await expect(ownerPage.locator("[data-live-region]")).toHaveText("Celeste Won. 1 / 3 won.");
 
   // A second press while the Won is in flight does nothing.
-  await ownerPage.getByRole("switch", { name: "Won · undo, Celeste" }).click();
-  await expect(ownerPage.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+  await ownerPage.getByRole("switch", { name: "Won - undo, Celeste" }).click();
+  await expect(ownerPage.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
 
   const won = answered(ownerPage, "win");
   await route.continue();
   await won;
-  await expect(ownerPage.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+  await expect(ownerPage.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
   await expect(ownerPage.getByRole("region", { name: "Notifications" }).getByRole("alert")).toHaveCount(0);
 
   // The Won is the server's too.

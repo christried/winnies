@@ -19,8 +19,8 @@ test("an Owner lets Winnies surprise them with A day, rerolls one, removes anoth
   const panel = dialog.getByRole("region", { name: "Or let Winnies surprise you" });
 
   // The Genres are the list the server keeps, with Games to draw from, read once the Surprise opens.
-  await panel.getByRole("button", { name: /^Genres · / }).click();
-  const genres = panel.getByRole("group", { name: /^Genres · / });
+  await panel.getByRole("button", { name: /^Genres - / }).click();
+  const genres = panel.getByRole("group", { name: /^Genres - / });
   for (const genre of ["rpg", "puzzle"])
     await expect(genres.getByRole("button", { name: migratedGenre(genre).name.en, exact: true })).toBeVisible();
 
@@ -53,10 +53,10 @@ test("an Owner lets Winnies surprise them with A day, rerolls one, removes anoth
     listed.push((await gameOf(i))!);
 
   // No name typed: the Winnie is named after the hours, and holds the listed Challenges.
-  await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveAttribute("placeholder", "Surprise · 12 h");
+  await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toHaveAttribute("placeholder", "Surprise - 12 h");
   await dialog.getByRole("button", { name: "Create Winnie" }).click();
   await expect(dialog).toBeHidden();
-  await expect(ownerPage.getByRole("heading", { level: 1, name: "Surprise · 12 h", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Surprise - 12 h", exact: true })).toBeVisible();
   for (const game of listed)
     await expect(ownerPage.getByRole("listitem").filter({ hasText: game })).toHaveCount(1);
   await expect(ownerPage.getByRole("listitem").filter({ hasText: removed! })).toHaveCount(0);

@@ -85,10 +85,10 @@ describe("the Shared View's Reset (frame 25h)", () => {
 
   it("words the line by how long ago the Run ended", () => {
     const reset = { endedRun: 4, game: "Elden Ring", endedAt: ENDED_AT };
-    expect(resetLine(reset, at(25), en)).toBe("Run 4 ended just now · Elden Ring took the last Life");
-    expect(resetLine(reset, at(190), en)).toBe("Run 4 ended 3 min ago · Elden Ring took the last Life");
-    expect(resetLine(reset, at(7300), en)).toBe("Run 4 ended 2 h ago · Elden Ring took the last Life");
-    expect(resetLine(reset, at(190), de)).toBe("Run 4 endete vor 3 Min. · Elden Ring hat das letzte Leben gekostet");
+    expect(resetLine(reset, at(25), en)).toBe("Run 4 ended just now - Elden Ring took the last Life");
+    expect(resetLine(reset, at(190), en)).toBe("Run 4 ended 3 min ago - Elden Ring took the last Life");
+    expect(resetLine(reset, at(7300), en)).toBe("Run 4 ended 2 h ago - Elden Ring took the last Life");
+    expect(resetLine(reset, at(190), de)).toBe("Run 4 endete vor 3 Min. - Elden Ring hat das letzte Leben gekostet");
   });
 });
 

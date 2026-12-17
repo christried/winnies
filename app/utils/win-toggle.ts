@@ -5,7 +5,7 @@ import type { Translate } from "./translate";
 /**
  * The win toggle's tooltip for its Challenge's state. An un-win of a Challenge with a Counter sets the count one below its
  * Target, so the toggle says so there. "Mark Won" is the start of an Open toggle's name ("Mark Won, Hades"): it describes
- * nothing. The Won words say what a press does, which the name ("Won · undo, Hades") does not, so they are its
+ * nothing. The Won words say what a press does, which the name ("Won - undo, Hades") does not, so they are its
  * description.
  *
  * @param t the reader's translate function

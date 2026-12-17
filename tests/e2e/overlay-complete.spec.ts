@@ -34,7 +34,7 @@ test("the first Complete plays the stamp and then the entrance, once: not on rel
 
   await visit(page, overlayPath(winnie));
   const stamp = page.locator("[data-won-stamp]");
-  const banner = page.getByText("Every Challenge Won · 2 / 2 won");
+  const banner = page.getByText("Every Challenge Won - 2 / 2 won");
   await expect(page.getByText("1 / 2 won", { exact: true })).toBeVisible();
   await expect(banner).toHaveCount(0);
 
@@ -77,7 +77,7 @@ test("with reduced motion, the first Complete shows the banner with no rain", as
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await visit(page, overlayPath(winnie));
-  const banner = page.getByText("Every Challenge Won · 1 / 1 won");
+  const banner = page.getByText("Every Challenge Won - 1 / 1 won");
 
   const rain = await countRain(page);
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });

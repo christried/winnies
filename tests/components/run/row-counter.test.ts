@@ -55,7 +55,7 @@ describe("Run/Row Counter", () => {
     const count = await scope.findByRole("textbox", { name: "Cuphead count" });
     const well = canvasElement.querySelector<HTMLElement>("[data-well]")!;
     const matcha = colourOf("--color-won", "backgroundColor");
-    const won = () => scope.queryByRole("switch", { name: "Won · undo, Cuphead" });
+    const won = () => scope.queryByRole("switch", { name: "Won - undo, Cuphead" });
     const open = () => scope.queryByRole("switch", { name: "Mark Won, Cuphead" });
 
     await step("the Counter is named after the row's game and shows count / Target", async () => {

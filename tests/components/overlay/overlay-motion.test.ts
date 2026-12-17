@@ -200,7 +200,7 @@ describe("Overlay/Motion", {
     await step("the stamp fades in upright to .92: no hop and no particles (29e)", () => withMotion("full", async () => {
       const before = particleCount();
       const stamp = await stampShows(canvasElement);
-      expect(stamp).toHaveTextContent("WON · Elden Ring");
+      expect(stamp).toHaveTextContent("WON - Elden Ring");
       fadesOnce(stamp, "0.92");
       expect(upright(stamp)).toBe(true);
       expect(played(card)).toHaveLength(0);

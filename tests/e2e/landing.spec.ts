@@ -329,7 +329,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   // The example's Workspace card: its toggles and Counters, and nothing else, each with a name. The script may have
   // played a step before Autoplay went off, so what is checked is what each stop is, not its place. A Won row's play
   // toggle is locked but still a stop, "Won, <game>", so the keyboard reaches its tooltip (#510).
-  const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Won|Mark Won|Won · undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
+  const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Won|Mark Won|Won - undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
   let stops = 0;
   for (;;) {
     await page.keyboard.press("Tab");
@@ -421,9 +421,9 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
   await expect(challenge.getByText("Ranked Duos")).toBeVisible();
   await challenge.getByRole("button", { name: "Mehr für Ranked Duos" }).click();
   await expect(challenge.getByRole("textbox", { name: "Zählerstand für Ranked Duos" })).toHaveValue("2");
-  await expect(challenge.getByRole("switch", { name: "Gewonnen · rückgängig, Fortnite" })).toBeChecked();
+  await expect(challenge.getByRole("switch", { name: "Gewonnen - rückgängig, Fortnite" })).toBeChecked();
   const winnie = main.getByRole("article", { name: "Eine Winnie" });
-  await expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
+  await expect(winnie.getByText("3 / 8 gewonnen - 38 %")).toBeVisible();
   await expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
 
   const example = main.getByRole("region", { name: "Beispiel-Run" });
@@ -448,12 +448,12 @@ test("the Counter in How it works wins Fortnite at 2 of 2, and the Won toggle un
   await expect(count).toHaveValue("1");
   await challenge.getByRole("button", { name: "Increase Ranked Duos" }).click();
   await expect(count).toHaveValue("2");
-  const won = challenge.getByRole("switch", { name: "Won · undo, Fortnite" });
+  const won = challenge.getByRole("switch", { name: "Won - undo, Fortnite" });
   await expect(won).toBeChecked();
   await won.click();
   await expect(count).toHaveValue("1");
   await challenge.getByRole("switch", { name: "Mark Won, Fortnite" }).click();
-  await expect(challenge.getByRole("switch", { name: "Won · undo, Fortnite" })).toBeChecked();
+  await expect(challenge.getByRole("switch", { name: "Won - undo, Fortnite" })).toBeChecked();
   await expect(count).toHaveValue("2");
 });
 

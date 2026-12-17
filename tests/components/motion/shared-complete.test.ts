@@ -62,7 +62,7 @@ describe("Motion/Shared Complete", () => {
     await step("at rest the gold ring is hidden: the resting Complete shows the card, the pill and 100%", () => {
       const ring = canvasElement.querySelector<HTMLElement>("[data-complete-ring]")!;
       expect(getComputedStyle(ring).opacity).toBe("0");
-      expect(within(canvasElement).getByText("8 / 8 won · 100%")).toBeVisible();
+      expect(within(canvasElement).getByText("8 / 8 won - 100%")).toBeVisible();
     });
 
     await step("under reduced motion C05 creates nothing: the resting Complete is what shows", () => withMotion("reduce", async () => {

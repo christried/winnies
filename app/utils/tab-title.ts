@@ -22,25 +22,36 @@ export interface TabTitleWinnie {
  * @param t the reader's translate function: only the words Complete and Given up are translated
  * @param winnie the selected Winnie, or null with none
  * @param productName the build's name (`brand.name`): "Winnies", or "Winnies Staging" on staging
- * @returns "▶ {total} · {winnie}" Running, "❚❚ {total} · {winnie}" Paused, "✿ Complete · {winnie}" Complete,
- * "⚑ Given up · {winnie}" Given up, "{winnie} · {product}" Not started, the product name alone with no
+ * @returns the product name, then " - " and what the Winnie's state shows: "{product} - ▶ {total} - {winnie}" Running,
+ * "{product} - ❚❚ {total} - {winnie}" Paused, "{product} - ✿ Complete - {winnie}" Complete,
+ * "{product} - ⚑ Given up - {winnie}" Given up, "{product} - {winnie}" Not started, the product name alone with no
  * Winnie; `{total}` in the Total Timer's format
  */
 export function tabTitle(t: Translate, winnie: TabTitleWinnie | null, productName: string): string {
   if (!winnie)
     return productName;
 
+  return `${productName} - ${winnieTitle(t, winnie)}`;
+}
+
+/**
+ * What the tab title shows of the Winnie, after the product name.
+ * @param t the reader's translate function
+ * @param winnie the selected Winnie
+ * @returns the Winnie's part of the tab title
+ */
+function winnieTitle(t: Translate, winnie: TabTitleWinnie): string {
   switch (winnie.state) {
     case "running":
-      return `▶ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
+      return `▶ ${formatDuration(winnie.totalSeconds)} - ${winnie.name}`;
     case "paused":
-      return `❚❚ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
+      return `❚❚ ${formatDuration(winnie.totalSeconds)} - ${winnie.name}`;
     case "complete":
       return t("common.tabTitleComplete", { name: winnie.name });
     case "given-up":
       return t("common.tabTitleGivenUp", { name: winnie.name });
     case "not-started":
-      return `${winnie.name} · ${productName}`;
+      return winnie.name;
   }
 }
 

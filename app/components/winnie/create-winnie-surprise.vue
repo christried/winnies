@@ -205,7 +205,7 @@ async function remove(id: string) {
             @click="genresOpen = !genresOpen"
           >
             {{ t("workspace.createModal.surprise.genres") }}
-            <span class="font-bold text-text-muted">· {{ t("workspace.createModal.surprise.optional") }}</span>
+            <span class="font-bold text-text-muted">- {{ t("workspace.createModal.surprise.optional") }}</span>
           </UiButton>
           <span :id="genresSummaryId" class="px-2 text-sm leading-normal font-semibold text-text-muted">
             {{ genres.length > 0 ? t("workspace.createModal.surprise.genresChosen", { n: genres.length }) : t("workspace.createModal.surprise.genresMix") }}

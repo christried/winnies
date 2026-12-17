@@ -65,7 +65,7 @@ export function wonCountText(t: Translate, won: number, total: number): string {
  * @param t translates in the card's language
  * @param won how many Challenges are Won: all of them
  * @param total how many Challenges the Winnie has
- * @returns "Every Challenge Won · {won} / {n} won"
+ * @returns "Every Challenge Won - {won} / {n} won"
  */
 export function overlayCompleteLine(t: Translate, won: number, total: number): string {
   return t("overlay.complete.line", { won, total });

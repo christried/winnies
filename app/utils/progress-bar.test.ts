@@ -92,10 +92,10 @@ describe("progressLine", () => {
   const de = translatorFor("de");
 
   it.each([
-    [3, 8, "3 / 8 won · 38%"],
-    [0, 1, "0 / 1 won · 0%"],
-    [8, 8, "8 / 8 won · 100%"],
-    [1, 3, "1 / 3 won · 33%"],
+    [3, 8, "3 / 8 won - 38%"],
+    [0, 1, "0 / 1 won - 0%"],
+    [8, 8, "8 / 8 won - 100%"],
+    [1, 3, "1 / 3 won - 33%"],
   ])("%i of %i reads %s", (won, total, line) => {
     expect(progressLine(en, won, total)).toBe(line);
   });
@@ -106,8 +106,8 @@ describe("progressLine", () => {
 
   // German writes a space before the percent sign (DIN 5008).
   it.each([
-    [3, 8, "3 / 8 gewonnen · 38 %"],
-    [1, 1, "1 / 1 gewonnen · 100 %"],
+    [3, 8, "3 / 8 gewonnen - 38 %"],
+    [1, 1, "1 / 1 gewonnen - 100 %"],
   ])("in German, %i of %i reads %s", (won, total, line) => {
     expect(progressLine(de, won, total)).toBe(line);
   });

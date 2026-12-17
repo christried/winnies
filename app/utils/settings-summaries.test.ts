@@ -38,15 +38,15 @@ describe("the Game Mode's summary", () => {
   });
 
   it("names a Gauntlet with its Lives", () => {
-    expect(gameModeSummaryWords(settings({ gameMode: "gauntlet", lives: 3 }), en)).toBe("Gauntlet · 3 Lives");
-    expect(gameModeSummaryWords(settings({ gameMode: "gauntlet", lives: 1 }), en)).toBe("Gauntlet · 1 Life");
-    expect(gameModeSummaryWords(settings({ gameMode: "gauntlet", lives: 3 }), de)).toBe("Gauntlet · 3 Leben");
+    expect(gameModeSummaryWords(settings({ gameMode: "gauntlet", lives: 3 }), en)).toBe("Gauntlet - 3 Lives");
+    expect(gameModeSummaryWords(settings({ gameMode: "gauntlet", lives: 1 }), en)).toBe("Gauntlet - 1 Life");
+    expect(gameModeSummaryWords(settings({ gameMode: "gauntlet", lives: 3 }), de)).toBe("Gauntlet - 3 Leben");
   });
 
   it("says when the Lives are Per Challenge", () => {
     const perChallenge = settings({ gameMode: "gauntlet", lives: 2, livesPerChallenge: true });
-    expect(gameModeSummaryWords(perChallenge, en)).toBe("Gauntlet · 2 Lives per Challenge");
-    expect(gameModeSummaryWords(perChallenge, de)).toBe("Gauntlet · 2 Leben pro Challenge");
+    expect(gameModeSummaryWords(perChallenge, en)).toBe("Gauntlet - 2 Lives per Challenge");
+    expect(gameModeSummaryWords(perChallenge, de)).toBe("Gauntlet - 2 Leben pro Challenge");
   });
 });
 
@@ -69,9 +69,9 @@ describe("the Players' summary", () => {
   });
 
   it("counts the team while Players are on", () => {
-    expect(playersSummaryWords(settings({ playersOn: true }), 4, en)).toBe("On · 4 Players");
-    expect(playersSummaryWords(settings({ playersOn: true }), 1, en)).toBe("On · 1 Player");
-    expect(playersSummaryWords(settings({ playersOn: true }), 4, de)).toBe("An · 4 Spieler");
+    expect(playersSummaryWords(settings({ playersOn: true }), 4, en)).toBe("On - 4 Players");
+    expect(playersSummaryWords(settings({ playersOn: true }), 1, en)).toBe("On - 1 Player");
+    expect(playersSummaryWords(settings({ playersOn: true }), 4, de)).toBe("An - 4 Spieler");
   });
 
   it("says On alone before the team has anyone", () => {

@@ -438,13 +438,13 @@ describe("the Reset post (spec #698)", () => {
     expect(discordResetPost(translatorFor("en"), RESET)).toBe(
       `💥 RUN 4 IS OVER! 💥
 Elden Ring took the last Life in Kitty vs. the world. Everything starts over in Run 5.
-Run 4 lasted 1:31:40 · Won in Run 4: 1 / 4 · Total Timer 14:32:07, still running.
+Run 4 lasted 1:31:40 - Won in Run 4: 1 / 4 - Total Timer 14:32:07, still running.
 ${LINK}`,
     );
     expect(discordResetPost(translatorFor("de"), RESET)).toBe(
       `💥 RUN 4 IST VORBEI! 💥
 Elden Ring hat in Kitty vs. the world das letzte Leben gekostet. In Run 5 geht alles von vorn los.
-Run 4 dauerte 1:31:40 · Gewonnen in Run 4: 1 / 4 · Gesamt-Timer 14:32:07, läuft weiter.
+Run 4 dauerte 1:31:40 - Gewonnen in Run 4: 1 / 4 - Gesamt-Timer 14:32:07, läuft weiter.
 ${LINK}`,
     );
   });
@@ -472,7 +472,7 @@ ${LINK}`,
       `💥 RUN 4 IS OVER! 💥
 Elden Ring took the last Life in Kitty vs. the world. Everything starts over in Run 5.
 Played by Chris, Lars and Steffi.
-Run 4 lasted 1:31:40 · Won in Run 4: 1 / 4 · Total Timer 14:32:07, still running.
+Run 4 lasted 1:31:40 - Won in Run 4: 1 / 4 - Total Timer 14:32:07, still running.
 ${LINK}`,
     );
     expect(discordResetPost(translatorFor("de"), {
