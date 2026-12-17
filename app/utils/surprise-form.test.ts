@@ -3,7 +3,7 @@ import type { SurpriseFormDeps } from "./surprise-form";
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { deferred } from "../../tests/support/deferred";
-import { migratedGenreList } from "../../tests/support/genres";
+import { countedGenreList } from "../../tests/support/genres";
 import { translatorFor } from "../../tests/support/translator";
 import { SURPRISE_PICK_WORDS, SURPRISE_PICKS, surpriseForm } from "./surprise-form";
 
@@ -47,7 +47,7 @@ function form(more: Partial<SurpriseFormDeps> = {}, language: "en" | "de" = "en"
   }));
   const reroll = vi.fn(async (): Promise<SurpriseReroll> => ({ entry: HADES }));
   const f = surpriseForm({
-    list: ref(migratedGenreList()),
+    list: ref(countedGenreList()),
     draw,
     reroll,
     failureMessage: () => "Something went wrong.",
@@ -101,13 +101,12 @@ describe("surpriseForm", () => {
     expect(f.hours.value).toBe(24);
   });
 
-  it("turns Genres on and off, in the list's order", () => {
+  it("chooses Genres in the list's order, and only Genres of the list", () => {
     const { f } = form();
 
-    f.toggleGenre("rpg");
-    f.toggleGenre("action");
+    f.setGenres(["rpg", "nope", "action"]);
     expect(f.genres.value).toEqual(["action", "rpg"]);
-    f.toggleGenre("rpg");
+    f.setGenres(["action"]);
     expect(f.genres.value).toEqual(["action"]);
   });
 
@@ -116,24 +115,25 @@ describe("surpriseForm", () => {
       {
         key: "rpg",
         name: { en: "RPG", de: "Rollenspiel" },
+        count: 1,
       },
       {
         key: "action",
         name: { en: "Action", de: "Action" },
+        count: 2,
       },
     ]);
     const { f } = form({ list });
 
     expect(f.list.value.map(genre => genre.key)).toEqual(["rpg", "action"]);
-    f.toggleGenre("action");
-    f.toggleGenre("rpg");
+    f.setGenres(["action", "rpg"]);
     expect(f.genres.value).toEqual(["rpg", "action"]);
   });
 
   it("draws for the hours and Genres chosen, and announces it without a count", async () => {
     const { f, draw } = form();
     f.setHours(10);
-    f.toggleGenre("puzzle");
+    f.setGenres(["puzzle"]);
 
     await f.draw();
 
@@ -212,7 +212,7 @@ describe("surpriseForm", () => {
     await f.draw();
 
     f.setHours(8);
-    f.toggleGenre("horror");
+    f.setGenres(["horror"]);
     expect(f.drawn.value?.hours).toBe(10);
     expect(f.chosen()).toEqual({
       hours: 10,
@@ -236,7 +236,7 @@ describe("surpriseForm", () => {
   it("rerolls all for the hours and Genres the list was drawn for", async () => {
     const { f, draw } = form();
     f.setHours(10);
-    f.toggleGenre("puzzle");
+    f.setGenres(["puzzle"]);
     await f.draw();
     f.setHours(7);
 
@@ -365,7 +365,7 @@ describe("surpriseForm", () => {
   it("starts over on reset", async () => {
     const { f } = form();
     f.setHours(10);
-    f.toggleGenre("rpg");
+    f.setGenres(["rpg"]);
     await f.draw();
 
     f.reset();

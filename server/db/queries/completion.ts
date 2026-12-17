@@ -2,7 +2,7 @@ import type { db } from "..";
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { isGauntlet } from "../../../shared/utils/gauntlet";
 import { challenge, winnie } from "../schema";
-import { forgetWinners, recordWinners } from "./players";
+import { forgetWinners, putWinnersBack, recordWinners } from "./players";
 import { noteWon } from "./time-checks";
 import { followAloneSince } from "./timer";
 
@@ -33,11 +33,8 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
   const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
   const updatedChallenge = await write?.();
 
-  if (write && updatedChallenge?.status !== "won") {
-    if (updatedChallenge)
-      await forgetWinnersIfReopened(tx, challengeId, stored?.status === "won");
-    return updatedChallenge;
-  }
+  if (write && updatedChallenge?.status !== "won")
+    return updatedChallenge && await winnersBackIfReopened(tx, updatedChallenge, stored?.status === "won");
 
   return await winChallengeIn(tx, challengeId, stored?.status === "won") ?? updatedChallenge;
 }
@@ -150,13 +147,14 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
 
 /**
  * Reopens a Challenge without restarting its timer, inside a write that is already open: the Owner's (`writeToRun`) or
- * the admin edit (#585). Its record of winners goes; its Players and everyone else's stay where they are (spec #481). Only a Won Challenge's Counter moves: un-winning
+ * the admin edit (#585). Its Winners go back on it where the Winnie's rules let them, and its record of winners goes
+ * (`winnersBackOnUnwin`); nobody is pulled off the Challenge they play now. Only a Won Challenge's Counter moves: un-winning
  * puts it one below its Target, its Overshoot gone, so a Counter at or over its Target always means Won. A Challenge that isn't
  * Won has nothing to reverse and keeps its count (#210). In a Postgres UPDATE the SET expressions
  * read the row's old values, so `challenge.status` here is the status before this update.
  * @param tx The open transaction of the write.
  * @param challengeId The Challenge being un-won.
- * @returns The updated row, or undefined when no row matched.
+ * @returns The updated row, with All when it went back on it, or undefined when no row matched.
  */
 export async function unwinChallengeIn(tx: Tx, challengeId: string) {
   const [reopenedChallenge] = await tx.update(challenge)
@@ -167,24 +165,41 @@ export async function unwinChallengeIn(tx: Tx, challengeId: string) {
     .where(eq(challenge.id, challengeId))
     .returning();
 
-  // Who won it is forgotten; nobody moves (spec #481)
-  if (reopenedChallenge)
-    await forgetWinners(tx, challengeId);
-
-  return reopenedChallenge;
+  return reopenedChallenge && winnersBackOnUnwin(tx, reopenedChallenge);
 }
 
 /**
- * Forgets who won a Challenge that a write took from Won back to Open, by the Counter or by a Target over its count,
- * as an un-win does (spec #481). Its Players and everyone else's stay where they are.
+ * Puts a Challenge's Winners back on it where a write took it from Won back to Open, by the Counter or by a Target over
+ * its count, and forgets them, as an un-win does (#856, `winnersBackOnUnwin`).
  * @param tx The open transaction of the write.
- * @param challengeId The Challenge the write moved.
+ * @param reopened The Challenge as the write left it.
  * @param wasWon Whether the Challenge was Won before the write; the caller has made sure it is not Won after it.
+ * @returns The row, with All when it went back on it.
  */
-export async function forgetWinnersIfReopened(tx: Tx, challengeId: string, wasWon: boolean) {
-  if (wasWon)
-    await forgetWinners(tx, challengeId);
+export async function winnersBackIfReopened<Row extends ChallengeRow>(tx: Tx, reopened: Row, wasWon: boolean): Promise<Row> {
+  return wasWon
+    ? winnersBackOnUnwin(tx, reopened)
+    : reopened;
 }
+
+/**
+ * What every un-win does to who won the Challenge (#856): its Winners go back on it where the Winnie's rules let them
+ * (`putWinnersBack`), then they are forgotten (spec #481). Nobody is pulled off the Challenge they play now. A Reset
+ * forgets them without this.
+ * @param tx The un-win's transaction.
+ * @param reopened The Challenge as the un-win left it.
+ * @returns The row, with All when it went back on it, so the answer shows it.
+ */
+async function winnersBackOnUnwin<Row extends ChallengeRow>(tx: Tx, reopened: Row): Promise<Row> {
+  const allBack = await putWinnersBack(tx, reopened.id);
+  await forgetWinners(tx, reopened.id);
+  return allBack
+    ? { ...reopened, allPlayers: true }
+    : reopened;
+}
+
+/** A Challenge as stored. */
+type ChallengeRow = typeof challenge.$inferSelect;
 
 /** An open transaction. Drizzle does not export its type, so it is derived from db.transaction. */
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

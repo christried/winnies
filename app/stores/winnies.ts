@@ -1136,12 +1136,15 @@ export const useWinnieStore = defineStore("winnies", () => {
     const wonNow = row.status === "won" && index !== -1 && challengeList?.[index]?.status !== "won";
 
     // A Won, by whichever write, took the Challenge's Players off on the server and recorded them as its Winners (#683,
-    // #799); an un-win, by the Counter or a Target too, forgot them. Read from the row as it was: the answer's has All
-    // ended already.
-    if (currentWinnie.value)
-      predictWinners(currentWinnie.value, row.id, row.status === "won");
+    // #799); an un-win, by the Counter or a Target too, put them back where the rules let them and forgot them (#856).
+    // A Won reads the row as it was, as the answer's has All ended already; an un-win puts All back on the row shown.
+    const won = row.status === "won";
+    if (currentWinnie.value && won)
+      predictWinners(currentWinnie.value, row.id, true);
     if (challengeList && index !== -1)
       challengeList[index] = row;
+    if (currentWinnie.value && !won)
+      predictWinners(currentWinnie.value, row.id, false);
     if (currentWinnie.value && wonNow)
       predictPlayed(currentWinnie.value);
 

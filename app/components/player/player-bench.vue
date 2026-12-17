@@ -13,10 +13,12 @@ import { ALL } from "~/utils/players";
 // Bench, full width: a 56px seat is too narrow to type in. After the field closes the focus goes back to the seat, or to
 // + Player for a new one; after a remove, to + Player or else the first seat.
 //
-// Who plays what (#683): the Bench seats only the Players on no Challenge (`playing`), and with nobody free it says
-// "Everyone is on a Challenge." Under the one-Challenge rule All on a Challenge is every Player on it (#798), so then
-// nobody is free (`benchOf`). The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), and a
-// seat drags its Player onto a row (`press`): while it is carried the seat stays as its dashed ghost. While a chip carried from a row
+// Who plays what (#683): the Bench seats the Players who are not `playing`, and with nobody seated it says "Everyone is
+// on a Challenge." Under the one-Challenge rule those are the Players on no Challenge, and All on a Challenge is every
+// Player on it (#798), so then nobody is free; with "several at once" every Player keeps a seat (spec #849), so the line
+// never shows (`benchOf`). The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), ticked
+// where the Player stands (`at`), and a seat drags its Player onto a row (`press`): while it is carried the seat stays
+// as its dashed ghost. While a chip carried from a row
 // would land back on the Bench, the Bench wears the focus ring and says "Back to the Bench" (`dropTarget`).
 //
 // All (#684, frames 30b and 30c): from 2 Players the All seat stands first, with "Everyone is on a Challenge." too, its
@@ -28,8 +30,10 @@ import { ALL } from "~/utils/players";
 const props = withDefaults(defineProps<{
   /** The team, in the order the Players were added; `pending` marks one the server has not named yet. */
   players: readonly ShownPlayer[];
-  /** The ids of the Players on a Challenge: they have no seat on the Bench. */
+  /** The ids of the Players off the Bench, on a Challenge: they have no seat. */
   playing?: readonly string[];
+  /** The Challenges each Player stands on, by their id, for their seat's Put on…; absent is none. */
+  at?: Readonly<Record<string, readonly string[]>>;
   /** The Open Challenges, in the list's order, for Put on…. */
   places?: readonly PlayerPlace[];
   /** The Challenges All stands on, for its Put on…. */
@@ -44,6 +48,7 @@ const props = withDefaults(defineProps<{
   dropTarget?: boolean;
 }>(), {
   playing: () => [],
+  at: () => ({}),
   places: () => [],
   allAt: () => [],
   several: false,
@@ -249,7 +254,7 @@ function remove(playerId: string) {
           v-else
           :name="player.name"
           :places="places"
-          :at="[]"
+          :at="at[player.id] ?? []"
           :several="several"
           :disabled="disabled || player.pending"
           @put="change => emit('put', player.id, change)"

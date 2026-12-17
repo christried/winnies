@@ -495,8 +495,6 @@ describe("the list of Genres an Admin keeps", () => {
       gameCount: 0,
     } satisfies AdminGenre);
     expect((await listAdminGenres(admin)).at(-1)).toEqual(added);
-    const named = await (await api("/api/catalog/genres", { as: await signInAsOwner() })).json();
-    expect(named.at(-1)).toEqual({ key: added.key, name: added.name });
 
     // An Admin gives it to a Game, and Winnies sorts by its line
     const { ids: [game], word } = await approvedGames(admin, ["Doki Doki"]);

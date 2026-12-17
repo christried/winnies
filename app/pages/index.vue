@@ -60,7 +60,7 @@ const stillRunningAsks = useStillRunningAsks();
 // Players' chips drag between the Bench and the rows (#683): the page holds the drag, the Bench and the rows press into
 // it, and every change of who plays what flies the chips that moved.
 const team = useTeam();
-providePlayerDrag(team.put, [
+providePlayerDrag(team.put, team.placesOf, [
   () => winnieStore.currentWinnie?.assignments,
   () => team.placesOf(ALL).join(" "),
 ]);

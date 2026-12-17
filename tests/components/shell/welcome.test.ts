@@ -11,7 +11,7 @@ import WelcomeCard from "../../../app/components/welcome-card.vue";
 import CreateWinnieModal from "../../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../../app/utils/create-winnie-form";
 import { surpriseForm } from "../../../app/utils/surprise-form";
-import { migratedGenreList } from "../../support/genres";
+import { countedGenreList } from "../../support/genres";
 import { parkPointer, settled } from "../support/component-checks";
 import { created, FAILURE, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { expectMinimal, MINIMAL_GLOBALS } from "../support/minimal";
@@ -50,7 +50,7 @@ function frame() {
           return created(typed);
         },
         surprise: surpriseForm({
-          list: ref(migratedGenreList()),
+          list: ref(countedGenreList()),
           draw: draws(SIX),
           reroll: rerolls(HADES),
           failureMessage: () => FAILURE,
