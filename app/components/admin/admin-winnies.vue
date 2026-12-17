@@ -129,8 +129,11 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
       {{ narrowed ? $t("admin.winnies.noMatch") : $t("admin.winnies.empty") }}
     </p>
 
-    <!-- A scroll container that can be reached with the keys, so a keyboard user scrolls a table wider than the card. From 1280px its columns are set by share and none is (#857).
-         A group, not a region: the section around it is the landmark of that name. -->
+    <!-- A scroll container that can be reached with the keys, so a keyboard user scrolls a table wider than the card.
+         From 1280px none is (#857): the columns share the width by the shares below, and the table's own layout keeps each
+         at least as wide as what its cells cannot break (a date, the Game Mode's chip, the state pill), so nothing runs into
+         the next column or past the card; at 1280px each share holds that much in every language. The other tables of the
+         panel are laid out the same way. A group, not a region: the section around it is the landmark of that name. -->
     <div
       v-else
       data-admin-scroll
@@ -139,14 +142,14 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
       aria-labelledby="admin-winnies-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[720px]">
+      <table class="w-full border-collapse font-body max-xl:min-w-[720px]">
         <colgroup>
-          <col class="w-[30%]">
-          <col class="w-[20%]">
-          <col class="w-[11%]">
+          <col class="w-[28%]">
+          <col class="w-[18%]">
           <col class="w-[10%]">
-          <col class="w-[15%]">
-          <col class="w-[14%]">
+          <col class="w-[9%]">
+          <col class="w-[18%]">
+          <col class="w-[17%]">
         </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">

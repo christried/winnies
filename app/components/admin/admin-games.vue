@@ -146,15 +146,15 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-games-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[1140px]">
+      <table class="w-full border-collapse font-body max-xl:min-w-[1140px]">
         <colgroup>
-          <col class="w-[22%]">
-          <col class="w-[10%]">
+          <col class="w-[19%]">
+          <col class="w-[11%]">
+          <col class="w-[7%]">
           <col class="w-[7%]">
           <col class="w-[8%]">
-          <col class="w-[9%]">
-          <col class="w-[23%]">
-          <col class="w-[21%]">
+          <col class="w-[18%]">
+          <col class="w-[30%]">
         </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
