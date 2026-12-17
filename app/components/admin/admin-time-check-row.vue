@@ -104,22 +104,25 @@ const RESULT_WORDS: Record<TimeCheckResult, MessageKey> = {
 };
 
 const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
+// A cell with controls keeps them at its foot, so every field and button of the row stands on one line, at the small
+// button's height (#857).
+const CONTROL_CELL = "px-4 py-3.5 align-bottom text-sm [font-weight:var(--font-weight-strong)] text-text";
 const SECOND_LINE = "text-xs text-text-muted";
 const NONE = "italic";
 const FIELDS = "mt-1.5 flex items-start justify-end gap-1";
-const COLON = "pt-2.5 text-text-muted";
+const COLON = "leading-(--input-h) text-text-muted";
 </script>
 
 <template>
   <tr
     data-admin-time-check
     :data-result="given"
-    class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
+    class="border-0 border-b-2 border-solid border-surface-sunken [--input-h:var(--btn-h-sm)] last:border-b-0"
   >
     <!-- What the Owner typed and the Catalog's names: never translated; none has the words for it -->
     <th
       scope="row"
-      class="max-w-[240px] text-left [overflow-wrap:anywhere]"
+      class="text-left [overflow-wrap:anywhere]"
       :class="[CELL]"
     >
       <span class="block">{{ timeCheck.game }}</span>
@@ -128,7 +131,7 @@ const COLON = "pt-2.5 text-text-muted";
         :class="[SECOND_LINE, timeCheck.spec.trim() ? '' : NONE]"
       >{{ winConditionText(timeCheck.spec) }}</span>
     </th>
-    <td class="max-w-[240px] [overflow-wrap:anywhere]" :class="[CELL]">
+    <td class="[overflow-wrap:anywhere]" :class="[CELL]">
       <span class="block">{{ timeCheck.gameName }}</span>
       <span
         class="block"
@@ -136,7 +139,7 @@ const COLON = "pt-2.5 text-text-muted";
       >{{ winConditionText(timeCheck.winConditionName) }}</span>
     </td>
     <!-- The Challenge's time, and under it the hours and minutes it counts with -->
-    <td class="text-right whitespace-nowrap tabular-nums" :class="[CELL]">
+    <td class="text-right whitespace-nowrap tabular-nums" :class="[CONTROL_CELL]">
       <span data-admin-loaded class="block">{{ formatChallengeDuration(timeCheck.seconds, true) }}</span>
       <span
         v-if="given === 'counts' && seconds !== timeCheck.seconds"
@@ -184,7 +187,7 @@ const COLON = "pt-2.5 text-text-muted";
         : $t("admin.catalog.timeCheckList.noCounter") }}
     </td>
     <!-- The Units it counts with, a field until the check is given; without a Counter its one Unit -->
-    <td class="text-right whitespace-nowrap tabular-nums" :class="[CELL]">
+    <td class="text-right whitespace-nowrap tabular-nums" :class="[CONTROL_CELL]">
       <span v-if="given || timeCheck.target === 0" class="block">{{ unitCount ?? unitsOf(timeCheck) }}</span>
       <span v-else class="flex justify-end">
         <UiTextInput
@@ -215,7 +218,7 @@ const COLON = "pt-2.5 text-text-muted";
     <!-- The Variant's Expected time, and under it the hours and minutes that set it; empty leaves it as it is -->
     <td
       class="text-right whitespace-nowrap tabular-nums"
-      :class="[CELL]"
+      :class="[CONTROL_CELL]"
     >
       <span
         data-admin-expected
@@ -259,8 +262,8 @@ const COLON = "pt-2.5 text-text-muted";
     <td class="text-right tabular-nums" :class="[CELL]">
       {{ timeCheck.countedTimeCount }}
     </td>
-    <td :class="[CELL]">
-      <div class="flex items-center justify-end gap-2">
+    <td :class="[CONTROL_CELL]">
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <UiButton
           size="sm"
           variant="ghost"
@@ -286,7 +289,7 @@ const COLON = "pt-2.5 text-text-muted";
         <template v-else>
           <UiButton
             size="sm"
-            variant="secondary"
+            variant="won"
             icon="check"
             :aria-label="$t('admin.catalog.timeCheckList.countsLabel', named)"
             :disabled="pending"
@@ -296,7 +299,7 @@ const COLON = "pt-2.5 text-text-muted";
           </UiButton>
           <UiButton
             size="sm"
-            variant="ghost"
+            variant="danger"
             icon="close"
             :aria-label="$t('admin.catalog.timeCheckList.doesntCountLabel', named)"
             :disabled="pending"
