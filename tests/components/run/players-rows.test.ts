@@ -3,10 +3,11 @@ import type { FixtureChallenge } from "../support/run-fixtures";
 import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 import PlayerBench from "../../../app/components/player/player-bench.vue";
 import PlayerChips from "../../../app/components/player/player-chips.vue";
 import PlayerWinners from "../../../app/components/player/player-winners.vue";
+import { providePlayerDrag } from "../../../app/composables/use-player-drag";
 import { ALL, allOn, chipsOn, placesOf, predictAssign, predictRemovePlayer, benchOf as seatedOf, winnersOn } from "../../../app/utils/players";
 import { initials } from "../../../shared/utils/initials";
 import { finish, parkPointer, settled } from "../support/component-checks";
@@ -83,9 +84,12 @@ interface TeamOptions {
   rows?: readonly FixtureChallenge[];
   /** The Won Challenges' Winners, as the read sends them (#799). */
   winners?: Winner[];
+  /** Hears every put the Bench, a row or a drop asks for. */
+  onPut?: (who: string, change: PlaceChange) => void;
 }
 /**
- * The Bench and the rows over a team the test keeps: Put on… and a drop move a Player, or All, by the app's rules. A Won
+ * The Bench and the rows over a team the test keeps: Put on… and a drop move a Player, or All, by the app's rules, the
+ * drop through the Workspace's own drag (`providePlayerDrag`). A Won
  * row shows its Winners (#799), by the app's rule too.
  * @param names the team
  * @param placed who stands where at the start: a Challenge's id and the indexes of its Players
@@ -123,6 +127,7 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
        * @param change where to, and how
        */
       function put(who: string, change: PlaceChange) {
+        options.onPut?.(who, change);
         const shown = winnie();
         predictAssign(shown, who, change);
         assignments.value = shown.assignments;
@@ -155,6 +160,23 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
           : p);
       }
 
+      const drag = providePlayerDrag(put, who => placesOf(winnie(), who), [
+        () => assignments.value,
+        () => all.value.join(" "),
+      ]);
+      /**
+       * A pointer went down on a chip, as the Workspace's Bench and rows press theirs into the drag.
+       * @param from the row it stands on, or null on the Bench
+       * @returns the press handler
+       */
+      const press = (from: string | null) => (who: string, event: PointerEvent) => {
+        const player = who === ALL
+          ? ALL
+          : players.value.find(p => p.id === who);
+        if (player)
+          drag.press(player, from, event);
+      };
+
       return () => {
         const shown = winnie();
         const seated = seatedOf(shown);
@@ -166,8 +188,13 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
             playing,
             places,
             allAt: placesOf(shown, ALL),
+            at: Object.fromEntries(players.value.map(p => [
+              p.id,
+              where(p.id),
+            ])),
             several,
             onPut: put,
+            onPress: press(null),
             onRename: rename,
             onRemove: remove,
           }),
@@ -189,6 +216,7 @@ function teamRows(names: readonly string[], placed: [string, number[]][], option
                       placesOf: where,
                       several,
                       onPut: put,
+                      onPress: press(challenge.id),
                       onRename: rename,
                       onRemove: remove,
                     })
@@ -264,6 +292,68 @@ async function openPutOn(trigger: HTMLElement, name: string) {
   await waitFor(() => expect(within(menu).getByText(t("workspace.bench.putOnTitle", { name }))).toBeVisible());
   await settled();
   return menu;
+}
+/**
+ * Opens a Player's Put on…: with the keyboard on a desktop (`openPutOn`), with taps in the sheet on a phone.
+ * @param trigger the chip or the seat
+ * @param name the Player's name: the menu's name
+ * @param viewport which
+ * @returns the open menu, showing Put on…'s list
+ */
+async function openPutOnIn(trigger: HTMLElement, name: string, viewport: "desktop" | "phone") {
+  if (viewport === "desktop")
+    return openPutOn(trigger, name);
+  await userEvent.click(trigger);
+  const menu = await within(document.body).findByRole("menu", { name });
+  await expectDockedSheet(menu);
+  await userEvent.click(within(menu).getByRole("menuitem", {
+    name: t("workspace.bench.putOn"),
+  }));
+  const sheet = menu.closest<HTMLElement>("[role=dialog]") ?? document.body;
+  await waitFor(() => expect(within(sheet).getByText(t("workspace.bench.putOnTitle", { name }))).toBeVisible());
+  await settled();
+  return menu;
+}
+/**
+ * Sends one pointer event of the test's one mouse, at a place in the window.
+ * @param type the event
+ * @param target where it is dispatched: the chip for the press, the window for the rest, as the drag listens
+ * @param at the pointer's place
+ * @param at.x px from the window's left
+ * @param at.y px from its top
+ */
+function chipPointer(type: "pointerdown" | "pointermove" | "pointerup", target: EventTarget, { x, y }: { x: number; y: number }) {
+  target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: "mouse",
+    button: 0,
+    clientX: x,
+    clientY: y,
+  }));
+}
+/**
+ * Carries a Bench seat onto a row with the mouse and lets it go there (#683, frame 30e).
+ * @param canvasElement the part's container
+ * @param name the seat's Player
+ * @param game the row it is let go on
+ */
+async function dropSeat(canvasElement: HTMLElement, name: string, game: string) {
+  const seat = within(benchOf(canvasElement)).getByRole("button", { name });
+  const from = seat.getBoundingClientRect();
+  const start = { x: from.left + from.width / 2, y: from.top + from.height / 2 };
+  chipPointer("pointerdown", seat, start);
+  const row = rowOf(canvasElement, game).querySelector("[data-name]")!.getBoundingClientRect();
+  const end = { x: row.left + row.width / 2, y: row.top + row.height / 2 };
+  // Two steps, as a hand moves: the first past the 6px a click may move
+  chipPointer("pointermove", window, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 });
+  await nextTick();
+  chipPointer("pointermove", window, end);
+  await nextTick();
+  chipPointer("pointerup", window, end);
+  await nextTick();
 }
 // All (#684, frames 30a, 30b and 30c): the whole team on a Challenge as one chip, All's disc in the team's colours
 // (#798). The Bench's first seat, from 2 Players; its menu holds Put on… alone. A row with All shows the All chip and no
@@ -616,11 +706,10 @@ describe("Run/Players on rows", () => {
     expect(pill.height).toBe(30);
     expect(pill.width).toBeGreaterThan(30);
     expect(all.querySelector("[data-all-chip] [data-all-disc]")!.getBoundingClientRect().width).toBe(18);
-    // The Bench: the All seat first, then the Players on no Challenge
+    // The Bench: the All seat first, then every Player, as "several at once" keeps them all on it (spec #849)
     expect(seatNames(canvasElement)).toEqual([
       t("workspace.bench.all"),
-      "Chris",
-      "Mia Sophie",
+      ...NAMES.slice(0, 5),
     ]);
     const region = benchOf(canvasElement);
     const seat = within(region).getByRole("button", { name: allName });
@@ -628,6 +717,8 @@ describe("Run/Players on rows", () => {
     const seatDisc = seat.querySelector<HTMLElement>("[data-all-chip]")!;
     expect(seatDisc).toHaveAttribute("data-all-disc");
     expect(seatDisc.getBoundingClientRect().width).toBe(36);
+    // The tooltip's keyboard check tabs from + Player, past the Bench's seats
+    region.querySelector<HTMLElement>("[data-player-add]")!.focus();
     await expectTooltip(all, allName, false);
 
     // All's menu holds Put on… alone; with "several at once" its places are check boxes, ticked where All stands, and the
@@ -654,7 +745,7 @@ describe("Run/Players on rows", () => {
     expect(within(menu).getAllByRole("menuitem").map(item => item.querySelector("[data-menu-label]")?.textContent?.trim())).toEqual([
       t("workspace.bench.putOn"),
     ]);
-    // Ticking Super Mario 64 puts All there too: Big Tom and Steffi go back to the Bench
+    // Ticking Super Mario 64 puts All there too: Big Tom and Steffi leave it
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.click(await within(menu).findByRole("menuitemcheckbox", { name: "Super Mario 64" }));
     await waitFor(() => expect(chipsOf(canvasElement, "Super Mario 64")).toEqual([
@@ -665,10 +756,7 @@ describe("Run/Players on rows", () => {
     ]);
     expect(seatNames(canvasElement)).toEqual([
       t("workspace.bench.all"),
-      "Chris",
-      "Big Tom",
-      "Steffi",
-      "Mia Sophie",
+      ...NAMES.slice(0, 5),
     ]);
 
     // A Player put on a row with All ends All there, and there alone
@@ -842,7 +930,7 @@ describe("Run/Players on rows", () => {
     expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom"]);
     expect(chipNames(canvasElement, "Celeste")).toEqual(["Big Tom"]);
 
-    // From a seat: nothing is ticked but the Bench; a tick puts Chris on the row and off the Bench
+    // From a seat: nothing is ticked but the Bench; a tick puts Chris on the row, and he keeps his seat (spec #849)
     const region = benchOf(canvasElement);
     menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
     expect(ticks(menu).filter(([, ticked]) => ticked)).toEqual([
@@ -853,15 +941,15 @@ describe("Run/Players on rows", () => {
     ]);
     await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Cuphead" }));
     await waitFor(() => expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom", "Chris"]));
-    expect(within(region).queryByRole("button", { name: "Chris" })).toBeNull();
+    expect(within(region).getByRole("button", { name: "Chris" })).toBeVisible();
 
-    // Off every Challenge: Big Tom is back on the Bench
+    // Off every Challenge: Big Tom stands on the Bench alone
     menu = await openPutOn(within(rowOf(canvasElement, "Cuphead")).getByRole("button", { name: "Big Tom" }), "Big Tom");
     await userEvent.click(within(menu).getByRole("menuitemcheckbox", {
       name: t("workspace.bench.benchPlace"),
     }));
-    await waitFor(() => expect(within(region).getByRole("button", { name: "Big Tom" })).toBeVisible());
-    expect(chipNames(canvasElement, "Cuphead")).toEqual(["Chris"]);
+    await waitFor(() => expect(chipNames(canvasElement, "Cuphead")).toEqual(["Chris"]));
+    expect(within(region).getByRole("button", { name: "Big Tom" })).toBeVisible();
     expect(rowOf(canvasElement, "Celeste").querySelector("[data-row-players]")).toBeNull();
     await settled();
     await parkPointer();
@@ -899,6 +987,119 @@ describe("Run/Players on rows", () => {
     }));
     await settled();
   });
+
+  // The Bench with "several at once" (spec #849 stories 7–10): every Player keeps their seat, wherever they stand, so a
+  // seat dragged onto a row puts that Player on one more Challenge, and onto a row they already stand on changes nothing.
+  // A seat's Put on… is ticked where they stand, as a row chip's is. Under the one-Challenge rule the Bench is as before.
+  const TITLE_SUFFIX = { desktop: "", phone: ", phone" } as const;
+  for (const viewport of ["desktop", "phone"] as const) {
+    it(`the Bench, several at once${TITLE_SUFFIX[viewport]}`, async () => {
+      const puts: string[] = [];
+      const canvasElement = await mount(teamRows(NAMES.slice(0, 5), TOM_ON_TWO, {
+        several: true,
+        onPut: (who, change) => puts.push(`${who} ${change.mode} ${change.target}`),
+      }), { motion: {}, viewport });
+      const region = benchOf(canvasElement);
+      // Every Player is on the Bench, Lars and Big Tom too, and it never says that everyone is playing
+      expect(seatNames(canvasElement)).toEqual([
+        t("workspace.bench.all"),
+        ...NAMES.slice(0, 5),
+      ]);
+      expect(within(region).queryByText(t("workspace.bench.everyonePlaying"))).toBeNull();
+
+      // Big Tom's seat: Put on… is ticked on both his rows, as his chip's is
+      const seat = within(region).getByRole("button", { name: "Big Tom" });
+      const menu = await openPutOnIn(seat, "Big Tom", viewport);
+      expect(ticks(menu)).toEqual([
+        ["Elden Ring", true],
+        ["Super Mario 64", false],
+        ["Cuphead", true],
+        ["Celeste", false],
+        [
+          t("workspace.bench.benchPlace"),
+          false,
+        ],
+      ]);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(within(document.body).queryByRole("menu", { name: "Big Tom" })).toBeNull());
+
+      // His seat onto Super Mario 64: he is on one more Challenge and keeps his seat
+      await dropSeat(canvasElement, "Big Tom", "Super Mario 64");
+      await waitFor(() => expect(chipNames(canvasElement, "Super Mario 64")).toEqual(["Big Tom"]));
+      expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars", "Big Tom"]);
+      expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom"]);
+      expect(seatNames(canvasElement)).toContain("Big Tom");
+      expect(puts).toEqual([
+        `player-2 add ${MARIO.id}`,
+      ]);
+
+      // Onto Elden Ring, where he already stands: nothing changes and nothing is asked
+      await dropSeat(canvasElement, "Big Tom", "Elden Ring");
+      await settled();
+      expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars", "Big Tom"]);
+      expect(puts).toHaveLength(1);
+
+      // Chris's seat onto Elden Ring and then Cuphead: on both, and still on the Bench
+      await dropSeat(canvasElement, "Chris", "Elden Ring");
+      await waitFor(() => expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars", "Big Tom", "Chris"]));
+      await dropSeat(canvasElement, "Chris", "Cuphead");
+      await waitFor(() => expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom", "Chris"]));
+      expect(seatNames(canvasElement)).toEqual([
+        t("workspace.bench.all"),
+        ...NAMES.slice(0, 5),
+      ]);
+      await settled();
+      await parkPointer();
+      await finish(canvasElement);
+    });
+
+    it(`the Bench, one Challenge at a time${TITLE_SUFFIX[viewport]}`, async () => {
+      const puts: string[] = [];
+      const canvasElement = await mount(teamRows(NAMES.slice(0, 5), [
+        [
+          ELDEN.id,
+          [1],
+        ],
+      ], {
+        onPut: (who, change) => puts.push(`${who} ${change.mode} ${change.target}`),
+      }), { motion: {}, viewport });
+      // Lars is on Elden Ring, so he has no seat
+      expect(seatNames(canvasElement)).toEqual([
+        t("workspace.bench.all"),
+        "Chris",
+        "Big Tom",
+        "Steffi",
+        "Mia Sophie",
+      ]);
+
+      // A seat's Put on…: radios, the Bench checked
+      const menu = await openPutOnIn(within(benchOf(canvasElement)).getByRole("button", { name: "Chris" }), "Chris", viewport);
+      expect(ticks(menu, "menuitemradio").filter(([, checked]) => checked)).toEqual([
+        [
+          t("workspace.bench.benchPlace"),
+          true,
+        ],
+      ]);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(within(document.body).queryByRole("menu", { name: "Chris" })).toBeNull());
+
+      // Chris's seat onto Super Mario 64: he leaves the Bench for its row
+      await dropSeat(canvasElement, "Chris", "Super Mario 64");
+      await waitFor(() => expect(chipNames(canvasElement, "Super Mario 64")).toEqual(["Chris"]));
+      expect(seatNames(canvasElement)).not.toContain("Chris");
+
+      // Big Tom's seat onto the Won Hollow Knight: nothing takes it, nothing is asked
+      await dropSeat(canvasElement, "Big Tom", "Hollow Knight");
+      await settled();
+      expect(seatNames(canvasElement)).toContain("Big Tom");
+      expect(puts).toEqual([
+        `player-0 add ${MARIO.id}`,
+      ]);
+      await settled();
+      await parkPointer();
+      await finish(canvasElement);
+    });
+  }
 
   it("won rows with their Winners", async () => {
     const canvasElement = await mount(teamRows(WINNER_NAMES, [

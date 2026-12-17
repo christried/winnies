@@ -1,10 +1,12 @@
 import type { InjectionKey, Ref, WatchSource } from "vue";
-import type { DropTarget } from "~/utils/player-drag";
-import type { PlaceChange, ShownPlayer } from "~/utils/players";
+import type { DropTarget } from "../utils/player-drag";
+import type { PlaceChange, ShownPlayer } from "../utils/players";
+// Vue and the app's own modules are imported explicitly, by relative path, so a component test can import this file.
 import { computed, inject, nextTick, onScopeDispose, provide, ref, watch } from "vue";
-import { chipDrags, chipMayDrag, dropChange, dropTargetOf } from "~/utils/player-drag";
-import { ALL } from "~/utils/players";
-import { edgeScroll } from "~/utils/reorder";
+import { chipDrags, chipMayDrag, dropChange, dropTargetOf } from "../utils/player-drag";
+import { ALL } from "../utils/players";
+import { edgeScroll } from "../utils/reorder";
+import { useWinniesMotion } from "./use-winnies-motion";
 
 // Dragging a Player's chip (#683, frame 30e), or All's (#684): from the Bench onto an Open row, from row to row, and off
 // the list, which takes the chip off its row (back to the Bench, unless "several at once" keeps the Player on another
@@ -97,14 +99,15 @@ function chipEls(): Map<string, ShownChip> {
 /**
  * The Workspace page's drag of Players' chips, provided to the Bench and the rows.
  * @param put puts a Player or All somewhere and says so (`useTeam().put`)
+ * @param placesOf where a Player or All stands (`useTeam().placesOf`): a seat dropped there changes nothing
  * @param places who plays what (the assignments, and where All stands), watched for the flights
  * @returns what the Bench and the rows read and press into
  */
-export function providePlayerDrag(put: (who: string, change: PlaceChange) => void, places: WatchSource[]): PlayerDrag {
+export function providePlayerDrag(put: (who: string, change: PlaceChange) => void, placesOf: (who: string) => string[], places: WatchSource[]): PlayerDrag {
   const m = useWinniesMotion();
   const held = ref<HeldChip | null>(null);
   const target = ref<DropTarget | null>(null);
-  const landing = computed(() => held.value && target.value && dropChange(held.value.from, target.value) !== null
+  const landing = computed(() => held.value && target.value && dropChange(held.value.from, target.value, placesOf(held.value.who)) !== null
     ? target.value
     : null);
 
@@ -222,7 +225,7 @@ export function providePlayerDrag(put: (who: string, change: PlaceChange) => voi
     target.value = null;
     const change = cancelled || !to
       ? null
-      : dropChange(h.from, to);
+      : dropChange(h.from, to, placesOf(h.who));
     if (change === null) {
       flyHome(h.who, h.from, box);
       return;

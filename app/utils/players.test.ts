@@ -137,14 +137,16 @@ describe("benchOf and placesOf", () => {
     ]);
   });
 
-  it("keeps seating the free Players while All is on a Challenge with \"several at once\" (#684)", () => {
+  it("seats every Player with \"several at once\", on Challenges or not and whatever All is on (spec #849 story 7)", () => {
     expect(benchOf(winnie([
       { challengeId: "celeste", playerId: "lars" },
+      { challengeId: "elden", playerId: "steffi" },
     ], {
       severalAtOnce: true,
       all: ["elden"],
     }))).toEqual([
       CHRIS,
+      LARS,
       STEFFI,
     ]);
   });
