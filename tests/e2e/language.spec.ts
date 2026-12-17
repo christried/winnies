@@ -81,8 +81,8 @@ test("signed out, choosing Deutsch turns the Landing German in place, and it sta
   ]);
 
   // No toast, no reload, no save, and the address is the same. The one request is for the German messages. A Kawaii
-  // cursor's picture is a public file the browser fetches when an element first wears it (`cursors.css`): the Landing's
-  // popover has the Look's ⓘ (#796), whose help cursor comes with it, and that is neither a reload nor a save.
+  // cursor's picture is a public file the browser fetches when an element first wears it (`cursors.css`), and that is neither
+  // a reload nor a save.
   await expect(page.getByRole("region", { name: "Benachrichtigungen" }).locator("[data-toast-dismiss]")).toHaveCount(0);
   expect(page.url()).toBe(address);
   expect(requests.filter(url => !["/_nuxt/", "/_i18n/", "/cursors/"].some(path => new URL(url).pathname.startsWith(path))))

@@ -2,7 +2,7 @@ import type { MaybeRefOrGetter, Ref } from "vue";
 import type { Look } from "~~/shared/constants";
 import { DEFAULT_LOOK } from "~~/shared/constants";
 import { lookAttribute } from "~~/shared/utils/look";
-import { LOOK_IN_FORCE } from "~/utils/look-in-force";
+import { LOOK_FIXED, LOOK_IN_FORCE } from "~/utils/look-in-force";
 
 /**
  * The Look in force where a component sits: the one place a component reads the Look from, never the Preference
@@ -14,6 +14,15 @@ import { LOOK_IN_FORCE } from "~/utils/look-in-force";
  */
 export function useLook(): Readonly<Ref<Look>> {
   return inject(LOOK_IN_FORCE, () => ref(DEFAULT_LOOK), true);
+}
+
+/**
+ * Whether the page's Look is fixed (spec #849): a layout or page holds one whatever the Preference says (`provideLook`),
+ * so choosing a Look changes nothing there. The settings controller leaves the Look out where it is.
+ * @returns `true` under a layout or page that provides a Look; `false` where the Preference's holds.
+ */
+export function useLookFixed(): boolean {
+  return inject(LOOK_FIXED, false);
 }
 
 /**
@@ -30,4 +39,5 @@ export function provideLook(look: MaybeRefOrGetter<Look>) {
     },
   });
   provide(LOOK_IN_FORCE, held);
+  provide(LOOK_FIXED, true);
 }

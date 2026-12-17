@@ -1857,3 +1857,11 @@ This is a component change, not a token block.
 **Why.** Ticket #855 of spec #849 (2.1.0 – Dice Roll, stories 11 and 12): grey Winners lost their Player's colour, so nobody could tell who won. The spec rules a new design out.
 
 **What the handoff needs to take it in.** The three tokens in `02-tokens.md`, and in `03-components.md` (`player-chip`, `all-chip`) and frames 29e, 30c and 30g a Won row's Winners in their faded colours. Then the blocks and this entry go.
+
+## 2026-12-17 · #852 · No Look in the cog where the page's Look is fixed
+
+**What changed.** The settings controller (`app/components/settings-controller.vue`) leaves the Look out where a layout holds a Look whatever the Preference says (`useLookFixed()`, set by `provideLook`): the Landing, the Changelog, the Imprint and the Privacy Policy. Its Showcase note, the ⓘ of the #796 entry, is gone with it, and so is its message `settings.look.showcaseNote` in both languages. The Workspace, the Profile, the Shared View, the Overlay settings and the admin panel keep the Look. It amends the #653 entry's line on the cog's note, and frame 26h's `cog-note`. It is a component change, not a token block.
+
+**Why.** Ticket #852 of spec #849 (2.1.0 – Dice Roll, stories 5 and 6): the cog offered a choice on the Showcase pages that changes nothing there. The spec rules a new design out.
+
+**What the handoff needs to take it in.** In 26h, the Landing's cog without the Look and its `cog-note`. Then this entry goes.
