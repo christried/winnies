@@ -152,6 +152,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     de: "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
   },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
+  "winnie-not-empty": {
+    en: "This Winnie has Challenges already, so a Surprise can’t fill it.",
+    de: "Diese Winnie hat schon Challenges, also kann keine Überraschung sie füllen.",
+  },
   "no-avatar-upload": {
     en: "You have no uploaded picture to choose.",
     de: "Du hast kein hochgeladenes Bild, das du wählen könntest.",

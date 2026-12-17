@@ -1,10 +1,14 @@
 <script setup lang="ts">
 // The empty Winnie of frame 03 (#414, 03-components.md `empty-state`, WW "noCh"): in the list's place while the Winnie
-// has no Challenges. Its button asks the add row to take the focus; the caller does that.
+// has no Challenges. Its button asks the add row to take the focus; the caller does that. Under it "Or let Winnies
+// surprise you", with the die of Surprise me, asks for the empty Winnie's Surprise (spec #849 story 30, #859); the
+// caller opens it. Once the Winnie has a Challenge the empty state, and the offer with it, are gone.
 
 defineEmits<{
   /** "Add your first Challenge" was pressed. */
   add: [];
+  /** "Or let Winnies surprise you" was pressed. */
+  surprise: [];
 }>();
 
 const { t } = useI18n();
@@ -32,6 +36,14 @@ const { t } = useI18n();
       @click="$emit('add')"
     >
       {{ t("workspace.empty.add") }}
+    </UiButton>
+    <UiButton
+      variant="ghost"
+      size="sm"
+      icon="casino"
+      @click="$emit('surprise')"
+    >
+      {{ t("workspace.createModal.surprise.toggle") }}
     </UiButton>
   </div>
 </template>

@@ -148,6 +148,9 @@ provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
 
 // One dialog for the whole list: a row's Loss counter asks through `useAskReset` for the Loss that would be the Reset.
 const lastLifeModal = useTemplateRef("lastLifeModal");
+
+// An empty Winnie's Surprise (#859): the empty state's offer opens it.
+const fillModal = useTemplateRef("fillModal");
 provideAskReset(challengeId => lastLifeModal.value?.open(challengeId));
 
 /**
@@ -214,6 +217,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
   <ChallengeEmpty
     v-if="currentWinnie && totalCount === 0"
     @add="addRow?.focus()"
+    @surprise="fillModal?.open()"
   >
     <!-- In Minimal (frame 26b) no Face: the empty state's icon. -->
     <template #face>
@@ -253,4 +257,5 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
 
   <WorkspaceDeleteChallengeModal ref="deleteModal" @confirmed="deleteConfirmed" />
   <WorkspaceLastLifeModal ref="lastLifeModal" />
+  <WorkspaceFillWinnieModal ref="fillModal" />
 </template>

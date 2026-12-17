@@ -13,11 +13,17 @@ import { SURPRISE_PICK_WORDS, SURPRISE_PICKS } from "~/utils/surprise-form";
 // The list's header sticks under the modal's header while the rows scroll (the modal's body scrolls, `scrolls`). A
 // removed row's focus goes to the next row's reroll, the previous one's at the end, Reroll all when none is left.
 // Every change is said in the panel's own polite region: the modal makes the page's region inert.
+// An empty Winnie's Surprise (#859) draws the same panel, `unfolded`, in a dialog of its own without the name.
 const props = defineProps<{
   /** The Surprise's state and actions, the form's. */
   surprise: SurpriseForm;
   /** Create Winnie's request is on its way: nothing takes a press. */
   disabled: boolean;
+  /**
+   * Open without its disclosure (an empty Winnie's Surprise, #859): the dialog is the Surprise, so there is nothing to
+   * fold.
+   */
+  unfolded?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -142,6 +148,7 @@ async function remove(id: string) {
 <template>
   <div class="flex flex-col items-start">
     <UiButton
+      v-if="!unfolded"
       variant="ghost"
       size="sm"
       icon="casino"
@@ -152,15 +159,16 @@ async function remove(id: string) {
     >
       {{ t("workspace.createModal.surprise.toggle") }}
     </UiButton>
-    <p v-if="!open" class="m-0 px-2 text-sm leading-normal font-semibold text-text-muted">
+    <p v-if="!open && !unfolded" class="m-0 px-2 text-sm leading-normal font-semibold text-text-muted">
       {{ t("workspace.createModal.surprise.toggleHelp") }}
     </p>
     <section
-      v-show="open"
+      v-show="open || unfolded"
       :id="panelId"
       data-surprise
       :aria-label="t('workspace.createModal.surprise.toggle')"
-      class="mt-3 box-border flex w-full flex-col gap-[18px] rounded-[34px] bg-surface-raised px-5 pt-5 pb-[22px] text-text shadow-[0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)] max-sm:gap-4 max-sm:rounded-[28px] max-sm:px-3 max-sm:py-4"
+      class="box-border flex w-full flex-col gap-[18px] rounded-[34px] bg-surface-raised px-5 pt-5 pb-[22px] text-text shadow-[0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)] max-sm:gap-4 max-sm:rounded-[28px] max-sm:px-3 max-sm:py-4"
+      :class="{ 'mt-3': !unfolded }"
     >
       <div class="flex min-w-0 flex-col gap-2.5">
         <span :id="hoursId" class="px-1.5 font-body text-[14px] leading-[1.3] font-[800]">

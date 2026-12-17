@@ -178,6 +178,7 @@
     "winnieGivenUp": "This Winnie is given up: pick it up again to change it.",
     "noDiscordWebhook": "This Winnie has no webhook saved. Save one first.",
     "noChallenges": "That Winnie has no Challenges to copy.",
+    "winnieNotEmpty": "This Winnie has Challenges already, so a Surprise can’t fill it.",
     "noAvatarUpload": "You have no uploaded picture to choose.",
     "avatarTooLarge": "That picture is too big to save.",
     "avatarNotAPicture": "That’s not a picture Winnies can take. Use a JPEG, PNG, WebP or GIF.",
@@ -369,6 +370,13 @@
     "skeleton": {
       "label": "Loading your Winnie",
       "loading": "Loading…"
+    },
+    "fillModal": {
+      "title": "Let Winnies surprise you",
+      "lead": "Winnies picks Challenges from the Catalog for the time you have. This Winnie keeps its name and settings.",
+      "action": "Add to Winnie",
+      "busy": "Adding…",
+      "drawFirst": "Press “Surprise me” first, then add what Winnies draws."
     },
     "createModal": {
       "title": "Create Winnie",

@@ -612,3 +612,112 @@ describe("creating a Winnie from a Surprise", () => {
     await expectValidationError(await postWinnie(await signInAsOwner(), { name: "" }), "name", "name-required");
   });
 });
+
+describe("filling an empty Winnie from a Surprise", () => {
+  function fill(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
+    return api(`/api/winnies/${winnieId}/surprise`, { as: owner, method: "POST", json: body });
+  }
+
+  it("makes a Challenge of each listed Variant still in the pool, in order, and keeps the Winnie's name and settings", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const first = await catalogued(admin, "Dead Cells", { winCondition: "5 Boss Cells" });
+    const left = await catalogued(admin, "Noita", { winCondition: "Sun quest", review: "rejected", gameReview: "approved" });
+    const counted = await catalogued(admin, "Rocket League", { winCondition: "Wins", seconds: 1800, countable: true });
+    const created = await postWinnie(owner, { name: "Kept", trackLosses: true });
+    expect(created.status).toBe(200);
+    const winnie = await created.json();
+
+    const filled = await fill(owner, winnie.id, {
+      hours: 12,
+      winConditionIds: [first.winConditionId, left.winConditionId, counted.winConditionId],
+      targets: [1, 1, 3],
+    });
+
+    expect(filled.status).toBe(200);
+    const answer = await filled.json();
+    expect(answer).toMatchObject({ id: winnie.id, name: "Kept", trackLosses: true });
+    expect(answer.challenges.map(({ winConditionId }: { winConditionId: string }) => winConditionId)).toEqual([first.winConditionId, counted.winConditionId]);
+    expect((await readChallenges(owner, winnie.id)).map(({ game, spec, winConditionId, target, position }) => ({
+      game,
+      spec,
+      winConditionId,
+      target,
+      position,
+    }))).toEqual([
+      {
+        game: first.game,
+        spec: "5 Boss Cells",
+        winConditionId: first.winConditionId,
+        target: 0,
+        position: 0,
+      },
+      {
+        game: counted.game,
+        spec: "Wins",
+        winConditionId: counted.winConditionId,
+        target: 3,
+        position: 1,
+      },
+    ]);
+    expect((await listWinnies(owner)).map(one => one.name)).toEqual(["Kept"]);
+  });
+
+  it("refuses a Winnie that has a Challenge, and adds nothing", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const listed = await catalogued(admin, "Katana Zero", { winCondition: "Any%" });
+    const { winnie, challenges: [already] } = await winnieWith(owner, [
+      { game: "Already here" },
+    ]);
+
+    await expectError(await fill(owner, winnie.id, {
+      hours: 6,
+      winConditionIds: [listed.winConditionId],
+    }), 409, "winnie-not-empty");
+
+    expect((await readChallenges(owner, winnie.id)).map(one => one.id)).toEqual([already.id]);
+  });
+
+  it("counts the Challenges into the Quota, and is refused when they don't fit", async () => {
+    const admin = await signInAsAdmin();
+    const listed = await Promise.all(["Gris", "Journey", "Abzu"].map(game => catalogued(admin, game, { winCondition: "Any%" })));
+    const winConditionIds = listed.map(one => one.winConditionId);
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner, "Quota");
+    await recordCreations(owner, "challenge", 198);
+
+    const refused = await fill(owner, winnie.id, { hours: 6, winConditionIds });
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: { code: "challenge-quota", left: 2, asked: 3 },
+    });
+    expect(await readChallenges(owner, winnie.id)).toEqual([]);
+
+    expect((await fill(owner, winnie.id, {
+      hours: 6,
+      winConditionIds: winConditionIds.slice(0, 2),
+    })).status).toBe(200);
+    expect(await readChallenges(owner, winnie.id)).toHaveLength(2);
+    const other = await createWinnie(owner, "Other");
+    await expectError(await postChallenge(owner, other.id, { game: "One more" }), 429, "challenge-quota");
+  });
+
+  it("refuses more than 50 Variants or none, another Owner's Winnie, and nobody signed in", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner, "Mine");
+    const ids = Array.from({ length: 51 }, () => crypto.randomUUID());
+
+    await expectValidationError(await fill(owner, winnie.id, { hours: 24, winConditionIds: ids }), "winConditionIds", "invalid");
+    await expectValidationError(await fill(owner, winnie.id, { hours: 24, winConditionIds: [] }), "winConditionIds", "invalid");
+    await expectError(await fill(await signInAsOwner(), winnie.id, {
+      hours: 6,
+      winConditionIds: ids.slice(0, 1),
+    }), 403, "not-your-winnie");
+    await expectError(await fill(undefined, winnie.id, {
+      hours: 6,
+      winConditionIds: ids.slice(0, 1),
+    }), 401, "not-signed-in");
+    expect(await readChallenges(owner, winnie.id)).toEqual([]);
+  });
+});

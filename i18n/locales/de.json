@@ -178,6 +178,7 @@
     "winnieGivenUp": "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
     "noDiscordWebhook": "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
+    "winnieNotEmpty": "Diese Winnie hat schon Challenges, also kann keine Überraschung sie füllen.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
     "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
     "avatarNotAPicture": "Das ist kein Bild, das Winnies annehmen kann. Nimm ein JPEG, PNG, WebP oder GIF.",
@@ -369,6 +370,13 @@
     "skeleton": {
       "label": "Deine Winnie lädt",
       "loading": "Lädt…"
+    },
+    "fillModal": {
+      "title": "Lass dich von Winnies überraschen",
+      "lead": "Winnies sucht dir Challenges aus dem Katalog für die Zeit aus, die du hast. Diese Winnie behält ihren Namen und ihre Einstellungen.",
+      "action": "In die Winnie übernehmen",
+      "busy": "Wird übernommen…",
+      "drawFirst": "Drück zuerst auf „Überrasch mich“ und übernimm dann, was Winnies zieht."
     },
     "createModal": {
       "title": "Winnie erstellen",

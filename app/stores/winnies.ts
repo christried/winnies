@@ -712,7 +712,7 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   /**
    * Takes the server Winnie after changes on several rows.
-   * @param updated The Winnie with its challenges, as the timer routes return it.
+   * @param updated The Winnie with its challenges, as the timer routes and an empty Winnie's Surprise (#859) return it.
    */
   function resyncWinnie(updated: WinnieRead) {
     const shown = ownerWinnie(updated);
@@ -1653,6 +1653,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     stopRename,
     rename,
     refreshCurrentWinnie,
+    resyncWinnie,
     writeSent,
     poll,
     welcomeTyped,
