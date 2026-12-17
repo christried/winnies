@@ -120,7 +120,11 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             >
               {{ genre.name.en }}
             </th>
-            <td lang="de" class="[overflow-wrap:normal]" :class="[CELL]">
+            <td
+              lang="de"
+              class="[overflow-wrap:normal]"
+              :class="[CELL]"
+            >
               {{ genre.name.de }}
             </td>
             <td class="[overflow-wrap:normal] text-text-muted" :class="[CELL]">

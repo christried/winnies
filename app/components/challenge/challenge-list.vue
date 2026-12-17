@@ -116,7 +116,7 @@ async function showAdded(created: ChallengeRow) {
 
 /**
  * Sends a Challenge to the Winnie shown: Add's, and a taken Suggestion's.
- * @param body the Challenge
+ * @param body its game, its Variant and, for a Counter, its Target
  * @returns the row the server created; throws what `$fetch` throws
  */
 async function postChallenge(body: AddChallengeBody): Promise<ChallengeRow> {

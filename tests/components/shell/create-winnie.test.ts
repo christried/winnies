@@ -21,8 +21,8 @@ import { frames, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { expectPhoneWidth, expectSheet, expectStackedActions } from "../support/phone";
 import { expectFolded, groupOf, unfold, unfoldAll } from "../support/settings-groups";
-import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
 import { surpriseMe } from "../support/surprise-checks";
+import { CUPHEAD, draws, FIFTY, HADES, heldReroll, rerolls, SIX } from "../support/surprise-fixtures";
 import { cutMarkup } from "../support/ui-kit";
 import { t } from "../support/words";
 

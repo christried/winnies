@@ -34,5 +34,8 @@ export const WON_SURFACE = "var(--color-won-surface)";
 export function winnerLook(colour: number | null, fill: (colour: number) => string): { background: string; color: string } {
   return colour === null
     ? { background: WON_SURFACE, color: "var(--color-won-text)" }
-    : { background: winnerFill(fill(colour)), color: winnerInk(fill(colour)) };
+    : {
+        background: winnerFill(fill(colour)),
+        color: winnerInk(fill(colour)),
+      };
 }
