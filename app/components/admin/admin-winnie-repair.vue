@@ -269,7 +269,7 @@ function counterText(challenge: AdminChallenge) {
       aria-labelledby="admin-winnie-challenges"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[860px]">
+      <table class="w-full border-collapse font-body max-xl:min-w-[860px]">
         <colgroup>
           <col class="w-[22%]">
           <col class="w-[22%]">
