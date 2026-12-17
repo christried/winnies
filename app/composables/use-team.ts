@@ -105,7 +105,7 @@ export function useTeam() {
      */
     allOn: (challengeId: string) => allOn(team.value, challengeId),
     /**
-     * A Won Challenge's Winners (#799): its greyed chips or greyed All.
+     * A Won Challenge's Winners (#799): its faded chips or All (#855).
      * @param challengeId which
      * @returns them; none on an Open one
      */
