@@ -109,17 +109,21 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
             data-admin-genre
             class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
           >
+            <!-- A long word breaks with a hyphen, by each name's own language, never bare (spec #849 story 26): not
+                 anywhere, as the page's text does, and a word that has no place to break keeps its column wide, as the
+                 table's auto layout lets it. -->
             <th
               scope="row"
-              class="text-left [overflow-wrap:anywhere]"
+              lang="en"
+              class="text-left [overflow-wrap:normal]"
               :class="[CELL]"
             >
               {{ genre.name.en }}
             </th>
-            <td class="[overflow-wrap:anywhere]" :class="[CELL]">
+            <td lang="de" class="[overflow-wrap:normal]" :class="[CELL]">
               {{ genre.name.de }}
             </td>
-            <td class="[overflow-wrap:anywhere] text-text-muted" :class="[CELL]">
+            <td class="[overflow-wrap:normal] text-text-muted" :class="[CELL]">
               {{ genre.description }}
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">

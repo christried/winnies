@@ -36,6 +36,46 @@ export async function expectInsideTheLayout(canvasElement: HTMLElement) {
 }
 
 /**
+ * The words of an element that its lines split, each once.
+ *
+ * @param element the element
+ * @returns the split words
+ */
+function splitWords(element: Element): string[] {
+  const split: string[] = [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const word of (node.textContent ?? "").matchAll(/\p{L}+/gu)) {
+      const tops = [...word[0]].map((_, i) => {
+        range.setStart(node, word.index + i);
+        range.setEnd(node, word.index + i + 1);
+        return range.getBoundingClientRect().top;
+      });
+      if (tops.some(top => top > tops[0]! + 1))
+        split.push(word[0]);
+    }
+  }
+  return split;
+}
+
+/**
+ * Expects no word of a table's body split bare (spec #849 story 26): a long word breaks only where its language
+ * hyphenates it, with the hyphen, so with hyphenation off no word of a cell splits across lines.
+ *
+ * @param canvasElement the part's container
+ */
+export async function expectNoBareSplit(canvasElement: HTMLElement) {
+  await document.fonts.ready;
+  for (const cell of canvasElement.querySelectorAll<HTMLElement>("tbody th, tbody td")) {
+    cell.style.hyphens = "manual";
+    const split = splitWords(cell);
+    cell.style.hyphens = "";
+    expect(split, `split bare in "${cell.textContent?.trim()}"`).toEqual([]);
+  }
+}
+
+/**
  * Expects a name to stand out as the panel's names do (spec #808 stories 11, 35 and 38, #834): in the Look's accent ink
  * and display font.
  *
