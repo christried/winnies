@@ -16,7 +16,7 @@ import AdminTimeChecks from "../../../app/components/admin/admin-time-checks.vue
 import { secondsPerUnit, unitsOf } from "../../../shared/utils/expected-time";
 import { migratedGenreList } from "../../support/genres";
 import { ADMIN_PAGE_WIDTH } from "../support/admin-page";
-import { expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
+import { expectAnswerColours, expectHighlightedName, expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
@@ -485,6 +485,38 @@ describe("Admin/Catalog", {
 
     await expectInsideTheLayout(canvasElement);
     await parkPointer();
+    await finish(canvasElement);
+  });
+
+  // Approve and Counts in the app's green, Reject and Doesn't count in its red (spec #849 story 25, #857).
+  it("answers in colour", async () => {
+    const canvasElement = await mount(() => page(h(Harness, { games: GAMES, filter: "all" })), { motion: {} });
+
+    const canvas = within(canvasElement);
+    await parkPointer();
+    expectAnswerColours(canvas.getByRole("button", {
+      name: t("admin.catalog.gameList.approveLabel", { name: "Elden Ring" }),
+    }), "won");
+    expectAnswerColours(canvas.getByRole("button", {
+      name: t("admin.catalog.gameList.rejectLabel", { name: "Elden Ring" }),
+    }), "danger");
+
+    await finish(canvasElement);
+  });
+
+  it("time checks answers in colour", async () => {
+    const canvasElement = await mount(() => page(h(TimeChecksHarness, { timeChecks: TIME_CHECKS })), { motion: {} });
+
+    const canvas = within(canvasElement);
+    await parkPointer();
+    const named = { game: "Elden Ring", winCondition: "hitless" };
+    expectAnswerColours(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.countsLabel", named),
+    }), "won");
+    expectAnswerColours(canvas.getByRole("button", {
+      name: t("admin.catalog.timeCheckList.doesntCountLabel", named),
+    }), "danger");
+
     await finish(canvasElement);
   });
 
