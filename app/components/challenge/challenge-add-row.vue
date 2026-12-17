@@ -38,7 +38,8 @@ import { softCounter } from "~/utils/winnie-name";
 //
 // The die (spec #849 story 33, #860): beside Add ("Add Challenge" before), an icon button with `casino` and the tooltip
 // Suggest asks the caller to open the Suggestion dialog. It is locked whenever Add is: at 50 Challenges, and while the
-// Challenge Quota's refusal stands. On a phone it stays beside Add, which takes the rest of the line.
+// Challenge Quota's refusal stands. While an add is on its way Add only turns busy, so the die stays as it is. On a
+// phone it stays beside Add, which takes the rest of the line.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a component test's from fixtures. */
@@ -270,7 +271,7 @@ defineExpose({ focus });
           :label="t('workspace.add.suggest')"
           class="flex-none [--icon-btn:var(--btn-h)]"
           :class="(full || quota) && 'cursor-not-allowed'"
-          :disabled="full || !!quota || pending"
+          :disabled="full || !!quota"
           @click="$emit('suggest')"
         />
       </div>

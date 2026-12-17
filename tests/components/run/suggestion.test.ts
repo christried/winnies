@@ -260,6 +260,40 @@ describe("Run/Suggestion", () => {
     await finish(canvasElement);
   });
 
+  it("die while an add is on its way", async () => {
+    let opened = 0;
+    // An add that never answers: Add stays busy.
+    const Row = addRowHarness(() => new Promise(() => {}), {
+      empty: false,
+      onSuggest: () => {
+        opened += 1;
+      },
+    });
+    const canvasElement = await mount(() => page("Suggestion", h(Row)), { motion: MOTION });
+    const form = within(canvasElement).getByRole("form", {
+      name: t("workspace.add.label"),
+    });
+    await userEvent.type(within(form).getByRole("combobox", {
+      name: t("workspace.fields.game"),
+    }), "Celeste{Enter}");
+    const add = within(form).getByRole("button", {
+      name: t("workspace.add.submit"),
+    });
+    await waitFor(() => expect(add).toHaveAttribute("aria-busy", "true"));
+
+    // Add is busy, not locked, and the die is locked only when Add is
+    expect(add).toBeEnabled();
+    const die = within(form).getByRole("button", {
+      name: t("workspace.add.suggest"),
+    });
+    expect(die).toBeEnabled();
+    await userEvent.click(die);
+    expect(opened).toBe(1);
+
+    await parkPointer();
+    await finish(canvasElement);
+  });
+
   it("locked die", async () => {
     const asked = record();
     const canvasElement = await mount(suggesting([CELESTE], asked, { full: true }), { motion: MOTION });
