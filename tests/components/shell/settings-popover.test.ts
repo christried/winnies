@@ -3,20 +3,20 @@ import type { Language, Look, ThemePreference } from "../../../shared/constants"
 import { waitFor, within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, provide, ref } from "vue";
 import AppNav from "../../../app/components/app-nav.vue";
 import LandingNav from "../../../app/components/landing/landing-nav.vue";
+import { LOOK_FIXED } from "../../../app/utils/look-in-force";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { i18n } from "../support/i18n";
 import { revealMark, withMotion } from "../support/motion-play";
 import { mount } from "../support/mount";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
-import { expectInfoPopover } from "../support/tooltip";
 
 // The settings popover (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): the nav's
 // cog, named "Settings", opens the Preference's four groups: R2's three-way theme switch, the Look (spec #653, frame
 // 26h: Kawaii or Minimal, under the theme), the Reduce motion switch and the language, each language named in itself.
-// On a Showcase page the Look's word carries an ⓘ that says the page stays Kawaii (#796). The tests run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
+// Where the page's Look is fixed (the Showcase pages) the cog leaves the Look out (spec #849). The tests run in both Looks (`look:minimal`). A theme pick plays the reveal and the page swaps inside it (the nav
 // reports the theme then); a language pick turns the page's words in place; the popover stays open through both. It closes on a press outside, on Esc with the focus back
 // on the button, when the focus leaves it, and on a page change, which the container (`app-header.vue`) signals through
 // the nav's exposed `closePopovers()`. The page is the nav as the top of the Workspace, its state held here as the
@@ -104,7 +104,8 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
 
 /**
  * The top of the Landing, a Showcase page: its nav, holding the Preference as the Landing's container does. The page
- * stays Kawaii whatever the Look chosen (the test pins the Look in force).
+ * stays Kawaii whatever the Look chosen: the layout holds it, as `provideLook` does for the Showcase layout, and the test
+ * pins the Look in force.
  *
  * @param title the landmark's name
  * @param args the test's spies
@@ -114,27 +115,32 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
 function landingTop(title: string, args: unknown, start: Pick<Start, "look"> = {}) {
   const look = ref<Look>(start.look ?? "kawaii");
   // The nav is the page's banner, so it stands at the top level, as on the Landing, with the page's heading after it.
-  return () => h("div", {
-    style: "box-sizing:border-box;width:100%;min-height:520px;padding:24px 32px",
-  }, [
-    h(LandingNav, {
-      path: "/",
-      current: null,
-      themePreference: "light",
-      systemTheme: "light",
-      reduceMotion: false,
-      deviceReducesMotion: false,
-      language: "en",
-      look: look.value,
-      onLook: (next: Look) => {
-        look.value = next;
-        spied(args).onLook(next);
-      },
-    }),
-    h("main", [
-      h("h1", { class: "sr-only" }, title),
-    ]),
-  ]);
+  return defineComponent({
+    setup() {
+      provide(LOOK_FIXED, true);
+      return () => h("div", {
+        style: "box-sizing:border-box;width:100%;min-height:520px;padding:24px 32px",
+      }, [
+        h(LandingNav, {
+          path: "/",
+          current: null,
+          themePreference: "light",
+          systemTheme: "light",
+          reduceMotion: false,
+          deviceReducesMotion: false,
+          language: "en",
+          look: look.value,
+          onLook: (next: Look) => {
+            look.value = next;
+            spied(args).onLook(next);
+          },
+        }),
+        h("main", [
+          h("h1", { class: "sr-only" }, title),
+        ]),
+      ]);
+    },
+  });
 }
 
 const NAME = /^(?:Settings|Einstellungen)$/;
@@ -452,9 +458,9 @@ describe("Shell/Settings popover", {
     await finish(canvasElement);
   });
 
-  // Frame 26h, on the Landing: the Look is in the cog as everywhere, with an ⓘ beside its word that says the page stays
-  // Kawaii, tied to the group (#796). The page itself is Kawaii whatever the variant's Look, as the Showcase layout holds it.
-  it("on Showcase page", async () => {
+  // The Landing's Look is fixed (Kawaii, whatever the Preference says), so its cog leaves the Look out, with its note
+  // (spec #849): a choice that changes nothing is not offered. The other groups stay.
+  it("under a fixed Look", async () => {
     const args = {
       onTheme: vi.fn(),
       onMotion: vi.fn(),
@@ -466,21 +472,14 @@ describe("Shell/Settings popover", {
       globals: { look: "kawaii" },
     });
     const group = await openSettings(canvasElement);
-    const looks = within(group).getByRole("radiogroup", { name: "Look" });
-    expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true");
-    const note = "The Look applies inside the app. This page stays Kawaii.";
-    // The note is no line in the menu but the ⓘ beside the Look's word (#796), which still describes the choice.
-    const info = within(group).getByRole("button", { name: "About Look" });
-    expect(looks).toHaveAccessibleDescription(note);
-    await expectInfoPopover(info, note);
-
-    // A choice is reported, as anywhere; the ⓘ stays.
-    await userEvent.click(within(looks).getByRole("radio", { name: "Kawaii" }));
-    expect(spied(args).onLook).toHaveBeenLastCalledWith("kawaii");
-    await waitFor(() => expect(within(looks).getByRole("radio", { name: "Kawaii" })).toHaveAttribute("aria-checked", "true"));
-    expect(within(group).getByRole("button", { name: "About Look" })).toBeVisible();
-    await userEvent.click(within(looks).getByRole("radio", { name: "Minimal" }));
-    await waitFor(() => expect(within(looks).getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true"));
+    expect(within(group).getAllByRole("radiogroup").map(radiogroup => radiogroup.getAttribute("aria-label")))
+      .toEqual(["Theme", "Language"]);
+    expect(within(group).queryByText("Look")).toBeNull();
+    expect(within(group).queryByRole("radio", { name: "Minimal" })).toBeNull();
+    expect(within(group).queryByRole("button", { name: "About Look" })).toBeNull();
+    expect(within(group).queryByText("The Look applies inside the app. This page stays Kawaii.")).toBeNull();
+    expect(checkedOf(group)).toEqual(["Light", "English"]);
+    expect(switchOf(group)).toBeVisible();
 
     await parkPointer();
     await finish(canvasElement);

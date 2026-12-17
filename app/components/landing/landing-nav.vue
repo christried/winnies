@@ -111,7 +111,6 @@ function press(event: MouseEvent, anchor: string) {
         :device-reduces-motion
         :language
         :look
-        showcase
         @change="preference => $emit('theme', preference)"
         @motion="value => $emit('motion', value)"
         @language="value => $emit('language', value)"

@@ -63,8 +63,7 @@
     "look": {
       "label": "Look",
       "kawaii": "Kawaii",
-      "minimal": "Minimal",
-      "showcaseNote": "Der Look gilt in der App. Diese Seite bleibt Kawaii."
+      "minimal": "Minimal"
     },
     "reduceMotion": {
       "label": "Weniger Bewegung",
