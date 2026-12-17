@@ -43,7 +43,7 @@ const { t } = useI18n();
       icon="casino"
       @click="$emit('surprise')"
     >
-      {{ t("workspace.createModal.surprise.toggle") }}
+      {{ t("common.letWinniesSurprise") }}
     </UiButton>
   </div>
 </template>

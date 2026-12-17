@@ -146,13 +146,13 @@ describe("Run/Suggestion", () => {
     expect(within(preview).queryAllByRole("button")).toEqual([]);
     // The Genre picker, nothing chosen
     const genres = within(dialog).getByRole("group", {
-      name: t("workspace.suggestion.genres"),
+      name: t("common.genresOptional"),
     });
     expect(within(genres).getByRole("button", {
       name: genreName("platformer"),
     })).toHaveAttribute("aria-pressed", "false");
     expect(within(dialog).getByRole("button", {
-      name: t("workspace.suggestion.take"),
+      name: t("common.addToWinnie"),
     })).toBeEnabled();
     expect(within(dialog).getByRole("button", {
       name: t("workspace.suggestion.reroll"),
@@ -170,7 +170,7 @@ describe("Run/Suggestion", () => {
 
     // The die rerolls with the chosen Genres, naming the one shown last
     const genres = within(dialog).getByRole("group", {
-      name: t("workspace.suggestion.genres"),
+      name: t("common.genresOptional"),
     });
     await userEvent.click(within(genres).getByRole("button", {
       name: genreName("metroidvania"),
@@ -206,7 +206,7 @@ describe("Run/Suggestion", () => {
     await waitFor(() => expect(previewOf(dialog)).toHaveTextContent("Celeste"));
 
     await userEvent.click(within(dialog).getByRole("button", {
-      name: t("workspace.suggestion.take"),
+      name: t("common.addToWinnie"),
     }));
 
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
@@ -229,7 +229,7 @@ describe("Run/Suggestion", () => {
 
     // A refusal (the Quota, the 50) leaves the dialog open with its Suggestion: the container says why
     await userEvent.click(within(dialog).getByRole("button", {
-      name: t("workspace.suggestion.take"),
+      name: t("common.addToWinnie"),
     }));
     await waitFor(() => expect(asked.taken).toEqual([CELESTE]));
     expect(dialogOf(canvasElement).open).toBe(true);
@@ -249,7 +249,7 @@ describe("Run/Suggestion", () => {
       name: t("workspace.suggestion.preview"),
     })).toBeNull();
     expect(within(dialog).getByRole("button", {
-      name: t("workspace.suggestion.take"),
+      name: t("common.addToWinnie"),
     })).toBeDisabled();
     // Other Genres may still have one: the die stays
     expect(within(dialog).getByRole("button", {

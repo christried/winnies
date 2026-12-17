@@ -106,16 +106,15 @@ defineExpose({
     ref="modal"
     :title="t('workspace.suggestion.title')"
     icon="casino"
-    :action-label="t('workspace.suggestion.take')"
-    :busy-label="t('workspace.suggestion.take')"
+    :action-label="t('common.addToWinnie')"
+    :busy-label="t('common.addToWinnie')"
     :pending="taking"
     wide
     sheet
   >
     <div class="flex flex-col gap-2.5">
-      <p class="m-0 font-body text-sm [font-weight:var(--font-weight-heavy)] text-text">
-        <span :id="genresId">{{ t("workspace.suggestion.genres") }}</span>
-        <span class="font-bold text-text-muted">- {{ t("workspace.suggestion.optional") }}</span>
+      <p :id="genresId" class="m-0 font-body text-sm [font-weight:var(--font-weight-heavy)] text-text">
+        {{ t("common.genresOptional") }}
       </p>
       <WinnieGenrePicker
         v-model="chosen"
@@ -173,7 +172,7 @@ defineExpose({
         data-take
         icon="check"
         variant="primary"
-        :label="t('workspace.suggestion.take')"
+        :label="t('common.addToWinnie')"
         :busy="taking"
         :disabled="!entry || rolling"
         @click="takeIt"

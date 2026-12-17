@@ -33,7 +33,7 @@ defineExpose({
     ref="modal"
     :title="t('workspace.fillModal.title')"
     icon="casino"
-    :action-label="t('workspace.fillModal.action')"
+    :action-label="t('common.addToWinnie')"
     :busy-label="t('workspace.fillModal.busy')"
     :pending="pending"
     size="wide-settings"

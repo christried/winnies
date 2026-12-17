@@ -157,7 +157,7 @@ async function remove(id: string) {
       :aria-controls="panelId"
       @click="toggle"
     >
-      {{ t("workspace.createModal.surprise.toggle") }}
+      {{ t("common.letWinniesSurprise") }}
     </UiButton>
     <p v-if="!open && !unfolded" class="m-0 px-2 text-sm leading-normal font-semibold text-text-muted">
       {{ t("workspace.createModal.surprise.toggleHelp") }}
@@ -166,7 +166,7 @@ async function remove(id: string) {
       v-show="open || unfolded"
       :id="panelId"
       data-surprise
-      :aria-label="t('workspace.createModal.surprise.toggle')"
+      :aria-label="t('common.letWinniesSurprise')"
       class="box-border flex w-full flex-col gap-[18px] rounded-[34px] bg-surface-raised px-5 pt-5 pb-[22px] text-text shadow-[0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)] max-sm:gap-4 max-sm:rounded-[28px] max-sm:px-3 max-sm:py-4"
       :class="{ 'mt-3': !unfolded }"
     >
@@ -212,8 +212,7 @@ async function remove(id: string) {
             :aria-describedby="genresSummaryId"
             @click="genresOpen = !genresOpen"
           >
-            {{ t("workspace.createModal.surprise.genres") }}
-            <span class="font-bold text-text-muted">- {{ t("workspace.createModal.surprise.optional") }}</span>
+            {{ t("common.genresOptional") }}
           </UiButton>
           <span :id="genresSummaryId" class="px-2 text-sm leading-normal font-semibold text-text-muted">
             {{ genres.length > 0 ? t("workspace.createModal.surprise.genresChosen", { n: genres.length }) : t("workspace.createModal.surprise.genresMix") }}

@@ -270,11 +270,11 @@ function recordedSurprise(name: string, _settings: WinnieSettings, _discord: Dis
 
 /** The Surprise's words, in the test's language. */
 const sx = {
-  toggle: () => t("workspace.createModal.surprise.toggle"),
+  toggle: () => t("common.letWinniesSurprise"),
   go: () => t("workspace.createModal.surprise.go"),
   rerollAll: () => t("workspace.createModal.surprise.rerollAll"),
   hours: () => t("workspace.createModal.surprise.hoursName"),
-  genres: () => t("workspace.createModal.surprise.genres"),
+  genres: () => t("common.genresOptional"),
   pick: (key: "halfDay" | "day" | "marathon", hours: number) => `${t(`workspace.createModal.surprise.pick.${key}`)} ${t("workspace.createModal.surprise.unit", { hours })}`,
   reroll: (challenge: string) => t("workspace.createModal.surprise.reroll", { challenge }),
   remove: (challenge: string) => t("workspace.createModal.surprise.remove", { challenge }),
@@ -304,7 +304,7 @@ async function openSurprise(canvasElement: HTMLElement) {
  */
 function genresHeader(panel: HTMLElement) {
   return within(panel).getByRole("button", {
-    name: new RegExp(`^${sx.genres()} - `),
+    name: sx.genres(),
   });
 }
 
@@ -1123,7 +1123,7 @@ describe("Shell/Create Winnie", () => {
     }).querySelector("svg")!.innerHTML);
     const genres = genresHeader(panel);
     expect(genres).toHaveAttribute("aria-expanded", "false");
-    expect(genres).toHaveAccessibleName(`${sx.genres()} - ${t("workspace.createModal.surprise.optional")}`);
+    expect(genres).toHaveAccessibleName(sx.genres());
     expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresMix"));
     expect(within(panel).getByText(t("workspace.createModal.surprise.genresMix"))).toBeVisible();
     expect(within(panel).queryByRole("button", {

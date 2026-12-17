@@ -104,14 +104,14 @@ function harness(fill: (choice: SurpriseChoice) => Promise<number> = filled) {
  */
 async function openFill(canvasElement: HTMLElement) {
   await userEvent.click(within(canvasElement).getByRole("button", {
-    name: t("workspace.createModal.surprise.toggle"),
+    name: t("common.letWinniesSurprise"),
   }));
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.fillModal.title"),
   });
   await settled();
   const panel = within(dialog).getByRole("region", {
-    name: t("workspace.createModal.surprise.toggle"),
+    name: t("common.letWinniesSurprise"),
   });
   return { dialog, panel };
 }
@@ -139,7 +139,7 @@ describe("Winnie/Fill an empty Winnie", {
       name: t("workspace.empty.add"),
     });
     const offer = canvas.getByRole("button", {
-      name: t("workspace.createModal.surprise.toggle"),
+      name: t("common.letWinniesSurprise"),
     });
     expect(offer).toBeVisible();
     expect(offer.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().bottom);
@@ -157,7 +157,7 @@ describe("Winnie/Fill an empty Winnie", {
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(within(dialog).queryByRole("button", {
       expanded: false,
-      name: t("workspace.createModal.surprise.toggle"),
+      name: t("common.letWinniesSurprise"),
     })).toBeNull();
     expect(within(panel).getByRole("spinbutton", {
       name: t("workspace.createModal.surprise.hoursName"),
@@ -165,7 +165,7 @@ describe("Winnie/Fill an empty Winnie", {
 
     // Add to Winnie before a draw adds nothing, and says why.
     const action = within(dialog).getByRole("button", {
-      name: t("workspace.fillModal.action"),
+      name: t("common.addToWinnie"),
     });
     await userEvent.click(action);
     await waitFor(() => expect(within(dialog).getByText(t("workspace.fillModal.drawFirst"))).toBeVisible());
@@ -181,7 +181,7 @@ describe("Winnie/Fill an empty Winnie", {
     });
     // The Winnie has Challenges: the offer is gone.
     expect(canvas.queryByRole("button", {
-      name: t("workspace.createModal.surprise.toggle"),
+      name: t("common.letWinniesSurprise"),
     })).toBeNull();
     await parkPointer();
     await finish(canvasElement);
@@ -194,7 +194,7 @@ describe("Winnie/Fill an empty Winnie", {
     const { dialog, panel } = await openFill(canvasElement);
     await surpriseMe(panel);
     await userEvent.click(within(dialog).getByRole("button", {
-      name: t("workspace.fillModal.action"),
+      name: t("common.addToWinnie"),
     }));
     await waitFor(() => expect(within(dialog).getByText(t("errors.winnieNotEmpty"))).toBeVisible());
     await parkPointer();
@@ -205,7 +205,7 @@ describe("Winnie/Fill an empty Winnie", {
     const canvasElement = await mount(harness(), { globals: MINIMAL_GLOBALS, motion: {} });
     expectMinimal(canvasElement);
     expect(within(canvasElement).getByRole("button", {
-      name: t("workspace.createModal.surprise.toggle"),
+      name: t("common.letWinniesSurprise"),
     })).toBeVisible();
     await parkPointer();
     await finish(canvasElement);

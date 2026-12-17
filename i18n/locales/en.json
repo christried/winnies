@@ -18,7 +18,10 @@
       "position": "Page {page} of {count}",
       "positionTotal": "Page {page} of {count} - {total} in all",
       "size": "Per page"
-    }
+    },
+    "letWinniesSurprise": "Or let Winnies surprise you",
+    "genresOptional": "Genres - optional",
+    "addToWinnie": "Add to Winnie"
   },
   "clipboard": {
     "blocked": "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.",
@@ -317,11 +320,8 @@
     },
     "suggestion": {
       "title": "A Challenge for this Winnie",
-      "genres": "Genres",
-      "optional": "optional",
       "preview": "Suggested Challenge",
       "reroll": "Roll again",
-      "take": "Add to Winnie",
       "none": "The Catalog has nothing left to suggest.",
       "noneHelp": "Try other Genres."
     },
@@ -385,7 +385,6 @@
     "fillModal": {
       "title": "Let Winnies surprise you",
       "lead": "Winnies picks Challenges from the Catalog for the time you have. This Winnie keeps its name and settings.",
-      "action": "Add to Winnie",
       "busy": "Adding…",
       "drawFirst": "Press “Surprise me” first, then add what Winnies draws."
     },
@@ -397,7 +396,6 @@
       "created": "{name} is ready. Add your first Challenge.",
       "surprise": {
         "defaultName": "Surprise - {hours} h",
-        "toggle": "Or let Winnies surprise you",
         "toggleHelp": "Say how long you have, and Winnies picks Challenges from the Catalog.",
         "hours": "How long do you have?",
         "hoursName": "Hours",
@@ -410,8 +408,6 @@
           "day": "A day",
           "marathon": "A marathon"
         },
-        "genres": "Genres",
-        "optional": "optional",
         "genresChosen": "{n} chosen",
         "genresMix": "A colourful mix",
         "go": "Surprise me",
