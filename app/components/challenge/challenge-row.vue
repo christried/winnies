@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FaceMood } from "#shared/utils/mood";
 import type { WinnieState } from "#shared/utils/winnie-state";
-import type { ChallengeRow } from "~/stores/winnies";
+import type { ShownChallenge } from "~/utils/challenge-row";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { GroupPlace } from "~/utils/reorder";
 import { runTimer } from "#shared/utils/gauntlet";
@@ -99,7 +99,7 @@ interface RowLives {
 
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
-  challenge: ChallengeRow;
+  challenge: ShownChallenge;
   /** Where its Winnie stands: every Face is Party while the Winnie is Complete */
   winnieState: WinnieState;
   /** A request about the Challenge Timer is in flight: the play toggle turns its spinner and ignores presses */

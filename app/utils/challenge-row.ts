@@ -1,4 +1,5 @@
 import type { ChallengeStatus } from "#shared/constants";
+import type { SurpriseEntry } from "#shared/utils/surprise";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { TimerState } from "./total-timer";
 import type { Translate } from "./translate";
@@ -8,6 +9,44 @@ import { hasStarted, isRunning } from "#shared/utils/timer";
 export interface RowChallenge extends TimerStatus {
   status: ChallengeStatus;
   pinned: boolean;
+}
+
+/**
+ * What the Challenge row shows of a Challenge: its look, its game, Variant and Note, its Losses and its Target. A stored
+ * Challenge is one; a Suggestion's preview (#860) is built by `suggestedChallenge`.
+ */
+export interface ShownChallenge extends RowChallenge {
+  game: string;
+  spec: string;
+  note: string | null;
+  /** The Counter's Target; 0 for none */
+  target: number;
+  losses: number;
+  /** Its Challenge Timer's time when the current Run began (spec #698) */
+  runStartSeconds: number;
+}
+
+/**
+ * The row a Suggestion would become (spec #849 story 36, #860): not started, nothing lost, unpinned, without a Note, and
+ * a Counter for a Target above 1.
+ * @param entry the Suggestion
+ * @returns what its preview row shows
+ */
+export function suggestedChallenge(entry: Pick<SurpriseEntry, "game" | "winCondition" | "target">): ShownChallenge {
+  return {
+    game: entry.game,
+    spec: entry.winCondition,
+    note: null,
+    status: "todo",
+    pinned: false,
+    target: entry.target > 1
+      ? entry.target
+      : 0,
+    losses: 0,
+    runStartSeconds: 0,
+    accumulatedSeconds: 0,
+    runningSince: null,
+  };
 }
 
 /** The row's state: its surface, its lip and its timer's ink follow it. */

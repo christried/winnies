@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { CountedGenre } from "#shared/utils/genres";
 import type { SurpriseEntry } from "#shared/utils/surprise";
-import type { ChallengeRow } from "~/stores/winnies";
 
 // The Suggestion dialog (spec #849 stories 33–41, #860; GLOSSARY.md Suggestion), from the kit: no Claude Design hand-off.
 // The add row's die opens it, and it draws a first Suggestion from all Genres at once. Under the Genre picker (#858) the
@@ -32,32 +31,8 @@ const answered = ref(false);
 const rolling = ref(false);
 const taking = ref(false);
 
-/** The row the Suggestion would become: not started, nothing counted, a Counter for a Target above 1. */
-const row = computed<ChallengeRow | null>(() => entry.value && {
-  id: entry.value.id,
-  winnieId: "",
-  game: entry.value.game,
-  gameId: "",
-  spec: entry.value.winCondition,
-  winConditionId: entry.value.id,
-  note: null,
-  status: "todo",
-  pinned: false,
-  allPlayers: false,
-  position: 0,
-  target: entry.value.target > 1
-    ? entry.value.target
-    : 0,
-  count: 0,
-  losses: 0,
-  runLosses: 0,
-  runStartSeconds: 0,
-  accumulatedSeconds: 0,
-  runningSince: null,
-  resumeOnStart: false,
-  createdAt: "",
-  updatedAt: "",
-});
+/** The row the Suggestion would become. */
+const row = computed(() => entry.value && suggestedChallenge(entry.value));
 
 /** Draws a Suggestion with the chosen Genres; a failed draw keeps what is shown, and the container says why. */
 async function roll() {
