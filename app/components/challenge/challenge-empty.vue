@@ -29,10 +29,13 @@ const { t } = useI18n();
     <p class="m-0 max-w-[520px] text-[17px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
       {{ t("workspace.empty.lead") }}
     </p>
+    <!-- A label wider than the box wraps, and its button grows taller, never the box wider than the screen: on one line
+         "Oder lass dich von Winnies überraschen" alone is wider than a 390px phone, and "Add your first Challenge" than
+         a 360px one (#859). One line keeps the button's own height. -->
     <UiButton
       variant="pinned"
       icon="arrow_upward"
-      class="mt-1.5"
+      class="mt-1.5 h-auto! min-h-(--btn-h) py-2.5 leading-tight! [text-wrap:balance] whitespace-normal!"
       @click="$emit('add')"
     >
       {{ t("workspace.empty.add") }}
@@ -41,6 +44,7 @@ const { t } = useI18n();
       variant="ghost"
       size="sm"
       icon="casino"
+      class="h-auto! min-h-(--btn-h-sm) py-2 leading-tight! [text-wrap:balance] whitespace-normal!"
       @click="$emit('surprise')"
     >
       {{ t("common.letWinniesSurprise") }}

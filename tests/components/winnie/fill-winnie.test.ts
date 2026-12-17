@@ -223,4 +223,30 @@ describe("Winnie/Fill an empty Winnie", {
     await parkPointer();
     await finish(canvasElement);
   });
+
+  // In German the offer is wider than a phone on one line: it wraps inside the empty state instead.
+  it("fits a phone in German, nothing sideways", async () => {
+    const canvasElement = await mount(harness(), {
+      globals: { locale: "de" },
+      motion: {},
+      viewport: "phone",
+    });
+    const buttons = [
+      t("workspace.empty.add"),
+      t("common.letWinniesSurprise"),
+    ].map(name => within(canvasElement).getByRole("button", { name }));
+    await document.fonts.ready;
+    for (const button of buttons) {
+      const box = button.getBoundingClientRect();
+      expect(box.left, button.textContent ?? "").toBeGreaterThanOrEqual(0);
+      expect(box.right, button.textContent ?? "").toBeLessThanOrEqual(390);
+    }
+    expectPhoneWidth();
+    const { dialog, panel } = await openFill(canvasElement);
+    await expectSheet(dialog);
+    await surpriseMe(panel);
+    expectPhoneWidth();
+    await parkPointer();
+    await finish(canvasElement);
+  });
 });
