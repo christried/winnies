@@ -58,7 +58,7 @@ export function challengeRowLook(challenge: RowChallenge): RowLook {
  * ("Start, Elden Ring", "Mark Won, Hades"), one message in the reader's language (spec #483). Without a game the label
  * stands alone, as outside a row.
  * @param t the reader's translate function
- * @param label the control's own word, e.g. "Start" or "Won · undo"
+ * @param label the control's own word, e.g. "Start" or "Won - undo"
  * @param game the row's game
  * @returns what a screen reader announces for the control
  */

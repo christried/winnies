@@ -270,7 +270,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
 
   // Cuphead un-won: its Winners go and Lars, its Winner, is back on it, on Celeste too as "several at once" lets him
   // (#856), on the Workspace at once and for the Viewer with the next poll
-  await page.getByRole("switch", { name: "Won · undo, Cuphead" }).click();
+  await page.getByRole("switch", { name: "Won - undo, Cuphead" }).click();
   await expect(row(cuphead).getByRole("group", { name: "Winners" })).toHaveCount(0);
   await expect(row(cuphead).getByRole("button", { name: "Lars" })).toBeVisible();
   await expect.poll(placed).toEqual([celeste, celeste, cuphead].sort());

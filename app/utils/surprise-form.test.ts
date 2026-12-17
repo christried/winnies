@@ -150,7 +150,7 @@ describe("surpriseForm", () => {
       winConditionIds: ["a1", "a2", "a3"],
       targets: [1, 3, 1],
     });
-    expect(f.defaultName.value).toBe("Surprise · 10 h");
+    expect(f.defaultName.value).toBe("Surprise - 10 h");
   });
 
   it("is busy while the draw is on its way", async () => {
@@ -359,7 +359,7 @@ describe("surpriseForm", () => {
     await f.draw();
 
     expect(f.announcement.value).toEqual(["Gezogen für etwa 10 Std."]);
-    expect(f.defaultName.value).toBe("Überraschung · 10 Std.");
+    expect(f.defaultName.value).toBe("Überraschung - 10 Std.");
   });
 
   it("starts over on reset", async () => {

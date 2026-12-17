@@ -41,7 +41,7 @@ export function adminDateIso(createdAt: string | Date): string {
 }
 
 /**
- * A Winnie's Game Mode as the admin panel names it (spec #698): "Standard", or "Gauntlet · Run 4".
+ * A Winnie's Game Mode as the admin panel names it (spec #698): "Standard", or "Gauntlet - Run 4".
  * @param winnie the Winnie as the admin API reads it
  * @param t the reader's translate function
  * @returns the words

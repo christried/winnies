@@ -97,7 +97,7 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
     await expect(eldenRing.getByRole("switch", { name: "Mark Won, Elden Ring" })).toBeDisabled();
     await expect(row(ownerPage, "Super Mario 64").getByRole("button", { name: "Increase Super Mario 64" })).toBeDisabled();
     await expect(eldenRing.locator("[data-grip]")).toBeDisabled();
-    await expect(ownerPage).toHaveTitle(`⚑ Given up · ${NAME}`);
+    await expect(ownerPage).toHaveTitle(`Winnies - ⚑ Given up - ${NAME}`);
     await expectMood(ownerPage, "glum");
   };
   await expectStill();
@@ -116,7 +116,7 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
   await expect(givenUpPill(summary(ownerPage))).toHaveCount(0);
   await expect(ownerPage.getByRole("combobox", { name: "Game" })).toBeVisible();
   await expect(eldenRing.getByRole("button", { name: "Start, Elden Ring" })).toBeEnabled();
-  await expect(ownerPage).toHaveTitle(/^❚❚ /);
+  await expect(ownerPage).toHaveTitle(/^Winnies - ❚❚ /);
   // Snooze again where the Challenge has time; one that never started is Ready.
   await expect(summary(ownerPage).locator("[data-winniebert]")).toHaveAttribute("data-mood", "snooze");
   await expect(eldenRing.locator("[data-face]")).toHaveAttribute("data-mood", "snooze");

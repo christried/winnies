@@ -116,14 +116,14 @@ const MOTION = { rate: 0.000001 };
 describe("Shared/Summary", () => {
   it("running", async () => {
     const canvasElement = await mount(summary("Shared View summary, running", SHARED_SAMPLE)(), { motion: MOTION });
-    checkSummary(canvasElement, SHARED_SAMPLE, "running", "3 / 8 won · 38%", "grumpy");
+    checkSummary(canvasElement, SHARED_SAMPLE, "running", "3 / 8 won - 38%", "grumpy");
     expect(canvasElement.querySelector("[role=timer]")).toHaveTextContent("14:32:07");
     await end(canvasElement);
   });
 
   it("paused", async () => {
     const canvasElement = await mount(summary("Shared View summary, paused", SHARED_PAUSED)(), { motion: MOTION });
-    checkSummary(canvasElement, SHARED_PAUSED, "paused", "3 / 8 won · 38%", "snooze");
+    checkSummary(canvasElement, SHARED_PAUSED, "paused", "3 / 8 won - 38%", "snooze");
     await end(canvasElement);
   });
 
@@ -136,7 +136,7 @@ describe("Shared/Summary", () => {
 
   it("complete", async () => {
     const canvasElement = await mount(summary("Shared View summary, Complete", SHARED_COMPLETE)(), { motion: MOTION });
-    checkSummary(canvasElement, SHARED_COMPLETE, "complete", "8 / 8 won · 100%", "party");
+    checkSummary(canvasElement, SHARED_COMPLETE, "complete", "8 / 8 won - 100%", "party");
     await end(canvasElement);
   });
 
@@ -144,7 +144,7 @@ describe("Shared/Summary", () => {
   it("long name", async () => {
     const canvasElement = await mount(summary("Shared View summary, long name", SHARED_LONG, 720)(), { motion: MOTION });
     expect(LONG_NAME).toHaveLength(30);
-    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won · 38%", "grumpy");
+    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won - 38%", "grumpy");
     const name = within(canvasElement).getByRole("heading", { level: 1, name: LONG_NAME });
     const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
     expect(Math.round(name.getBoundingClientRect().height / lineHeight)).toBeGreaterThanOrEqual(2);
@@ -157,7 +157,7 @@ describe("Shared/Summary", () => {
   // Timer wraps under them as before.
   it("phone", async () => {
     const canvasElement = await mount(summary("Shared View summary, phone", SHARED_LONG, 358)(), { motion: MOTION, viewport: "phone" });
-    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won · 38%", "grumpy");
+    checkSummary(canvasElement, SHARED_LONG, "running", "3 / 8 won - 38%", "grumpy");
     const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
     // Winniebert, the name and the progress row stay inside the card. (The Total Timer's width is its own: #446's
     // phone floor checks the whole page.)

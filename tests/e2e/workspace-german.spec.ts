@@ -54,7 +54,7 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
 
   // The row: its controls are named in German and carry the game as typed.
   await expect(ownerPage.getByText("Malenia, no summons")).toBeVisible();
-  await expect(ownerPage.getByText("0 / 1 gewonnen · 0 %")).toBeVisible();
+  await expect(ownerPage.getByText("0 / 1 gewonnen - 0 %")).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Starten, Elden Ring" })).toBeVisible();
   await expect(ownerPage.getByRole("switch", { name: "Als gewonnen markieren, Elden Ring" })).toBeVisible();
   await expect(ownerPage.getByRole("timer", { name: "Challenge-Timer, Elden Ring" })).toBeVisible();

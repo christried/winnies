@@ -568,8 +568,8 @@ describe("creating a Winnie from a Surprise", () => {
     };
 
     const english = await signInAsOwner();
-    expect(await (await postWinnie(english, { surprise })).json()).toMatchObject({ name: "Surprise · 10 h" });
-    expect(await (await postWinnie(english, { name: "  ", surprise })).json()).toMatchObject({ name: "Surprise · 10 h" });
+    expect(await (await postWinnie(english, { surprise })).json()).toMatchObject({ name: "Surprise - 10 h" });
+    expect(await (await postWinnie(english, { name: "  ", surprise })).json()).toMatchObject({ name: "Surprise - 10 h" });
 
     const german = await signInAsOwner();
     expect((await api("/api/user/language", {
@@ -577,7 +577,7 @@ describe("creating a Winnie from a Surprise", () => {
       method: "PUT",
       json: { language: "de" },
     })).status).toBe(200);
-    expect(await (await postWinnie(german, { name: "", surprise })).json()).toMatchObject({ name: "Überraschung · 10 Std." });
+    expect(await (await postWinnie(german, { name: "", surprise })).json()).toMatchObject({ name: "Überraschung - 10 Std." });
   });
 
   it("creates the Winnie with no Challenges when none is in the pool any more", async () => {

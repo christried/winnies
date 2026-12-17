@@ -20,7 +20,7 @@ import { cutMarkup, labelled, page } from "../support/ui-kit";
 // component's own copy; the names of the games and the headings are test strings.
 
 const NOT_WON = "Mark Won";
-const WON = "Won · undo";
+const WON = "Won - undo";
 
 type Props = Record<string, unknown>;
 

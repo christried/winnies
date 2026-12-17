@@ -70,7 +70,7 @@ test("the Changelog carries its tags, the Landing's picture and no noindex", asy
   const tags = tagsOf(html);
 
   expect(tags).toEqual({
-    title: "Changelog · Winnies",
+    title: "Winnies - Changelog",
     description: "What’s new in Winnies.",
     siteName: "Winnies",
     url: new URL("/changelog", baseURL).href,
@@ -90,7 +90,7 @@ test("the Changelog of a German reader carries its tags and the Landing's German
   const html = await response.text();
 
   expect(tagsOf(html)).toEqual({
-    title: "Changelog · Winnies",
+    title: "Winnies - Changelog",
     description: "Was es Neues in Winnies gibt.",
     siteName: "Winnies",
     url: new URL("/changelog", baseURL).href,
@@ -143,7 +143,7 @@ test("an Overlay carries its title, no description, no picture and noindex", asy
   const tags = tagsOf(await servedHtml(page, `${overlayPath(winnie)}?v=1`));
 
   expect(tags).toEqual({
-    title: "Overlay · Winnies",
+    title: "Winnies - Overlay",
     description: undefined,
     siteName: "Winnies",
     url: new URL(overlayPath(winnie), baseURL).href,
@@ -186,8 +186,8 @@ test("/home, the Owner's Landing, carries no tags and no picture, and noindex", 
 });
 
 for (const legal of [
-  { path: "/imprint", title: "Imprint · Winnies" },
-  { path: "/privacy", title: "Privacy Policy · Winnies" },
+  { path: "/imprint", title: "Winnies - Imprint" },
+  { path: "/privacy", title: "Winnies - Privacy Policy" },
 ]) {
   test(`${legal.path} carries its English title, no description, no picture and noindex`, async ({ page, baseURL }) => {
     const tags = tagsOf(await servedHtml(page, `${legal.path}?from=chat`));

@@ -86,7 +86,7 @@ test("a switch slower than 200 ms shows the skeleton until the Winnie is there",
   await expect(ownerPage.getByRole("heading", { level: 1, name: OTHER, exact: true })).toBeVisible();
   await expect(skeleton).toHaveCount(0);
   await expect(ownerPage.getByText("Stardew Valley", { exact: true })).toBeVisible();
-  await expect(ownerPage.getByText("0 / 2 won · 0%")).toBeVisible();
+  await expect(ownerPage.getByText("0 / 2 won - 0%")).toBeVisible();
 });
 
 test("a fast switch shows no skeleton", async ({ ownerPage }) => {

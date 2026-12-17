@@ -32,7 +32,7 @@ test("Duplicate Winnie selects a copy that is Not started and says so", async ({
   await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[1]!}`, { status: "won" });
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByText("1 / 2 won · 50%")).toBeVisible();
+  await expect(ownerPage.getByText("1 / 2 won - 50%")).toBeVisible();
 
   await duplicateFromMenu(ownerPage);
   await expect(copyNameField(duplicateDialogOf(ownerPage))).toHaveValue(`${NAME} (copy)`);
@@ -41,9 +41,9 @@ test("Duplicate Winnie selects a copy that is Not started and says so", async ({
   await expect(duplicateDialogOf(ownerPage)).toHaveCount(0);
   await expect(ownerPage.getByRole("status").filter({ hasText: "Duplicated. Fresh timers, same Challenges." })).toBeVisible();
   await expect(ownerPage.getByRole("heading", { level: 1, name: `${NAME} (copy)`, exact: true })).toBeVisible();
-  await expect(ownerPage.getByText("0 / 2 won · 0%")).toBeVisible();
+  await expect(ownerPage.getByText("0 / 2 won - 0%")).toBeVisible();
   // The tab title of a Not started Winnie has no timer.
-  await expect.poll(() => ownerPage.title()).toBe(`${NAME} (copy) · Winnies`);
+  await expect.poll(() => ownerPage.title()).toBe(`Winnies - ${NAME} (copy)`);
   // What the rows show: each game's hidden tooltip ("Click to edit", #665) is in the page all along, as every tooltip is.
   await expect(ownerPage.getByRole("listitem")).toHaveText([/Elden Ring\s*Malenia, no summons/, /Celeste/], { useInnerText: true });
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeVisible();

@@ -9,8 +9,8 @@ describe("reportIssueUrl", () => {
 
     expect(url.startsWith("https://github.com/christried/winnies/issues/new?")).toBe(true);
     expect(params(url).get("template")).toBe("bug_report.md");
-    expect(params(url).get("title")).toBe("[BUG] Error 500 · ref 7F3A-91C2");
-    expect(params(url).get("body")).toContain("Error 500 · ref 7F3A-91C2");
+    expect(params(url).get("title")).toBe("[BUG] Error 500 - ref 7F3A-91C2");
+    expect(params(url).get("body")).toContain("Error 500 - ref 7F3A-91C2");
     expect(params(url).get("body")).toContain("Path: /changelog");
   });
 

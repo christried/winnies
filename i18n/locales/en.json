@@ -7,8 +7,8 @@
     "myWinnies": "My Winnies",
     "tryAgain": "Try again",
     "aboutField": "About {name}",
-    "tabTitleComplete": "✿ Complete · {name}",
-    "tabTitleGivenUp": "⚑ Given up · {name}",
+    "tabTitleComplete": "✿ Complete - {name}",
+    "tabTitleGivenUp": "⚑ Given up - {name}",
     "givenUp": "Given up",
     "winners": "Winners",
     "pages": {
@@ -16,7 +16,7 @@
       "next": "Next",
       "page": "Page {page}",
       "position": "Page {page} of {count}",
-      "positionTotal": "Page {page} of {count} · {total} in all",
+      "positionTotal": "Page {page} of {count} - {total} in all",
       "size": "Per page"
     }
   },
@@ -90,7 +90,7 @@
     "version": "winnies v{version}"
   },
   "changelog": {
-    "title": "Changelog · {brand}",
+    "title": "{brand} - Changelog",
     "description": "What’s new in Winnies.",
     "hero": {
       "title": "Changelog",
@@ -131,7 +131,7 @@
     "server": {
       "title": "Something broke on our side.",
       "line": "Your Winnies and timers are safe. Give it another try, and if it keeps happening, tell us.",
-      "label": "Error 500 · ref {ref}",
+      "label": "Error 500 - ref {ref}",
       "labelWithoutRef": "Error 500",
       "tryAgain": "Try again",
       "tryingAgain": "Trying again…"
@@ -140,8 +140,8 @@
   },
   "legal": {
     "tabTitle": {
-      "imprint": "Imprint · {brand}",
-      "privacy": "Privacy Policy · {brand}"
+      "imprint": "{brand} - Imprint",
+      "privacy": "{brand} - Privacy Policy"
     }
   },
   "errors": {
@@ -231,7 +231,7 @@
   },
   "workspace": {
     "summary": {
-      "progressLine": "{won} / {total} won · {percent}%",
+      "progressLine": "{won} / {total} won - {percent}%",
       "noChallenges": "No Challenges yet",
       "nameLabel": "Winnie name",
       "progress": "Progress",
@@ -242,7 +242,7 @@
       "gauntlet": {
         "chip": "Gauntlet",
         "run": "Run {run}",
-        "perChallenge": "{lives} Life · Per Challenge | {lives} Lives · Per Challenge",
+        "perChallenge": "{lives} Life - Per Challenge | {lives} Lives - Per Challenge",
         "thisRun": "This Run"
       }
     },
@@ -326,11 +326,11 @@
       "drag": "Drag to reorder",
       "sortable": "sortable",
       "pickedUp": "Picked up",
-      "pickedUpKeys": "↑ ↓ move · Space drops · Esc cancels",
+      "pickedUpKeys": "↑ ↓ move - Space drops - Esc cancels",
       "keyboardReorder": "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
       "lossesTotal": "{count} in total",
       "timeTotal": "Total {time}",
-      "totals": "Total {time} · {count} loss | Total {time} · {count} losses",
+      "totals": "Total {time} - {count} loss | Total {time} - {count} losses",
       "upNow": "Up now",
       "orderLocked": "Order locked until the Reset"
     },
@@ -377,7 +377,7 @@
       "gotIt": "Got it",
       "created": "{name} is ready. Add your first Challenge.",
       "surprise": {
-        "defaultName": "Surprise · {hours} h",
+        "defaultName": "Surprise - {hours} h",
         "toggle": "Or let Winnies surprise you",
         "toggleHelp": "Say how long you have, and Winnies picks Challenges from the Catalog.",
         "hours": "How long do you have?",
@@ -421,7 +421,7 @@
       "addLabel": "Add a Player",
       "rename": "Rename",
       "remove": "Remove",
-      "renameHint": "Enter saves · Esc cancels",
+      "renameHint": "Enter saves - Esc cancels",
       "nameCount": "{n} / {max}",
       "nameLabel": "Player’s name",
       "putOn": "Put on…",
@@ -443,9 +443,9 @@
       "on": "On",
       "off": "Off",
       "summary": {
-        "gauntlet": "Gauntlet · {lives} Life | Gauntlet · {lives} Lives",
-        "gauntletPerChallenge": "Gauntlet · {lives} Life per Challenge | Gauntlet · {lives} Lives per Challenge",
-        "players": "On · {count} Player | On · {count} Players",
+        "gauntlet": "Gauntlet - {lives} Life | Gauntlet - {lives} Lives",
+        "gauntletPerChallenge": "Gauntlet - {lives} Life per Challenge | Gauntlet - {lives} Lives per Challenge",
+        "players": "On - {count} Player | On - {count} Players",
         "discord": "All off | {count} on | {count} on"
       },
       "gameMode": {
@@ -698,15 +698,15 @@
   },
   "runs": {
     "title": "Runs",
-    "subtitle": "{name} · Gauntlet, 1 Life | {name} · Gauntlet, {lives} Lives",
-    "subtitlePerChallenge": "{name} · Gauntlet, 1 Life per Challenge | {name} · Gauntlet, {lives} Lives per Challenge",
-    "subtitleViewOnly": "{name} · Gauntlet, 1 Life · View only | {name} · Gauntlet, {lives} Lives · View only",
-    "subtitlePerChallengeViewOnly": "{name} · Gauntlet, 1 Life per Challenge · View only | {name} · Gauntlet, {lives} Lives per Challenge · View only",
+    "subtitle": "{name} - Gauntlet, 1 Life | {name} - Gauntlet, {lives} Lives",
+    "subtitlePerChallenge": "{name} - Gauntlet, 1 Life per Challenge | {name} - Gauntlet, {lives} Lives per Challenge",
+    "subtitleViewOnly": "{name} - Gauntlet, 1 Life - View only | {name} - Gauntlet, {lives} Lives - View only",
+    "subtitlePerChallengeViewOnly": "{name} - Gauntlet, 1 Life per Challenge - View only | {name} - Gauntlet, {lives} Lives per Challenge - View only",
     "run": "Run {run}",
     "now": "Now",
     "livesLeft": "{left} / {lives} Life left | {left} / {lives} Lives left",
     "perChallenge": "1 Life per Challenge | {lives} Lives per Challenge",
-    "endedBy": "Ended by {game} · {when}",
+    "endedBy": "Ended by {game} - {when}",
     "won": "{won} / {total} won",
     "length": "Time of Run {run}",
     "show": "Show Run {run}",
@@ -723,7 +723,7 @@
       "lastLife": "Last Life",
       "open": "Open"
     },
-    "part": "Time {time} · 1 Loss | Time {time} · {losses} Losses",
+    "part": "Time {time} - 1 Loss | Time {time} - {losses} Losses",
     "empty": "No Run has ended yet. When a Loss takes the last Life, the Run ends up here with every Challenge’s time and Losses.",
     "loading": "Loading Runs…",
     "open": "Runs",
@@ -741,7 +741,7 @@
     },
     "winToggle": {
       "markWon": "Mark Won",
-      "wonUndo": "Won · undo",
+      "wonUndo": "Won - undo",
       "unwin": "Un-win: back to Open",
       "unwinCounter": "Un-win: Counter goes one below its Target"
     },
@@ -834,21 +834,21 @@
     "offline": "Offline",
     "complete": {
       "title": "Complete!",
-      "line": "Every Challenge Won · {won} / {total} won"
+      "line": "Every Challenge Won - {won} / {total} won"
     },
     "stamp": {
       "title": "WON!",
-      "game": "WON · {game}"
+      "game": "WON - {game}"
     },
     "reset": {
       "title": "Run {run} is over!",
       "game": "{game} took the last Life",
-      "run": "Run {run} · {left} / {lives} Life | Run {run} · {left} / {lives} Lives",
-      "runPerChallenge": "Run {run} · {lives} Life · Per Challenge | Run {run} · {lives} Lives · Per Challenge"
+      "run": "Run {run} - {left} / {lives} Life | Run {run} - {left} / {lives} Lives",
+      "runPerChallenge": "Run {run} - {lives} Life - Per Challenge | Run {run} - {lives} Lives - Per Challenge"
     }
   },
   "overlaySettings": {
-    "tabTitle": "Overlay settings · {brand}",
+    "tabTitle": "{brand} - Overlay settings",
     "title": "Overlay settings",
     "lead": "One look for every Winnie you put on stream. Changes save on their own.",
     "back": "Back to the Workspace",
@@ -899,7 +899,7 @@
       "lead": "For names, games and timers. Every font has ä, ö, ü and ß.",
       "sample": "Bär 1:24",
       "note": {
-        "mochiy": "playful · today",
+        "mochiy": "playful - today",
         "fredoka": "round, light-hearted",
         "baloo": "bold and friendly",
         "nunito": "rounded, calm",
@@ -1131,9 +1131,9 @@
       "title": "Run {run} is over!",
       "sub": "{game} took the last Life. Everything starts over in Run {next}.",
       "announced": "Run {run} is over. {game} took the last Life. Run {next} has begun.",
-      "lineNow": "Run {run} ended just now · {game} took the last Life",
-      "lineMinutes": "Run {run} ended {minutes} min ago · {game} took the last Life | Run {run} ended {minutes} min ago · {game} took the last Life",
-      "lineHours": "Run {run} ended {hours} h ago · {game} took the last Life | Run {run} ended {hours} h ago · {game} took the last Life"
+      "lineNow": "Run {run} ended just now - {game} took the last Life",
+      "lineMinutes": "Run {run} ended {minutes} min ago - {game} took the last Life | Run {run} ended {minutes} min ago - {game} took the last Life",
+      "lineHours": "Run {run} ended {hours} h ago - {game} took the last Life | Run {run} ended {hours} h ago - {game} took the last Life"
     }
   },
   "landing": {
@@ -1203,7 +1203,7 @@
     }
   },
   "admin": {
-    "tabTitle": "Admin · {brand}",
+    "tabTitle": "{brand} - Admin",
     "winnies": {
       "heading": "Winnies",
       "summary": "Every Winnie of every Owner.",
@@ -1233,7 +1233,7 @@
       },
       "gameMode": {
         "standard": "Standard",
-        "gauntlet": "Gauntlet · Run {run}"
+        "gauntlet": "Gauntlet - Run {run}"
       },
       "pages": "Pages of the Winnies"
     },
@@ -1523,7 +1523,7 @@
     }
   },
   "profile": {
-    "tabTitle": "Profile · {brand}",
+    "tabTitle": "{brand} - Profile",
     "heading": "Profile",
     "overlaySettings": "Overlay settings",
     "winnies": {
@@ -1660,7 +1660,7 @@
       "complete": "The one Challenge won. | All {total} Challenges won.",
       "none": "No Challenges yet"
     },
-    "gauntlet": "Gauntlet · Run {run}",
+    "gauntlet": "Gauntlet - Run {run}",
     "altGauntlet": "{name} on Winnies, a Gauntlet in Run {run}: {won} of {total} Challenges won.",
     "altGauntletEmpty": "{name} on Winnies, a Gauntlet in Run {run}: No Challenges yet."
   },
@@ -1683,8 +1683,8 @@
     "reset": {
       "title": "💥 RUN {run} IS OVER! 💥",
       "lastLife": "{game} took the last Life in {winnie}. Everything starts over in Run {next}.",
-      "numbers": "Run {run} lasted {length} · Won in Run {run}: {won} / {total} · Total Timer {time}, still running.",
-      "numbersPaused": "Run {run} lasted {length} · Won in Run {run}: {won} / {total} · Total Timer {time}, kept."
+      "numbers": "Run {run} lasted {length} - Won in Run {run}: {won} / {total} - Total Timer {time}, still running.",
+      "numbersPaused": "Run {run} lasted {length} - Won in Run {run}: {won} / {total} - Total Timer {time}, kept."
     },
     "played": {
       "by": "Played by {players}.",

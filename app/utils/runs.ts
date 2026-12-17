@@ -38,7 +38,7 @@ export interface RunCardWords {
  * @param winnie.lives its Lives
  * @param winnie.livesPerChallenge whether each Challenge has them
  * @param viewOnly Runs is read on the Shared View
- * @returns "Kitty vs. the world · Gauntlet, 5 Lives"
+ * @returns "Kitty vs. the world - Gauntlet, 5 Lives"
  */
 export function runsSubtitle(t: Translate, winnie: { name: string; lives: number; livesPerChallenge: boolean }, viewOnly: boolean): string {
   const values = { name: winnie.name, lives: winnie.lives };
@@ -105,7 +105,7 @@ export function currentRunCard(t: Translate, run: CurrentRun, lives: { lives: nu
  * A Challenge's time and Losses in a Run on one line, as a phone shows them under its game.
  * @param t the reader's translate function
  * @param part its part in the Run
- * @returns "Time 31:12 · 3 Losses"
+ * @returns "Time 31:12 - 3 Losses"
  */
 export function runPartLine(t: Translate, part: Pick<RunPart, "seconds" | "losses">): string {
   return t("runs.part", {

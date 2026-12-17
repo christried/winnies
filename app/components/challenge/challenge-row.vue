@@ -530,7 +530,7 @@ defineExpose({
               name="pan_tool"
               size="sm"
               fill
-            />{{ t(PICKED_UP) }} · {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">· {{ t(PICKED_UP_KEYS) }}</span>
+            />{{ t(PICKED_UP) }} - {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">- {{ t(PICKED_UP_KEYS) }}</span>
           </span>
         </template>
 

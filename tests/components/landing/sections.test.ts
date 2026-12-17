@@ -267,7 +267,7 @@ describe("Landing/Sections", {
     const winnie = within(canvas.getByRole("article", { name: "Eine Winnie" }));
     expect(winnie.getByText(/^Dein ganzer Run\./)).toBeVisible();
     expect(winnie.getByText("Kitty vs. the world")).toBeVisible();
-    expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
+    expect(winnie.getByText("3 / 8 gewonnen - 38 %")).toBeVisible();
     expect(winnie.getByText("Läuft")).toBeVisible();
     expect(winnie.getByText("Gewonnen")).toBeVisible();
     expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();

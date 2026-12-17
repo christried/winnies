@@ -304,7 +304,7 @@ async function openSurprise(canvasElement: HTMLElement) {
  */
 function genresHeader(panel: HTMLElement) {
   return within(panel).getByRole("button", {
-    name: new RegExp(`^${sx.genres()} · `),
+    name: new RegExp(`^${sx.genres()} - `),
   });
 }
 
@@ -1122,7 +1122,7 @@ describe("Shell/Create Winnie", () => {
     }).querySelector("svg")!.innerHTML);
     const genres = genresHeader(panel);
     expect(genres).toHaveAttribute("aria-expanded", "false");
-    expect(genres).toHaveAccessibleName(`${sx.genres()} · ${t("workspace.createModal.surprise.optional")}`);
+    expect(genres).toHaveAccessibleName(`${sx.genres()} - ${t("workspace.createModal.surprise.optional")}`);
     expect(genres).toHaveAccessibleDescription(t("workspace.createModal.surprise.genresMix"));
     expect(within(panel).getByText(t("workspace.createModal.surprise.genresMix"))).toBeVisible();
     expect(within(panel).queryByRole("button", {
@@ -1510,7 +1510,7 @@ describe("Shell/Create Winnie", () => {
     const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
     expect(within(panel).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Ein halber Tag6 Std.", "Ein Tag12 Std.", "Ein Marathon24 Std."]);
     await userEvent.click(within(panel).getByRole("radio", { name: "Ein Tag 12 Std." }));
-    const genres = within(panel).getByRole("button", { name: "Genres · optional" });
+    const genres = within(panel).getByRole("button", { name: "Genres - optional" });
     expect(genres).toHaveAccessibleDescription("Eine bunte Mischung");
     await userEvent.click(genres);
     for (const genre of ["Jump ’n’ Run", "Roguelike", "Rollenspiel"])
@@ -1521,7 +1521,7 @@ describe("Shell/Create Winnie", () => {
     await settled();
     expect(within(panel).getByRole("button", { name: "Alles neu würfeln" })).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Neu würfeln, Elden Ring, No hits" })).toBeVisible();
-    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung · 12 Std.");
+    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "Überraschung - 12 Std.");
     await waitFor(() => expect(said(panel)).toBe("Gezogen für etwa 12 Std."));
     await settled();
     await parkPointer();
@@ -1578,7 +1578,7 @@ describe("Shell/Create Winnie", () => {
     await settled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Oder lass dich von Winnies überraschen" }));
     const panel = within(dialog).getByRole("region", { name: "Oder lass dich von Winnies überraschen" });
-    await userEvent.click(within(panel).getByRole("button", { name: "Genres · optional" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Genres - optional" }));
     await settled();
     expectPhoneSurprise(panel);
     // The longest pick, "Ein halber Tag", fits its third of the row.
