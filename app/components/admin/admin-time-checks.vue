@@ -82,16 +82,16 @@ const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)]
       aria-labelledby="admin-time-checks-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[1320px]">
+      <table class="w-full border-collapse font-body max-xl:min-w-[1320px]">
         <colgroup>
-          <col class="w-[14%]">
-          <col class="w-[14%]">
-          <col class="w-[12%]">
-          <col class="w-[7%]">
+          <col class="w-[11%]">
+          <col class="w-[11%]">
+          <col class="w-[13%]">
+          <col class="w-[10%]">
           <col class="w-[7%]">
           <col class="w-[8%]">
-          <col class="w-[12%]">
-          <col class="w-[6%]">
+          <col class="w-[15%]">
+          <col class="w-[5%]">
           <col class="w-[20%]">
         </colgroup>
         <thead>

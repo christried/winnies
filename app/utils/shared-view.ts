@@ -97,7 +97,7 @@ export interface SharedTeam {
 }
 
 /**
- * A Won Challenge's Winners on a snapshot (#799): its greyed chips, or its greyed All with the colours of the Winners still
+ * A Won Challenge's Winners on a snapshot (#799): its faded chips, or its All with the colours of the Winners still
  * on the team. None while Players is off, whose snapshot carries none; still there once every Player was removed.
  * @param winnie the snapshot's Winnie
  * @param challengeId the row's Challenge

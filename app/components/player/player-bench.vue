@@ -26,6 +26,10 @@ import { ALL } from "~/utils/players";
 // where All stands (`allAt`), and it drags onto a row as a seat does. The All seat itself stays on the Bench whatever it
 // is put on. With "several at once" Put on… has check boxes, a seat's and All's (`several`).
 //
+// Under the Winnie card (spec #849): the top margin is the card's largest lip (12px, as the add row's), so the Bench's top
+// edge stands clear of the lip and the shadow, and it rises in with the Workspace's entrance in both Looks
+// (`useWorkspaceEntrance`), after the Reset's note and before the add row.
+//
 // Presentational: it only asks, and `WorkspaceBench` does it, so the component tests need no store.
 const props = withDefaults(defineProps<{
   /** The team, in the order the Players were added; `pending` marks one the server has not named yet. */
@@ -170,8 +174,9 @@ function remove(playerId: string) {
   <section
     ref="root"
     data-bench
+    data-entrance="rise"
     :aria-labelledby="headingId"
-    class="box-border flex flex-col gap-3 rounded-[38px] bg-surface px-[22px] pt-4 pb-5 shadow-(--shadow-raised) max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:px-3.5 max-sm:pt-3.5 max-sm:pb-4"
+    class="relative z-2 mt-3 box-border flex flex-col gap-3 rounded-[38px] bg-surface px-[22px] pt-4 pb-5 shadow-(--shadow-raised) max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:px-3.5 max-sm:pt-3.5 max-sm:pb-4"
     :class="dropTarget && 'outline-[length:var(--focus-width)] outline-offset-0 outline-focus outline-solid'"
   >
     <div class="flex items-baseline gap-2.5">

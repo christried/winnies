@@ -45,7 +45,7 @@ export interface OverlayCardWinnie extends MoodWinnie {
   players?: SharedPlayer[];
   /** Who plays what, in the order they were put on: sent only while Players is on (#685) */
   assignments?: Placement[];
-  /** Each Won Challenge's Winners: sent only while Players is on; its row shows them greyed (#799) */
+  /** Each Won Challenge's Winners: sent only while Players is on; its row shows them faded (#799, #855) */
   winners?: Winner[];
 }
 

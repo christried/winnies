@@ -29,7 +29,7 @@ const user = useCurrentUser();
 // return to the tab, which replaces its refresh on return. A visitor's Landing asks nothing.
 if (user.value)
   useWorkspacePoll();
-// The Workspace's entrance (#729, #821): its summary, the Reset's note, the add row and the rows in view come in once per
+// The Workspace's entrance (#729, #821): its summary, the Reset's note, the Bench, the add row and the rows in view come in once per
 // page load. The Landing has its own.
 const workspace = useTemplateRef<HTMLElement>("workspace");
 if (user.value)

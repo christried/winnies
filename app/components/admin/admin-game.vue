@@ -284,16 +284,16 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       aria-labelledby="admin-game-win-conditions"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[1200px]">
+      <table class="w-full border-collapse font-body max-xl:min-w-[1200px]">
         <colgroup>
-          <col class="w-[24%]">
-          <col class="w-[10%]">
+          <col class="w-[23%]">
+          <col class="w-[11%]">
+          <col class="w-[7%]">
           <col class="w-[7%]">
           <col class="w-[8%]">
-          <col class="w-[8%]">
+          <col class="w-[15%]">
           <col class="w-[13%]">
-          <col class="w-[13%]">
-          <col class="w-[17%]">
+          <col class="w-[16%]">
         </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
@@ -384,13 +384,13 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ winCondition.countedTimeCount }}
             </td>
+            <!-- The time stays on one line; the note under it wraps, so the column keeps to its share and Variant has the most room (#857) -->
             <td
-              class="whitespace-nowrap"
               :class="[CELL]"
               data-admin-expected
             >
               <div class="flex flex-col items-end text-right tabular-nums">
-                <span :class="winCondition.expectedSeconds === null ? 'text-text-muted' : ''">
+                <span class="whitespace-nowrap" :class="winCondition.expectedSeconds === null ? 'text-text-muted' : ''">
                   {{ winCondition.expectedSeconds === null
                     ? $t("admin.catalog.game.noExpectedTime")
                     : expectedTimeWords(winCondition.expectedSeconds, winCondition.countable, t) }}
