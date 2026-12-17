@@ -97,7 +97,7 @@ const Harness = defineComponent({
  * @param width the page's width
  * @returns the page
  */
-function page(owners: AdminOwner[], width = "1240px") {
+function page(owners: AdminOwner[], width = ADMIN_PAGE_WIDTH) {
   return h("div", { style: `box-sizing:border-box;width:100%;max-width:${width};padding:16px;display:flex;flex-direction:column;gap:8px` }, [
     h(AdminNav, { current: "owners" }),
     h("main", {}, [

@@ -9,7 +9,7 @@ import { defineComponent, h, ref } from "vue";
 import AdminGame from "../../../app/components/admin/admin-game.vue";
 import { migratedGenreList } from "../../support/genres";
 import { adminPage } from "../support/admin-page";
-import { expectInsideTheLayout } from "../support/admin-table";
+import { expectAnswerColours, expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { genreName } from "../support/genres";
 import { mount } from "../support/mount";
@@ -392,6 +392,23 @@ describe("Admin/Game", {
 
   // Fixed names (#704): the Game's says it holds, a Variant's is marked, and each can be cleared; "no Variant"
   // has no name to fix.
+  // A Variant's Approve in the app's green, its Reject in its red (spec #849 story 25, #857).
+  it("answers in colour", async () => {
+    const canvasElement = await mount(() => adminPage(h(Harness, { game: GAME })), { motion: {} });
+
+    const canvas = within(canvasElement);
+    await parkPointer();
+    const named = { game: "Elden Ring", winCondition: "Hitless" };
+    expectAnswerColours(canvas.getByRole("button", {
+      name: t("admin.catalog.game.approveLabel", named),
+    }), "won");
+    expectAnswerColours(canvas.getByRole("button", {
+      name: t("admin.catalog.game.rejectLabel", named),
+    }), "danger");
+
+    await finish(canvasElement);
+  });
+
   it("name fixed", async () => {
     const canvasElement = await mount(() => adminPage(h(Harness, { game: FIXED })), { motion: {} });
 
