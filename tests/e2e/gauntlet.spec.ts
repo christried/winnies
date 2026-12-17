@@ -19,7 +19,7 @@ const NAME = "Kitty vs. the world";
 async function addChallenge(page: Page, game: string) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
   await addRow.getByRole("combobox", { name: "Game" }).fill(game);
-  await addRow.getByRole("button", { name: "Add Challenge" }).click();
+  await addRow.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: game })).toBeVisible();
 }
 

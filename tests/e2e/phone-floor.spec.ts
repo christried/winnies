@@ -316,7 +316,7 @@ test("an empty Winnie: the summary and the add row, without hover", async ({ pho
   const game = row.getByRole("combobox", { name: "Game" });
   await tap(game);
   await game.fill("Celeste");
-  await tap(row.getByRole("button", { name: "Add Challenge" }));
+  await tap(row.getByRole("button", { name: "Add", exact: true }));
   await expect(phone.locator("li [data-name]")).toHaveText(["Celeste"]);
   await expectNoSidewaysScroll(phone);
   await expectRowReachable(phone, "Celeste", { counter: true });
@@ -447,7 +447,7 @@ test("the summary on a phone: the Total Timer and its buttons at the card's widt
   await expectNoSidewaysScroll(phone);
 });
 
-test("the add row on a phone: one field under the other, and Add Challenge on its own line at full width", async ({ phone }) => {
+test("the add row on a phone: one field under the other, and Add with the die on its own line at full width", async ({ phone }) => {
   await seedWinnie(phone.request, { name: NAME });
   await visit(phone, "/");
   // The entrance (#729) has played: a part still coming in is moved and scaled.
@@ -456,9 +456,11 @@ test("the add row on a phone: one field under the other, and Add Challenge on it
   const form = await boxOf(row);
   const game = row.getByRole("combobox", { name: "Game" });
   const spec = row.getByRole("combobox", { name: "Variant" });
-  const add = await boxOf(row.getByRole("button", { name: "Add Challenge" }));
+  const add = await boxOf(row.getByRole("button", { name: "Add", exact: true }));
+  const die = await boxOf(row.getByRole("button", { name: "Suggest", exact: true }));
   expect((await boxOf(spec)).y, "Variant under Game").toBeGreaterThan((await boxOf(game)).y + 20);
-  expect(add.width, "Add Challenge at full width").toBeGreaterThan(form.width - 40);
+  expect(die.y, "the die beside Add").toBe(add.y);
+  expect(die.x + die.width - add.x, "Add and the die at full width").toBeGreaterThan(form.width - 40);
   // The keyboard's Next goes to the Variant, its Done adds.
   await expect(game).toHaveAttribute("enterkeyhint", "next");
   await expect(spec).toHaveAttribute("enterkeyhint", "done");

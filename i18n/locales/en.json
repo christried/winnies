@@ -63,8 +63,7 @@
     "look": {
       "label": "Look",
       "kawaii": "Kawaii",
-      "minimal": "Minimal",
-      "showcaseNote": "The Look applies inside the app. This page stays Kawaii."
+      "minimal": "Minimal"
     },
     "reduceMotion": {
       "label": "Reduce motion",
@@ -308,11 +307,23 @@
     },
     "add": {
       "label": "Add Challenge",
+      "submit": "Add",
+      "suggest": "Suggest",
       "full": "This Winnie is full: {limit} / {limit} Challenges. Delete one to add another, or {link}.",
       "fullLink": "start a new Winnie",
       "givenUp": "Given up: pick this Winnie up again to add Challenges.",
       "emptyGame": "Type a game first, then add it.",
       "quota": "You can create {limit} Challenges per day."
+    },
+    "suggestion": {
+      "title": "A Challenge for this Winnie",
+      "genres": "Genres",
+      "optional": "optional",
+      "preview": "Suggested Challenge",
+      "reroll": "Roll again",
+      "take": "Add to Winnie",
+      "none": "The Catalog has nothing left to suggest.",
+      "noneHelp": "Try other Genres."
     },
     "heading": "Challenges",
     "empty": {

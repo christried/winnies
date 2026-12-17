@@ -1,6 +1,6 @@
 import type { SurpriseCandidate } from "./surprise";
 import { describe, expect, it } from "vitest";
-import { drawSurprise, keptTarget, mostUnits, pickTarget, rerollSurprise } from "./surprise";
+import { drawSuggestion, drawSurprise, keptTarget, mostUnits, pickTarget, rerollSurprise } from "./surprise";
 
 const HOUR = 3600;
 
@@ -573,5 +573,123 @@ describe("the Surprise's Counters", () => {
 
     expect(rerolled?.id).toBe("wins");
     expect(rerolled?.target).toBe(3);
+  });
+});
+
+describe("drawSuggestion", () => {
+  /** Every number a pick can start from: the bottom, the middle and the top. */
+  const SOURCES = [0, 0.25, 0.5, 0.75, 0.99];
+
+  it("never picks a Game the Winnie has, whichever of its Variants", () => {
+    const pool = [
+      wc("a1", HOUR, { gameId: "a", owners: 50 }),
+      wc("a2", HOUR, { gameId: "a", owners: 50 }),
+      wc("b", HOUR),
+      wc("c", HOUR, { owners: 9 }),
+    ];
+
+    const picked = SOURCES.map(at => drawSuggestion({
+      pool,
+      winnieGames: ["a", "game-c"],
+      random: () => at,
+    })?.id);
+
+    expect(picked).toEqual(["b", "b", "b", "b", "b"]);
+  });
+
+  it("never picks the Game it showed last while another is left", () => {
+    const pool = [
+      wc("a1", HOUR, { gameId: "a", owners: 50 }),
+      wc("a2", HOUR, { gameId: "a", owners: 50 }),
+      wc("b", HOUR),
+    ];
+
+    const picked = SOURCES.map(at => drawSuggestion({
+      pool,
+      winnieGames: [],
+      last: "a1",
+      random: () => at,
+    })?.id);
+
+    expect(picked).toEqual(["b", "b", "b", "b", "b"]);
+  });
+
+  it("brings another Variant of the Game it showed last when no other Game is left, and the same one when nothing else is", () => {
+    const pool = [
+      wc("a1", HOUR, { gameId: "a" }),
+      wc("a2", HOUR, { gameId: "a" }),
+      wc("b", HOUR),
+    ];
+
+    expect(SOURCES.map(at => drawSuggestion({
+      pool,
+      winnieGames: ["game-b"],
+      last: "a1",
+      random: () => at,
+    })?.id))
+      .toEqual(["a2", "a2", "a2", "a2", "a2"]);
+    expect(drawSuggestion({
+      pool: [
+        wc("a1", HOUR),
+      ],
+      winnieGames: [],
+      last: "a1",
+      random: FIRST,
+    })?.id).toBe("a1");
+  });
+
+  it("has nothing when the Winnie has every Game of the pool, or the pool is empty", () => {
+    const pool = [
+      wc("a", HOUR),
+      wc("b", HOUR),
+    ];
+
+    expect(drawSuggestion({
+      pool,
+      winnieGames: ["game-a", "game-b"],
+      random: FIRST,
+    })).toBeNull();
+    expect(drawSuggestion({ pool: [], winnieGames: [], random: FIRST })).toBeNull();
+  });
+
+  it("picks the Variants more Owners play more often", () => {
+    const pool = [
+      wc("popular", HOUR, { owners: 9 }),
+      wc("rare", HOUR, { owners: 1 }),
+    ];
+
+    // A weight of 9 against 1: the bottom 90 % of the source is the popular one's
+    expect(drawSuggestion({
+      pool,
+      winnieGames: [],
+      random: () => 0.85,
+    })?.id).toBe("popular");
+    expect(drawSuggestion({
+      pool,
+      winnieGames: [],
+      random: () => 0.95,
+    })?.id).toBe("rare");
+  });
+
+  it("gives a Countable Variant a Target within two hours as the Surprise does, and never one to another", () => {
+    const countable = [
+      wc("wins", 20 * 60, { countable: true }),
+    ];
+
+    const targets = SOURCES.map(at => drawSuggestion({
+      pool: countable,
+      winnieGames: [],
+      random: () => at,
+    })?.target);
+
+    // Up to 6 Units of 20 minutes
+    expect(targets).toEqual([1, 2, 4, 5, 6]);
+    expect(drawSuggestion({
+      pool: [
+        wc("once", 20 * 60),
+      ],
+      winnieGames: [],
+      random: () => 0.99,
+    })?.target).toBe(1);
   });
 });

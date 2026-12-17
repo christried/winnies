@@ -96,7 +96,7 @@ const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-st
       aria-labelledby="admin-owners-heading"
       class="relative overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[820px]">
+      <table class="w-full border-collapse font-body max-xl:min-w-[820px]">
         <colgroup>
           <col class="w-[24%]">
           <col class="w-[28%]">

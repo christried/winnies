@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { CountedGenre } from "#shared/utils/genres";
+import type { SuggestionAnswer, SurpriseEntry } from "#shared/utils/surprise";
 import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { catalogKey } from "#shared/utils/catalog-key";
@@ -138,6 +140,76 @@ watch(() => currentWinnie.value?.id, () => form.reset());
 
 const addRow = useTemplateRef("addRow");
 
+// THE SUGGESTION (spec #849 stories 33–41, #860)
+
+// The add row's die opens the dialog. The Genres are read the first time it opens, and again after a failed read. A
+// Suggestion is drawn for the Winnie on the server; taking it is an add like Add's, so the Quota and the 50 refuse it
+// alike, and the new row lands at the bottom of the Open Challenges.
+const suggestionModal = useTemplateRef("suggestionModal");
+const { data: genreList, status: genreStatus, execute: readGenres } = useFetch<CountedGenre[]>("/api/catalog/genres", {
+  server: false,
+  immediate: false,
+  default: () => [],
+});
+
+/** Opens the Suggestion dialog. */
+function openSuggestion() {
+  if (genreStatus.value === "idle" || genreStatus.value === "error")
+    void readGenres();
+  suggestionModal.value?.open();
+}
+
+/**
+ * Draws a Suggestion for the Winnie.
+ * @param genres the chosen Genres' keys, none for all
+ * @param last the one shown last
+ * @returns the Suggestion, or null when none is left
+ */
+async function suggest(genres: string[], last?: string): Promise<SurpriseEntry | null> {
+  if (!currentWinnie.value)
+    return null;
+  try {
+    const answer = await $fetch<SuggestionAnswer>(`/api/winnies/${currentWinnie.value.id}/suggestion`, {
+      method: "POST",
+      body: {
+        genres,
+        ...(last && { last }),
+      },
+    });
+    return answer.entry;
+  }
+  catch (thrown) {
+    toastApiError(thrown);
+    throw thrown;
+  }
+}
+
+/**
+ * Takes a Suggestion into the Winnie, as Add adds a Challenge.
+ * @param entry the one the dialog shows
+ * @returns true once it is in the list, false when it was refused
+ */
+async function takeSuggestion(entry: SurpriseEntry): Promise<boolean> {
+  if (!currentWinnie.value)
+    return false;
+  try {
+    const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, {
+      method: "POST",
+      body: {
+        game: entry.game,
+        spec: entry.winCondition,
+        ...(entry.target > 1 && { target: entry.target }),
+      },
+    });
+    void showAdded(created);
+    return true;
+  }
+  catch (thrown) {
+    toastApiError(thrown);
+    return false;
+  }
+}
+
 // DELETE CHALLENGE (#423)
 
 // One modal for the whole list: a row's menu asks through `useDeleteChallenge`.
@@ -209,6 +281,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
       :full
       :given-up
       @create="$emit('create')"
+      @suggest="openSuggestion"
     />
   </template>
 
@@ -258,4 +331,10 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
   <WorkspaceDeleteChallengeModal ref="deleteModal" @confirmed="deleteConfirmed" />
   <WorkspaceLastLifeModal ref="lastLifeModal" />
   <WorkspaceFillWinnieModal ref="fillModal" />
+  <ChallengeSuggestionModal
+    ref="suggestionModal"
+    :genres="genreList"
+    :suggest
+    :take="takeSuggestion"
+  />
 </template>

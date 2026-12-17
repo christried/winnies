@@ -13,7 +13,7 @@ test("the add row refuses an empty Game with a message tied to the input", async
   await expect(game).not.toHaveAttribute("aria-invalid", "true");
 
   // Untouched and spaces alike: the row checks the trimmed game itself (#414).
-  await ownerPage.getByRole("button", { name: "Add Challenge" }).click();
+  await ownerPage.getByRole("button", { name: "Add", exact: true }).click();
 
   const alert = ownerPage.getByRole("alert");
   await expect(alert).toHaveText("Type a game first, then add it.");

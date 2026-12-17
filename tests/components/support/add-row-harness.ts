@@ -30,9 +30,10 @@ interface AddRowApi { focus: () => void }
  * @param options.onCreate what "start a new Winnie" of the full row does
  * @param options.givenUp the Winnie is Given up: the row is locked and says why (spec #165)
  * @param options.catalog where the game field's suggestions come from (spec #213); none without one
+ * @param options.onSuggest what the row's die does (#860): the caller opens the Suggestion dialog
  * @returns the component
  */
-export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void; givenUp?: boolean; catalog?: Catalog } = {}) {
+export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void; givenUp?: boolean; catalog?: Catalog; onSuggest?: () => void } = {}) {
   return defineComponent({
     name: "AddRowHarness",
     setup() {
@@ -58,6 +59,7 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
           full: options.full ?? false,
           givenUp: options.givenUp ?? false,
           onCreate: options.onCreate ?? (() => {}),
+          onSuggest: options.onSuggest ?? (() => {}),
         }),
         ...options.empty === false
           ? []
