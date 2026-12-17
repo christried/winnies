@@ -52,4 +52,13 @@ describe("what a drop changes", () => {
     expect(dropChange("c1", { kind: "none" })).toBeNull();
     expect(dropChange(null, { kind: "none" })).toBeNull();
   });
+
+  it("from the Bench onto a row the Player already stands on changes nothing (spec #849 story 8)", () => {
+    expect(dropChange(null, { kind: "row", challengeId: "c2" }, ["c1", "c2"])).toBeNull();
+    expect(dropChange(null, { kind: "row", challengeId: "c3" }, ["c1", "c2"])).toEqual({ target: "c3", mode: "add" });
+  });
+
+  it("from one row onto another the Player also stands on still moves them off the one it came from", () => {
+    expect(dropChange("c1", { kind: "row", challengeId: "c2" }, ["c1", "c2"])).toEqual({ target: "c2", mode: "move", from: "c1" });
+  });
 });

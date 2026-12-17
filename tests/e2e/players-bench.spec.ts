@@ -11,7 +11,8 @@ import { unfold } from "./support/settings-groups";
 // Who plays what (#683): chips drag from the Bench onto a row, between rows and off the list, with a mouse and a finger,
 // Put on… works from the keyboard, each move is said in the live region, and a Won sends its chips back to the Bench.
 // Several at once and All (#684): with the second switch a Player stands on two rows and a chip dragged off the list
-// takes them off every row, All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
+// takes them off every row; every Player keeps a seat on the Bench, so one seat dragged onto two rows puts its Player on
+// both (spec #849), All drags onto a row like a Player's chip and puts the whole team there, and a Won ends All
 // on its row. The Players journey of the spec's Testing Decisions is one test, from the switch to the Viewer. The Shared View (#685): a Viewer sees the
 // chips, All and the legend, and a change of Players with the next poll, without a highlight. The Winners (#799): a Won
 // row shows who stood on it, or All, greyed and read-only, on the Workspace and to the Viewer, and an un-win takes them
@@ -210,6 +211,32 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(row(elden).getByRole("button", { name: "Chris" })).toHaveCount(0);
   await expect(row(celeste).getByRole("button", { name: "Chris" })).toHaveCount(0);
   await expect(live).toHaveText("Chris is back on the Bench.");
+  await expect.poll(placed).toEqual([cuphead]);
+
+  // Lars stands on Cuphead and keeps his seat (spec #849). Chris's seat dragged onto Elden Ring and then onto Celeste
+  // puts him on both, and he keeps his seat too
+  await expect(bench.getByRole("button", { name: "Lars" })).toBeVisible();
+  const chrisSeat = bench.getByRole("button", { name: "Chris" });
+  await landed(chrisSeat);
+  await mouseDrag(page, chrisSeat, row(elden));
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(live).toHaveText("Chris is on Elden Ring.");
+  await landed(row(elden).getByRole("button", { name: "Chris" }));
+  await mouseDrag(page, chrisSeat, row(celeste));
+  await expect(row(celeste).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(chrisSeat).toBeVisible();
+  await expect.poll(placed).toEqual([elden, celeste, cuphead].sort());
+  // His seat dropped onto Elden Ring, where he already stands, changes nothing
+  await landed(row(celeste).getByRole("button", { name: "Chris" }));
+  await mouseDrag(page, chrisSeat, row(elden));
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toHaveCount(1);
+  await expect(live).toHaveText("Chris is on Celeste.");
+  await expect.poll(placed).toEqual([elden, celeste, cuphead].sort());
+  // His chip dragged from Elden Ring off the list takes him off both again
+  await landed(row(elden).getByRole("button", { name: "Chris" }));
+  await mouseDrag(page, row(elden).getByRole("button", { name: "Chris" }), bench);
+  await expect(row(celeste).getByRole("button", { name: "Chris" })).toHaveCount(0);
   await expect.poll(placed).toEqual([cuphead]);
 
   // Steffi dragged onto Celeste, and All, the Bench's first seat, onto Hollow Knight: the row shows the All chip

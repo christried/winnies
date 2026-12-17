@@ -140,15 +140,17 @@ export function allOn(winnie: TeamWinnie, challengeId: string): boolean {
 }
 
 /**
- * The Players on the Bench: those on no Open Challenge, in the team's order. Under the one-Challenge rule All on an
- * Open Challenge is every Player on it (#798), so the Bench seats nobody until All is off it or its Challenge is Won;
- * with "several at once" All moves nobody, and the Bench seats who is on no Challenge. The one place the Bench's seats
- * come from, on every Bench.
+ * The Players on the Bench, in the team's order. With "several at once" that is every Player, wherever they stand, so
+ * the Owner puts the same Player on as many Challenges as they like from it (spec #849 story 7). Under the one-Challenge
+ * rule it is those on no Open Challenge, and All on an Open Challenge is every Player on it (#798), so the Bench seats
+ * nobody until All is off it or its Challenge is Won. The one place the Bench's seats come from, on every Bench.
  * @param winnie its team, Challenges and assignments
  * @returns them
  */
 export function benchOf<P extends { id: string }>(winnie: TeamWinnie<P>): P[] {
-  if (!winnie.severalAtOnce && winnie.challenges.some(c => allOn(winnie, c.id)))
+  if (winnie.severalAtOnce)
+    return winnie.players;
+  if (winnie.challenges.some(c => allOn(winnie, c.id)))
     return [];
   const playing = new Set(liveAssignments(winnie).map(a => a.playerId));
   return winnie.players.filter(p => !playing.has(p.id));
