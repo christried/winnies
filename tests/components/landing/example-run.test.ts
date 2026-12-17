@@ -398,7 +398,7 @@ describe("Landing/Example run", {
     expect(canvas.getByRole("button", { name: "Demo neu starten" })).toBeVisible();
 
     // The Workspace card in German, the sample's names as they are.
-    expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent("3 / 8 gewonnen · 38 %");
+    expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent("3 / 8 gewonnen - 38 %");
     expect(within(workspace).getByRole("list", { name: "Challenges" })).toBeVisible();
     expect(within(workspace).getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
     expect(within(workspace).getByRole("button", { name: "Winnie pausieren" })).toBeVisible();
@@ -424,7 +424,7 @@ describe("Landing/Example run", {
 
     // Für Friends: the Shared View in German.
     await userEvent.click(disclosure(canvasElement, "shared"));
-    expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent("4 / 8 gewonnen · 50 %");
+    expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent("4 / 8 gewonnen - 50 %");
 
     // The section's own words; the timers' spoken values are #543's.
     expect(canvasElement.textContent).not.toMatch(/Example run|Replay demo|Browser Source|Shared View/);

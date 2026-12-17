@@ -85,7 +85,7 @@ describe("challengeRowLook", () => {
 describe("controlName", () => {
   it("puts the game after the label", () => {
     expect(controlName(translatorFor("en"), "Start", "Elden Ring")).toBe("Start, Elden Ring");
-    expect(controlName(translatorFor("en"), "Won · undo", "Hades")).toBe("Won · undo, Hades");
+    expect(controlName(translatorFor("en"), "Won - undo", "Hades")).toBe("Won - undo, Hades");
   });
 
   it("puts the game after the label in German", () => {

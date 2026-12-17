@@ -55,7 +55,7 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
 
   // A Win, then a Loss with a Life left
   await celeste.getByRole("switch", { name: "Mark Won, Celeste" }).click();
-  await expect(celeste.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
+  await expect(celeste.getByRole("switch", { name: "Won - undo, Celeste" })).toBeVisible();
   const loss = page.getByRole("button", { name: /Record a loss for Elden Ring\.$/ });
   await loss.click();
   await expect(loss).toHaveAccessibleName("1 loss in this Run, 1 in total. Record a loss for Elden Ring.");
@@ -81,7 +81,7 @@ test("an Owner plays a Gauntlet to its Reset and opens Runs, and a Viewer sees t
   await summary.getByRole("button", { name: "Run 2. Open Runs" }).click();
   const runs = page.getByRole("dialog", { name: "Runs" });
   await expect(runs).toBeVisible();
-  await expect(runs.getByText(/Ended by Elden Ring · /)).toBeVisible();
+  await expect(runs.getByText(/Ended by Elden Ring - /)).toBeVisible();
   await expect(runs.getByRole("table", { name: "The Challenges in Run 1" }).getByRole("row", { name: /^Elden Ring / })).toContainText("Last Life");
 
   // A Viewer, signed out, sees Run 2 and the Lives on the Shared View

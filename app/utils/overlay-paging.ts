@@ -41,7 +41,7 @@ export const DEFAULT_PAGING: Readonly<PagingConfig> = Object.freeze({ size: PAGE
 export const STAMP_FLIP_MS = 1_320;
 /**
  * How long the stamp shows before it leaves (`--dur-stamp` + `--dur-cheer`, OverlayFrame.dc.html `ovWon`): it lands at
- * 55% of its 900 ms and "WON · {game}" is then held for 2.2 s (#174 § 3).
+ * 55% of its 900 ms and "WON - {game}" is then held for 2.2 s (#174 § 3).
  */
 export const STAMP_MS = 2_700;
 /** How long the stamp takes to leave (`stampOut`, `--dur-base`). The row holds its slot until then. */

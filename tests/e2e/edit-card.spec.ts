@@ -95,9 +95,9 @@ test("Add counter opens the card on an empty Target, and a Target lowered to the
   await target.fill("2");
   await target.press("Enter");
   await expect(card).toHaveCount(0);
-  await expect(ownerPage.getByRole("switch", { name: "Won · undo, Hades" })).toBeVisible();
+  await expect(ownerPage.getByRole("switch", { name: "Won - undo, Hades" })).toBeVisible();
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByRole("switch", { name: "Won · undo, Hades" })).toBeVisible();
+  await expect(ownerPage.getByRole("switch", { name: "Won - undo, Hades" })).toBeVisible();
 });
 
 test("a failed save keeps the card open with what was typed, and nothing is stored", async ({ ownerPage }) => {

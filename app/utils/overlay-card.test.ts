@@ -22,11 +22,11 @@ describe("wonCountText", () => {
 
 describe("overlayCompleteLine", () => {
   it("says every Challenge is Won and counts them, under the Complete banner's heading (#450)", () => {
-    expect(overlayCompleteLine(en, 5, 5)).toBe("Every Challenge Won · 5 / 5 won");
+    expect(overlayCompleteLine(en, 5, 5)).toBe("Every Challenge Won - 5 / 5 won");
   });
 
   it("says it once in German, without a second \"gewonnen\" (#545)", () => {
-    expect(overlayCompleteLine(de, 5, 5)).toBe("Jede Challenge gewonnen · 5 / 5");
+    expect(overlayCompleteLine(de, 5, 5)).toBe("Jede Challenge gewonnen - 5 / 5");
   });
 });
 

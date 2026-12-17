@@ -65,7 +65,7 @@ describe("Run/Keyboard reorder", () => {
     await userEvent.keyboard("{ArrowDown}");
     await expectSaid(args, "Super Mario 64, position 2 of 4.");
     const chip = canvasElement.querySelector("[data-pick-chip]")!;
-    expect(chip).toHaveTextContent("Picked up · 2 / 4· ↑ ↓ move · Space drops · Esc cancels");
+    expect(chip).toHaveTextContent("Picked up - 2 / 4- ↑ ↓ move - Space drops - Esc cancels");
     expect(chip).toHaveAttribute("aria-hidden", "true");
     expect(gamesIn(canvasElement)).toEqual([
       "Elden Ring",
@@ -124,7 +124,7 @@ describe("Run/Keyboard reorder", () => {
       order.splice(1, 2, "Cuphead", "Super Mario 64");
       expect(gamesIn(canvasElement)).toEqual(order);
       expect(grip).toHaveFocus();
-      expect(canvasElement.querySelector("[data-pick-chip]")).toHaveTextContent("Picked up · 1 / 4");
+      expect(canvasElement.querySelector("[data-pick-chip]")).toHaveTextContent("Picked up - 1 / 4");
     });
 
     await step("at the Group's edge it stays and the edge is said", async () => {

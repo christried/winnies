@@ -126,7 +126,7 @@ export interface SharedCardLook {
   figure: SharedCardFigure;
   /** The line under the card that points to Winnies. */
   footer: string;
-  /** A Gauntlet's chip under the name, "Gauntlet · Run 4" (#737); null for a Standard Winnie. */
+  /** A Gauntlet's chip under the name, "Gauntlet - Run 4" (#737); null for a Standard Winnie. */
   gauntlet: string | null;
 }
 

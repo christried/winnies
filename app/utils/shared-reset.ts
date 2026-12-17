@@ -105,7 +105,7 @@ export function resetBannerWords(reset: SharedReset, t: Translate): ResetBannerW
  * @param reset the last Reset
  * @param now the surface clock's time, in ms since the epoch
  * @param t the reader's translate function
- * @returns "Run 4 ended 3 min ago · Elden Ring took the last Life"
+ * @returns "Run 4 ended 3 min ago - Elden Ring took the last Life"
  */
 export function resetLine(reset: SharedReset, now: number, t: Translate): string {
   const minutes = Math.floor(sinceReset(reset, now) / 60_000);

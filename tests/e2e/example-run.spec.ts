@@ -20,7 +20,7 @@ const disclosure = (page: Page, name: keyof typeof TILES) => example(page).getBy
 
 /** Waits for the script's first Won in the Workspace card: Overwatch, 4 of 8. */
 async function firstWon(page: Page) {
-  await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%", { timeout: 10_000 });
+  await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won - 50%", { timeout: 10_000 });
 }
 
 test("the example run is in the first HTML, with the sample Winnie in the Workspace card and nothing opened", async ({ page }) => {
@@ -143,11 +143,11 @@ test("the run advances by itself: timers tick, a Challenge becomes Won, the Over
 
   // The Overlay, open, stamps the Won; the Shared View, opened after it, shows it.
   await firstWon(page);
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Overwatch");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON - Overwatch");
   await expect(rowState(part(page, "workspace"), "overwatch")).toHaveAttribute("data-state", "won");
   await expect(part(page, "overlay").locator("[data-won-pill]")).toHaveText("4 / 8 won");
   await disclosure(page, "Shared View").click();
-  await expect(progress(part(page, "shared"))).toHaveText("4 / 8 won · 50%");
+  await expect(progress(part(page, "shared"))).toHaveText("4 / 8 won - 50%");
   await expect(rowState(part(page, "shared"), "overwatch")).toHaveAttribute("data-state", "won");
   expect(complaints).toEqual([]);
 });
@@ -169,7 +169,7 @@ test("Autoplay off stops the run, and on continues it", async ({ page }) => {
   // The next step, Pratfall starting, was due 6 s after the Won. It does not come.
   await page.clock.runFor(8_000);
   await expect(pratfall).toHaveAttribute("data-state", "open");
-  await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%");
+  await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won - 50%");
 
   await autoplay.press("Space");
   await expect(autoplay).toBeChecked();
@@ -189,12 +189,12 @@ test("the run ends Complete, and the sample comes back after the Complete entran
 
   // Dead by Daylight, the last open Challenge, is Won 43 s after the page's first beat.
   await page.clock.runFor(45_000);
-  await expect(progress(card)).toHaveText("8 / 8 won · 100%");
+  await expect(progress(card)).toHaveText("8 / 8 won - 100%");
   await expect(rowState(card, "dead-by-daylight")).toHaveAttribute("data-state", "won");
 
   // 9 s after it the sample is back.
   await page.clock.runFor(10_000);
-  await expect(progress(card)).toHaveText("3 / 8 won · 38%");
+  await expect(progress(card)).toHaveText("3 / 8 won - 38%");
   await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "running");
 });
 
@@ -206,7 +206,7 @@ test("with reduced motion the data still changes and nothing moves", async ({ pa
   await disclosure(page, "Stream Overlay").click();
   await expect(part(page, "overlay")).toBeVisible();
   await firstWon(page);
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Overwatch");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON - Overwatch");
 
   const moving = await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "running").length);
   expect(moving).toBe(0);
@@ -260,8 +260,8 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(autoplay).not.toBeChecked();
   await expect(example(page).getByText(/driving now|Kitty is playing/)).toHaveCount(0);
   await expect(rowState(card, "dead-by-daylight")).toHaveAttribute("data-state", "won");
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Dead by Daylight");
-  await expect(progress(card)).toHaveText("4 / 8 won · 50%");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON - Dead by Daylight");
+  await expect(progress(card)).toHaveText("4 / 8 won - 50%");
   // The Shared View, opened after the visitor took over, shows the run where it stands.
   await disclosure(page, "Shared View").click();
   await expect(rowState(part(page, "shared"), "dead-by-daylight")).toHaveAttribute("data-state", "won");
@@ -271,8 +271,8 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "running");
 
   await example(page).getByRole("button", { name: "Replay demo" }).click();
-  await expect(progress(card)).toHaveText("3 / 8 won · 38%");
-  await expect(progress(part(page, "shared"))).toHaveText("3 / 8 won · 38%");
+  await expect(progress(card)).toHaveText("3 / 8 won - 38%");
+  await expect(progress(part(page, "shared"))).toHaveText("3 / 8 won - 38%");
   await expect(rowState(card, "dead-by-daylight")).toHaveAttribute("data-state", "open");
   await expect(autoplay).toBeChecked();
 
@@ -281,7 +281,7 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "running");
   await page.clock.runFor(3_000);
   await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "won");
-  await expect(progress(card)).toHaveText("4 / 8 won · 50%");
+  await expect(progress(card)).toHaveText("4 / 8 won - 50%");
   await page.clock.runFor(7_000);
   await expect(rowState(card, "pratfall")).toHaveAttribute("data-state", "running");
 });

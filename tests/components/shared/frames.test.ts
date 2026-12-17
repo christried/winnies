@@ -981,7 +981,7 @@ describe("Shared/Frames", {
     });
     expect(document.documentElement.clientWidth).toBe(390);
     const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
-    const line = within(hero).getByText("8 / 8 gewonnen · 100 %");
+    const line = within(hero).getByText("8 / 8 gewonnen - 100 %");
     const title = within(hero).getByRole("heading", { level: 1 });
     // The line ends where the title's column ends, as wide as the name above it may be, and inside the screen.
     expect(line.getBoundingClientRect().right, "the progress line ends right of its column").toBeLessThanOrEqual(title.getBoundingClientRect().right + 0.5);

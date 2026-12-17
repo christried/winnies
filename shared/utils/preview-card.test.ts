@@ -302,11 +302,11 @@ describe("a Gauntlet's Preview Card (spec #698, #737)", () => {
   it("names the Gauntlet and its Run on the card and in its alt line, in the Owner's language", () => {
     const card = sharedCard(gauntlet());
     expect(card.run).toBe(4);
-    expect(sharedCardLook(card, translatorFor("en")).gauntlet).toBe("Gauntlet · Run 4");
+    expect(sharedCardLook(card, translatorFor("en")).gauntlet).toBe("Gauntlet - Run 4");
     expect(sharedCardAlt(card, translatorFor("en"))).toBe("Kitty vs. the world on Winnies, a Gauntlet in Run 4: 1 of 2 Challenges won.");
 
     const german = sharedCard(gauntlet("de"));
-    expect(sharedCardLook(german, translatorFor("de")).gauntlet).toBe("Gauntlet · Run 4");
+    expect(sharedCardLook(german, translatorFor("de")).gauntlet).toBe("Gauntlet - Run 4");
     expect(sharedCardAlt(german, translatorFor("de"))).toBe("Kitty vs. the world auf Winnies, ein Gauntlet in Run 4: 1 von 2 Challenges gewonnen.");
   });
 

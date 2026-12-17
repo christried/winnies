@@ -268,7 +268,7 @@ test("the Players journey: switched on, a team of three put on Challenges by dra
   await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
 
   // Cuphead un-won: its Winners go, on the Workspace at once and for the Viewer with the next poll
-  await page.getByRole("switch", { name: "Won · undo, Cuphead" }).click();
+  await page.getByRole("switch", { name: "Won - undo, Cuphead" }).click();
   await expect(row(cuphead).getByRole("group", { name: "Winners" })).toHaveCount(0);
   await expect(shared(cuphead).getByRole("img")).toHaveCount(0, { timeout: POLL_WAIT_MS });
 });

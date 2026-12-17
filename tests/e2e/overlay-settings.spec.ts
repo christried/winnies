@@ -47,7 +47,7 @@ test("an Owner sets 3 Challenges a page and the Challenge Timers off, the Overla
   await ownerPage.getByRole("dialog", { name: "Share this Winnie" }).getByRole("link", { name: "Overlay settings" }).click();
   await expect(ownerPage).toHaveURL(/\/overlay$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Overlay settings" })).toBeVisible();
-  await expect(ownerPage).toHaveTitle(/^Overlay settings · /);
+  await expect(ownerPage).toHaveTitle(/^Winnies - Overlay settings$/);
 
   // The preview shows the Winnie the Workspace had open, by today's pages.
   const preview = ownerPage.locator("[data-overlay-preview]");

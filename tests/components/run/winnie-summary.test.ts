@@ -152,9 +152,9 @@ describe("Run/Winnie summary", () => {
     }
 
     // The progress line.
-    expect(running!.getByText("3 / 8 won · 38%")).toBeVisible();
-    expect(notStarted!.getByText("0 / 8 won · 0%")).toBeVisible();
-    expect(complete!.getByText("8 / 8 won · 100%")).toBeVisible();
+    expect(running!.getByText("3 / 8 won - 38%")).toBeVisible();
+    expect(notStarted!.getByText("0 / 8 won - 0%")).toBeVisible();
+    expect(complete!.getByText("8 / 8 won - 100%")).toBeVisible();
     expect(empty!.getByText("No Challenges yet")).toBeVisible();
     expect(running!.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "3");
 
@@ -204,7 +204,7 @@ describe("Run/Winnie summary", () => {
     input = await openRename(canvasElement, "Kitty vs. the world");
     await userEvent.clear(input);
     await userEvent.type(input, "Cozy Sunday");
-    await userEvent.click(canvas.getByText("3 / 8 won · 38%"));
+    await userEvent.click(canvas.getByText("3 / 8 won - 38%"));
     await waitFor(() => expect(canvas.getByRole("heading", { level: 1, name: "Cozy Sunday" })).toBeVisible());
 
     // Enter saves.
