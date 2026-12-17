@@ -27,8 +27,8 @@ export interface CountedGenre extends Genre {
   count: number;
 }
 
-/** The sizes of the picker's chips, largest first: a band each. */
-export const GENRE_SIZES = ["large", "normal", "small"] as const;
+/** The sizes of the picker's chips, largest first: a band each, by the toggle chip's sizes (`UiToggleChip`). */
+export const GENRE_SIZES = ["lg", "md", "sm"] as const;
 
 /** The size of a Genre's chip. */
 export type GenreSize = typeof GENRE_SIZES[number];
@@ -53,7 +53,7 @@ export function genreBands<T extends CountedGenre>(genres: readonly T[], languag
   const ordered = [...genres].sort((a, b) => b.count - a.count || collator.compare(a.name[language], b.name[language]));
   const sizeOf = (genre: T): GenreSize => {
     if (ordered.length < GENRE_SIZES.length)
-      return "normal";
+      return "md";
     const rank = ordered.findIndex(one => one.count === genre.count);
     return GENRE_SIZES[Math.floor(rank * GENRE_SIZES.length / ordered.length)]!;
   };

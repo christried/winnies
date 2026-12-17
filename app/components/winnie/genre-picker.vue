@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Language } from "#shared/constants";
-import type { CountedGenre, GenreSize } from "#shared/utils/genres";
+import type { CountedGenre } from "#shared/utils/genres";
 import { genreBands } from "#shared/utils/genres";
 
 // The Genre picker (spec #849 stories 27–29 and 35, #858): the Genres the Surprise can draw from, each a toggle chip
@@ -26,13 +26,6 @@ const { locale } = useI18n();
 const language = computed(() => locale.value as Language);
 const bands = computed(() => genreBands(props.genres, language.value));
 
-/** The chip's size of each band. */
-const CHIP_SIZES = {
-  large: "lg",
-  normal: "md",
-  small: "sm",
-} as const satisfies Record<GenreSize, "sm" | "md" | "lg">;
-
 /**
  * Turns a Genre on or off.
  * @param key the Genre's key
@@ -57,7 +50,7 @@ function toggle(key: string) {
       <UiToggleChip
         v-for="genre in band.genres"
         :key="genre.key"
-        :size="CHIP_SIZES[band.size]"
+        :size="band.size"
         :pressed="modelValue.includes(genre.key)"
         :disabled="disabled"
         @toggle="toggle(genre.key)"

@@ -103,15 +103,15 @@ describe("the Genres' bands (spec #849, #858)", () => {
       counted("c", 4),
     ])).toEqual([
       [
-        "large",
+        "lg",
         ["a", "b"],
       ],
       [
-        "normal",
+        "md",
         ["c", "d"],
       ],
       [
-        "small",
+        "sm",
         ["e", "f"],
       ],
     ]);
@@ -127,15 +127,15 @@ describe("the Genres' bands (spec #849, #858)", () => {
       counted("f", 1),
     ])).toEqual([
       [
-        "large",
+        "lg",
         ["a", "b", "c"],
       ],
       [
-        "normal",
+        "md",
         ["d"],
       ],
       [
-        "small",
+        "sm",
         ["e", "f"],
       ],
     ]);
@@ -148,15 +148,15 @@ describe("the Genres' bands (spec #849, #858)", () => {
       counted("f", 1),
     ])).toEqual([
       [
-        "large",
+        "lg",
         ["a", "b"],
       ],
       [
-        "normal",
+        "md",
         ["c", "d", "e"],
       ],
       [
-        "small",
+        "sm",
         ["f"],
       ],
     ]);
@@ -170,11 +170,11 @@ describe("the Genres' bands (spec #849, #858)", () => {
       counted("d", 1),
     ])).toEqual([
       [
-        "large",
+        "lg",
         ["a", "b", "c"],
       ],
       [
-        "small",
+        "sm",
         ["d"],
       ],
     ]);
@@ -186,7 +186,7 @@ describe("the Genres' bands (spec #849, #858)", () => {
       counted("b", 9),
     ])).toEqual([
       [
-        "normal",
+        "md",
         ["b", "a"],
       ],
     ]);
@@ -194,7 +194,7 @@ describe("the Genres' bands (spec #849, #858)", () => {
       counted("a", 1),
     ])).toEqual([
       [
-        "normal",
+        "md",
         ["a"],
       ],
     ]);
@@ -211,7 +211,7 @@ describe("the Genres' bands (spec #849, #858)", () => {
     ];
     expect(bandsOf(genres, "en")).toEqual([
       [
-        "large",
+        "lg",
         [
           "rpg",
           "action",
@@ -223,7 +223,7 @@ describe("the Genres' bands (spec #849, #858)", () => {
     ]);
     expect(bandsOf(genres, "de")).toEqual([
       [
-        "large",
+        "lg",
         [
           "rpg",
           "adventure",
