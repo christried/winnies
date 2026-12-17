@@ -135,7 +135,7 @@ function reviewGame(review: Review) {
     emit("reviewGame", review);
 }
 
-const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] text-text-muted hyphens-auto";
 const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
 const SUBHEADING = "m-0 text-lg [font-weight:var(--font-weight-heavy)] text-text";
 const SUMMARY = "m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted";
@@ -275,7 +275,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       {{ $t("admin.catalog.game.noWinConditions") }}
     </p>
 
-    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card. -->
+    <!-- As in the list of Games: a scroll container the keys reach, for a table wider than the card below 1280px (#857). -->
     <div
       v-else
       data-admin-scroll
@@ -284,7 +284,17 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
       aria-labelledby="admin-game-win-conditions"
       class="overflow-auto rounded-[22px] focus-halo-outline"
     >
-      <table class="w-full min-w-[1200px] border-collapse font-body">
+      <table class="w-full table-fixed border-collapse font-body max-xl:min-w-[1200px]">
+        <colgroup>
+          <col class="w-[24%]">
+          <col class="w-[10%]">
+          <col class="w-[7%]">
+          <col class="w-[8%]">
+          <col class="w-[8%]">
+          <col class="w-[13%]">
+          <col class="w-[13%]">
+          <col class="w-[17%]">
+        </colgroup>
         <thead>
           <tr class="border-0 border-b-2 border-solid border-surface-sunken">
             <th scope="col" :class="HEAD">
@@ -345,7 +355,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
             <!-- A Variant's name is what Owners typed: never translated; none has the words for it -->
             <th
               scope="row"
-              class="max-w-[360px] text-left [overflow-wrap:anywhere]"
+              class="text-left [overflow-wrap:anywhere]"
               :class="[CELL, winCondition.name ? '' : 'text-text-muted italic']"
               :data-none="winCondition.name ? undefined : true"
             >
@@ -425,7 +435,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
               </div>
             </td>
             <td :class="[CELL]">
-              <div class="flex justify-end gap-2">
+              <div class="flex flex-wrap justify-end gap-2">
                 <!-- The Expected time is set and its Admin's time removed here, the median coming back (#706) -->
                 <UiIconButton
                   size="sm"
@@ -475,7 +485,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
                 />
                 <UiButton
                   size="sm"
-                  variant="secondary"
+                  variant="won"
                   icon="check"
                   :aria-label="$t('admin.catalog.game.approveLabel', { game: game.name, winCondition: nameOf(winCondition) })"
                   :disabled="winCondition.review === 'approved' || pending?.includes(winCondition.id)"
@@ -485,7 +495,7 @@ const EMPTY = "m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-s
                 </UiButton>
                 <UiButton
                   size="sm"
-                  variant="ghost"
+                  variant="danger"
                   icon="close"
                   :aria-label="$t('admin.catalog.game.rejectLabel', { game: game.name, winCondition: nameOf(winCondition) })"
                   :disabled="winCondition.review === 'rejected' || pending?.includes(winCondition.id)"

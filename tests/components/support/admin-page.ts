@@ -2,8 +2,11 @@
 import type { VNode } from "vue";
 import { h } from "vue";
 
-/** The admin layout's width (`app/layouts/admin.vue`). */
-export const ADMIN_PAGE_WIDTH = "1240px";
+/**
+ * The narrowest desktop window, where the admin layout is as wide as the window (`app/layouts/admin.vue`, #857) and no
+ * table of the panel scrolls sideways.
+ */
+export const ADMIN_PAGE_WIDTH = "1280px";
 
 /**
  * The content inside the page's `main`, at a width.
