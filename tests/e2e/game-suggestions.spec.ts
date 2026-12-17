@@ -45,7 +45,7 @@ test("an Owner picks a game and a Variant another Owner played and adds the Chal
   await conditions.getByRole("option", { name: "All shrines" }).click();
   await expect(conditions).toHaveCount(0);
   await expect(spec).toHaveValue("All shrines");
-  await addRow.getByRole("button", { name: "Add Challenge" }).click();
+  await addRow.getByRole("button", { name: "Add", exact: true }).click();
 
   const row = ownerPage.getByRole("listitem").filter({ hasText: game });
   await expect(row).toBeVisible();

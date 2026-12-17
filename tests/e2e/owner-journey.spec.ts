@@ -25,7 +25,7 @@ function totalTimerOf(page: Page) {
   return page.locator("[data-hero]").getByRole("timer", { name: "Total Timer" });
 }
 
-// The add row is always open (#414): Game, Variant, the Counter switch that reveals Target to its left, and Add Challenge.
+// The add row is always open (#414): Game, Variant, the Counter switch that reveals Target to its left, Add and the die (#860).
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
   const game = addRow.getByRole("combobox", { name: "Game" });
@@ -40,7 +40,7 @@ async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
     await addRow.getByRole("spinbutton", { name: "Target" }).fill(String(challenge.target));
   }
 
-  await addRow.getByRole("button", { name: "Add Challenge" }).click();
+  await addRow.getByRole("button", { name: "Add", exact: true }).click();
   // Ends once the row is there, so the caller never races its own next add.
   await expect(rowOf(page, challenge.game)).toBeVisible();
   // The row is cleared, its switch off, and the caret is back in Game for the next one.

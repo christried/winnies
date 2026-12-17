@@ -79,7 +79,7 @@ describe("Run/Limit reached", {
     });
     const row = within(form);
 
-    // Locked: its fields and Add Challenge take nothing, and no Counter switch is drawn.
+    // Locked: its fields, Add and the die take nothing, and no Counter switch is drawn.
     for (const name of [
       t("workspace.fields.game"),
       t("workspace.fields.winCondition"),
@@ -89,7 +89,10 @@ describe("Run/Limit reached", {
       expect(field).toHaveAttribute("aria-disabled", "true");
     }
     expect(row.getByRole("button", {
-      name: t("workspace.add.label"),
+      name: t("workspace.add.submit"),
+    })).toBeDisabled();
+    expect(row.getByRole("button", {
+      name: t("workspace.add.suggest"),
     })).toBeDisabled();
     expect(row.queryByRole("switch", {
       name: t("workspace.fields.counter"),

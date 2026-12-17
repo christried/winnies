@@ -307,11 +307,23 @@
     },
     "add": {
       "label": "Challenge hinzufügen",
+      "submit": "Hinzufügen",
+      "suggest": "Vorschlagen",
       "full": "Diese Winnie ist voll: {limit} / {limit} Challenges. Lösch eine, um eine neue hinzuzufügen, oder {link}.",
       "fullLink": "starte eine neue Winnie",
       "givenUp": "Aufgegeben: Mach mit der Winnie weiter, um Challenges hinzuzufügen.",
       "emptyGame": "Erst ein Spiel eintippen, dann hinzufügen.",
       "quota": "Du kannst {limit} Challenges pro Tag erstellen."
+    },
+    "suggestion": {
+      "title": "Eine Challenge für diese Winnie",
+      "genres": "Genres",
+      "optional": "optional",
+      "preview": "Vorgeschlagene Challenge",
+      "reroll": "Neu würfeln",
+      "take": "In die Winnie übernehmen",
+      "none": "Der Katalog hat nichts mehr vorzuschlagen.",
+      "noneHelp": "Versuch es mit anderen Genres."
     },
     "heading": "Challenges",
     "empty": {

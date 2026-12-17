@@ -12,10 +12,12 @@ test("a Winnie with 50 Challenges locks the add row, and its link opens Create W
   const row = ownerPage.getByRole("form", { name: "Add Challenge" });
   await expect(row.getByRole("combobox", { name: "Game" })).toBeDisabled();
   await expect(row.getByRole("combobox", { name: "Game" })).toHaveAttribute("aria-disabled", "true");
-  await expect(row.getByRole("button", { name: "Add Challenge" })).toBeDisabled();
+  await expect(row.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   // Each control that is off says why in the line below, and shows the clay not-allowed cursor: the controls, not the row (#726).
   await expect(row.getByRole("combobox", { name: "Game" })).toHaveCSS("cursor", /cursor-not-allowed\.png/);
-  await expect(row.getByRole("button", { name: "Add Challenge" })).toHaveCSS("cursor", /cursor-not-allowed\.png/);
+  await expect(row.getByRole("button", { name: "Add", exact: true })).toHaveCSS("cursor", /cursor-not-allowed\.png/);
+  // The die is locked as Add is (#860)
+  await expect(row.getByRole("button", { name: "Suggest", exact: true })).toBeDisabled();
   await expect(row).toContainText("This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.");
 
   await row.getByRole("button", { name: "start a new Winnie" }).click();

@@ -1,9 +1,9 @@
 import type { SQL } from "drizzle-orm";
-import type { SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll, Targeted } from "../../../shared/utils/surprise";
+import type { SuggestionAnswer, SurpriseCandidate, SurpriseDraw, SurpriseEntry, SurpriseReroll, Targeted } from "../../../shared/utils/surprise";
 import type { Tx } from "./quota";
 import { and, eq, exists, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "..";
-import { drawSurprise, mostUnits, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
+import { drawSuggestion, drawSurprise, mostUnits, rerollSurprise, targetSeconds } from "../../../shared/utils/surprise";
 import { challenge, game, gameGenre, winCondition, winConditionMerge, winnie } from "../schema";
 import { gameName, notDevOwnersAlone, realPlay, winConditionName } from "./catalog";
 import { genreKeys } from "./genres";
@@ -178,6 +178,33 @@ export async function rerollFromPool({ hours, genres, listed, replace, target = 
     pool: await poolOf(genres),
     listedGames: known.map(one => one.gameId),
     expectedSeconds: replaced,
+    random: Math.random,
+  });
+  return { entry: entry && entryOf(entry) };
+}
+
+/**
+ * Draws a Suggestion for a Winnie (spec #849 stories 33–41, #860): one Challenge from the pool of the chosen Genres,
+ * never a Game the Winnie has, nor the one shown last while another is left. Nothing counts against a Quota: taking it
+ * is an add like any other.
+ * @param suggest the Winnie and what the Owner asks
+ * @param suggest.winnieId the Owner's Winnie
+ * @param suggest.genres the chosen Genres' keys, each on the list; none for all
+ * @param suggest.last the Variant shown last; none for the first
+ * @returns the drawn entry, or none when the pool has nothing left
+ */
+export async function suggestFromPool({ winnieId, genres, last }: {
+  winnieId: string;
+  genres: readonly string[];
+  last?: string;
+}): Promise<SuggestionAnswer> {
+  const had = await db.selectDistinct({ gameId: challenge.gameId })
+    .from(challenge)
+    .where(eq(challenge.winnieId, winnieId));
+  const entry = drawSuggestion({
+    pool: await poolOf(genres),
+    winnieGames: had.map(one => one.gameId),
+    last,
     random: Math.random,
   });
   return { entry: entry && entryOf(entry) };

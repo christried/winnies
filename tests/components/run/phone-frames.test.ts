@@ -87,10 +87,14 @@ describe("Run/Phone frames", {
       name: t("workspace.fields.winCondition"),
     });
     const add = within(row).getByRole("button", {
-      name: t("workspace.add.label"),
+      name: t("workspace.add.submit"),
     });
+    const die = within(row).getByRole("button", {
+      name: t("workspace.add.suggest"),
+    }).getBoundingClientRect();
     expect(spec.getBoundingClientRect().top, "Variant under Game").toBeGreaterThan(game.getBoundingClientRect().bottom);
-    expect(add.getBoundingClientRect().width, "Add Challenge at the full width").toBeGreaterThan(form.width - 40);
+    expect(die.top, "the die beside Add").toBe(add.getBoundingClientRect().top);
+    expect(die.right - add.getBoundingClientRect().left, "Add and the die at the full width").toBeGreaterThan(form.width - 40);
 
     // The keyboard's Next goes from Game to the Variant, and its Done adds.
     expect(game).toHaveAttribute("enterkeyhint", "next");
